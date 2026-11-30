@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Aplica las migraciones iniciales de EF Core para S1, S2 y S6 contra PostgreSQL (ADR-05 + RF-35).
+# Aplica las migraciones iniciales de EF Core para S1, S2, S3 y S6 contra PostgreSQL (ADR-05 + RF-35).
 PG_HOST="${PG_HOST:-127.0.0.1}"
 PG_PORT="${PG_PORT:-5432}"
 PG_DB="${PG_DB:-ascenso}"
@@ -25,6 +25,7 @@ migrar_servicio() {
 
 migrar_servicio "S1" "s1_identidad" "ConnectionStrings__IdentidadDb" "services/Ascenso.S1.Identidad/Ascenso.S1.Identidad.Api/Ascenso.S1.Identidad.Api.csproj"
 migrar_servicio "S2" "s2_catalogo_fondos" "ConnectionStrings__CatalogoFondosDb" "services/Ascenso.S2.CatalogoFondos/Ascenso.S2.CatalogoFondos.Api/Ascenso.S2.CatalogoFondos.Api.csproj"
+migrar_servicio "S3" "s3_postulacion_evaluacion" "ConnectionStrings__PostulacionEvaluacionDb" "services/Ascenso.S3.PostulacionEvaluacion/Ascenso.S3.PostulacionEvaluacion.Api/Ascenso.S3.PostulacionEvaluacion.Api.csproj"
 migrar_servicio "S6" "s6_comunicaciones" "ConnectionStrings__ComunicacionesDb" "services/Ascenso.S6.ComunicacionesReporteria/Ascenso.S6.ComunicacionesReporteria.Api/Ascenso.S6.ComunicacionesReporteria.Api.csproj"
 
-echo "Migraciones aplicadas correctamente en S1, S2 y S6."
+echo "Migraciones aplicadas correctamente en S1, S2, S3 y S6."

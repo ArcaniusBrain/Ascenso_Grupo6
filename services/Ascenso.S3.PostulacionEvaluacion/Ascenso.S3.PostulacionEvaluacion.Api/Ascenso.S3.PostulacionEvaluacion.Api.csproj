@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Ascenso.S3.PostulacionEvaluacion.Api</RootNamespace>
+    <AssemblyName>Ascenso.S3.PostulacionEvaluacion.Api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ascenso.S3.PostulacionEvaluacion.Application\Ascenso.S3.PostulacionEvaluacion.Application.csproj" />
+    <ProjectReference Include="..\Ascenso.S3.PostulacionEvaluacion.Infrastructure\Ascenso.S3.PostulacionEvaluacion.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

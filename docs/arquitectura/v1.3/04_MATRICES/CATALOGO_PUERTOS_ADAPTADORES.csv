@@ -11,3 +11,5 @@ IRelojNegocio,Application,Infraestructura: TimeProvider de .NET,AhoraUtc / Fecha
 IConsultaBeneficiosPersona,Application/S3,Infrastructure S3: HTTP interno S4,"TieneBecaActiva(cedula,periodo)",Consulta siempre autoritativa; no aceptar cache retrasada,"HU-01.2, C2"
 IConsultaPanel,Application/S6,Infrastructure S6: MongoDB,ConsultarIndicadores y ReporteImpacto,"Solo lectura, eventual; sin acceso a DbContext en Application",DDD D-14
 IReservaPresupuestoInterna,Application/S4,"Infrastructure S4: cliente S2, credenciales propias",Reservar/Compensar,Servidor calcula importe; el browser no manda PlanReserva,"C1, D-1"
+ICicloPostulacionRepository,Domain/S3,Infraestructura S3: EF Core,"ObtenerPorId, Listar, Agregar, GuardarCambios",Agregado CicloPostulacion; prohibir IQueryable,"D-12, HU-02.1"
+IConsultorCatalogoS2,Application/S3,Infrastructure S3: cliente HTTP S2 (ConsultorCatalogoS2Http),"PeriodoExiste, ProgramaExiste, ObtenerInicioInscripcionesUniversidad","Lectura HTTP con resiliencia ADR-26 (timeout 3 s, 2 reintentos GET, fail-closed 503); sin acceso a schema S2","HU-02.1, HU-02.2, C16, ADR-26"

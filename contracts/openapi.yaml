@@ -1479,6 +1479,196 @@ components:
               tardio:
                 type: boolean
                 description: Recibido después de la fecha límite del periodo (UTC-4, HU-24.1).
+    CriterioElegibilidadDto:
+      type: object
+      additionalProperties: false
+      required:
+      - tipo
+      - operador
+      - valor
+      properties:
+        tipo:
+          type: string
+          enum:
+          - PROMEDIO_MINIMO
+          - CARRERA_ESPECIFICA
+          - UMBRAL_INGRESO
+        operador:
+          type: string
+          enum:
+          - MAYOR_O_IGUAL
+          - MENOR_O_IGUAL
+          - IGUAL
+          - EN_LISTA
+        valor:
+          type: string
+          minLength: 1
+    DocumentoRequeridoDto:
+      type: object
+      additionalProperties: false
+      required:
+      - nombre
+      - obligatorio
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+        obligatorio:
+          type: boolean
+    CrearCicloRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - programaId
+      - codigoPeriodo
+      - fechaApertura
+      - fechaCierre
+      - cupoNuevos
+      properties:
+        programaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        fechaApertura:
+          type: string
+          format: date
+        fechaCierre:
+          type: string
+          format: date
+        cupoNuevos:
+          type: integer
+          minimum: 1
+        criterios:
+          type: array
+          items:
+            $ref: '#/components/schemas/CriterioElegibilidadDto'
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoRequeridoDto'
+    ActualizarCicloRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        fechaApertura:
+          type:
+          - string
+          - 'null'
+          format: date
+        fechaCierre:
+          type:
+          - string
+          - 'null'
+          format: date
+        cupoNuevos:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        criterios:
+          type: array
+          items:
+            $ref: '#/components/schemas/CriterioElegibilidadDto'
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoRequeridoDto'
+    CicloPostulacionDto:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - programaId
+      - codigoPeriodo
+      - fechaApertura
+      - fechaCierre
+      - cupoNuevos
+      - publicado
+      - version
+      - criterios
+      - documentos
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        fechaApertura:
+          type: string
+          format: date
+        fechaCierre:
+          type: string
+          format: date
+        cupoNuevos:
+          type: integer
+          minimum: 1
+        publicado:
+          type: boolean
+        fechaPublicacionUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        version:
+          type: integer
+          minimum: 0
+        criterios:
+          type: array
+          items:
+            $ref: '#/components/schemas/CriterioElegibilidadDto'
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoRequeridoDto'
+    ListaCiclosDto:
+      type: object
+      additionalProperties: false
+      required:
+      - ciclos
+      properties:
+        ciclos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CicloPostulacionDto'
+        mensaje:
+          type:
+          - string
+          - 'null'
+    VentanaCicloDto:
+      type: object
+      additionalProperties: false
+      required:
+      - cicloId
+      - admitePostulaciones
+      - codigoEstado
+      - inscripcionesUniversidadIniciadas
+      - fechaApertura
+      - fechaCierre
+      properties:
+        cicloId:
+          $ref: '#/components/schemas/Id'
+        admitePostulaciones:
+          type: boolean
+        codigoEstado:
+          type: string
+        mensaje:
+          type:
+          - string
+          - 'null'
+        inscripcionesUniversidadIniciadas:
+          type: boolean
+        fechaApertura:
+          type: string
+          format: date
+        fechaCierre:
+          type: string
+          format: date
+        inicioInscripcionesUniversidad:
+          type:
+          - string
+          - 'null'
+          format: date
 paths:
   /api/v1/tipos-usuario:
     get:
@@ -3377,6 +3567,244 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/ciclos:
+    post:
+      tags:
+      - S3
+      summary: Crear ciclo de postulación en borrador (HU-02.1)
+      operationId: CrearCicloPostulacion
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCicloRequest'
+      responses:
+        '201':
+          description: Ciclo de postulación creado en estado borrador (no publicado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CicloPostulacionDto'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    get:
+      tags:
+      - S3
+      summary: Listar ciclos de postulación o convocatorias publicadas (HU-02.1, HU-02.2)
+      operationId: ListarCiclosPostulacion
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: codigoPeriodo
+        required: false
+        schema:
+          $ref: '#/components/schemas/CodigoPeriodo'
+      - in: query
+        name: soloPublicados
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Listado de ciclos o convocatorias publicadas (incluye mensaje vacío HU-02.2 E3 si aplica)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaCiclosDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/ciclos/{cicloId}:
+    get:
+      tags:
+      - S3
+      summary: Obtener detalle de ciclo de postulación o convocatoria (HU-02.1, HU-02.2)
+      operationId: ObtenerCicloPostulacion
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: cicloId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Detalle completo del ciclo de postulación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CicloPostulacionDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    put:
+      tags:
+      - S3
+      summary: Actualizar configuración de ciclo de postulación en borrador (HU-02.1)
+      operationId: ActualizarCicloPostulacion
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: cicloId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarCicloRequest'
+      responses:
+        '200':
+          description: Ciclo de postulación actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CicloPostulacionDto'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/ciclos/{cicloId}/ventana:
+    get:
+      tags:
+      - S3
+      summary: Evaluar ventana de postulación vigente de un ciclo en UTC-4 (HU-02.2)
+      operationId: EvaluarVentanaCicloPostulacion
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: cicloId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: universidadId
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Resultado determinista de la ventana de postulación en UTC-4 (incluye corte por inicio de inscripciones de universidad)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VentanaCicloDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/ciclos/{cicloId}/publicar:
     post:
       tags:
@@ -3385,11 +3813,11 @@ paths:
       operationId: S3postapiv1cicloscicloIdpublicar
       responses:
         '200':
-          description: Resultado tipado de la operación
+          description: Ciclo publicado con metadatos actualizados
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OperacionConfirmada'
+                $ref: '#/components/schemas/CicloPostulacionDto'
         '400':
           description: Error estructurado RFC 9457
           content:
@@ -3442,7 +3870,7 @@ paths:
           type: string
           format: uuid
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:

@@ -55,6 +55,20 @@ describe("Enrutamiento BFF y protección de fronteras privadas (ADR-28)", () => 
       urlDestino: "http://s2.interno:5102/api/v1/periodos/actual",
     });
 
+    const s3Ciclos = resolverDestinoBackend("/api/v1/ciclos", "?soloPublicados=true", CONFIG_SERVICIOS);
+    expect(s3Ciclos).toEqual({
+      ok: true,
+      servicio: "S3",
+      urlDestino: "http://s3.interno:5103/api/v1/ciclos?soloPublicados=true",
+    });
+
+    const s3Convocatorias = resolverDestinoBackend("/api/v1/convocatorias/vigentes", "", CONFIG_SERVICIOS);
+    expect(s3Convocatorias).toEqual({
+      ok: true,
+      servicio: "S3",
+      urlDestino: "http://s3.interno:5103/api/v1/convocatorias/vigentes",
+    });
+
     const s6 = resolverDestinoBackend("/api/v1/reportes/impacto", "", CONFIG_SERVICIOS);
     expect(s6).toEqual({
       ok: true,

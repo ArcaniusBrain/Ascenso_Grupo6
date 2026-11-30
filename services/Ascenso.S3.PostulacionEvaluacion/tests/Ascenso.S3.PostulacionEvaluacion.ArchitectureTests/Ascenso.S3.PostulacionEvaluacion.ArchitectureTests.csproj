@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Ascenso.S3.PostulacionEvaluacion.ArchitectureTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Ascenso.S3.PostulacionEvaluacion.Domain\Ascenso.S3.PostulacionEvaluacion.Domain.csproj" />
+    <ProjectReference Include="..\..\Ascenso.S3.PostulacionEvaluacion.Application\Ascenso.S3.PostulacionEvaluacion.Application.csproj" />
+    <ProjectReference Include="..\..\Ascenso.S3.PostulacionEvaluacion.Infrastructure\Ascenso.S3.PostulacionEvaluacion.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Ascenso.S3.PostulacionEvaluacion.Api\Ascenso.S3.PostulacionEvaluacion.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>
