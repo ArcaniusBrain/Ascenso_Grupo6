@@ -28,8 +28,6 @@ components:
     CodigoPeriodo:
       type: string
       example: 2026-2
-<<<<<<< HEAD
-=======
     BecaHistorialItem:
       type: object
       required:
@@ -88,7 +86,6 @@ components:
           - string
           - 'null'
       additionalProperties: false
->>>>>>> fix/merge-consultar-historial
     ProblemDetails:
       type: object
       properties:
@@ -3852,6 +3849,61 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/JustificarCommand'
+  /api/v1/becas/historial:
+    get:
+      tags:
+      - S4
+      summary: Consultar historial de becas por persona (cédula), programa o periodo (HU-18.1)
+      operationId: S4getapiv1becashistorial
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: cedula
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: periodo
+        required: false
+        schema:
+          $ref: '#/components/schemas/CodigoPeriodo'
+      responses:
+        '200':
+          description: Historial de becas sin datos socioeconómicos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistorialBecasResponse'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/becas/{becaId}/pagos:
     post:
       tags:
