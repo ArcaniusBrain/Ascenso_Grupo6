@@ -58,6 +58,8 @@ public sealed class ConsultaHistorialBecasEfCoreTests
 
         var porPersona = await consulta.ListarPorPersonaIdAsync(persona.PersonaId, CancellationToken.None);
         Assert.Equal(2, porPersona.Count);
+        Assert.Equal("2026-2", porPersona[0].Periodo);
+        Assert.Equal("2025-2", porPersona[1].Periodo);
         Assert.Contains(porPersona, x => x.Estado == "Suspendida" && x.CuentaComoActiva);
         Assert.Contains(porPersona, x => x.Estado == "Concluida" && !x.CuentaComoActiva);
 

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -34,6 +35,7 @@ public sealed class HistorialBecasApiTests : IAsyncLifetime
                 builder.ConfigureServices(services =>
                 {
                     services.RemoveAll<DbContextOptions<BecaDbContext>>();
+                    services.RemoveAll<IDbContextOptionsConfiguration<BecaDbContext>>();
                     services.AddDbContext<BecaDbContext>(options => options.UseSqlite(_connection));
 
                     services.AddAuthentication(TestAuthHandler.SchemeName)
@@ -83,6 +85,9 @@ public sealed class HistorialBecasApiTests : IAsyncLifetime
     {
         var resp = await _client.GetAsync("/health");
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var json = await resp.Content.ReadAsStringAsync();
+        Assert.Contains("Healthy", json);
+        Assert.Contains("Ascenso.S4.Becas", json);
     }
 
     [Fact]
@@ -163,6 +168,28 @@ public sealed class HistorialBecasApiTests : IAsyncLifetime
         using var reqPrograma = CrearRequest("Direccion", "V-99999998", "/api/v1/becas/historial?programaId=bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
         var respPrograma = await _client.SendAsync(reqPrograma);
         Assert.Equal(HttpStatusCode.OK, respPrograma.StatusCode);
+    }
+
+    [Fact]
+    public async Task CabecerasActorGateway_CoordinadorResponde200_BecarioOtraPersonaResponde403_IncompletoResponde401()
+    {
+        using var reqCoordinador = new HttpRequestMessage(HttpMethod.Get, "/api/v1/becas/historial?cedula=V-10000001");
+        reqCoordinador.Headers.Add("X-Actor-Usuario-Id", Guid.NewGuid().ToString());
+        reqCoordinador.Headers.Add("X-Actor-Rol", "COORDINADOR");
+        var respCoordinador = await _client.SendAsync(reqCoordinador);
+        Assert.Equal(HttpStatusCode.OK, respCoordinador.StatusCode);
+
+        using var reqBecario = new HttpRequestMessage(HttpMethod.Get, "/api/v1/becas/historial?cedula=V-10000001");
+        reqBecario.Headers.Add("X-Actor-Usuario-Id", Guid.NewGuid().ToString());
+        reqBecario.Headers.Add("X-Actor-Rol", "BECARIO");
+        reqBecario.Headers.Add("X-Actor-Cedula", "V-10000003");
+        var respBecario = await _client.SendAsync(reqBecario);
+        Assert.Equal(HttpStatusCode.Forbidden, respBecario.StatusCode);
+
+        using var reqIncompleto = new HttpRequestMessage(HttpMethod.Get, "/api/v1/becas/historial?cedula=V-10000001");
+        reqIncompleto.Headers.Add("X-Actor-Rol", "COORDINADOR");
+        var respIncompleto = await _client.SendAsync(reqIncompleto);
+        Assert.Equal(HttpStatusCode.Unauthorized, respIncompleto.StatusCode);
     }
 
     private static HttpRequestMessage CrearRequest(string rol, string cedula, string url)

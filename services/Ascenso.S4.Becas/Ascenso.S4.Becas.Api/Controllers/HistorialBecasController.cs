@@ -24,16 +24,13 @@ public sealed class HistorialBecasController(ISender sender) : ControllerBase
         [FromQuery] string? periodo,
         CancellationToken cancellationToken)
     {
-        if (User.Identity?.IsAuthenticated != true)
+        if (!IntentarResolverActor(out var rol, out var cedulaActor))
         {
             return Problem(
                 title: "No autenticado",
                 detail: "Se requiere autenticación válida para consultar el historial de becas.",
                 statusCode: StatusCodes.Status401Unauthorized);
         }
-
-        var rol = ResolverRol(User);
-        var cedulaActor = User.FindFirstValue("cedula");
 
         var resultado = await _sender.Send(
             new ConsultarHistorialBecasQuery(rol, cedulaActor, cedula, programaId, periodo),
@@ -66,10 +63,38 @@ public sealed class HistorialBecasController(ISender sender) : ControllerBase
         return Ok(new HistorialBecasResponse(resultado.Items, resultado.Mensaje));
     }
 
-    private static RolHistorialBecas ResolverRol(ClaimsPrincipal user)
+    private bool IntentarResolverActor(out RolHistorialBecas rol, out string? cedulaActor)
     {
-        var rolClaim = user.FindFirstValue(ClaimTypes.Role) ?? user.FindFirstValue("role") ?? string.Empty;
-        return rolClaim.Trim().ToUpperInvariant() switch
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            rol = ResolverRol(User.FindFirstValue(ClaimTypes.Role) ?? User.FindFirstValue("role"));
+            cedulaActor = User.FindFirstValue("cedula")
+                ?? (Request.Headers.TryGetValue("X-Actor-Cedula", out var cedulaHeaderAutenticado)
+                    ? cedulaHeaderAutenticado.ToString()
+                    : null);
+            return true;
+        }
+
+        if (Request.Headers.TryGetValue("X-Actor-Usuario-Id", out var usuarioIdHeader) &&
+            !string.IsNullOrWhiteSpace(usuarioIdHeader.ToString()) &&
+            Request.Headers.TryGetValue("X-Actor-Rol", out var rolHeader) &&
+            !string.IsNullOrWhiteSpace(rolHeader.ToString()))
+        {
+            rol = ResolverRol(rolHeader.ToString());
+            cedulaActor = Request.Headers.TryGetValue("X-Actor-Cedula", out var cedulaHeader)
+                ? cedulaHeader.ToString()
+                : null;
+            return true;
+        }
+
+        rol = RolHistorialBecas.Otro;
+        cedulaActor = null;
+        return false;
+    }
+
+    private static RolHistorialBecas ResolverRol(string? rolValor)
+    {
+        return (rolValor ?? string.Empty).Trim().ToUpperInvariant() switch
         {
             "COORDINADOR" => RolHistorialBecas.Coordinador,
             "DIRECCION" => RolHistorialBecas.Direccion,

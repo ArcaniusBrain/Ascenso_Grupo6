@@ -78,6 +78,9 @@ public sealed class ConsultaHistorialBecasEfCore(BecaDbContext dbContext) : ICon
             .SelectMany(f => f.Beca.Tramos
                 .Where(t => t.Periodo == codigo)
                 .Select(t => CrearDto(f.Beca, f.Persona, f.Programa, t)))
+            .OrderByDescending(x => x.Periodo)
+            .ThenBy(x => x.NombrePrograma)
+            .ThenBy(x => x.BecaId)
             .ToList();
     }
 
@@ -93,7 +96,11 @@ public sealed class ConsultaHistorialBecasEfCore(BecaDbContext dbContext) : ICon
             }
         }
 
-        return resultado;
+        return resultado
+            .OrderByDescending(x => x.Periodo)
+            .ThenBy(x => x.NombrePrograma)
+            .ThenBy(x => x.BecaId)
+            .ToList();
     }
 
     private static BecaHistorialItemDto CrearDto(
