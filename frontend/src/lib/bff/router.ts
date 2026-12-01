@@ -18,6 +18,7 @@ const PREFIJOS_SERVICIOS: Array<{ prefijo: string; servicio: CodigoServicioBacke
   { prefijo: "/api/v1/donantes", servicio: "S2" },
 
   // S3 · Postulación y Evaluación
+  { prefijo: "/api/v1/ciclos", servicio: "S3" },
   { prefijo: "/api/v1/convocatorias", servicio: "S3" },
   { prefijo: "/api/v1/postulantes", servicio: "S3" },
   { prefijo: "/api/v1/postulaciones", servicio: "S3" },

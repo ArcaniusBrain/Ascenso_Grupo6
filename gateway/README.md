@@ -16,7 +16,7 @@ Punto único de entrada HTTP y WebSockets de ASCENSO (`ADR-02`, `ADR-11`, `ADR-1
 | --- | --- | --- |
 | `cluster-s1` | `s1-identidad:5101` / `127.0.0.1:5101` | `/api/v1/auth`, `/api/v1/usuarios`, `/api/v1/tipos-usuario`, `/api/v1/otp` |
 | `cluster-s2` | `s2-catalogo-fondos:5102` / `127.0.0.1:5102` | `/api/v1/periodos`, `/api/v1/universidades`, `/api/v1/programas`, `/api/v1/donantes` |
-| `cluster-s3` | `s3-postulacion-evaluacion:5103` / `127.0.0.1:5103` | `/api/v1/convocatorias`, `/api/v1/postulantes`, `/api/v1/postulaciones`, `/api/v1/evaluaciones`, `/api/v1/rubricas` |
+| `cluster-s3` | `s3-postulacion-evaluacion:5103` / `127.0.0.1:5103` | `/api/v1/ciclos`, `/api/v1/convocatorias`, `/api/v1/postulantes`, `/api/v1/postulaciones`, `/api/v1/evaluaciones`, `/api/v1/rubricas` |
 | `cluster-s4` | `s4-becas:5104` / `127.0.0.1:5104` | `/api/v1/ofertas`, `/api/v1/becas`, `/api/v1/desembolsos`, `/api/v1/pagos` |
 | `cluster-s5` | `s5-seguimiento:5105` / `127.0.0.1:5105` | `/api/v1/seguimiento`, `/api/v1/reportes-academicos`, `/api/v1/renovaciones`, `/api/v1/pausas` |
 | `cluster-s6` | `s6-comunicaciones:5106` / `127.0.0.1:5106` | `/api/v1/consentimientos-donantes`, `/api/v1/reportes`, `/api/v1/notificaciones`, `/api/v1/consultas`, `/api/v1/indicadores`, `/hubs/*` |
