@@ -68,6 +68,7 @@ public sealed class GatewayRoutingTests
     [InlineData("/api/v1/auth/login", "http://s1-identidad:5101/api/v1/auth/login")]
     [InlineData("/api/v1/programas", "http://s2-catalogo-fondos:5102/api/v1/programas")]
     [InlineData("/api/v1/programas/abc/presupuesto?soloActivos=true", "http://s2-catalogo-fondos:5102/api/v1/programas/abc/presupuesto?soloActivos=true")]
+    [InlineData("/api/v1/ciclos/123/ventana?universidadId=abc", "http://s3-postulacion-evaluacion:5103/api/v1/ciclos/123/ventana?universidadId=abc")]
     [InlineData("/api/v1/convocatorias/vigentes", "http://s3-postulacion-evaluacion:5103/api/v1/convocatorias/vigentes")]
     [InlineData("/api/v1/becas/123/desembolsos", "http://s4-becas:5104/api/v1/becas/123/desembolsos")]
     [InlineData("/api/v1/seguimiento/becarios", "http://s5-seguimiento:5105/api/v1/seguimiento/becarios")]

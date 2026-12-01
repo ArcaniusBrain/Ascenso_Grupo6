@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-Aplica las migraciones iniciales de EF Core para S1, S2 y S6 contra PostgreSQL (deploy/docker-compose.yml).
+Aplica las migraciones iniciales de EF Core para S1, S2, S3 y S6 contra PostgreSQL (deploy/docker-compose.yml).
 Cada servicio se migra con su rol aislado `*_migrator` (ADR-05), instala el trigger append-only RF-35
 y siembra los 7 tipos de usuario predefinidos en S1 de forma idempotente.
 #>
@@ -18,6 +18,7 @@ try {
     $servicios = @(
         @{ Nombre = "S1"; Schema = "s1_identidad"; ConnKey = "ConnectionStrings__IdentidadDb"; Proyecto = "services/Ascenso.S1.Identidad/Ascenso.S1.Identidad.Api/Ascenso.S1.Identidad.Api.csproj" },
         @{ Nombre = "S2"; Schema = "s2_catalogo_fondos"; ConnKey = "ConnectionStrings__CatalogoFondosDb"; Proyecto = "services/Ascenso.S2.CatalogoFondos/Ascenso.S2.CatalogoFondos.Api/Ascenso.S2.CatalogoFondos.Api.csproj" },
+        @{ Nombre = "S3"; Schema = "s3_postulacion_evaluacion"; ConnKey = "ConnectionStrings__PostulacionEvaluacionDb"; Proyecto = "services/Ascenso.S3.PostulacionEvaluacion/Ascenso.S3.PostulacionEvaluacion.Api/Ascenso.S3.PostulacionEvaluacion.Api.csproj" },
         @{ Nombre = "S6"; Schema = "s6_comunicaciones"; ConnKey = "ConnectionStrings__ComunicacionesDb"; Proyecto = "services/Ascenso.S6.ComunicacionesReporteria/Ascenso.S6.ComunicacionesReporteria.Api/Ascenso.S6.ComunicacionesReporteria.Api.csproj" }
     )
 
@@ -35,7 +36,7 @@ try {
         }
     }
 
-    Write-Host "Migraciones aplicadas correctamente en S1, S2 y S6."
+    Write-Host "Migraciones aplicadas correctamente en S1, S2, S3 y S6."
 }
 finally {
     Pop-Location

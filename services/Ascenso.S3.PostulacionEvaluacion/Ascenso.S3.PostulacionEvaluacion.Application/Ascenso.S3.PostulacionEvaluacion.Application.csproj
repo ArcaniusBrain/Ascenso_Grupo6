@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ascenso.S3.PostulacionEvaluacion.Application</RootNamespace>
+    <AssemblyName>Ascenso.S3.PostulacionEvaluacion.Application</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\building-blocks\Ascenso.SharedKernel\Ascenso.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\building-blocks\Ascenso.Contracts\Ascenso.Contracts.csproj" />
+    <ProjectReference Include="..\Ascenso.S3.PostulacionEvaluacion.Domain\Ascenso.S3.PostulacionEvaluacion.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MediatR" />
+  </ItemGroup>
+</Project>
