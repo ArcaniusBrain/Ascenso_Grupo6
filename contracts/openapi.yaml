@@ -28,6 +28,67 @@ components:
     CodigoPeriodo:
       type: string
       example: 2026-2
+<<<<<<< HEAD
+=======
+    BecaHistorialItem:
+      type: object
+      required:
+      - becaId
+      - postulanteId
+      - nombrePostulante
+      - cedulaPostulante
+      - programaId
+      - nombrePrograma
+      - alcance
+      - periodo
+      - montoPeriodo
+      - moneda
+      - estado
+      - cuentaComoActiva
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        postulanteId:
+          $ref: '#/components/schemas/Id'
+        nombrePostulante:
+          type: string
+        cedulaPostulante:
+          type: string
+        programaId:
+          $ref: '#/components/schemas/Id'
+        nombrePrograma:
+          type: string
+        alcance:
+          type: string
+          enum:
+          - Completo
+          - Parcial
+        periodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        montoPeriodo:
+          type: number
+        moneda:
+          type: string
+        estado:
+          type: string
+        cuentaComoActiva:
+          type: boolean
+      additionalProperties: false
+    HistorialBecasResponse:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BecaHistorialItem'
+        mensaje:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+>>>>>>> fix/merge-consultar-historial
     ProblemDetails:
       type: object
       properties:
