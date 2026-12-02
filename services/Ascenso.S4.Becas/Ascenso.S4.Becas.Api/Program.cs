@@ -1,6 +1,11 @@
+using Ascenso.Messaging.Outbox;
 using Ascenso.S4.Becas.Application.HistorialBecas;
 using Ascenso.S4.Becas.Infrastructure;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
+using Ascenso.S4.Becas.Infrastructure.TareasProgramadas;
+using Ascenso.SharedKernel.TiposBase;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,10 +26,52 @@ if (args.Contains("--migrar", StringComparer.OrdinalIgnoreCase))
     using var alcance = app.Services.CreateScope();
     var db = alcance.ServiceProvider.GetRequiredService<BecaDbContext>();
     await db.Database.MigrateAsync();
+
+    // Tablas de Hangfire en s4_becas, creadas con el rol de migración (HU-21.3).
+    if (db.Database.IsNpgsql() && db.Database.GetConnectionString() is { Length: > 0 } cadena)
+    {
+        TareasProgramadasS4.InstalarAlmacenamiento(cadena);
+    }
+
+    Console.WriteLine($"S4 migrado correctamente (schema '{BecaDbContext.Schema}').");
     return;
 }
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        var error = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+
+        var (status, title, code, detail) = error switch
+        {
+            ExcepcionPersistenciaDecision ex => (
+                StatusCodes.Status500InternalServerError, "No se registró la decisión", ex.Codigo, ex.Message),
+            ExcepcionDeDominio ex => MapearExcepcionDeDominio(ex),
+            DbUpdateConcurrencyException => (
+                StatusCodes.Status409Conflict,
+                "Conflicto de concurrencia",
+                "CONCURRENCIA_BECA",
+                "La beca fue modificada por otro usuario. Recarga e intenta nuevamente."),
+            BadHttpRequestException ex => (
+                StatusCodes.Status400BadRequest, "Solicitud inválida", "SOLICITUD_INVALIDA", ex.Message),
+            _ => (
+                StatusCodes.Status500InternalServerError, "Error interno del servidor", "ERROR_INTERNO", "Ocurrió un error inesperado.")
+        };
+
+        var problema = new ProblemDetails
+        {
+            Status = status,
+            Title = title,
+            Detail = detail,
+            Instance = context.Request.Path
+        };
+        problema.Extensions["code"] = code;
+
+        context.Response.StatusCode = status;
+        await context.Response.WriteAsJsonAsync(problema, options: null, contentType: "application/problem+json");
+    });
+});
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -33,5 +80,20 @@ app.MapGet("/health", () => Results.Ok(new { status = "Healthy", service = "Asce
 app.MapControllers();
 
 app.Run();
+
+static (int Status, string Title, string Code, string Detail) MapearExcepcionDeDominio(ExcepcionDeDominio ex) =>
+    ex.Codigo switch
+    {
+        "NO_AUTENTICADO"
+            => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
+        "ACCESO_DENEGADO_BECA"
+            => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
+        "BECA_NO_ENCONTRADA" or "SUSPENSION_NO_VIGENTE"
+            => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
+        "BECA_YA_SUSPENDIDA" or "BECA_NO_ACTIVA" or "BECA_NO_SUSPENDIDA" or "BECA_EN_PAUSA" or "BECA_ESTADO_FINAL"
+            or "BECA_SUSPENDIDA" or "TRANSICION_BECA_NO_PERMITIDA" or "CONCURRENCIA_BECA"
+            => (StatusCodes.Status409Conflict, "Conflicto con el estado de la beca", ex.Codigo, ex.Message),
+        _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
+    };
 
 public partial class Program;

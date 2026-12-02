@@ -25,7 +25,8 @@ Una nueva propiedad opcional mantiene compatibilidad; cambiar el significado o e
 | `OfertaEmitida.v1` | S4 | S2, S3, S6 | Vincular reserva, marcar oferta, aviso |
 | `OfertaAceptada.v1` | S4 | S2, S3, S6 | Confirmar asignación, registrar otorgamiento, aviso |
 | `OfertaExpirada.v1` | S4 | S2, S3, S6 | Liberar fondos/cupo, retiro por expiración, sugerir espera |
-| `BecaActivada.v1` / `BecaSuspendida.v1` | S4 | S3, S6 | Proyección de estado en S3 (informativa; HU-01.2 siempre consulta S3→S4), avisos e indicadores |
+| `BecaActivada.v1` / `BecaSuspendida.v1` | S4 | S3, S6 | Proyección de estado en S3 (informativa; HU-01.2 siempre consulta S3→S4), avisos e indicadores. `BecaActivada.v1` también se publica al reanudar una beca suspendida (HU-21.2). `BecaSuspendida.v1` lleva `Motivo` y `AccionRequerida` opcionales para el correo al becario (HU-21.1); `FechaRevision` nula = indefinida |
+| `RevisionSuspensionAlcanzada.v1` | S4 | S6 | Avisar al coordinador del programa que llegó (UTC-4) la fecha de revisión de una suspensión vigente; un aviso por suspensión, **sin cambiar el estado de la beca** (HU-21.3) |
 | `BecaRevocada.v1` | S4 | S2, S3, S6 | Liberación eventual segura en S2, proyección en S3, informes |
 | `BecaInactivada.v1` | S4 | S3, S6 | Actualizar proyección en S3 y panel en S6; **no liberar cupo/presupuesto** (R27) |
 | `PagoConfirmado.v1` | S4 | S2, S6 | Registro/indicadores financieros idempotentes |

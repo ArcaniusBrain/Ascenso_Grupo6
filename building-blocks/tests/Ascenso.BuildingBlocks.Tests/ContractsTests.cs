@@ -51,6 +51,48 @@ public sealed class ContractsTests
     }
 
     [Fact]
+    public void BecaSuspendidaV1_MensajeAnteriorSinMotivo_SigueDeserializando()
+    {
+        // Mensaje v1 publicado antes de agregar Motivo y AccionRequerida (cambio compatible, suspender-beca).
+        const string jsonAnterior =
+            """{"BecaId":"11111111-1111-1111-1111-111111111111","PostulanteId":"22222222-2222-2222-2222-222222222222","ProgramaId":"33333333-3333-3333-3333-333333333333","TipoSuspension":"SUSPENSION","FechaRevision":"2026-11-15"}""";
+
+        var evento = JsonSerializer.Deserialize<BecaSuspendidaV1>(jsonAnterior);
+
+        Assert.NotNull(evento);
+        Assert.Equal(new DateOnly(2026, 11, 15), evento!.FechaRevision);
+        Assert.Null(evento.Motivo);
+        Assert.Null(evento.AccionRequerida);
+    }
+
+    [Fact]
+    public void BecaSuspendidaV1_ConMotivo_ViajaEnElSobre()
+    {
+        var payload = new BecaSuspendidaV1(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SUSPENSION", null,
+            Motivo: "Constancia de matrícula pendiente",
+            AccionRequerida: "Entregar la constancia de matrícula");
+
+        var json = JsonSerializer.Serialize(payload);
+        var recuperado = JsonSerializer.Deserialize<BecaSuspendidaV1>(json);
+
+        Assert.Equal(payload, recuperado);
+        Assert.Null(recuperado!.FechaRevision);
+    }
+
+    [Fact]
+    public void RevisionSuspensionAlcanzadaV1_SerializaYDeserializa()
+    {
+        var payload = new RevisionSuspensionAlcanzadaV1(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            "Constancia de matrícula pendiente", new DateOnly(2026, 11, 15));
+
+        var recuperado = JsonSerializer.Deserialize<RevisionSuspensionAlcanzadaV1>(JsonSerializer.Serialize(payload));
+
+        Assert.Equal(payload, recuperado);
+    }
+
+    [Fact]
     public void ContratosDeIntegracion_NoExponenEntidadesDeDominioNiDatosProhibidos()
     {
         var assembly = typeof(IntegrationEventEnvelope<>).Assembly;

@@ -45,8 +45,46 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
 
             builder.Navigation(x => x.Tramos).UsePropertyAccessMode(PropertyAccessMode.Field);
 
+            // RF-21: historial de suspensiones y pausas dentro del agregado (DDD_v3.3 §11b).
+            builder.HasMany(x => x.Suspensiones)
+                .WithOne()
+                .HasForeignKey("beca_id")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Navigation(x => x.Suspensiones).UsePropertyAccessMode(PropertyAccessMode.Field);
+            builder.Ignore(x => x.SuspensionVigente);
+            builder.Ignore(x => x.DesembolsosEnPausa);
+
             builder.HasIndex(x => x.PostulanteId).HasDatabaseName("ix_becas_postulante");
             builder.HasIndex(x => x.ProgramaId).HasDatabaseName("ix_becas_programa");
+        });
+
+        modelBuilder.Entity<Suspension>(builder =>
+        {
+            builder.ToTable("suspensiones_beca");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property<Guid>("beca_id").HasColumnName("beca_id").IsRequired();
+            builder.Property(x => x.Tipo).HasColumnName("tipo").HasConversion<string>().HasMaxLength(20).IsRequired();
+
+            builder.Property(x => x.Motivo)
+                .HasColumnName("motivo")
+                .HasConversion(j => j.Texto, v => new Justificacion(v))
+                .HasMaxLength(2000)
+                .IsRequired();
+
+            builder.Property(x => x.AccionRequerida).HasColumnName("accion_requerida").HasMaxLength(2000).IsRequired();
+            builder.Property(x => x.FechaRevision).HasColumnName("fecha_revision");
+            builder.Property(x => x.InicioUtc).HasColumnName("inicio_utc").IsRequired();
+            builder.Property(x => x.FinUtc).HasColumnName("fin_utc");
+            builder.Property(x => x.AvisoRevisionEnviadoUtc).HasColumnName("aviso_revision_enviado_utc");
+            builder.Ignore(x => x.EsIndefinida);
+            builder.Ignore(x => x.EstaVigente);
+
+            // Consulta del proceso programado de HU-21.3: suspensiones vigentes con revisión pendiente de aviso.
+            builder.HasIndex(x => x.FechaRevision)
+                .HasDatabaseName("ix_suspensiones_beca_revision_pendiente")
+                .HasFilter("fin_utc IS NULL AND aviso_revision_enviado_utc IS NULL");
         });
 
         modelBuilder.Entity<TramoBeca>(builder =>
