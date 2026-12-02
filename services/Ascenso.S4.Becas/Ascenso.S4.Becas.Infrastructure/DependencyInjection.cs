@@ -2,6 +2,7 @@ using Ascenso.Messaging.Outbox;
 using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S4.Becas.Application.GestionBeca;
 using Ascenso.S4.Becas.Application.HistorialBecas;
+using Ascenso.S4.Becas.Infrastructure.Integracion;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Ascenso.S4.Becas.Infrastructure.TareasProgramadas;
 using Ascenso.SharedKernel.Tiempo;
@@ -50,6 +51,12 @@ public static class DependencyInjection
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IUnidadTrabajoBecas, UnidadTrabajoBecasEfCore>();
         services.AddScoped<VigilarRevisionesSuspensionJob>();
+
+        // RF-22: llamada privada S4 -> S1 para validar y consumir el código de un solo uso (ADR-02, n.º 3).
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddHttpClient(ProveedorTokenServicioKeycloak.NombreCliente);
+        services.AddSingleton<IProveedorTokenServicio, ProveedorTokenServicioKeycloak>();
+        services.AddHttpClient<IValidadorOtp, ValidadorOtpS1Http>();
 
         services.AddOutboxRabbitMqDispatcher<BecaDbContext>(configuration, NombreProductor);
         services.AddS4TareasProgramadas(configuration);

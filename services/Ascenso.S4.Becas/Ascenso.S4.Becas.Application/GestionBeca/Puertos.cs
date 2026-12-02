@@ -23,6 +23,12 @@ public interface IBecaRepository
     /// y todavía no avisó al coordinador (HU-21.3).
     /// </summary>
     Task<IReadOnlyList<Guid>> ListarIdsConRevisionAlcanzadaAsync(DateOnly hoyCaracas, CancellationToken ct = default);
+
+    /// <summary>
+    /// Indica si la beca ya tiene una decisión REVOCACION confirmada con ese <paramref name="operationId"/> como
+    /// CorrelationId: el comando de revocación es idempotente por operationId (SEGURIDAD_INTERSERVICIOS §OTP).
+    /// </summary>
+    Task<bool> ExisteRevocacionConOperacionAsync(Guid becaId, Guid operationId, CancellationToken ct = default);
 }
 
 /// <summary>Proyección local de personas en S4, sin datos socioeconómicos (RF-18).</summary>

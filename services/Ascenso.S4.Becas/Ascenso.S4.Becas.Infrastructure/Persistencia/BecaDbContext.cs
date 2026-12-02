@@ -54,6 +54,7 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Navigation(x => x.Suspensiones).UsePropertyAccessMode(PropertyAccessMode.Field);
             builder.Ignore(x => x.SuspensionVigente);
             builder.Ignore(x => x.DesembolsosEnPausa);
+            builder.Ignore(x => x.TotalDesembolsado);
 
             builder.HasIndex(x => x.PostulanteId).HasDatabaseName("ix_becas_postulante");
             builder.HasIndex(x => x.ProgramaId).HasDatabaseName("ix_becas_programa");

@@ -27,6 +27,42 @@ internal sealed class BecaRepositoryEnMemoria : IBecaRepository
                         f <= hoyCaracas)
             .Select(b => b.Id)
             .ToList());
+
+    /// <summary>Decisiones confirmadas que consulta la idempotencia de la revocación (se enlaza a la unidad de trabajo).</summary>
+    public UnidadTrabajoEnMemoria? Unidad { get; set; }
+
+    public Task<bool> ExisteRevocacionConOperacionAsync(Guid becaId, Guid operationId, CancellationToken ct = default) =>
+        Task.FromResult(Unidad?.Decisiones.Any(d =>
+            d.Tipo == TipoDecision.REVOCACION &&
+            d.Sujeto.Id == becaId.ToString("D") &&
+            d.CorrelationId == operationId) ?? false);
+}
+
+internal sealed class ValidadorOtpFalso : IValidadorOtp
+{
+    public enum Resultado { Consumido, Invalido, Bloqueado, NoDisponible }
+
+    public Resultado Respuesta { get; set; } = Resultado.Consumido;
+    public List<(Guid UsuarioId, Ascenso.SharedKernel.Seguridad.TipoOperacionSensible Operacion, Guid RecursoId, Guid ChallengeId, string Codigo, Guid OperationId)> Llamadas { get; } = [];
+
+    public Task ValidarYConsumirAsync(
+        Guid usuarioId,
+        Ascenso.SharedKernel.Seguridad.TipoOperacionSensible operacion,
+        Guid recursoId,
+        Guid challengeId,
+        string codigo,
+        Guid operationId,
+        CancellationToken ct = default)
+    {
+        Llamadas.Add((usuarioId, operacion, recursoId, challengeId, codigo, operationId));
+        return Respuesta switch
+        {
+            Resultado.Invalido => throw ErroresOtp.Invalido(),
+            Resultado.Bloqueado => throw ErroresOtp.Bloqueado(),
+            Resultado.NoDisponible => throw ErroresOtp.NoDisponible(),
+            _ => Task.CompletedTask
+        };
+    }
 }
 
 internal sealed class UnidadTrabajoEnMemoria : IUnidadTrabajoBecas

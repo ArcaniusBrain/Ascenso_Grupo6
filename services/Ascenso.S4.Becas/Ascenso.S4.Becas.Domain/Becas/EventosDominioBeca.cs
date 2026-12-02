@@ -17,6 +17,15 @@ public sealed record BecaReanudada(
     Guid SuspensionId,
     DateTimeOffset Fecha) : IEventoDeDominio;
 
+/// <summary>Evento de dominio BecaRevocada (DDD_v3.3 §11b, HU-22.1, HU-22.2).</summary>
+public sealed record BecaRevocada(
+    Guid BecaId,
+    string Motivo,
+    bool IncumplimientoGrave,
+    decimal MontoNoDesembolsado,
+    string Moneda,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
 /// <summary>Llegó la fecha de revisión de una suspensión vigente (HU-21.3). No cambia el estado de la beca.</summary>
 public sealed record RevisionSuspensionAlcanzada(
     Guid BecaId,

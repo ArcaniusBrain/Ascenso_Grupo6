@@ -178,6 +178,11 @@ components:
         justificacion:
           type: string
           minLength: 3
+          description: Motivo de la revocación (HU-22.1).
+        incumplimientoGrave:
+          type: boolean
+          default: false
+          description: Obligatorio en true para revocar directamente una beca Activa (R19); Suspendida e Inactiva no lo exigen (R29).
         operationId:
           $ref: '#/components/schemas/Id'
         otp:
@@ -222,6 +227,7 @@ components:
           enum:
           - Suspender
           - Reanudar
+          - Revocar
         disponible:
           type: boolean
         motivoNoDisponible:
@@ -277,6 +283,17 @@ components:
         inicioUtc:
           type: string
           format: date-time
+    RevocacionValidacionRequest:
+      type: object
+      required:
+      - motivo
+      properties:
+        motivo:
+          type: string
+          minLength: 3
+        incumplimientoGrave:
+          type: boolean
+          default: false
     PostulacionRequest:
       type: object
       required:
@@ -4708,11 +4725,67 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/becas/{becaId}/revocacion/validar:
+    post:
+      tags:
+      - S4
+      summary: Validar la revocación antes de pedir el código de un solo uso (HU-22.1)
+      description: Comprueba motivo, estado e incumplimiento grave sin consumir ningún código. La interfaz solo pide el desafío a S1 (POST /api/v1/otp/challenges, operación REVOCAR_BECA) cuando responde 204.
+      operationId: S4postapiv1becasbecaIdrevocacionvalidar
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevocacionValidacionRequest'
+      responses:
+        '204':
+          description: La revocación procede; se puede pedir el código
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/becas/{becaId}/revocar:
     post:
       tags:
       - S4
-      summary: Revocar beca con justificación y OTP
+      summary: Revocar beca con motivo, incumplimiento grave y código de un solo uso (HU-22.1, HU-22.2)
+      description: Solo el coordinador del programa. Valida el dominio antes de consumir el código en S1 (fail closed, 503 si S1 no responde). Registra la decisión REVOCACION y publica BecaRevocada.v1 con el monto no desembolsado. Idempotente por operationId.
       operationId: S4postapiv1becasbecaIdrevocar
       responses:
         '200':
@@ -4753,6 +4826,12 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '422':
           description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Tercer intento fallido del código de un solo uso; espera de 1 hora (HU-22.1 FA-7)
           content:
             application/problem+json:
               schema:

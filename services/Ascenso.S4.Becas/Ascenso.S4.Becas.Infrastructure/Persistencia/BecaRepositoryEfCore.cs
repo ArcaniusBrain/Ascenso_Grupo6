@@ -35,6 +35,19 @@ public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
 
         return ids;
     }
+
+    public Task<bool> ExisteRevocacionConOperacionAsync(Guid becaId, Guid operationId, CancellationToken ct = default)
+    {
+        var sujetoId = becaId.ToString("D");
+        return db.RegistrosDecision
+            .AsNoTracking()
+            .AnyAsync(
+                r => r.Tipo == TipoDecision.REVOCACION &&
+                     r.Sujeto.Tipo == TipoSujeto.BECA &&
+                     r.Sujeto.Id == sujetoId &&
+                     r.CorrelationId == operationId,
+                ct);
+    }
 }
 
 /// <summary>Cédula de la proyección local de personas de S4 (sin datos socioeconómicos).</summary>

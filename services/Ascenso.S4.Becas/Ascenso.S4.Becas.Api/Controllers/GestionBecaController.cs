@@ -52,6 +52,49 @@ public sealed class GestionBecaController(ISender sender) : ControllerBase
         return Ok(resultado);
     }
 
+    /// <summary>
+    /// Validación previa de la revocación, sin código (HU-22.1 E4 y E7): la interfaz solo pide el desafío a S1
+    /// (<c>POST /api/v1/otp/challenges</c>, operación REVOCAR_BECA) cuando esta ruta responde 204.
+    /// </summary>
+    [HttpPost("revocacion/validar")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ValidarRevocacion(Guid becaId, [FromBody] RevocacionValidacionRequest body, CancellationToken ct)
+    {
+        await sender.Send(new ValidarRevocacionBecaQuery(ResolverActor(), becaId, body.Motivo, body.IncumplimientoGrave), ct);
+        return NoContent();
+    }
+
+    /// <summary>Revocar la beca con motivo, incumplimiento grave y código de un solo uso (HU-22.1, HU-22.2).</summary>
+    [HttpPost("revocar")]
+    [ProducesResponseType(typeof(OperacionBecaConfirmada), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Revocar(Guid becaId, [FromBody] RevocacionRequest body, CancellationToken ct)
+    {
+        var resultado = await sender.Send(
+            new RevocarBecaCommand(
+                ResolverActor(),
+                becaId,
+                body.Justificacion,
+                body.IncumplimientoGrave,
+                body.Otp?.ChallengeId ?? Guid.Empty,
+                body.Otp?.Codigo,
+                body.OperationId),
+            ct);
+
+        return Ok(resultado);
+    }
+
     [HttpGet("acciones")]
     [ProducesResponseType(typeof(AccionesBecaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -109,3 +152,19 @@ public sealed record SuspensionRequest(
 
 /// <summary>Cuerpo de <c>POST /api/v1/becas/{becaId}/reanudar</c> (HU-21.2).</summary>
 public sealed record ReanudacionRequest(string? Justificacion);
+
+/// <summary>Cuerpo de <c>POST /api/v1/becas/{becaId}/revocacion/validar</c> (HU-22.1).</summary>
+public sealed record RevocacionValidacionRequest(string? Motivo, bool IncumplimientoGrave = false);
+
+/// <summary>Código de un solo uso de la operación (<c>OtpDeOperacion</c> en contracts/openapi.yaml).</summary>
+public sealed record OtpDeOperacionRequest(Guid ChallengeId, string? Codigo);
+
+/// <summary>
+/// Cuerpo de <c>POST /api/v1/becas/{becaId}/revocar</c> (<c>RevocacionRequest</c>): <c>justificacion</c> es el motivo
+/// de la revocación (HU-22.1).
+/// </summary>
+public sealed record RevocacionRequest(
+    string? Justificacion,
+    Guid OperationId,
+    OtpDeOperacionRequest? Otp,
+    bool IncumplimientoGrave = false);

@@ -14,6 +14,20 @@ public static class MensajesBeca
     // Literal de HU-21.2.
     public const string JustificacionReanudacionObligatoria = "Debes justificar la reanudación.";
 
+    // Literales de HU-22.1.
+    public const string MotivoRevocacionObligatorio = "Debes documentar el motivo de la revocación.";
+    public const string ActivaSoloPorIncumplimientoGrave =
+        "Una beca activa solo se revoca directamente por incumplimiento grave. Suspéndela primero.";
+    public const string CodigoRevocacionNoValido = "El código no es válido. Solicita uno nuevo.";
+
+    // Propuestos para RF-22 (revocar-beca, design.md Open Questions).
+    public const string BecaNoRevocable = "Esta beca no se puede revocar en su estado actual.";
+    public const string BecaEstadoFinalNoCambia = "Una beca revocada o concluida no cambia de estado.";
+    public const string DesembolsosBecaRevocada = "La beca está revocada. No recibe más desembolsos.";
+    public const string VerificacionCodigoNoDisponible = "No se pudo verificar el código. Intenta de nuevo en unos minutos.";
+    public const string RevocacionFallidaTrasCodigo =
+        "No se pudo completar la revocación. Solicita un código nuevo e inténtalo otra vez.";
+
     // Propuestos (la HU describe la conducta, pero no fija el texto).
     public const string AccionRequeridaObligatoria = "Indica lo que el becario debe resolver para reanudar.";
     public const string BecaYaSuspendida = "La beca ya está suspendida. Puedes reanudarla o revocarla.";

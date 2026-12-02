@@ -91,8 +91,13 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         "BECA_NO_ENCONTRADA" or "SUSPENSION_NO_VIGENTE"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
         "BECA_YA_SUSPENDIDA" or "BECA_NO_ACTIVA" or "BECA_NO_SUSPENDIDA" or "BECA_EN_PAUSA" or "BECA_ESTADO_FINAL"
-            or "BECA_SUSPENDIDA" or "TRANSICION_BECA_NO_PERMITIDA" or "CONCURRENCIA_BECA"
+            or "BECA_SUSPENDIDA" or "BECA_REVOCADA" or "BECA_NO_REVOCABLE" or "TRANSICION_BECA_NO_PERMITIDA"
+            or "CONCURRENCIA_BECA" or "REVOCACION_NO_CONFIRMADA"
             => (StatusCodes.Status409Conflict, "Conflicto con el estado de la beca", ex.Codigo, ex.Message),
+        "OTP_BLOQUEADO"
+            => (StatusCodes.Status429TooManyRequests, "Demasiados intentos fallidos", ex.Codigo, ex.Message),
+        "OTP_NO_DISPONIBLE"
+            => (StatusCodes.Status503ServiceUnavailable, "Verificación no disponible", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };
 

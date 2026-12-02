@@ -30,6 +30,12 @@ public sealed class Beca : RaizDeAgregado<Guid>
     /// <summary>Indica si los desembolsos de la beca están en pausa por una suspensión (HU-21.1, R12).</summary>
     public bool DesembolsosEnPausa => Estado == EstadoBeca.Suspendida;
 
+    /// <summary>
+    /// Lo ya desembolsado de la beca. Punto de integración con RF-19/RF-20 (Leonel): se calculará a partir de los
+    /// pagos confirmados; mientras no existan desembolsos en S4 vale 0 (revocar-beca, design.md §1).
+    /// </summary>
+    public decimal TotalDesembolsado => 0m;
+
     private Beca()
     {
     }
@@ -173,6 +179,83 @@ public sealed class Beca : RaizDeAgregado<Guid>
     }
 
     /// <summary>
+    /// Valida, sin cambiar el estado, que la revocación procede (HU-22.1). Se usa antes de consumir el código de un solo
+    /// uso, para no gastarlo cuando la revocación no procede, y de nuevo al revocar.
+    /// </summary>
+    public void ValidarRevocacion(string? motivo, bool incumplimientoGrave)
+    {
+        if (EvaluarRevocacionPorEstado() is { } impedimento)
+        {
+            throw new ExcepcionDeDominio(impedimento.Mensaje, impedimento.Codigo);
+        }
+
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.MotivoRevocacionObligatorio, "MOTIVO_REVOCACION_OBLIGATORIO");
+        }
+
+        // Activa → Revocada solo por incumplimiento grave (R19); Suspendida e Inactiva no lo exigen (R29).
+        if (Estado == EstadoBeca.Activa && !incumplimientoGrave)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.ActivaSoloPorIncumplimientoGrave, "REVOCACION_REQUIERE_INCUMPLIMIENTO_GRAVE");
+        }
+    }
+
+    /// <summary>
+    /// Revoca la beca de forma definitiva (HU-22.1). Cierra la suspensión o pausa vigente sin tocar su motivo y deja
+    /// registrado el monto no desembolsado que el programa recupera (HU-22.2).
+    /// </summary>
+    public Dinero Revocar(string? motivo, bool incumplimientoGrave, DateTimeOffset ahoraUtc)
+    {
+        ValidarRevocacion(motivo, incumplimientoGrave);
+
+        var noDesembolsado = MontoNoDesembolsado();
+        SuspensionVigente?.Cerrar(ahoraUtc);
+
+        CambiarEstado(EstadoBeca.Revocada);
+        IncrementarVersion();
+
+        Registrar(new BecaRevocada(
+            Id,
+            motivo!.Trim(),
+            incumplimientoGrave,
+            noDesembolsado.Cantidad,
+            noDesembolsado.Moneda,
+            ahoraUtc));
+
+        return noDesembolsado;
+    }
+
+    /// <summary>
+    /// Parte aún no desembolsada de lo aprobado en la beca: suma de los tramos aprobados menos lo desembolsado, nunca
+    /// negativa (HU-22.2; decisión del usuario frente a R32, design.md §1). Sin tramos vale 0 USD.
+    /// </summary>
+    public Dinero MontoNoDesembolsado()
+    {
+        if (_tramos.Count == 0)
+        {
+            return Dinero.Cero();
+        }
+
+        var aprobado = _tramos.Select(t => t.MontoAprobado).Aggregate((total, monto) => total.Sumar(monto));
+        return new Dinero(Math.Max(0m, aprobado.Cantidad - TotalDesembolsado), aprobado.Moneda);
+    }
+
+    /// <summary>
+    /// Regla única que deben consumir los desembolsos (RF-19/RF-20): una beca suspendida tiene sus desembolsos en pausa
+    /// (HU-21.1) y una beca revocada no recibe más desembolsos (HU-22.2).
+    /// </summary>
+    public void ExigirDesembolsosPermitidos()
+    {
+        ExigirDesembolsosNoPausados();
+
+        if (Estado == EstadoBeca.Revocada)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.DesembolsosBecaRevocada, "BECA_REVOCADA");
+        }
+    }
+
+    /// <summary>
     /// Regla que consumen los desembolsos (RF-19/RF-20): mientras la beca está suspendida no se registran ni
     /// confirman desembolsos (HU-21.1 Escenarios 3 y 7). Como el desembolso vive dentro de este agregado,
     /// una confirmación simultánea con la suspensión choca por <c>Version</c>.
@@ -185,16 +268,21 @@ public sealed class Beca : RaizDeAgregado<Guid>
         }
     }
 
-    /// <summary>Acciones de suspensión y reanudación con su disponibilidad (HU-21.1, HU-21.2).</summary>
+    /// <summary>
+    /// Acciones de suspensión, reanudación y revocación con su disponibilidad (HU-21.1, HU-21.2, HU-22.1). La exigencia
+    /// de motivo e incumplimiento grave para revocar se valida al confirmar, no al listar.
+    /// </summary>
     public IReadOnlyList<AccionBecaDisponible> AccionesDisponibles()
     {
         var suspension = EvaluarSuspension();
         var reanudacion = EvaluarReanudacion();
+        var revocacion = EvaluarRevocacionPorEstado();
 
         return
         [
             new AccionBecaDisponible(AccionBeca.Suspender, suspension is null, suspension?.Mensaje),
-            new AccionBecaDisponible(AccionBeca.Reanudar, reanudacion is null, reanudacion?.Mensaje)
+            new AccionBecaDisponible(AccionBeca.Reanudar, reanudacion is null, reanudacion?.Mensaje),
+            new AccionBecaDisponible(AccionBeca.Revocar, revocacion is null, revocacion?.Mensaje)
         ];
     }
 
@@ -245,6 +333,14 @@ public sealed class Beca : RaizDeAgregado<Guid>
             => ("BECA_EN_PAUSA", MensajesBeca.BecaEnPausa),
         EstadoBeca.Suspendida => null,
         _ => ("BECA_NO_SUSPENDIDA", MensajesBeca.BecaNoSuspendida)
+    };
+
+    /// <summary>Estados desde los que se revoca: Activa, Suspendida e Inactiva (DDD §15.2; R29, R33).</summary>
+    private (string Codigo, string Mensaje)? EvaluarRevocacionPorEstado() => Estado switch
+    {
+        EstadoBeca.Activa or EstadoBeca.Suspendida or EstadoBeca.Inactiva => null,
+        EstadoBeca.Revocada or EstadoBeca.Concluida => ("BECA_ESTADO_FINAL", MensajesBeca.BecaEstadoFinalNoCambia),
+        _ => ("BECA_NO_REVOCABLE", MensajesBeca.BecaNoRevocable)
     };
 
     private void CambiarEstado(EstadoBeca destino)
