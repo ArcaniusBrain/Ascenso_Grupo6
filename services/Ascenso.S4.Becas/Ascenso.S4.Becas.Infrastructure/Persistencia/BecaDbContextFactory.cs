@@ -10,13 +10,14 @@ public sealed class BecaDbContextFactory : IDesignTimeDbContextFactory<BecaDbCon
 {
     public BecaDbContext CreateDbContext(string[] args)
     {
-        var cadenaConexion = Environment.GetEnvironmentVariable("ConnectionStrings__BecasDb")
-            ?? "Host=localhost;Port=5432;Database=ascenso;Username=postgres;Password=postgres";
+        var cadenaConexion = Environment.GetEnvironmentVariable("ASCENSO_MIGRATION_CONNECTION_STRING")
+            ?? Environment.GetEnvironmentVariable("ConnectionStrings__BecasDb")
+            ?? "Host=postgres;Port=5432;Database=ascenso;Username=s4_becas_migrator;Password=placeholder";
 
         var opciones = new DbContextOptionsBuilder<BecaDbContext>()
             .UseNpgsql(
                 cadenaConexion,
-                npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", BecaDbContext.Schema))
+                npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", BecaDbContext.Schema))
             .Options;
 
         return new BecaDbContext(opciones);
