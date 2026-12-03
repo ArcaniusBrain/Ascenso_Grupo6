@@ -2,6 +2,14 @@ using Ascenso.SharedKernel.TiposBase;
 
 namespace Ascenso.S4.Becas.Domain.Becas;
 
+/// <summary>Evento de dominio BecaActivada al pasar de Otorgada a Activa sin firma o tras firmarla (DDD_v3.3 §11b, S10, HU-16.1).</summary>
+public sealed record BecaActivada(
+    Guid BecaId,
+    Guid PostulanteId,
+    Guid ProgramaId,
+    string CodigoPeriodo,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
 /// <summary>Evento de dominio BecaSuspendida (DDD_v3.3 §11b, HU-21.1).</summary>
 public sealed record BecaSuspendida(
     Guid BecaId,
