@@ -2,6 +2,7 @@ using Ascenso.Messaging.Outbox;
 using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S4.Becas.Application.GestionBeca;
 using Ascenso.S4.Becas.Application.HistorialBecas;
+using Ascenso.S4.Becas.Application.Ofertas;
 using Ascenso.S4.Becas.Infrastructure.Integracion;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Ascenso.S4.Becas.Infrastructure.TareasProgramadas;
@@ -44,6 +45,15 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IConsultaHistorialBecas, ConsultaHistorialBecasEfCore>();
+
+        // RF-16: aceptación y rechazo de ofertas, regla C2 (D-3) y activación S10.
+        services.AddScoped<IOfertaRepository, OfertaRepositoryEfCore>();
+        services.AddScoped<IBeneficiosPersonaRepository, BeneficiosPersonaRepositoryEfCore>();
+        services.AddScoped<IReferenciaProgramaOferta, ReferenciaProgramaOfertaEfCore>();
+        services.AddScoped<IConsultaCostoMatricula, ConsultaCostoMatriculaEfCore>();
+        services.AddScoped<IBecaPorOfertaRepository, BecaPorOfertaRepositoryEfCore>();
+        services.AddScoped<IUnidadTrabajoOfertas, UnidadTrabajoOfertasEfCore>();
+        services.TryAddScoped<IConsultaEstadoPostulacion, ConsultaEstadoPostulacionPorDefecto>();
 
         // RF-21: suspensión, reanudación y aviso de fecha de revisión.
         services.TryAddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));

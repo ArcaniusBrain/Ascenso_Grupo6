@@ -133,6 +133,9 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OfertaId")
+                        .HasDatabaseName("ix_becas_oferta");
+
                     b.HasIndex("PostulanteId")
                         .HasDatabaseName("ix_becas_postulante");
 
@@ -229,6 +232,184 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("tramos_beca", "s4_becas");
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.BeneficioVigente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Alcance")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("alcance");
+
+                    b.Property<Guid>("BecaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.Property<bool>("CuentaComoActiva")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cuenta_como_activa");
+
+                    b.Property<Guid>("OfertaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_id");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("periodo");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<Guid>("beneficios_persona_id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beneficios_persona_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BecaId")
+                        .HasDatabaseName("ix_beneficios_vigentes_beca");
+
+                    b.HasIndex("beneficios_persona_id");
+
+                    b.ToTable("beneficios_vigentes", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.BeneficiosPersona", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("PostulanteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("postulante_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostulanteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_beneficios_persona_postulante");
+
+                    b.ToTable("beneficios_persona", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.Oferta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CartaReferencia")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("carta_referencia");
+
+                    b.Property<Guid>("CicloId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ciclo_id");
+
+                    b.Property<int>("DuracionPeriodos")
+                        .HasColumnType("integer")
+                        .HasColumnName("duracion_periodos");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<bool>("ExigeCompromiso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exige_compromiso");
+
+                    b.Property<DateOnly>("FechaLimite")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_limite");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("periodo");
+
+                    b.Property<Guid>("PostulacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("postulacion_id");
+
+                    b.Property<Guid>("PostulanteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("postulante_id");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<Guid>("ReservaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reserva_id");
+
+                    b.Property<Guid>("UniversidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("universidad_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostulanteId")
+                        .HasDatabaseName("ix_ofertas_postulante");
+
+                    b.HasIndex("PostulacionId", "CicloId")
+                        .HasDatabaseName("ix_ofertas_postulacion_ciclo");
+
+                    b.ToTable("ofertas", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaCostoMatricula", b =>
+                {
+                    b.Property<Guid>("UniversidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("universidad_id");
+
+                    b.Property<string>("CodigoPeriodo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_periodo");
+
+                    b.Property<DateTimeOffset>("ActualizadoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_utc");
+
+                    b.Property<string>("Moneda")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("monto_moneda");
+
+                    b.Property<decimal>("MontoCantidad")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("monto_cantidad");
+
+                    b.HasKey("UniversidadId", "CodigoPeriodo");
+
+                    b.ToTable("costos_matricula_vigentes", "s4_becas");
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaPersona", b =>
                 {
                     b.Property<Guid>("PersonaId")
@@ -267,6 +448,14 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("alcance");
+
+                    b.Property<string>("Modalidad")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("modalidad")
+                        .HasDefaultValueSql("'PorPeriodo'");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -395,6 +584,103 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.BeneficioVigente", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Ofertas.BeneficiosPersona", null)
+                        .WithMany("Beneficios")
+                        .HasForeignKey("beneficios_persona_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "MontoPeriodo", b1 =>
+                        {
+                            b1.Property<Guid>("BeneficioVigenteId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Cantidad")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("monto_cantidad");
+
+                            b1.Property<string>("Moneda")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("monto_moneda");
+
+                            b1.HasKey("BeneficioVigenteId");
+
+                            b1.ToTable("beneficios_vigentes", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BeneficioVigenteId");
+                        });
+
+                    b.Navigation("MontoPeriodo")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.Oferta", b =>
+                {
+                    b.OwnsOne("Ascenso.S4.Becas.Domain.Ofertas.CondicionesPermanencia", "Condiciones", b1 =>
+                        {
+                            b1.Property<Guid>("OfertaId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("HorasServicio")
+                                .HasColumnType("integer")
+                                .HasColumnName("condiciones_horas_servicio");
+
+                            b1.Property<decimal>("PromedioMinimo")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("condiciones_promedio_minimo");
+
+                            b1.Property<string>("ReportesExigidos")
+                                .IsRequired()
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)")
+                                .HasColumnName("condiciones_reportes_exigidos");
+
+                            b1.HasKey("OfertaId");
+
+                            b1.ToTable("ofertas", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OfertaId");
+                        });
+
+                    b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "Monto", b1 =>
+                        {
+                            b1.Property<Guid>("OfertaId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Cantidad")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("monto_cantidad");
+
+                            b1.Property<string>("Moneda")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("monto_moneda");
+
+                            b1.HasKey("OfertaId");
+
+                            b1.ToTable("ofertas", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OfertaId");
+                        });
+
+                    b.Navigation("Condiciones")
+                        .IsRequired();
+
+                    b.Navigation("Monto")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ascenso.SharedKernel.Trazabilidad.RegistroDecision", b =>
                 {
                     b.OwnsOne("Ascenso.SharedKernel.Trazabilidad.ActorDecision", "Actor", b1 =>
@@ -464,6 +750,11 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.Navigation("Suspensiones");
 
                     b.Navigation("Tramos");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.BeneficiosPersona", b =>
+                {
+                    b.Navigation("Beneficios");
                 });
 #pragma warning restore 612, 618
         }

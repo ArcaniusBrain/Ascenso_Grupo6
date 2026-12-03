@@ -84,15 +84,19 @@ app.Run();
 static (int Status, string Title, string Code, string Detail) MapearExcepcionDeDominio(ExcepcionDeDominio ex) =>
     ex.Codigo switch
     {
+        "OPERATION_ID_INVALIDO"
+            => (StatusCodes.Status400BadRequest, "Solicitud inválida", ex.Codigo, ex.Message),
         "NO_AUTENTICADO"
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
-        "ACCESO_DENEGADO_BECA"
+        "ACCESO_DENEGADO_BECA" or "ACCESO_DENEGADO_OFERTA"
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
-        "BECA_NO_ENCONTRADA" or "SUSPENSION_NO_VIGENTE"
+        "BECA_NO_ENCONTRADA" or "SUSPENSION_NO_VIGENTE" or "OFERTA_NO_ENCONTRADA" or "PROGRAMA_NO_ENCONTRADO"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
         "BECA_YA_SUSPENDIDA" or "BECA_NO_ACTIVA" or "BECA_NO_SUSPENDIDA" or "BECA_EN_PAUSA" or "BECA_ESTADO_FINAL"
             or "BECA_SUSPENDIDA" or "BECA_REVOCADA" or "BECA_NO_REVOCABLE" or "TRANSICION_BECA_NO_PERMITIDA"
             or "CONCURRENCIA_BECA" or "REVOCACION_NO_CONFIRMADA"
+            or "OFERTA_YA_ACEPTADA" or "OFERTA_YA_RECHAZADA" or "OFERTA_NO_DISPONIBLE"
+            or "DOBLE_BENEFICIO_PROGRAMA_COMPLETO" or "DOBLE_BENEFICIO_TOPE_MATRICULA" or "CONCURRENCIA_OFERTA"
             => (StatusCodes.Status409Conflict, "Conflicto con el estado de la beca", ex.Codigo, ex.Message),
         "OTP_BLOQUEADO"
             => (StatusCodes.Status429TooManyRequests, "Demasiados intentos fallidos", ex.Codigo, ex.Message),

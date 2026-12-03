@@ -96,6 +96,19 @@ public sealed class Beca : RaizDeAgregado<Guid>
     }
 
     /// <summary>
+    /// Activa una beca desde el estado Otorgada (S10, HU-16.1, HU-17.2).
+    /// Camino único de transición Otorgada → Activa para programas sin compromiso o tras su firma.
+    /// </summary>
+    public void Activar(DateTimeOffset ahoraUtc)
+    {
+        CambiarEstado(EstadoBeca.Activa);
+        IncrementarVersion();
+
+        var codigoPeriodo = _tramos.FirstOrDefault()?.Periodo.Valor ?? string.Empty;
+        Registrar(new BecaActivada(Id, PostulanteId, ProgramaId, codigoPeriodo, ahoraUtc));
+    }
+
+    /// <summary>
     /// Suspende una beca activa con motivo, acción requerida y fecha de revisión o marca de indefinida (HU-21.1).
     /// Los desembolsos quedan en pausa mientras dure la suspensión.
     /// </summary>

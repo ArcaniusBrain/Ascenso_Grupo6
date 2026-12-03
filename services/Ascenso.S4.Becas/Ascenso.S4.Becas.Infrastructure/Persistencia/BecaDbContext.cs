@@ -1,5 +1,6 @@
 using Ascenso.Messaging.Outbox;
 using Ascenso.S4.Becas.Domain.Becas;
+using Ascenso.S4.Becas.Domain.Ofertas;
 using Ascenso.SharedKernel.Trazabilidad;
 using Ascenso.SharedKernel.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -12,8 +13,12 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
 
     public DbSet<Beca> Becas => Set<Beca>();
     public DbSet<TramoBeca> TramosBeca => Set<TramoBeca>();
+    public DbSet<Oferta> Ofertas => Set<Oferta>();
+    public DbSet<BeneficiosPersona> BeneficiosPersonas => Set<BeneficiosPersona>();
+    public DbSet<BeneficioVigente> BeneficiosVigentes => Set<BeneficioVigente>();
     public DbSet<ReferenciaPersona> ReferenciasPersonas => Set<ReferenciaPersona>();
     public DbSet<ReferenciaPrograma> ReferenciasProgramas => Set<ReferenciaPrograma>();
+    public DbSet<ReferenciaCostoMatricula> CostosMatriculaVigentes => Set<ReferenciaCostoMatricula>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<RegistroDecision> RegistrosDecision => Set<RegistroDecision>();
@@ -58,6 +63,102 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
 
             builder.HasIndex(x => x.PostulanteId).HasDatabaseName("ix_becas_postulante");
             builder.HasIndex(x => x.ProgramaId).HasDatabaseName("ix_becas_programa");
+            builder.HasIndex(x => x.OfertaId).HasDatabaseName("ix_becas_oferta");
+        });
+
+        modelBuilder.Entity<Oferta>(builder =>
+        {
+            builder.ToTable("ofertas");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.PostulacionId).HasColumnName("postulacion_id").IsRequired();
+            builder.Property(x => x.PostulanteId).HasColumnName("postulante_id").IsRequired();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+            builder.Property(x => x.UniversidadId).HasColumnName("universidad_id").IsRequired();
+            builder.Property(x => x.CicloId).HasColumnName("ciclo_id").IsRequired();
+            builder.Property(x => x.ReservaId).HasColumnName("reserva_id").IsRequired();
+
+            builder.Property(x => x.Periodo)
+                .HasColumnName("periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.OwnsOne(x => x.Monto, dinero =>
+            {
+                dinero.Property(d => d.Cantidad).HasColumnName("monto_cantidad").HasPrecision(18, 2).IsRequired();
+                dinero.Property(d => d.Moneda).HasColumnName("monto_moneda").HasMaxLength(3).IsRequired();
+            });
+            builder.Navigation(x => x.Monto).IsRequired();
+
+            builder.Property(x => x.DuracionPeriodos).HasColumnName("duracion_periodos").IsRequired();
+            builder.Property(x => x.ExigeCompromiso).HasColumnName("exige_compromiso").IsRequired();
+
+            builder.OwnsOne(x => x.Condiciones, cond =>
+            {
+                cond.Property(c => c.PromedioMinimo).HasColumnName("condiciones_promedio_minimo").HasPrecision(5, 2).IsRequired();
+                cond.Property(c => c.HorasServicio).HasColumnName("condiciones_horas_servicio").IsRequired();
+                cond.Property(c => c.ReportesExigidos).HasColumnName("condiciones_reportes_exigidos").HasMaxLength(1000).IsRequired();
+            });
+            builder.Navigation(x => x.Condiciones).IsRequired();
+
+            builder.Property(x => x.FechaLimite)
+                .HasColumnName("fecha_limite")
+                .HasConversion(f => f.Fecha, d => new FechaLimite(d))
+                .IsRequired();
+
+            builder.Property(x => x.CartaReferencia).HasColumnName("carta_referencia").HasMaxLength(500);
+            builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.ConfigurarVersionExplicita<Oferta, Guid>();
+            builder.Ignore(x => x.MontoTotal);
+
+            builder.HasIndex(x => x.PostulanteId).HasDatabaseName("ix_ofertas_postulante");
+            builder.HasIndex(x => new { x.PostulacionId, x.CicloId }).HasDatabaseName("ix_ofertas_postulacion_ciclo");
+        });
+
+        modelBuilder.Entity<BeneficiosPersona>(builder =>
+        {
+            builder.ToTable("beneficios_persona");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.PostulanteId).HasColumnName("postulante_id").IsRequired();
+            builder.ConfigurarVersionExplicita<BeneficiosPersona, Guid>();
+
+            builder.HasMany(x => x.Beneficios)
+                .WithOne()
+                .HasForeignKey("beneficios_persona_id")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Navigation(x => x.Beneficios).UsePropertyAccessMode(PropertyAccessMode.Field);
+            builder.HasIndex(x => x.PostulanteId).IsUnique().HasDatabaseName("ux_beneficios_persona_postulante");
+        });
+
+        modelBuilder.Entity<BeneficioVigente>(builder =>
+        {
+            builder.ToTable("beneficios_vigentes");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property<Guid>("beneficios_persona_id").HasColumnName("beneficios_persona_id").IsRequired();
+            builder.Property(x => x.BecaId).HasColumnName("beca_id").IsRequired();
+            builder.Property(x => x.OfertaId).HasColumnName("oferta_id").IsRequired();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+            builder.Property(x => x.Alcance).HasColumnName("alcance").HasConversion<string>().HasMaxLength(20).IsRequired();
+
+            builder.Property(x => x.Periodo)
+                .HasColumnName("periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.OwnsOne(x => x.MontoPeriodo, dinero =>
+            {
+                dinero.Property(d => d.Cantidad).HasColumnName("monto_cantidad").HasPrecision(18, 2).IsRequired();
+                dinero.Property(d => d.Moneda).HasColumnName("monto_moneda").HasMaxLength(3).IsRequired();
+            });
+            builder.Navigation(x => x.MontoPeriodo).IsRequired();
+
+            builder.Property(x => x.CuentaComoActiva).HasColumnName("cuenta_como_activa").IsRequired();
+            builder.HasIndex(x => x.BecaId).HasDatabaseName("ix_beneficios_vigentes_beca");
         });
 
         modelBuilder.Entity<Suspension>(builder =>
@@ -129,6 +230,24 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.ProgramaId).HasColumnName("programa_id").ValueGeneratedNever();
             builder.Property(x => x.Nombre).HasColumnName("nombre").HasMaxLength(200).IsRequired();
             builder.Property(x => x.Alcance).HasColumnName("alcance").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.Property(x => x.Modalidad)
+                .HasColumnName("modalidad")
+                .HasConversion<string>()
+                .HasMaxLength(30)
+                .HasDefaultValueSql("'PorPeriodo'")
+                .HasSentinel((ModalidadPago)(-1))
+                .IsRequired();
+        });
+
+        modelBuilder.Entity<ReferenciaCostoMatricula>(builder =>
+        {
+            builder.ToTable("costos_matricula_vigentes");
+            builder.HasKey(x => new { x.UniversidadId, x.CodigoPeriodo });
+            builder.Property(x => x.UniversidadId).HasColumnName("universidad_id").ValueGeneratedNever();
+            builder.Property(x => x.CodigoPeriodo).HasColumnName("codigo_periodo").HasMaxLength(20).ValueGeneratedNever();
+            builder.Property(x => x.MontoCantidad).HasColumnName("monto_cantidad").HasPrecision(18, 2).IsRequired();
+            builder.Property(x => x.Moneda).HasColumnName("monto_moneda").HasMaxLength(3).IsRequired();
+            builder.Property(x => x.ActualizadoUtc).HasColumnName("actualizado_utc").IsRequired();
         });
 
         modelBuilder.ConfigurarOutboxEInbox();
