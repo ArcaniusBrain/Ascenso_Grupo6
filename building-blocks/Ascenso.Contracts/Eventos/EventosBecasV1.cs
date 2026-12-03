@@ -48,12 +48,31 @@ public sealed record BecaActivadaV1(
     Guid ProgramaId,
     string CodigoPeriodo);
 
+/// <summary>
+/// Beca suspendida (HU-21.1). <c>FechaRevision</c> nula significa suspensión indefinida.
+/// <c>Motivo</c> y <c>AccionRequerida</c> son opcionales (compatibles con v1) y permiten a S6 incluir
+/// el motivo en el correo al becario, como confirmó el cliente.
+/// </summary>
 public sealed record BecaSuspendidaV1(
     Guid BecaId,
     Guid PostulanteId,
     Guid ProgramaId,
     string TipoSuspension,
-    DateOnly? FechaRevision);
+    DateOnly? FechaRevision,
+    string? Motivo = null,
+    string? AccionRequerida = null);
+
+/// <summary>
+/// Llegó la fecha de revisión (UTC-4) de una suspensión que sigue vigente (HU-21.3). S6 avisa al
+/// coordinador responsable del programa; el estado de la beca no cambia.
+/// </summary>
+public sealed record RevisionSuspensionAlcanzadaV1(
+    Guid BecaId,
+    Guid PostulanteId,
+    Guid ProgramaId,
+    Guid SuspensionId,
+    string Motivo,
+    DateOnly FechaRevision);
 
 public sealed record BecaRevocadaV1(
     Guid BecaId,

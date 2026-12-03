@@ -10,7 +10,8 @@ PostulacionConsolidada,S3,S6,Proyección ranking,No decidir selección desde rea
 OfertaEmitida,S4,"S2, S3, S6","Vincular reserva, postulación y correo",Clave ofertaId
 OfertaAceptada,S4,"S2, S3, S6","Confirmar otorgamiento, beca y avisos",D-3 ya persistió ambas raíces S4
 OfertaRechazada / OfertaExpirada,S4,"S2, S3, S6","Liberar reserva, retirar, sugerir espera",Compensar de manera idempotente
-BecaActivada / BecaSuspendida,S4,"S3, S6","Proyección de estado en S3 (informativa), avisos e indicadores","HU-01.2 siempre valida por consulta síncrona S3->S4 (fail closed)"
+BecaActivada / BecaSuspendida,S4,"S3, S6","Proyección de estado en S3 (informativa), avisos e indicadores; BecaActivada también al reanudar (HU-21.2); BecaSuspendida con Motivo y AccionRequerida opcionales (HU-21.1)","HU-01.2 siempre valida por consulta síncrona S3->S4 (fail closed)"
+RevisionSuspensionAlcanzada,S4,S6,"Aviso al coordinador del programa al llegar (UTC-4) la fecha de revisión de una suspensión vigente (HU-21.3)","Un aviso por suspensión (idempotente); no cambia el estado de la beca ni registra decisión"
 BecaRevocada,S4,"S2, S3, S6","Liberación eventual segura en S2, proyección en S3, audit",No sobreliberar fondos
 BecaInactivada,S4,"S3, S6","Proyección de estado en S3 e indicadores en S6",R27 cupo/presupuesto se conservan; no cuenta como activa (S6)
 PagoConfirmado / PagoFallido / PagoDevuelto,S4,"S2, S6",Registrar desembolso y estado,No duplicar ni reescribir pago previo

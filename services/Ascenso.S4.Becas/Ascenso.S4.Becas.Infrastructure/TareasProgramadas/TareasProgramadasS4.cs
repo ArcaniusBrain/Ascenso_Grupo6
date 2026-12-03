@@ -1,0 +1,100 @@
+using Ascenso.S4.Becas.Application.GestionBeca;
+using Ascenso.S4.Becas.Infrastructure.Persistencia;
+using Hangfire;
+using Hangfire.PostgreSql;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Npgsql;
+
+namespace Ascenso.S4.Becas.Infrastructure.TareasProgramadas;
+
+/// <summary>Configuración de Hangfire en S4 (sección <c>Hangfire</c>).</summary>
+public sealed class OpcionesTareasProgramadasS4
+{
+    public const string Seccion = "Hangfire";
+
+    /// <summary>Activa el servidor de Hangfire. Se desactiva en pruebas y en <c>--migrar</c>.</summary>
+    public bool Habilitado { get; set; } = true;
+
+    /// <summary>Cron de la vigilancia de fechas de revisión (HU-21.3). Por defecto, cada hora.</summary>
+    public string CronRevisionSuspensiones { get; set; } = "0 * * * *";
+}
+
+/// <summary>
+/// Tareas programadas de S4 con Hangfire (lámina de decisiones obligatorias). El almacenamiento vive en el schema
+/// propio <c>s4_becas</c>; sus tablas las crea el rol de migración en <c>--migrar</c>, porque el rol de ejecución no
+/// tiene permiso de crear tablas (deploy/postgres/init-schemas.sql).
+/// </summary>
+public static class TareasProgramadasS4
+{
+    public const string IdRevisionSuspensiones = "s4-revision-suspensiones";
+
+    public static IServiceCollection AddS4TareasProgramadas(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<OpcionesTareasProgramadasS4>(configuration.GetSection(OpcionesTareasProgramadasS4.Seccion));
+
+        var opciones = configuration.GetSection(OpcionesTareasProgramadasS4.Seccion).Get<OpcionesTareasProgramadasS4>()
+            ?? new OpcionesTareasProgramadasS4();
+        var cadenaConexion = configuration.GetConnectionString("BecasDb");
+
+        if (!opciones.Habilitado || string.IsNullOrWhiteSpace(cadenaConexion))
+        {
+            return services;
+        }
+
+        services.AddHangfire(config => config
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UsePostgreSqlStorage(
+                bootstrapper => bootstrapper.UseNpgsqlConnection(cadenaConexion),
+                new PostgreSqlStorageOptions
+                {
+                    SchemaName = BecaDbContext.Schema,
+                    PrepareSchemaIfNecessary = false
+                }));
+
+        services.AddHangfireServer();
+        services.AddHostedService<RegistroTareasRecurrentesS4>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Crea o actualiza las tablas de Hangfire en <c>s4_becas</c>. Se invoca desde <c>--migrar</c> con el rol de migración.
+    /// </summary>
+    public static void InstalarAlmacenamiento(string cadenaConexion)
+    {
+        using var conexion = new NpgsqlConnection(cadenaConexion);
+        conexion.Open();
+        PostgreSqlObjectsInstaller.Install(conexion, BecaDbContext.Schema);
+    }
+}
+
+/// <summary>Registra (o actualiza) las tareas recurrentes de S4 al arrancar el servicio.</summary>
+internal sealed class RegistroTareasRecurrentesS4(
+    IRecurringJobManager tareasRecurrentes,
+    IOptions<OpcionesTareasProgramadasS4> opciones,
+    ILogger<RegistroTareasRecurrentesS4> logger) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        tareasRecurrentes.AddOrUpdate<VigilarRevisionesSuspensionJob>(
+            TareasProgramadasS4.IdRevisionSuspensiones,
+            job => job.EjecutarAsync(CancellationToken.None),
+            opciones.Value.CronRevisionSuspensiones,
+            new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+
+        logger.LogInformation(
+            "Tarea recurrente {Tarea} registrada con cron {Cron} (HU-21.3).",
+            TareasProgramadasS4.IdRevisionSuspensiones,
+            opciones.Value.CronRevisionSuspensiones);
+
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}

@@ -94,3 +94,282 @@ El sistema MUST restringir la consulta del historial de becas según el rol del 
 - **GIVEN** que Elena tiene el rol de Dirección y existen becas registradas en "Becas Ingeniería"
 - **WHEN** consulta el historial de becas de María por cédula o el historial agregado de "Becas Ingeniería"
 - **THEN** el sistema le concede acceso y devuelve las becas correspondientes sin datos socioeconómicos
+
+### Requirement: Suspensión de una beca activa con motivo, acción requerida y fecha de revisión (HU-21.1)
+
+El sistema SHALL permitir que el coordinador del programa suspenda una beca *Activa* indicando el motivo, lo que el becario debe resolver para reanudar y una fecha de revisión o la marca de indefinida. La beca queda *Suspendida* sin cancelarse, y la decisión queda registrada con autor, fecha, motivo y fecha de revisión (HU-21.1).
+
+#### Scenario: Suspensión con fecha de revisión
+- **GIVEN** que la beca de Pedro está *Activa*
+- **WHEN** el coordinador la suspende con el motivo "Constancia de matrícula pendiente", lo que debe resolver "Entregar la constancia de matrícula" y la fecha de revisión 15/11/2026
+- **THEN** la beca queda *Suspendida*, con motivo, fecha de revisión, autor y fecha de la decisión registrados
+- **AND** Pedro ve el motivo, lo que debe resolver y la fecha de revisión 15/11/2026 en el detalle de su beca
+
+#### Scenario: Falta la fecha de revisión
+- **GIVEN** que el coordinador está suspendiendo la beca *Activa* de Pedro con un motivo
+- **WHEN** confirma sin fecha de revisión y sin marcarla como indefinida
+- **THEN** la beca sigue *Activa* y el sistema muestra "Indica una fecha de revisión o marca la suspensión como indefinida."
+
+#### Scenario: Falta el motivo de la suspensión
+- **GIVEN** que el coordinador está suspendiendo la beca *Activa* de Pedro
+- **WHEN** confirma sin escribir el motivo
+- **THEN** el sistema no permite confirmar y muestra "Debes indicar el motivo de la suspensión."
+
+### Requirement: Solo una beca activa puede suspenderse (HU-21.1)
+
+El sistema SHALL ofrecer "Suspender" únicamente para becas en estado *Activa*. Una beca ya *Suspendida* no se vuelve a suspender y conserva el motivo y la fecha de revisión originales (HU-21.1).
+
+#### Scenario: Beca que no está activa
+- **GIVEN** que la beca de Ana está *Otorgada* y aún no está *Activa*
+- **WHEN** el coordinador consulta sus acciones
+- **THEN** la opción "Suspender" no está disponible
+
+#### Scenario: Beca ya suspendida
+- **GIVEN** que la beca de Pedro ya está *Suspendida* con el motivo "Constancia de matrícula pendiente"
+- **WHEN** el coordinador consulta sus acciones
+- **THEN** la opción "Suspender" no está disponible y el motivo y la fecha de revisión originales se conservan
+
+### Requirement: Solo el coordinador del programa suspende o reanuda (HU-21.1, HU-21.2)
+
+El sistema SHALL permitir suspender y reanudar una beca únicamente al coordinador responsable del programa de esa beca. A cualquier otro usuario no le ofrece "Suspender" ni "Reanudar" (HU-21.1 FA-7, HU-21.2 FA-4).
+
+#### Scenario: Usuario sin función de coordinación del programa
+- **GIVEN** que la beca *Activa* de Pedro pertenece a "Becas Ingeniería"
+- **WHEN** un usuario que no coordina "Becas Ingeniería" consulta las acciones de esa beca
+- **THEN** las opciones "Suspender" y "Reanudar" no están disponibles
+
+### Requirement: Aviso de suspensión al becario con el motivo (HU-21.1)
+
+Al suspender una beca, el sistema SHALL avisar automáticamente al becario afectado, por correo como canal mínimo. El aviso incluye el motivo, lo que debe resolver y la fecha de revisión, o indica que la suspensión es indefinida y se resolverá de forma manual. Ningún otro becario recibe datos de esa suspensión (HU-21.1).
+
+#### Scenario: Aviso al becario con el motivo
+- **GIVEN** que la beca de Pedro está *Activa*
+- **WHEN** el coordinador la suspende con el motivo "Constancia de matrícula pendiente" y la fecha de revisión 15/11/2026
+- **THEN** Pedro recibe por correo el aviso de que su beca quedó *Suspendida*, con el motivo "Constancia de matrícula pendiente" y la acción que se espera de él
+
+#### Scenario: Suspensión indefinida
+- **GIVEN** que la suspensión de la beca de Pedro se marcó como indefinida
+- **WHEN** Pedro recibe la notificación
+- **THEN** el mensaje indica que no hay fecha de revisión y que la suspensión se resolverá de forma manual
+
+#### Scenario: Solo el becario afectado
+- **GIVEN** que se suspendió la beca de Pedro
+- **WHEN** Lucía, becaria del mismo programa, revisa su correo y su beca
+- **THEN** Lucía no recibe ningún aviso ni ve datos de la suspensión de Pedro
+
+### Requirement: Desembolsos en pausa mientras la beca está suspendida (HU-21.1)
+
+Mientras una beca esté *Suspendida*, el sistema SHALL impedir registrar o confirmar sus desembolsos y mostrar "La beca está suspendida. Sus desembolsos están en pausa.". Una beca nunca queda a la vez *Suspendida* y con un desembolso pagado durante la suspensión (HU-21.1).
+
+#### Scenario: Desembolsos en pausa
+- **GIVEN** que la beca de Pedro está *Suspendida* y tiene un desembolso programado para el 30/10/2026
+- **WHEN** el administrador financiero intenta registrar ese desembolso
+- **THEN** el sistema no lo permite y muestra "La beca está suspendida. Sus desembolsos están en pausa."
+
+#### Scenario: Suspensión simultánea con la confirmación de un desembolso
+- **GIVEN** que el administrador financiero está confirmando con un código válido un desembolso de la beca *Activa* de Pedro
+- **WHEN** el coordinador registra la suspensión de esa misma beca antes de que la confirmación se complete
+- **THEN** el desembolso no se confirma y el administrador ve "La beca está suspendida. Sus desembolsos están en pausa."
+- **AND** la beca no queda a la vez *Suspendida* y con ese desembolso pagado
+
+### Requirement: Reanudación justificada de una beca suspendida (HU-21.2)
+
+El sistema SHALL permitir que el coordinador del programa reanude una beca *Suspendida* escribiendo una justificación. La beca vuelve a *Activa*, la decisión queda registrada con autor, fecha y justificación sin sobrescribir la suspensión previa, y sus desembolsos dejan de estar en pausa, incluidos los que vencieron durante la suspensión (HU-21.2).
+
+#### Scenario: Reanudación con justificación
+- **GIVEN** que la beca de Pedro está *Suspendida* por "Constancia de matrícula pendiente"
+- **WHEN** el coordinador la reanuda con la justificación "Constancia entregada el 10/11/2026"
+- **THEN** la beca queda *Activa*, la decisión queda registrada con autor, fecha y justificación, y su siguiente desembolso programado puede registrarse
+
+#### Scenario: Sin justificación
+- **GIVEN** que la beca de Pedro está *Suspendida*
+- **WHEN** el coordinador confirma "Reanudar" sin justificación
+- **THEN** la beca sigue *Suspendida* y el sistema muestra "Debes justificar la reanudación."
+
+#### Scenario: Desembolso vencido durante la suspensión
+- **GIVEN** que la beca de Pedro estuvo *Suspendida* desde el 01/10/2026 y tenía un desembolso de 300 programado para el 30/10/2026, que no se pudo registrar
+- **WHEN** el coordinador la reanuda el 10/11/2026 con una justificación
+- **THEN** ese desembolso del 30/10/2026 deja de estar en pausa y el administrador financiero puede registrarlo y confirmarlo
+
+### Requirement: Becas que no pueden reanudarse (HU-21.2)
+
+El sistema SHALL no ofrecer "Reanudar" cuando la beca está *Suspendida* con el motivo "Pausa", y en ese caso SHALL remitir a la reactivación tras pausa. Tampoco lo ofrece cuando la beca está *Revocada* o *Concluida*, que son estados finales y no se reactivan (HU-21.2).
+
+#### Scenario: Beca en pausa
+- **GIVEN** que la beca de Lucía está *Suspendida* con el motivo "Pausa"
+- **WHEN** el coordinador consulta sus acciones
+- **THEN** la opción "Reanudar" no está disponible y el sistema indica que debe usarse la reactivación tras pausa
+
+#### Scenario: Beca revocada
+- **GIVEN** que la beca de Juan está *Revocada*
+- **WHEN** el coordinador consulta sus acciones
+- **THEN** la opción "Reanudar" no está disponible
+
+#### Scenario: Beca concluida
+- **GIVEN** que la beca de Ana está *Concluida*
+- **WHEN** el coordinador consulta sus acciones
+- **THEN** la opción "Reanudar" no está disponible y el sistema indica que una beca concluida no se reactiva
+
+### Requirement: Una sola reanudación ante confirmaciones simultáneas (HU-21.2)
+
+Cuando dos coordinadores reanudan la misma beca casi al mismo tiempo, el sistema SHALL aplicar y registrar una sola reanudación e informar al segundo coordinador que la beca ya no está *Suspendida* (HU-21.2).
+
+#### Scenario: Reanudación simultánea por dos coordinadores
+- **GIVEN** que la beca de Pedro está *Suspendida* y dos coordinadores del mismo programa abren la opción "Reanudar" casi al mismo tiempo
+- **WHEN** ambos confirman la reanudación con una justificación
+- **THEN** la beca queda *Activa* con una sola reanudación registrada y el segundo coordinador ve que la beca ya no está *Suspendida*
+
+### Requirement: Aviso al coordinador al llegar la fecha de revisión (HU-21.3)
+
+Al comenzar el día de la fecha de revisión de una suspensión en UTC-4, si la beca sigue *Suspendida*, el sistema SHALL avisar una sola vez al coordinador responsable del programa de esa beca. El aviso incluye el becario, el motivo, la fecha de revisión y la indicación de revisar el caso, y no cambia el estado de la beca (HU-21.3).
+
+#### Scenario: Aviso al llegar la fecha de revisión
+- **GIVEN** que la beca de Pedro está *Suspendida* con el motivo "Constancia de matrícula pendiente" y fecha de revisión 15/11/2026
+- **WHEN** llega el 15/11/2026 y la beca sigue *Suspendida*
+- **THEN** el coordinador responsable del programa recibe un aviso con el becario, el motivo y la fecha de revisión, y la indicación de revisar el caso
+
+#### Scenario: El aviso no cambia el estado de la beca
+- **GIVEN** que el coordinador recibió el aviso de la fecha de revisión de la beca de Pedro
+- **WHEN** no registra ninguna decisión
+- **THEN** la beca sigue *Suspendida*, con sus desembolsos en pausa, y no se registra ningún cambio de estado
+
+#### Scenario: El día de la fecha de revisión se cuenta en UTC-4
+- **GIVEN** que la beca de Pedro está *Suspendida* con fecha de revisión 15/11/2026
+- **WHEN** son las 23:00 del 14/11/2026 en UTC-4
+- **THEN** el coordinador todavía no ha recibido el aviso, y lo recibe dentro del día 15/11/2026 en UTC-4
+
+#### Scenario: El aviso llega solo al coordinador del programa
+- **GIVEN** que la beca *Suspendida* de Pedro pertenece a "Becas Arte" y llegó su fecha de revisión
+- **WHEN** se envía el aviso
+- **THEN** lo recibe el coordinador responsable de "Becas Arte" y no los coordinadores de otros programas
+
+### Requirement: Sin aviso de revisión para suspensiones indefinidas o ya resueltas (HU-21.3)
+
+El sistema SHALL no enviar el aviso de fecha de revisión cuando la suspensión es indefinida o cuando la beca ya salió de *Suspendida* antes de esa fecha (HU-21.3).
+
+#### Scenario: Suspensión indefinida sin aviso
+- **GIVEN** que la suspensión de la beca de Lucía se marcó como indefinida, sin fecha de revisión
+- **WHEN** pasan los meses sin que se resuelva
+- **THEN** el sistema no envía ningún aviso de fecha de revisión por esa beca
+
+#### Scenario: Beca reanudada antes de la fecha de revisión
+- **GIVEN** que la beca de Pedro tenía fecha de revisión 15/11/2026 y el coordinador la reanudó el 10/11/2026
+- **WHEN** llega el 15/11/2026
+- **THEN** el sistema no envía el aviso, porque la beca ya no está *Suspendida*
+
+### Requirement: Revocación de una beca con motivo y código de un solo uso (HU-22.1)
+
+El sistema SHALL permitir que el coordinador del programa revoque de forma definitiva una beca *Suspendida* o *Inactiva*, o una beca *Activa* por incumplimiento grave, documentando el motivo y confirmando con un código de un solo uso válido. La decisión queda registrada con autor, fecha y motivo (HU-22.1).
+
+#### Scenario: Revocación de una beca suspendida
+- **GIVEN** que la beca de Juan está *Suspendida*
+- **WHEN** el coordinador la revoca con el motivo "Retiro de la universidad" e ingresa el código de un solo uso recibido
+- **THEN** la beca queda *Revocada* y la decisión queda registrada con autor, fecha y motivo
+
+#### Scenario: Revocación directa por incumplimiento grave
+- **GIVEN** que la beca de Juan está *Activa*
+- **WHEN** el coordinador la revoca con el motivo "Incumplimiento grave de las condiciones de la beca", indica que se debe a un incumplimiento grave e ingresa un código de un solo uso válido
+- **THEN** la beca pasa de *Activa* a *Revocada* sin pasar por *Suspendida*
+
+#### Scenario: Revocación directa por incumplir las condiciones de permanencia
+- **GIVEN** que la beca *Activa* de Juan no cumple las condiciones de permanencia de su programa, según la evaluación del seguimiento académico
+- **WHEN** el coordinador la revoca indicando ese incumplimiento de permanencia como incumplimiento grave e ingresa un código de un solo uso válido
+- **THEN** la beca pasa de *Activa* a *Revocada* sin pasar por *Suspendida*, con el motivo documentado
+
+#### Scenario: Revocación de una beca inactiva
+- **GIVEN** que la beca de Rosa en "Becas Arte" quedó *Inactiva* porque no se renovó para 2027-1
+- **WHEN** el coordinador la revoca con el motivo "La becaria no continuará en el programa" e ingresa un código de un solo uso válido
+- **THEN** la beca pasa de *Inactiva* a *Revocada* y la decisión queda registrada con autor, fecha y motivo
+
+### Requirement: Validaciones previas al envío del código de revocación (HU-22.1)
+
+El sistema SHALL validar el motivo y el estado de la beca antes de que se envíe el código de un solo uso. Sin motivo muestra "Debes documentar el motivo de la revocación.". Si la beca está *Activa* sin incumplimiento grave muestra "Una beca activa solo se revoca directamente por incumplimiento grave. Suspéndela primero.". En ambos casos no se envía el código y la beca no cambia (HU-22.1).
+
+#### Scenario: Falta el motivo de la revocación
+- **GIVEN** que el coordinador está revocando la beca *Suspendida* de Juan
+- **WHEN** intenta confirmar sin documentar el motivo
+- **THEN** el sistema no envía el código y muestra "Debes documentar el motivo de la revocación."
+
+#### Scenario: Beca activa sin incumplimiento grave
+- **GIVEN** que la beca de Juan está *Activa*
+- **WHEN** el coordinador intenta revocarla con el motivo "Retiro de la universidad" sin indicar que se debe a un incumplimiento grave
+- **THEN** el sistema no envía el código, la beca sigue *Activa* y muestra "Una beca activa solo se revoca directamente por incumplimiento grave. Suspéndela primero."
+
+### Requirement: Código de un solo uso inválido o bloqueado (HU-22.1)
+
+Si el código de un solo uso es incorrecto, ya se usó o expiró, el sistema SHALL dejar la beca sin cambios y mostrar "El código no es válido. Solicita uno nuevo.". Tras el tercer intento fallido, el sistema SHALL bloquear la revocación y no aceptar nuevos códigos hasta que pase 1 hora (HU-22.1).
+
+#### Scenario: Código inválido
+- **GIVEN** que el coordinador está revocando la beca *Suspendida* de Juan
+- **WHEN** ingresa un código de un solo uso que no coincide con el enviado
+- **THEN** la beca sigue *Suspendida* y el sistema muestra "El código no es válido. Solicita uno nuevo."
+
+#### Scenario: Tercer intento fallido
+- **GIVEN** que el coordinador ya ingresó dos códigos de un solo uso incorrectos al revocar la beca *Suspendida* de Juan
+- **WHEN** ingresa un tercer código de un solo uso incorrecto
+- **THEN** el sistema bloquea la revocación y no acepta nuevos códigos hasta que pase 1 hora, y la beca sigue *Suspendida*
+
+### Requirement: Estados que no admiten la revocación (HU-22.1)
+
+El sistema SHALL no ofrecer "Revocar" cuando la beca está *Otorgada*, *Renovada*, *Revocada* o *Concluida*. Una beca ya revocada conserva el motivo, el autor y la fecha de la revocación original (HU-22.1).
+
+#### Scenario: Beca ya revocada
+- **GIVEN** que la beca de Juan ya está *Revocada*
+- **WHEN** el coordinador consulta sus acciones
+- **THEN** la opción "Revocar" no está disponible y el motivo, el autor y la fecha de la revocación original se conservan
+
+#### Scenario: Beca en un estado que no admite revocación
+- **GIVEN** que la beca de Ana está *Otorgada* y aún no está *Activa*
+- **WHEN** el coordinador consulta sus acciones
+- **THEN** la opción "Revocar" no está disponible
+
+#### Scenario: Beca concluida no se revoca
+- **GIVEN** que la beca de Ana está *Concluida*
+- **WHEN** el coordinador consulta sus acciones
+- **THEN** la opción "Revocar" no está disponible y no se registra ninguna decisión de revocación para esa beca
+
+### Requirement: Solo el coordinador del programa revoca (HU-22.1)
+
+El sistema SHALL permitir revocar una beca únicamente al coordinador responsable del programa de esa beca; a cualquier otro usuario no le ofrece "Revocar" (HU-22.1 FA-6).
+
+#### Scenario: Usuario sin función de coordinación del programa
+- **GIVEN** que la beca *Suspendida* de Juan pertenece a "Becas Ingeniería"
+- **WHEN** un usuario que no coordina "Becas Ingeniería" intenta revocarla
+- **THEN** el sistema no lo permite y la beca sigue *Suspendida*
+
+### Requirement: Revocación y desembolso confirmado casi al mismo tiempo (HU-22.1)
+
+Cuando un desembolso se confirma inmediatamente antes de la revocación, el sistema SHALL registrar la revocación y mantener el desembolso confirmado como pagado, sin reclamarlo. Ambos eventos quedan en el historial con el orden real en que ocurrieron, y ninguna de las dos operaciones se aplica sobre un estado de la beca que ya cambió (HU-22.1).
+
+#### Scenario: Desembolso confirmado inmediatamente antes de la revocación
+- **GIVEN** que el administrador financiero confirmó con un código de un solo uso válido un desembolso de la beca *Activa* de Luis
+- **WHEN** el coordinador revoca esa misma beca justo después de que la confirmación quedó registrada
+- **THEN** la revocación se registra, el desembolso confirmado permanece como pagado y no se reclama automáticamente, y ambos eventos quedan en el historial con el orden real en que ocurrieron
+
+### Requirement: Monto no desembolsado que libera la revocación (HU-22.2)
+
+Al revocar, el sistema SHALL informar al presupuesto del programa la parte aún no desembolsada de lo aprobado en la beca, sin reclamar lo ya desembolsado, para que el programa recupere ese monto y un cupo. Una beca sin desembolsos libera todo lo aprobado (HU-22.2).
+
+#### Scenario: Liberación de lo no desembolsado
+- **GIVEN** que la beca de Juan tiene 3.000 aprobados en su oferta para el periodo en curso, de los cuales se desembolsaron 1.000, y el programa tiene 5.000 disponibles y 0 cupos libres
+- **WHEN** se revoca la beca
+- **THEN** el programa muestra 7.000 disponibles y 1 cupo libre
+
+#### Scenario: Lo desembolsado no se reclama
+- **GIVEN** que la beca revocada de Juan tuvo 1.000 desembolsados
+- **WHEN** el administrador financiero consulta los movimientos de la beca
+- **THEN** los 1.000 siguen registrados como desembolsados y no se genera ningún cobro al becario
+
+#### Scenario: Revocaciones simultáneas en el mismo programa
+- **GIVEN** que "Becas Ingeniería" tiene 10.000 disponibles y dos becas *Activas* con 2.000 aprobados cada una, sin desembolsos
+- **WHEN** se revocan ambas becas casi al mismo tiempo
+- **THEN** el programa termina con exactamente 14.000 disponibles y 2 cupos liberados, sin perder ni duplicar ninguna de las dos liberaciones
+
+### Requirement: Una beca revocada no recibe más desembolsos (HU-22.2)
+
+Después de la revocación, el sistema SHALL impedir registrar o confirmar desembolsos de esa beca, y sus desembolsos programados dejan de figurar como pendientes (HU-22.2).
+
+#### Scenario: Sin más desembolsos
+- **GIVEN** que la beca de Juan fue revocada y tenía un desembolso programado para el 30/11/2026
+- **WHEN** el administrador financiero consulta el calendario del programa
+- **THEN** ese desembolso ya no aparece como pendiente

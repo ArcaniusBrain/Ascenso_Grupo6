@@ -35,6 +35,43 @@ public sealed class ArquitecturaS4Tests
     }
 
     [Fact]
+    public void Domain_NoReferenciaContratosNiMensajeria()
+    {
+        var referencias = ObtenerReferencias(typeof(Beca).Assembly);
+
+        Assert.DoesNotContain(referencias, r => r.StartsWith("Ascenso.Contracts", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(referencias, r => r.StartsWith("Ascenso.Messaging", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Domain_SuspensionEsEntidadInternaDelAgregadoBeca()
+    {
+        Assert.True(typeof(Ascenso.SharedKernel.TiposBase.RaizDeAgregado<Guid>).IsAssignableFrom(typeof(Beca)));
+        Assert.True(typeof(Ascenso.SharedKernel.TiposBase.Entidad<Guid>).IsAssignableFrom(typeof(Suspension)));
+        Assert.False(typeof(Ascenso.SharedKernel.TiposBase.RaizDeAgregado<Guid>).IsAssignableFrom(typeof(Suspension)));
+    }
+
+    [Fact]
+    public void Application_NoReferenciaMensajeriaOutbox()
+    {
+        var assembly = Assembly.Load("Ascenso.S4.Becas.Application");
+        var referencias = ObtenerReferencias(assembly);
+
+        Assert.DoesNotContain(referencias, r => r.StartsWith("Ascenso.Messaging", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Application_NoUsaHttpParaHablarConS1()
+    {
+        // La llamada S4 -> S1 (OTP) vive detrás del puerto IValidadorOtp; el adaptador HTTP está en Infrastructure.
+        var assembly = Assembly.Load("Ascenso.S4.Becas.Application");
+        var referencias = ObtenerReferencias(assembly);
+
+        Assert.DoesNotContain(referencias, r => r.StartsWith("System.Net.Http", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(referencias, r => r.StartsWith("Microsoft.Extensions.Http", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void Application_NoReferenciaInfrastructureNiApiNiInfraestructura()
     {
         var assembly = Assembly.Load("Ascenso.S4.Becas.Application");

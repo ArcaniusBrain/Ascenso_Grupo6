@@ -24,6 +24,13 @@
     <!-- Mensajería RabbitMQ (ADR-13: cliente oficial Apache 2.0 / MPL 2.0) -->
     <PackageVersion Include="RabbitMQ.Client" Version="7.1.2" />
 
+    <!-- Tareas programadas (lámina de decisiones obligatorias; primera tarea: HU-21.3 en S4) -->
+    <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
+    <!-- Hangfire.Core depende de Newtonsoft.Json >= 11.0.1 (GHSA-5crp-9r3c-p9vr); se fija la versión parcheada. -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+
     <!-- API Gateway YARP (ADR-02: licencia MIT) -->
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
 

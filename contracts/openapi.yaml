@@ -178,10 +178,122 @@ components:
         justificacion:
           type: string
           minLength: 3
+          description: Motivo de la revocación (HU-22.1).
+        incumplimientoGrave:
+          type: boolean
+          default: false
+          description: Obligatorio en true para revocar directamente una beca Activa (R19); Suspendida e Inactiva no lo exigen (R29).
         operationId:
           $ref: '#/components/schemas/Id'
         otp:
           $ref: '#/components/schemas/OtpDeOperacion'
+    SuspensionRequest:
+      type: object
+      required:
+      - motivo
+      - accionRequerida
+      properties:
+        motivo:
+          type: string
+          minLength: 3
+        accionRequerida:
+          type: string
+          description: Lo que el becario debe resolver para reanudar (HU-21.1).
+        fechaRevision:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Fecha de revisión en UTC-4. Obligatoria salvo que indefinida sea true; no se admiten ambas.
+        indefinida:
+          type: boolean
+          default: false
+    ReanudacionRequest:
+      type: object
+      required:
+      - justificacion
+      properties:
+        justificacion:
+          type: string
+          minLength: 3
+    AccionBeca:
+      type: object
+      required:
+      - accion
+      - disponible
+      properties:
+        accion:
+          type: string
+          enum:
+          - Suspender
+          - Reanudar
+          - Revocar
+        disponible:
+          type: boolean
+        motivoNoDisponible:
+          type:
+          - string
+          - 'null'
+    AccionesBecaResponse:
+      type: object
+      required:
+      - becaId
+      - estado
+      - acciones
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+        acciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccionBeca'
+    SuspensionVigenteResponse:
+      type: object
+      required:
+      - becaId
+      - suspensionId
+      - tipo
+      - motivo
+      - accionRequerida
+      - indefinida
+      - inicioUtc
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        suspensionId:
+          $ref: '#/components/schemas/Id'
+        tipo:
+          type: string
+          enum:
+          - SUSPENSION
+          - PAUSA
+        motivo:
+          type: string
+        accionRequerida:
+          type: string
+        fechaRevision:
+          type:
+          - string
+          - 'null'
+          format: date
+        indefinida:
+          type: boolean
+        inicioUtc:
+          type: string
+          format: date-time
+    RevocacionValidacionRequest:
+      type: object
+      required:
+      - motivo
+      properties:
+        motivo:
+          type: string
+          minLength: 3
+        incumplimientoGrave:
+          type: boolean
+          default: false
     PostulacionRequest:
       type: object
       required:
@@ -4332,6 +4444,217 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/suspender:
+    post:
+      tags:
+      - S4
+      summary: Suspender una beca activa con motivo, acción requerida y fecha de revisión o marca de indefinida (HU-21.1)
+      description: Solo el coordinador del programa de la beca. Pausa los desembolsos, registra la decisión SUSPENSION y publica BecaSuspendida.v1 por Outbox. El detail de los errores 422 y 409 es el mensaje literal de la HU.
+      operationId: S4postapiv1becasbecaIdsuspender
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspensionRequest'
+      responses:
+        '200':
+          description: Beca suspendida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperacionConfirmada'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/reanudar:
+    post:
+      tags:
+      - S4
+      summary: Reanudar una beca suspendida con justificación (HU-21.2)
+      description: Solo el coordinador del programa de la beca. No aplica a una pausa (HU-27.2) ni a becas Revocada o Concluida. Registra la decisión REANUDACION y publica BecaActivada.v1. Ante una reanudación simultánea responde 409 "La beca ya no está suspendida.".
+      operationId: S4postapiv1becasbecaIdreanudar
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReanudacionRequest'
+      responses:
+        '200':
+          description: Beca reanudada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperacionConfirmada'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/acciones:
+    get:
+      tags:
+      - S4
+      summary: Acciones de suspensión y reanudación disponibles para el coordinador (HU-21.1, HU-21.2)
+      operationId: S4getapiv1becasbecaIdacciones
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Disponibilidad de cada acción y motivo cuando no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccionesBecaResponse'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/suspension:
+    get:
+      tags:
+      - S4
+      summary: Suspensión vigente de la beca con motivo, acción requerida y fecha de revisión (HU-21.1)
+      description: Accesible para el becario dueño de la beca y para el coordinador de su programa. 404 si la beca no tiene una suspensión vigente.
+      operationId: S4getapiv1becasbecaIdsuspension
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Suspensión vigente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuspensionVigenteResponse'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/becas/{becaId}/pagos:
     post:
       tags:
@@ -4402,11 +4725,67 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/becas/{becaId}/revocacion/validar:
+    post:
+      tags:
+      - S4
+      summary: Validar la revocación antes de pedir el código de un solo uso (HU-22.1)
+      description: Comprueba motivo, estado e incumplimiento grave sin consumir ningún código. La interfaz solo pide el desafío a S1 (POST /api/v1/otp/challenges, operación REVOCAR_BECA) cuando responde 204.
+      operationId: S4postapiv1becasbecaIdrevocacionvalidar
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevocacionValidacionRequest'
+      responses:
+        '204':
+          description: La revocación procede; se puede pedir el código
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/becas/{becaId}/revocar:
     post:
       tags:
       - S4
-      summary: Revocar beca con justificación y OTP
+      summary: Revocar beca con motivo, incumplimiento grave y código de un solo uso (HU-22.1, HU-22.2)
+      description: Solo el coordinador del programa. Valida el dominio antes de consumir el código en S1 (fail closed, 503 si S1 no responde). Registra la decisión REVOCACION y publica BecaRevocada.v1 con el monto no desembolsado. Idempotente por operationId.
       operationId: S4postapiv1becasbecaIdrevocar
       responses:
         '200':
@@ -4447,6 +4826,12 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '422':
           description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Tercer intento fallido del código de un solo uso; espera de 1 hora (HU-22.1 FA-7)
           content:
             application/problem+json:
               schema:
