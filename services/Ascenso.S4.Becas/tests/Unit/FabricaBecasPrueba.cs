@@ -1,4 +1,4 @@
-using Ascenso.S4.Becas.Domain.Becas;
+using Ascenso.S4.Becas.Domain.Agregados;
 using Ascenso.SharedKernel.ValueObjects;
 
 namespace Ascenso.S4.Becas.UnitTests;

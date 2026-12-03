@@ -1,5 +1,7 @@
-using Ascenso.S4.Becas.Application.HistorialBecas;
-using Ascenso.S4.Becas.Domain.Becas;
+using Ascenso.S4.Becas.Application.CasosDeUso.HistorialBecas;
+using Ascenso.S4.Becas.Application.Puertos;
+using Ascenso.S4.Becas.Domain.Agregados;
+using Ascenso.S4.Becas.Domain.Servicios;
 using Ascenso.SharedKernel.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 

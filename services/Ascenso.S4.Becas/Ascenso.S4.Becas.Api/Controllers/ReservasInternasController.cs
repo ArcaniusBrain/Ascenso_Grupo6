@@ -1,5 +1,5 @@
-using Ascenso.S4.Becas.Application.Ofertas;
-using Ascenso.S4.Becas.Infrastructure.Integracion;
+using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
+using Ascenso.S4.Becas.Infrastructure.Seguridad;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 

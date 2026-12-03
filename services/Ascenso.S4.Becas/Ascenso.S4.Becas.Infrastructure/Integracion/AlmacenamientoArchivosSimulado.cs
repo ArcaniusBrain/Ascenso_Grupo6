@@ -1,4 +1,4 @@
-using Ascenso.S4.Becas.Application.Ofertas;
+using Ascenso.S4.Becas.Application.Puertos;
 using Ascenso.SharedKernel.ValueObjects;
 
 namespace Ascenso.S4.Becas.Infrastructure.Integracion;

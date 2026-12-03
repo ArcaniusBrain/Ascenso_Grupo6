@@ -1,5 +1,5 @@
 using System.Net;
-using Ascenso.S4.Becas.Application.GestionBeca;
+using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
 using Hangfire;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;

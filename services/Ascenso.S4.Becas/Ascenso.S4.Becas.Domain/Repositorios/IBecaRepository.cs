@@ -1,0 +1,21 @@
+using Ascenso.S4.Becas.Domain.Agregados;
+
+namespace Ascenso.S4.Becas.Domain.Repositorios;
+
+/// <summary>Repositorio del agregado <see cref="Beca"/> con sus tramos y suspensiones (DDD_v3.3 §11b).</summary>
+public interface IBecaRepository
+{
+    Task<Beca?> ObtenerPorIdAsync(Guid becaId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Becas suspendidas cuya suspensión vigente tiene fecha de revisión igual o anterior a <paramref name="hoyCaracas"/>
+    /// y todavía no avisó al coordinador (HU-21.3).
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListarIdsConRevisionAlcanzadaAsync(DateOnly hoyCaracas, CancellationToken ct = default);
+
+    /// <summary>
+    /// Indica si la beca ya tiene una decisión REVOCACION confirmada con ese <paramref name="operationId"/> como
+    /// CorrelationId: el comando de revocación es idempotente por operationId (SEGURIDAD_INTERSERVICIOS §OTP).
+    /// </summary>
+    Task<bool> ExisteRevocacionConOperacionAsync(Guid becaId, Guid operationId, CancellationToken ct = default);
+}

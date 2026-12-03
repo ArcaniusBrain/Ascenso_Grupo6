@@ -1,8 +1,7 @@
 using Ascenso.Messaging.Outbox;
-using Ascenso.S4.Becas.Application.GestionBeca;
-using Ascenso.S4.Becas.Application.Ofertas;
-using Ascenso.S4.Becas.Domain.Becas;
-using Ascenso.S4.Becas.Domain.Ofertas;
+using Ascenso.S4.Becas.Application.Puertos;
+using Ascenso.S4.Becas.Domain.Agregados;
+using Ascenso.S4.Becas.Domain.Repositorios;
 using Ascenso.SharedKernel.Trazabilidad;
 using Ascenso.SharedKernel.ValueObjects;
 using Microsoft.EntityFrameworkCore;

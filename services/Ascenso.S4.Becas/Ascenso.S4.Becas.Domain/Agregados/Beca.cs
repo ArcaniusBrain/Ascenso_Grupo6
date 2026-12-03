@@ -1,0 +1,371 @@
+using Ascenso.S4.Becas.Domain.Eventos;
+using Ascenso.SharedKernel.TiposBase;
+using Ascenso.SharedKernel.ValueObjects;
+
+namespace Ascenso.S4.Becas.Domain.Agregados;
+
+/// <summary>
+/// Agregado Beca (DDD_v3.3 §11b, §15.2, ADR-16, ADR-25).
+/// Esqueleto compartido de RF-18 más el ciclo de vida de la suspensión (RF-21: HU-21.1, HU-21.2, HU-21.3).
+/// Las demás transiciones se incorporan en sus RF sin acoplar RF-18.
+/// </summary>
+public sealed class Beca : RaizDeAgregado<Guid>
+{
+    private readonly List<TramoBeca> _tramos = [];
+    private readonly List<Suspension> _suspensiones = [];
+
+    public Guid PostulanteId { get; private set; }
+    public Guid ProgramaId { get; private set; }
+    public Guid OfertaId { get; private set; }
+    public EstadoBeca Estado { get; private set; }
+    public Alcance Alcance { get; private set; }
+    public ModalidadPago Modalidad { get; private set; }
+    public IReadOnlyCollection<TramoBeca> Tramos => _tramos.AsReadOnly();
+
+    /// <summary>Historial de suspensiones y pausas de la beca, incluidas las cerradas (RF-21, RF-28).</summary>
+    public IReadOnlyCollection<Suspension> Suspensiones => _suspensiones.AsReadOnly();
+
+    /// <summary>Suspensión o pausa vigente (sin fin registrado), si la hay.</summary>
+    public Suspension? SuspensionVigente => _suspensiones.SingleOrDefault(s => s.EstaVigente);
+
+    /// <summary>Indica si los desembolsos de la beca están en pausa por una suspensión (HU-21.1, R12).</summary>
+    public bool DesembolsosEnPausa => Estado == EstadoBeca.Suspendida;
+
+    /// <summary>
+    /// Lo ya desembolsado de la beca. Punto de integración con RF-19/RF-20 (Leonel): se calculará a partir de los
+    /// pagos confirmados; mientras no existan desembolsos en S4 vale 0 (revocar-beca, design.md §1).
+    /// </summary>
+    public decimal TotalDesembolsado => 0m;
+
+    private Beca()
+    {
+    }
+
+    public Beca(
+        Guid id,
+        Guid postulanteId,
+        Guid programaId,
+        Guid ofertaId,
+        EstadoBeca estado,
+        Alcance alcance,
+        ModalidadPago modalidad,
+        IEnumerable<TramoBeca>? tramos = null,
+        IEnumerable<Suspension>? suspensiones = null)
+        : base(id)
+    {
+        if (id == Guid.Empty)
+        {
+            throw new ExcepcionDeDominio("El identificador de la beca es obligatorio.", "BECA_ID_INVALIDO");
+        }
+
+        if (postulanteId == Guid.Empty)
+        {
+            throw new ExcepcionDeDominio("El identificador del postulante es obligatorio.", "POSTULANTE_ID_INVALIDO");
+        }
+
+        if (programaId == Guid.Empty)
+        {
+            throw new ExcepcionDeDominio("El identificador del programa es obligatorio.", "PROGRAMA_ID_INVALIDO");
+        }
+
+        if (ofertaId == Guid.Empty)
+        {
+            throw new ExcepcionDeDominio("El identificador de la oferta es obligatorio.", "OFERTA_ID_INVALIDO");
+        }
+
+        PostulanteId = postulanteId;
+        ProgramaId = programaId;
+        OfertaId = ofertaId;
+        Estado = estado;
+        Alcance = alcance;
+        Modalidad = modalidad;
+
+        if (tramos is not null)
+        {
+            _tramos.AddRange(tramos);
+        }
+
+        if (suspensiones is not null)
+        {
+            _suspensiones.AddRange(suspensiones);
+        }
+
+        if (_suspensiones.Count(s => s.EstaVigente) > 1)
+        {
+            throw new ExcepcionDeDominio("Una beca no puede tener más de una suspensión vigente.", "SUSPENSION_VIGENTE_DUPLICADA");
+        }
+    }
+
+    /// <summary>
+    /// Activa una beca desde el estado Otorgada (S10, HU-16.1, HU-17.2).
+    /// Camino único de transición Otorgada → Activa para programas sin compromiso o tras su firma.
+    /// </summary>
+    public void Activar(DateTimeOffset ahoraUtc)
+    {
+        CambiarEstado(EstadoBeca.Activa);
+        IncrementarVersion();
+
+        var codigoPeriodo = _tramos.FirstOrDefault()?.Periodo.Valor ?? string.Empty;
+        Registrar(new BecaActivada(Id, PostulanteId, ProgramaId, codigoPeriodo, ahoraUtc));
+    }
+
+    /// <summary>
+    /// Suspende una beca activa con motivo, acción requerida y fecha de revisión o marca de indefinida (HU-21.1).
+    /// Los desembolsos quedan en pausa mientras dure la suspensión.
+    /// </summary>
+    public Suspension Suspender(
+        string? motivo,
+        string? accionRequerida,
+        DateOnly? fechaRevision,
+        bool indefinida,
+        DateTimeOffset ahoraUtc,
+        Guid? suspensionId = null)
+    {
+        if (EvaluarSuspension() is { } impedimento)
+        {
+            throw new ExcepcionDeDominio(impedimento.Mensaje, impedimento.Codigo);
+        }
+
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.MotivoSuspensionObligatorio, "MOTIVO_SUSPENSION_OBLIGATORIO");
+        }
+
+        if (string.IsNullOrWhiteSpace(accionRequerida))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.AccionRequeridaObligatoria, "ACCION_REQUERIDA_OBLIGATORIA");
+        }
+
+        // Exactamente una de las dos: fecha de revisión o marca de indefinida (HU-21.1 FA-2).
+        if (fechaRevision.HasValue == indefinida)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.FechaRevisionOIndefinida, "FECHA_REVISION_O_INDEFINIDA");
+        }
+
+        var suspension = new Suspension(
+            suspensionId ?? Guid.NewGuid(),
+            TipoSuspension.Suspension,
+            new Justificacion(motivo),
+            accionRequerida,
+            indefinida ? null : fechaRevision,
+            ahoraUtc);
+
+        CambiarEstado(EstadoBeca.Suspendida);
+        _suspensiones.Add(suspension);
+        IncrementarVersion();
+
+        Registrar(new BecaSuspendida(
+            Id,
+            suspension.Id,
+            suspension.Motivo.Texto,
+            suspension.AccionRequerida,
+            suspension.FechaRevision,
+            ahoraUtc));
+
+        return suspension;
+    }
+
+    /// <summary>
+    /// Reanuda una beca suspendida con una justificación (HU-21.2). Cierra la suspensión vigente sin
+    /// sobrescribir su motivo ni su fecha de revisión, y los desembolsos dejan de estar en pausa.
+    /// </summary>
+    public Suspension? Reanudar(string? justificacion, DateTimeOffset ahoraUtc)
+    {
+        if (EvaluarReanudacion() is { } impedimento)
+        {
+            throw new ExcepcionDeDominio(impedimento.Mensaje, impedimento.Codigo);
+        }
+
+        if (string.IsNullOrWhiteSpace(justificacion))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.JustificacionReanudacionObligatoria, "JUSTIFICACION_REANUDACION_OBLIGATORIA");
+        }
+
+        var suspension = SuspensionVigente;
+        suspension?.Cerrar(ahoraUtc);
+
+        CambiarEstado(EstadoBeca.Activa);
+        IncrementarVersion();
+
+        Registrar(new BecaReanudada(Id, suspension?.Id ?? Guid.Empty, ahoraUtc));
+
+        return suspension;
+    }
+
+    /// <summary>
+    /// Valida, sin cambiar el estado, que la revocación procede (HU-22.1). Se usa antes de consumir el código de un solo
+    /// uso, para no gastarlo cuando la revocación no procede, y de nuevo al revocar.
+    /// </summary>
+    public void ValidarRevocacion(string? motivo, bool incumplimientoGrave)
+    {
+        if (EvaluarRevocacionPorEstado() is { } impedimento)
+        {
+            throw new ExcepcionDeDominio(impedimento.Mensaje, impedimento.Codigo);
+        }
+
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.MotivoRevocacionObligatorio, "MOTIVO_REVOCACION_OBLIGATORIO");
+        }
+
+        // Activa → Revocada solo por incumplimiento grave (R19); Suspendida e Inactiva no lo exigen (R29).
+        if (Estado == EstadoBeca.Activa && !incumplimientoGrave)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.ActivaSoloPorIncumplimientoGrave, "REVOCACION_REQUIERE_INCUMPLIMIENTO_GRAVE");
+        }
+    }
+
+    /// <summary>
+    /// Revoca la beca de forma definitiva (HU-22.1). Cierra la suspensión o pausa vigente sin tocar su motivo y deja
+    /// registrado el monto no desembolsado que el programa recupera (HU-22.2).
+    /// </summary>
+    public Dinero Revocar(string? motivo, bool incumplimientoGrave, DateTimeOffset ahoraUtc)
+    {
+        ValidarRevocacion(motivo, incumplimientoGrave);
+
+        var noDesembolsado = MontoNoDesembolsado();
+        SuspensionVigente?.Cerrar(ahoraUtc);
+
+        CambiarEstado(EstadoBeca.Revocada);
+        IncrementarVersion();
+
+        Registrar(new BecaRevocada(
+            Id,
+            motivo!.Trim(),
+            incumplimientoGrave,
+            noDesembolsado.Cantidad,
+            noDesembolsado.Moneda,
+            ahoraUtc));
+
+        return noDesembolsado;
+    }
+
+    /// <summary>
+    /// Parte aún no desembolsada de lo aprobado en la beca: suma de los tramos aprobados menos lo desembolsado, nunca
+    /// negativa (HU-22.2; decisión del usuario frente a R32, design.md §1). Sin tramos vale 0 USD.
+    /// </summary>
+    public Dinero MontoNoDesembolsado()
+    {
+        if (_tramos.Count == 0)
+        {
+            return Dinero.Cero();
+        }
+
+        var aprobado = _tramos.Select(t => t.MontoAprobado).Aggregate((total, monto) => total.Sumar(monto));
+        return new Dinero(Math.Max(0m, aprobado.Cantidad - TotalDesembolsado), aprobado.Moneda);
+    }
+
+    /// <summary>
+    /// Regla única que deben consumir los desembolsos (RF-19/RF-20): una beca suspendida tiene sus desembolsos en pausa
+    /// (HU-21.1) y una beca revocada no recibe más desembolsos (HU-22.2).
+    /// </summary>
+    public void ExigirDesembolsosPermitidos()
+    {
+        ExigirDesembolsosNoPausados();
+
+        if (Estado == EstadoBeca.Revocada)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.DesembolsosBecaRevocada, "BECA_REVOCADA");
+        }
+    }
+
+    /// <summary>
+    /// Regla que consumen los desembolsos (RF-19/RF-20): mientras la beca está suspendida no se registran ni
+    /// confirman desembolsos (HU-21.1 Escenarios 3 y 7). Como el desembolso vive dentro de este agregado,
+    /// una confirmación simultánea con la suspensión choca por <c>Version</c>.
+    /// </summary>
+    public void ExigirDesembolsosNoPausados()
+    {
+        if (DesembolsosEnPausa)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.DesembolsosEnPausa, "BECA_SUSPENDIDA");
+        }
+    }
+
+    /// <summary>
+    /// Acciones de suspensión, reanudación y revocación con su disponibilidad (HU-21.1, HU-21.2, HU-22.1). La exigencia
+    /// de motivo e incumplimiento grave para revocar se valida al confirmar, no al listar.
+    /// </summary>
+    public IReadOnlyList<AccionBecaDisponible> AccionesDisponibles()
+    {
+        var suspension = EvaluarSuspension();
+        var reanudacion = EvaluarReanudacion();
+        var revocacion = EvaluarRevocacionPorEstado();
+
+        return
+        [
+            new AccionBecaDisponible(AccionBeca.Suspender, suspension is null, suspension?.Mensaje),
+            new AccionBecaDisponible(AccionBeca.Reanudar, reanudacion is null, reanudacion?.Mensaje),
+            new AccionBecaDisponible(AccionBeca.Revocar, revocacion is null, revocacion?.Mensaje)
+        ];
+    }
+
+    /// <summary>
+    /// Indica si corresponde avisar al coordinador porque llegó la fecha de revisión (HU-21.3): la beca sigue
+    /// suspendida, la suspensión no es indefinida ni pausa, el día ya comenzó en UTC-4 y el aviso no se envió.
+    /// </summary>
+    public bool RequiereAvisoRevision(DateTimeOffset ahoraUtc) =>
+        Estado == EstadoBeca.Suspendida &&
+        SuspensionVigente is { Tipo: TipoSuspension.Suspension, AvisoRevisionEnviadoUtc: null } vigente &&
+        vigente.RevisionAlcanzada(ahoraUtc);
+
+    /// <summary>
+    /// Marca como enviado el aviso de fecha de revisión, una sola vez por suspensión (HU-21.3).
+    /// No cambia el estado de la beca.
+    /// </summary>
+    public Suspension MarcarAvisoRevisionEnviado(DateTimeOffset ahoraUtc)
+    {
+        if (!RequiereAvisoRevision(ahoraUtc))
+        {
+            throw new ExcepcionDeDominio(
+                "La suspensión no requiere aviso de fecha de revisión.",
+                "AVISO_REVISION_NO_APLICA");
+        }
+
+        var vigente = SuspensionVigente!;
+        vigente.MarcarAvisoRevisionEnviado(ahoraUtc);
+        IncrementarVersion();
+
+        Registrar(new RevisionSuspensionAlcanzada(Id, vigente.Id, vigente.FechaRevision!.Value, ahoraUtc));
+
+        return vigente;
+    }
+
+    private (string Codigo, string Mensaje)? EvaluarSuspension() => Estado switch
+    {
+        EstadoBeca.Activa => null,
+        EstadoBeca.Suspendida => ("BECA_YA_SUSPENDIDA", MensajesBeca.BecaYaSuspendida),
+        _ => ("BECA_NO_ACTIVA", MensajesBeca.SoloBecaActivaSeSuspende)
+    };
+
+    private (string Codigo, string Mensaje)? EvaluarReanudacion() => Estado switch
+    {
+        EstadoBeca.Concluida => ("BECA_ESTADO_FINAL", MensajesBeca.BecaConcluidaNoSeReactiva),
+        EstadoBeca.Revocada => ("BECA_ESTADO_FINAL", MensajesBeca.BecaRevocadaNoSeReactiva),
+        EstadoBeca.Activa => ("BECA_NO_SUSPENDIDA", MensajesBeca.BecaYaNoSuspendida),
+        EstadoBeca.Suspendida when SuspensionVigente?.Tipo == TipoSuspension.Pausa
+            => ("BECA_EN_PAUSA", MensajesBeca.BecaEnPausa),
+        EstadoBeca.Suspendida => null,
+        _ => ("BECA_NO_SUSPENDIDA", MensajesBeca.BecaNoSuspendida)
+    };
+
+    /// <summary>Estados desde los que se revoca: Activa, Suspendida e Inactiva (DDD §15.2; R29, R33).</summary>
+    private (string Codigo, string Mensaje)? EvaluarRevocacionPorEstado() => Estado switch
+    {
+        EstadoBeca.Activa or EstadoBeca.Suspendida or EstadoBeca.Inactiva => null,
+        EstadoBeca.Revocada or EstadoBeca.Concluida => ("BECA_ESTADO_FINAL", MensajesBeca.BecaEstadoFinalNoCambia),
+        _ => ("BECA_NO_REVOCABLE", MensajesBeca.BecaNoRevocable)
+    };
+
+    private void CambiarEstado(EstadoBeca destino)
+    {
+        if (!TransicionesBeca.Permite(Estado, destino))
+        {
+            throw new ExcepcionDeDominio(
+                $"La beca no puede pasar de {Estado} a {destino}.",
+                "TRANSICION_BECA_NO_PERMITIDA");
+        }
+
+        Estado = destino;
+    }
+}

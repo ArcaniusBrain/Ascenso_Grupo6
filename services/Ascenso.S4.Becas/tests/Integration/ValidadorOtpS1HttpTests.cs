@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Ascenso.S4.Becas.Application.GestionBeca;
-using Ascenso.S4.Becas.Domain.Becas;
+using Ascenso.S4.Becas.Application.Puertos;
+using Ascenso.S4.Becas.Domain.Agregados;
 using Ascenso.S4.Becas.Infrastructure.Integracion;
 using Ascenso.SharedKernel.Seguridad;
 using Ascenso.SharedKernel.TiposBase;

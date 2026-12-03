@@ -1,5 +1,5 @@
-using Ascenso.S4.Becas.Application.GestionBeca;
-using Ascenso.S4.Becas.Application.Ofertas;
+using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
+using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Hangfire;
 using Hangfire.PostgreSql;

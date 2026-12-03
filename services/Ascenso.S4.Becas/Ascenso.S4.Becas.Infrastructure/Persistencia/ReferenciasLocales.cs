@@ -1,4 +1,4 @@
-using Ascenso.S4.Becas.Domain.Becas;
+using Ascenso.S4.Becas.Domain.Agregados;
 
 namespace Ascenso.S4.Becas.Infrastructure.Persistencia;
 

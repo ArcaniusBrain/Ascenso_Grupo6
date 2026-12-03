@@ -1,5 +1,5 @@
 using System.Reflection;
-using Ascenso.S4.Becas.Domain.Becas;
+using Ascenso.S4.Becas.Domain.Agregados;
 using Xunit;
 
 namespace Ascenso.S4.Becas.ArchitectureTests;
@@ -94,6 +94,38 @@ public sealed class ArquitecturaS4Tests
 
         Assert.DoesNotContain(referencias, r => r.StartsWith("Ascenso.S4.Becas.Api", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public void Domain_RepositoriosVivenEnDomainRepositorios()
+    {
+        // Molde común de servicios (S2, S3): los repositorios de agregado son interfaces del dominio.
+        var repositorios = typeof(Beca).Assembly.GetTypes().Where(EsInterfazRepositorio).ToArray();
+
+        Assert.NotEmpty(repositorios);
+        Assert.All(repositorios, t => Assert.Equal("Ascenso.S4.Becas.Domain.Repositorios", t.Namespace));
+    }
+
+    [Fact]
+    public void Application_NoDeclaraRepositorios()
+    {
+        var assembly = Assembly.Load("Ascenso.S4.Becas.Application");
+
+        Assert.DoesNotContain(assembly.GetTypes(), EsInterfazRepositorio);
+    }
+
+    [Fact]
+    public void Application_InterfacesPublicasVivenEnPuertos()
+    {
+        // Puertos de salida de Application (ADR-04): se concentran en Application.Puertos, no junto a los casos de uso.
+        var assembly = Assembly.Load("Ascenso.S4.Becas.Application");
+        var interfaces = assembly.GetExportedTypes().Where(t => t.IsInterface).ToArray();
+
+        Assert.NotEmpty(interfaces);
+        Assert.All(interfaces, t => Assert.Equal("Ascenso.S4.Becas.Application.Puertos", t.Namespace));
+    }
+
+    private static bool EsInterfazRepositorio(Type tipo) =>
+        tipo.IsInterface && tipo.Name.StartsWith('I') && tipo.Name.EndsWith("Repository", StringComparison.Ordinal);
 
     private static string[] ObtenerReferencias(Assembly assembly) =>
         assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty).ToArray();

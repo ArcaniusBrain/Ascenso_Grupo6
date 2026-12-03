@@ -1,4 +1,5 @@
-using Ascenso.S4.Becas.Domain.Becas;
+using Ascenso.S4.Becas.Domain.Agregados;
+using Ascenso.S4.Becas.Domain.Servicios;
 using Xunit;
 
 namespace Ascenso.S4.Becas.UnitTests;

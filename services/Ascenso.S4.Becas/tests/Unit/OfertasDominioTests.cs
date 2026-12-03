@@ -1,5 +1,6 @@
-using Ascenso.S4.Becas.Domain.Becas;
-using Ascenso.S4.Becas.Domain.Ofertas;
+using Ascenso.S4.Becas.Domain.Agregados;
+using Ascenso.S4.Becas.Domain.Eventos;
+using Ascenso.S4.Becas.Domain.Servicios;
 using Ascenso.SharedKernel.TiposBase;
 using Ascenso.SharedKernel.ValueObjects;
 using Xunit;
