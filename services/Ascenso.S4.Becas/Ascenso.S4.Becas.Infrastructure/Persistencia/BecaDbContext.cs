@@ -19,6 +19,7 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
     public DbSet<ReferenciaPersona> ReferenciasPersonas => Set<ReferenciaPersona>();
     public DbSet<ReferenciaPrograma> ReferenciasProgramas => Set<ReferenciaPrograma>();
     public DbSet<ReferenciaCostoMatricula> CostosMatriculaVigentes => Set<ReferenciaCostoMatricula>();
+    public DbSet<ReferenciaPostulacionSeleccionada> PostulacionesSeleccionadas => Set<ReferenciaPostulacionSeleccionada>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<RegistroDecision> RegistrosDecision => Set<RegistroDecision>();
@@ -113,7 +114,12 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Ignore(x => x.MontoTotal);
 
             builder.HasIndex(x => x.PostulanteId).HasDatabaseName("ix_ofertas_postulante");
+            builder.HasIndex(x => x.ReservaId).HasDatabaseName("ix_ofertas_reserva");
             builder.HasIndex(x => new { x.PostulacionId, x.CicloId }).HasDatabaseName("ix_ofertas_postulacion_ciclo");
+            builder.HasIndex(x => new { x.PostulacionId, x.CicloId })
+                .IsUnique()
+                .HasFilter("estado = 'Pendiente'")
+                .HasDatabaseName("ux_ofertas_postulacion_ciclo_pendiente");
         });
 
         modelBuilder.Entity<BeneficiosPersona>(builder =>
@@ -237,6 +243,11 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
                 .HasDefaultValueSql("'PorPeriodo'")
                 .HasSentinel((ModalidadPago)(-1))
                 .IsRequired();
+            builder.Property(x => x.ExigeCompromiso).HasColumnName("exige_compromiso").IsRequired();
+            builder.Property(x => x.TieneCondicionesPermanencia).HasColumnName("tiene_condiciones_permanencia").IsRequired();
+            builder.Property(x => x.PromedioMinimo).HasColumnName("promedio_minimo").HasMaxLength(20);
+            builder.Property(x => x.HorasServicio).HasColumnName("horas_servicio");
+            builder.Property(x => x.ReportesExigidos).HasColumnName("reportes_exigidos").HasMaxLength(1000);
         });
 
         modelBuilder.Entity<ReferenciaCostoMatricula>(builder =>
@@ -248,6 +259,22 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.MontoCantidad).HasColumnName("monto_cantidad").HasPrecision(18, 2).IsRequired();
             builder.Property(x => x.Moneda).HasColumnName("monto_moneda").HasMaxLength(3).IsRequired();
             builder.Property(x => x.ActualizadoUtc).HasColumnName("actualizado_utc").IsRequired();
+        });
+
+        modelBuilder.Entity<ReferenciaPostulacionSeleccionada>(builder =>
+        {
+            builder.ToTable("postulaciones_seleccionadas");
+            builder.HasKey(x => x.PostulacionId);
+            builder.Property(x => x.PostulacionId).HasColumnName("postulacion_id").ValueGeneratedNever();
+            builder.Property(x => x.PostulanteId).HasColumnName("postulante_id").IsRequired();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+            builder.Property(x => x.UniversidadId).HasColumnName("universidad_id").IsRequired();
+            builder.Property(x => x.CicloId).HasColumnName("ciclo_id").IsRequired();
+            builder.Property(x => x.CodigoPeriodo).HasColumnName("codigo_periodo").HasMaxLength(20).IsRequired();
+            builder.Property(x => x.OrigenSeleccion).HasColumnName("origen_seleccion").HasMaxLength(40).IsRequired();
+            builder.Property(x => x.EstadoPostulacion).HasColumnName("estado_postulacion").HasMaxLength(40).IsRequired();
+            builder.Property(x => x.ActualizadoUtc).HasColumnName("actualizado_utc").IsRequired();
+            builder.HasIndex(x => x.ProgramaId).HasDatabaseName("ix_postulaciones_seleccionadas_programa");
         });
 
         modelBuilder.ConfigurarOutboxEInbox();

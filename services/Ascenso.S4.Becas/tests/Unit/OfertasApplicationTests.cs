@@ -48,10 +48,15 @@ public sealed class OfertasApplicationTests
             [(Universidad, "2026-2")] = new Dinero(2000m, "USD")
         };
         public Dictionary<Guid, bool> PostulacionesEnEvaluacion { get; } = [];
+        public Dictionary<Guid, PostulacionSeleccionadaDto> PostulacionesSeleccionadas { get; } = [];
         public List<Beca> Becas { get; } = [];
         public List<RegistroDecision> Decisiones { get; } = [];
         public List<EventoIntegracionSaliente> Eventos { get; } = [];
+        public List<(Guid ProgramaId, Guid PostulacionId, Guid CicloId, Guid OperationId)> ReservasSolicitadas { get; } = [];
+        public List<(Guid ReservaId, string Motivo)> LiberacionesSolicitadas { get; } = [];
         public bool SimularConflictoConcurrencia { get; set; }
+        public Func<Guid, Guid, Guid, Guid, string?, ResultadoReservaS2>? AlReservar { get; set; }
+        public Func<SolicitudCartaOferta, ReferenciaArchivo>? AlGuardarCarta { get; set; }
     }
 
     private sealed class RepoOfertasEnMemoria(DoblesOfertas d) : IOfertaRepository
@@ -59,11 +64,94 @@ public sealed class OfertasApplicationTests
         public Task<Oferta?> ObtenerPorIdAsync(Guid ofertaId, CancellationToken ct = default) =>
             Task.FromResult(d.Ofertas.GetValueOrDefault(ofertaId));
 
+        public Task<Oferta?> ObtenerPorReservaIdAsync(Guid reservaId, CancellationToken ct = default) =>
+            Task.FromResult(d.Ofertas.Values.FirstOrDefault(o => o.ReservaId == reservaId));
+
         public Task<bool> ExisteAceptacionConOperacionAsync(Guid postulacionId, Guid operationId, CancellationToken ct = default) =>
             Task.FromResult(d.Decisiones.Any(r =>
                 r.Tipo == TipoDecision.OFERTA_ACEPTADA &&
                 r.Sujeto.Id == postulacionId.ToString("D") &&
                 r.CorrelationId == operationId));
+
+        public Task<bool> ExistePendientePorPostulacionAsync(Guid postulacionId, Guid cicloId, CancellationToken ct = default) =>
+            Task.FromResult(d.Ofertas.Values.Any(o =>
+                o.PostulacionId == postulacionId &&
+                o.CicloId == cicloId &&
+                o.Estado == EstadoOferta.Pendiente));
+
+        public Task<Oferta?> ObtenerEmitidaPorOperacionAsync(Guid postulacionId, Guid operationId, CancellationToken ct = default)
+        {
+            var existe = d.Decisiones.Any(r =>
+                r.Tipo == TipoDecision.OFERTA_EMITIDA &&
+                r.Sujeto.Id == postulacionId.ToString("D") &&
+                r.CorrelationId == operationId);
+
+            if (!existe)
+            {
+                return Task.FromResult<Oferta?>(null);
+            }
+
+            return Task.FromResult(d.Ofertas.Values.FirstOrDefault(o => o.PostulacionId == postulacionId));
+        }
+
+        public Task<IReadOnlyList<Oferta>> ListarPendientesVencidasAsync(DateOnly fechaCorteUtcMinus4, CancellationToken ct = default)
+        {
+            IReadOnlyList<Oferta> lista = d.Ofertas.Values
+                .Where(o => o.Estado == EstadoOferta.Pendiente && o.FechaLimite.Fecha < fechaCorteUtcMinus4)
+                .ToList();
+            return Task.FromResult(lista);
+        }
+
+        public void Agregar(Oferta oferta) => d.Ofertas[oferta.Id] = oferta;
+    }
+
+    private sealed class ConsultaSeleccionEnMemoria(DoblesOfertas d) : IConsultaPostulacionSeleccionada
+    {
+        public Task<PostulacionSeleccionadaDto?> ObtenerPorPostulacionIdAsync(Guid postulacionId, CancellationToken ct = default) =>
+            Task.FromResult(d.PostulacionesSeleccionadas.GetValueOrDefault(postulacionId));
+    }
+
+    private sealed class ClienteReservasEnMemoria(DoblesOfertas d) : IClienteReservasS2
+    {
+        public Task<ResultadoReservaS2> ReservarOfertaAsync(
+            Guid programaId,
+            Guid postulacionId,
+            Guid cicloId,
+            Guid operationId,
+            string? codigoPeriodo,
+            CancellationToken ct = default)
+        {
+            d.ReservasSolicitadas.Add((programaId, postulacionId, cicloId, operationId));
+            if (d.AlReservar is not null)
+            {
+                return Task.FromResult(d.AlReservar(programaId, postulacionId, cicloId, operationId, codigoPeriodo));
+            }
+
+            return Task.FromResult(new ResultadoReservaS2(Guid.NewGuid(), "RESERVADA", 9600m, 8, "USD"));
+        }
+
+        public Task<ResultadoReservaS2> LiberarReservaAsync(
+            Guid reservaId,
+            Guid operationId,
+            string motivo,
+            CancellationToken ct = default)
+        {
+            d.LiberacionesSolicitadas.Add((reservaId, motivo));
+            return Task.FromResult(new ResultadoReservaS2(reservaId, "LIBERADA", 0m, 8, "USD"));
+        }
+    }
+
+    private sealed class AlmacenamientoEnMemoria(DoblesOfertas d) : IAlmacenamientoArchivos
+    {
+        public Task<ReferenciaArchivo> GuardarCartaOfertaAsync(SolicitudCartaOferta solicitud, CancellationToken ct = default)
+        {
+            if (d.AlGuardarCarta is not null)
+            {
+                return Task.FromResult(d.AlGuardarCarta(solicitud));
+            }
+
+            return Task.FromResult(new ReferenciaArchivo($"ofertas/{solicitud.ProgramaId:D}/{solicitud.OfertaId:D}/carta.pdf"));
+        }
     }
 
     private sealed class RepoBeneficiosEnMemoria(DoblesOfertas d) : IBeneficiosPersonaRepository
@@ -557,5 +645,315 @@ public sealed class OfertasApplicationTests
         Assert.Equal("OFERTA_YA_RECHAZADA", ex.Codigo);
         Assert.Empty(d.Decisiones);
         Assert.Empty(d.Eventos);
+    }
+
+    private static (
+        EmitirOfertaHandler Emitir,
+        ConsultarOfertaHandler Consultar,
+        ExpirarOfertasVencidasHandler Expirar,
+        ConsultarVinculoReservaHandler Vinculo,
+        DoblesOfertas Dobles,
+        RelojPrueba Reloj) CrearSistemaEmision(DateTimeOffset? ahoraUtc = null)
+    {
+        var reloj = new RelojPrueba(ahoraUtc ?? new DateTimeOffset(2026, 10, 10, 10, 0, 0, TimeSpan.FromHours(-4)));
+        var d = new DoblesOfertas();
+        d.Programas[BecasIngenieria] = new(
+            BecasIngenieria, "Becas Ingeniería", Alcance.Completo, ModalidadPago.Mensual,
+            ExigeCompromiso: true, TieneCondicionesPermanencia: true, PromedioMinimo: "15.0", HorasServicio: 20, ReportesExigidos: "Notas y constancia");
+        d.Programas[BecasSalud] = new(
+            BecasSalud, "Becas Salud", Alcance.Completo, ModalidadPago.PorPeriodo,
+            ExigeCompromiso: false, TieneCondicionesPermanencia: true, PromedioMinimo: "14.0", HorasServicio: 0, ReportesExigidos: "Notas");
+        d.Programas[BecasArte] = new(
+            BecasArte, "Becas Arte", Alcance.Parcial, ModalidadPago.DirectoUniversidad,
+            ExigeCompromiso: false, TieneCondicionesPermanencia: false);
+
+        var repoOfertas = new RepoOfertasEnMemoria(d);
+        var unidad = new UnidadTrabajoEnMemoria(d);
+        var clienteS2 = new ClienteReservasEnMemoria(d);
+
+        var emitir = new EmitirOfertaHandler(
+            repoOfertas,
+            new ConsultaSeleccionEnMemoria(d),
+            new ConsultaProgramaEnMemoria(d),
+            clienteS2,
+            new AlmacenamientoEnMemoria(d),
+            unidad,
+            reloj);
+
+        var consultar = new ConsultarOfertaHandler(repoOfertas, reloj);
+        var expirar = new ExpirarOfertasVencidasHandler(repoOfertas, unidad, clienteS2, reloj);
+        var vinculo = new ConsultarVinculoReservaHandler(repoOfertas, reloj);
+
+        return (emitir, consultar, expirar, vinculo, d, reloj);
+    }
+
+    private static PostulacionSeleccionadaDto CrearSeleccion(
+        Guid postulanteId,
+        Guid programaId,
+        string estado = "EnEvaluacion",
+        Guid? postulacionId = null,
+        Guid? cicloId = null) =>
+        new(
+            postulacionId ?? Guid.NewGuid(),
+            postulanteId,
+            programaId,
+            Universidad,
+            cicloId ?? Guid.NewGuid(),
+            "2026-2",
+            estado);
+
+    [Fact]
+    public async Task HU15_1_E1_E9_E12_OfertaGeneradaSinOtpConReservaCartaYRegistroInmutable()
+    {
+        var (emitir, _, _, _, d, _) = CrearSistemaEmision();
+        var sel = CrearSeleccion(Maria, BecasIngenieria);
+        d.PostulacionesSeleccionadas[sel.PostulacionId] = sel;
+        var opId = Guid.NewGuid();
+        var coordinador = new ActorActual(Coordinador, "COORDINADOR", [BecasIngenieria]);
+
+        var res = await emitir.Handle(
+            new EmitirOfertaCommand(coordinador, sel.PostulacionId, new DateOnly(2026, 10, 15), opId),
+            CancellationToken.None);
+
+        Assert.Equal("PENDIENTE", res.Estado);
+        var oferta = Assert.Single(d.Ofertas.Values);
+        Assert.Equal(EstadoOferta.Pendiente, oferta.Estado);
+        Assert.Equal(1200m, oferta.Monto.Cantidad);
+        Assert.Equal(8, oferta.DuracionPeriodos);
+        Assert.Equal(9600m, oferta.MontoTotal.Cantidad);
+        Assert.Equal(15.0m, oferta.Condiciones.PromedioMinimo);
+        Assert.StartsWith("ofertas/", oferta.CartaReferencia);
+        var decision = Assert.Single(d.Decisiones);
+        Assert.Equal(TipoDecision.OFERTA_EMITIDA, decision.Tipo);
+        Assert.Equal(Coordinador, decision.Actor.UsuarioId);
+        var ev = Assert.Single(d.Eventos);
+        Assert.Equal("OfertaEmitida.v1", ev.EventType);
+        Assert.IsType<OfertaEmitidaV1>(ev.Payload);
+    }
+
+    [Fact]
+    public async Task HU15_1_E2_ProgramaSinCondicionesDePermanencia_FallaConMensajeLiteral()
+    {
+        var (emitir, _, _, _, d, _) = CrearSistemaEmision();
+        var sel = CrearSeleccion(Maria, BecasArte);
+        d.PostulacionesSeleccionadas[sel.PostulacionId] = sel;
+        var coordinador = new ActorActual(Coordinador, "COORDINADOR", [BecasArte]);
+
+        var ex = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => emitir.Handle(
+            new EmitirOfertaCommand(coordinador, sel.PostulacionId, new DateOnly(2026, 10, 15), Guid.NewGuid()),
+            CancellationToken.None));
+
+        Assert.Equal("PROGRAMA_SIN_CONDICIONES", ex.Codigo);
+        Assert.Equal("El programa no tiene condiciones de permanencia definidas.", ex.Message);
+        Assert.Empty(d.ReservasSolicitadas);
+        Assert.Empty(d.Ofertas);
+    }
+
+    [Fact]
+    public async Task HU15_1_E3_E13_PresupuestoOCupoInsuficienteEnS2_NoGuardaCartaNiRegistro()
+    {
+        var (emitir, _, _, _, d, _) = CrearSistemaEmision();
+        var sel = CrearSeleccion(Maria, BecasIngenieria);
+        d.PostulacionesSeleccionadas[sel.PostulacionId] = sel;
+        d.AlReservar = (_, _, _, _, _) => throw new ExcepcionDeDominio(
+            "Presupuesto disponible insuficiente (800 USD disponibles; requiere 9600 USD).",
+            "PRESUPUESTO_O_CUPO_INSUFICIENTE");
+        var cartaInvocada = false;
+        d.AlGuardarCarta = _ =>
+        {
+            cartaInvocada = true;
+            return new ReferenciaArchivo("ofertas/x/carta.pdf");
+        };
+        var coordinador = new ActorActual(Coordinador, "COORDINADOR", [BecasIngenieria]);
+
+        var ex = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => emitir.Handle(
+            new EmitirOfertaCommand(coordinador, sel.PostulacionId, new DateOnly(2026, 10, 15), Guid.NewGuid()),
+            CancellationToken.None));
+
+        Assert.Equal("PRESUPUESTO_O_CUPO_INSUFICIENTE", ex.Codigo);
+        Assert.False(cartaInvocada);
+        Assert.Empty(d.Decisiones);
+        Assert.Empty(d.Ofertas);
+    }
+
+    [Fact]
+    public async Task HU15_1_E4_FallaAlGuardarCarta_CompensaReservaEnS2YFallaConLiteral()
+    {
+        var (emitir, _, _, _, d, _) = CrearSistemaEmision();
+        var sel = CrearSeleccion(Maria, BecasIngenieria);
+        d.PostulacionesSeleccionadas[sel.PostulacionId] = sel;
+        var reservaId = Guid.NewGuid();
+        d.AlReservar = (_, _, _, _, _) => new ResultadoReservaS2(reservaId, "RESERVADA", 9600m, 8, "USD");
+        d.AlGuardarCarta = _ => throw new InvalidOperationException("Firebase no responde");
+        var coordinador = new ActorActual(Coordinador, "COORDINADOR", [BecasIngenieria]);
+
+        var ex = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => emitir.Handle(
+            new EmitirOfertaCommand(coordinador, sel.PostulacionId, new DateOnly(2026, 10, 15), Guid.NewGuid()),
+            CancellationToken.None));
+
+        Assert.Equal("CARTA_NO_GUARDADA", ex.Codigo);
+        Assert.Equal("No se pudo guardar la carta de otorgamiento. Intenta de nuevo.", ex.Message);
+        var lib = Assert.Single(d.LiberacionesSolicitadas);
+        Assert.Equal((reservaId, "COMPENSACION"), lib);
+        Assert.Empty(d.Ofertas);
+        Assert.Empty(d.Decisiones);
+    }
+
+    [Fact]
+    public async Task HU15_1_E5_E6_ConsultaOfertaVigenteYExpiradaParaTitularYTercero()
+    {
+        var (emitir, consultar, _, _, d, reloj) = CrearSistemaEmision();
+        var sel = CrearSeleccion(Maria, BecasIngenieria);
+        d.PostulacionesSeleccionadas[sel.PostulacionId] = sel;
+        var emitido = await emitir.Handle(
+            new EmitirOfertaCommand(new ActorActual(Coordinador, "COORDINADOR", [BecasIngenieria]), sel.PostulacionId, new DateOnly(2026, 10, 15), Guid.NewGuid()),
+            CancellationToken.None);
+
+        var detalleVigente = await consultar.Handle(
+            new ConsultarOfertaQuery(new ActorActual(Maria, "POSTULANTE"), emitido.OfertaId),
+            CancellationToken.None);
+
+        Assert.False(detalleVigente.EstaExpirada);
+        Assert.True(detalleVigente.PuedeResponder);
+        Assert.Equal(1200m, detalleVigente.MontoPorPeriodo);
+        Assert.Equal(8, detalleVigente.DuracionPeriodos);
+
+        reloj.AhoraUtc = new DateTimeOffset(2026, 10, 16, 8, 0, 0, TimeSpan.FromHours(-4));
+        var detalleExpirado = await consultar.Handle(
+            new ConsultarOfertaQuery(new ActorActual(Maria, "POSTULANTE"), emitido.OfertaId),
+            CancellationToken.None);
+
+        Assert.True(detalleExpirado.EstaExpirada);
+        Assert.False(detalleExpirado.PuedeResponder);
+        Assert.Equal("Esta oferta expiró el 15/10/2026.", detalleExpirado.MensajeEstado);
+
+        await Assert.ThrowsAsync<ExcepcionDeDominio>(() => consultar.Handle(
+            new ConsultarOfertaQuery(new ActorActual(Pedro, "POSTULANTE"), emitido.OfertaId),
+            CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HU15_1_E7_E10_CoordinadorDeOtroProgramaORolSinPermiso_Bloqueado()
+    {
+        var (emitir, _, _, _, d, _) = CrearSistemaEmision();
+        var sel = CrearSeleccion(Maria, BecasIngenieria);
+        d.PostulacionesSeleccionadas[sel.PostulacionId] = sel;
+
+        var exOtroCoord = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => emitir.Handle(
+            new EmitirOfertaCommand(new ActorActual(Coordinador, "COORDINADOR", [BecasSalud]), sel.PostulacionId, new DateOnly(2026, 10, 15), Guid.NewGuid()),
+            CancellationToken.None));
+        Assert.Equal("PROGRAMA_NO_ASIGNADO", exOtroCoord.Codigo);
+        Assert.Equal("No tienes permiso para gestionar este programa.", exOtroCoord.Message);
+
+        var exBecario = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => emitir.Handle(
+            new EmitirOfertaCommand(new ActorActual(Luis, "BECARIO"), sel.PostulacionId, new DateOnly(2026, 10, 15), Guid.NewGuid()),
+            CancellationToken.None));
+        Assert.Equal("ACCESO_DENEGADO_OFERTA", exBecario.Codigo);
+    }
+
+    [Fact]
+    public async Task HU15_1_E8_OfertaDuplicadaMientrasYaEstaPendiente_FallaConLiteral()
+    {
+        var (emitir, _, _, _, d, _) = CrearSistemaEmision();
+        var sel = CrearSeleccion(Maria, BecasIngenieria);
+        d.PostulacionesSeleccionadas[sel.PostulacionId] = sel;
+        var coord = new ActorActual(Coordinador, "COORDINADOR", [BecasIngenieria]);
+
+        await emitir.Handle(new EmitirOfertaCommand(coord, sel.PostulacionId, new DateOnly(2026, 10, 15), Guid.NewGuid()), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => emitir.Handle(
+            new EmitirOfertaCommand(coord, sel.PostulacionId, new DateOnly(2026, 10, 20), Guid.NewGuid()),
+            CancellationToken.None));
+
+        Assert.Equal("OFERTA_DUPLICADA_PENDIENTE", ex.Codigo);
+        Assert.Equal("Esta postulación ya tiene una oferta pendiente.", ex.Message);
+    }
+
+    [Fact]
+    public async Task HU15_1_E11_PostulacionEnEstadoQueNoAdmiteOferta_InformaEstadoActual()
+    {
+        var (emitir, _, _, _, d, _) = CrearSistemaEmision();
+        var sel = CrearSeleccion(Pedro, BecasIngenieria, estado: "Retirada");
+        d.PostulacionesSeleccionadas[sel.PostulacionId] = sel;
+        var coord = new ActorActual(Coordinador, "COORDINADOR", [BecasIngenieria]);
+
+        var ex = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => emitir.Handle(
+            new EmitirOfertaCommand(coord, sel.PostulacionId, new DateOnly(2026, 10, 15), Guid.NewGuid()),
+            CancellationToken.None));
+
+        Assert.Equal("POSTULACION_ESTADO_INVALIDO", ex.Codigo);
+        Assert.Contains("Retirada", ex.Message);
+    }
+
+    [Fact]
+    public async Task HU15_2_E1_E6_ExpiracionAutomaticaTras2359Utc4_RegistraSistemaYLiberaReserva()
+    {
+        var (_, _, expirar, _, d, reloj) = CrearSistemaEmision(new DateTimeOffset(2026, 10, 16, 0, 1, 0, TimeSpan.FromHours(-4)));
+        var oferta = CrearOferta(Maria, BecasIngenieria);
+        d.Ofertas[oferta.Id] = oferta;
+
+        var res = await expirar.Handle(new ExpirarOfertasVencidasCommand(), CancellationToken.None);
+
+        Assert.Equal(1, res.Expiradas);
+        Assert.Equal(0, res.OmitidasPorConcurrencia);
+        Assert.Equal(EstadoOferta.Expirada, oferta.Estado);
+        var decision = Assert.Single(d.Decisiones);
+        Assert.Equal(TipoDecision.OFERTA_EXPIRADA, decision.Tipo);
+        Assert.Equal(ActorDecision.Sistema().UsuarioId, decision.Actor.UsuarioId);
+        Assert.Equal("oferta expirada", decision.Justificacion.Texto);
+        var lib = Assert.Single(d.LiberacionesSolicitadas);
+        Assert.Equal((oferta.ReservaId, "EXPIRACION"), lib);
+        Assert.IsType<OfertaExpiradaV1>(Assert.Single(d.Eventos).Payload);
+    }
+
+    [Fact]
+    public async Task HU15_2_E4_OfertaAceptadaATiempo_NoExpiraAlVencerPlazo()
+    {
+        var (_, _, expirar, _, d, _) = CrearSistemaEmision(new DateTimeOffset(2026, 10, 16, 0, 1, 0, TimeSpan.FromHours(-4)));
+        var ofertaAceptada = CrearOferta(Maria, BecasIngenieria, estado: EstadoOferta.Aceptada);
+        d.Ofertas[ofertaAceptada.Id] = ofertaAceptada;
+
+        var res = await expirar.Handle(new ExpirarOfertasVencidasCommand(), CancellationToken.None);
+
+        Assert.Equal(0, res.Expiradas);
+        Assert.Equal(EstadoOferta.Aceptada, ofertaAceptada.Estado);
+        Assert.Empty(d.Decisiones);
+        Assert.Empty(d.Eventos);
+        Assert.Empty(d.LiberacionesSolicitadas);
+    }
+
+    [Fact]
+    public async Task HU15_2_E5_CarreraEntreAceptacionYExpiracion_ConflictoVersionNoLiberaReserva()
+    {
+        var (_, _, expirar, _, d, _) = CrearSistemaEmision(new DateTimeOffset(2026, 10, 16, 0, 1, 0, TimeSpan.FromHours(-4)));
+        var oferta = CrearOferta(Maria, BecasIngenieria);
+        d.Ofertas[oferta.Id] = oferta;
+        d.SimularConflictoConcurrencia = true;
+
+        var res = await expirar.Handle(new ExpirarOfertasVencidasCommand(), CancellationToken.None);
+
+        Assert.Equal(0, res.Expiradas);
+        Assert.Equal(1, res.OmitidasPorConcurrencia);
+        Assert.Empty(d.LiberacionesSolicitadas);
+        Assert.Empty(d.Eventos);
+    }
+
+    [Fact]
+    public async Task Adr26_ConsultarVinculoReserva_RetornaEstadoAutoritativo()
+    {
+        var (_, _, _, vinculo, d, _) = CrearSistemaEmision();
+        var oferta = CrearOferta(Maria, BecasIngenieria);
+        d.Ofertas[oferta.Id] = oferta;
+
+        var conVinculo = await vinculo.Handle(new ConsultarVinculoReservaQuery(oferta.ReservaId), CancellationToken.None);
+        var sinVinculo = await vinculo.Handle(new ConsultarVinculoReservaQuery(Guid.NewGuid()), CancellationToken.None);
+
+        Assert.True(conVinculo.ExisteVinculo);
+        Assert.Equal("OFERTA", conVinculo.TipoVinculo);
+        Assert.Equal(oferta.Id, conVinculo.RecursoId);
+
+        Assert.False(sinVinculo.ExisteVinculo);
+        Assert.Equal("NINGUNO", sinVinculo.TipoVinculo);
+        Assert.Null(sinVinculo.RecursoId);
     }
 }

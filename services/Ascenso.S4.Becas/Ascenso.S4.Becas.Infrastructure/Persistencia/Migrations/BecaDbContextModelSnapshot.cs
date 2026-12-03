@@ -373,8 +373,13 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.HasIndex("PostulanteId")
                         .HasDatabaseName("ix_ofertas_postulante");
 
+                    b.HasIndex("ReservaId")
+                        .HasDatabaseName("ix_ofertas_reserva");
+
                     b.HasIndex("PostulacionId", "CicloId")
-                        .HasDatabaseName("ix_ofertas_postulacion_ciclo");
+                        .IsUnique()
+                        .HasDatabaseName("ux_ofertas_postulacion_ciclo_pendiente")
+                        .HasFilter("estado = 'Pendiente'");
 
                     b.ToTable("ofertas", "s4_becas");
                 });
@@ -437,6 +442,58 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("referencia_personas", "s4_becas");
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaPostulacionSeleccionada", b =>
+                {
+                    b.Property<Guid>("PostulacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("postulacion_id");
+
+                    b.Property<DateTimeOffset>("ActualizadoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_utc");
+
+                    b.Property<Guid>("CicloId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ciclo_id");
+
+                    b.Property<string>("CodigoPeriodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_periodo");
+
+                    b.Property<string>("EstadoPostulacion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("estado_postulacion");
+
+                    b.Property<string>("OrigenSeleccion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("origen_seleccion");
+
+                    b.Property<Guid>("PostulanteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("postulante_id");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<Guid>("UniversidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("universidad_id");
+
+                    b.HasKey("PostulacionId");
+
+                    b.HasIndex("ProgramaId")
+                        .HasDatabaseName("ix_postulaciones_seleccionadas_programa");
+
+                    b.ToTable("postulaciones_seleccionadas", "s4_becas");
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaPrograma", b =>
                 {
                     b.Property<Guid>("ProgramaId")
@@ -448,6 +505,14 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("alcance");
+
+                    b.Property<bool>("ExigeCompromiso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exige_compromiso");
+
+                    b.Property<int?>("HorasServicio")
+                        .HasColumnType("integer")
+                        .HasColumnName("horas_servicio");
 
                     b.Property<string>("Modalidad")
                         .IsRequired()
@@ -462,6 +527,20 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nombre");
+
+                    b.Property<string>("PromedioMinimo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("promedio_minimo");
+
+                    b.Property<string>("ReportesExigidos")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reportes_exigidos");
+
+                    b.Property<bool>("TieneCondicionesPermanencia")
+                        .HasColumnType("boolean")
+                        .HasColumnName("tiene_condiciones_permanencia");
 
                     b.HasKey("ProgramaId");
 

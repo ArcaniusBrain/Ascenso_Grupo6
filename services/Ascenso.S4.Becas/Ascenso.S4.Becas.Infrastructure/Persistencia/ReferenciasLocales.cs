@@ -25,6 +25,7 @@ public sealed class ReferenciaPersona
 
 /// <summary>
 /// Proyección local mínima de programas en el schema s4 (sin leer schema s2).
+/// Incluye bandera de compromiso y condiciones de permanencia para validar RF-15 y RF-16/17.
 /// </summary>
 public sealed class ReferenciaPrograma
 {
@@ -32,6 +33,11 @@ public sealed class ReferenciaPrograma
     public string Nombre { get; private set; } = string.Empty;
     public Alcance Alcance { get; private set; }
     public ModalidadPago Modalidad { get; private set; }
+    public bool ExigeCompromiso { get; private set; }
+    public bool TieneCondicionesPermanencia { get; private set; } = true;
+    public string? PromedioMinimo { get; private set; }
+    public int? HorasServicio { get; private set; }
+    public string? ReportesExigidos { get; private set; }
 
     private ReferenciaPrograma()
     {
@@ -41,12 +47,22 @@ public sealed class ReferenciaPrograma
         Guid programaId,
         string nombre,
         Alcance alcance,
-        ModalidadPago modalidad = ModalidadPago.PorPeriodo)
+        ModalidadPago modalidad = ModalidadPago.PorPeriodo,
+        bool exigeCompromiso = false,
+        bool tieneCondicionesPermanencia = true,
+        string? promedioMinimo = null,
+        int? horasServicio = null,
+        string? reportesExigidos = null)
     {
         ProgramaId = programaId;
         Nombre = nombre;
         Alcance = alcance;
         Modalidad = modalidad;
+        ExigeCompromiso = exigeCompromiso;
+        TieneCondicionesPermanencia = tieneCondicionesPermanencia;
+        PromedioMinimo = promedioMinimo;
+        HorasServicio = horasServicio;
+        ReportesExigidos = reportesExigidos;
     }
 }
 
@@ -78,5 +94,48 @@ public sealed class ReferenciaCostoMatricula
         MontoCantidad = montoCantidad;
         Moneda = moneda;
         ActualizadoUtc = actualizadoUtc;
+    }
+}
+
+/// <summary>
+/// Proyección local en s4_becas de postulaciones seleccionadas recibidas desde S3 (<c>PostulacionSeleccionada.v1</c>, RF-15).
+/// Mientras S3 sincroniza eventos hacia S4, puede sembrarse para pruebas e integración.
+/// </summary>
+public sealed class ReferenciaPostulacionSeleccionada
+{
+    public Guid PostulacionId { get; private set; }
+    public Guid PostulanteId { get; private set; }
+    public Guid ProgramaId { get; private set; }
+    public Guid UniversidadId { get; private set; }
+    public Guid CicloId { get; private set; }
+    public string CodigoPeriodo { get; private set; } = string.Empty;
+    public string OrigenSeleccion { get; private set; } = "Ranking";
+    public string EstadoPostulacion { get; private set; } = "EnEvaluacion";
+    public DateTimeOffset ActualizadoUtc { get; private set; }
+
+    private ReferenciaPostulacionSeleccionada()
+    {
+    }
+
+    public ReferenciaPostulacionSeleccionada(
+        Guid postulacionId,
+        Guid postulanteId,
+        Guid programaId,
+        Guid universidadId,
+        Guid cicloId,
+        string codigoPeriodo,
+        string estadoPostulacion = "EnEvaluacion",
+        string origenSeleccion = "Ranking",
+        DateTimeOffset? actualizadoUtc = null)
+    {
+        PostulacionId = postulacionId;
+        PostulanteId = postulanteId;
+        ProgramaId = programaId;
+        UniversidadId = universidadId;
+        CicloId = cicloId;
+        CodigoPeriodo = codigoPeriodo;
+        EstadoPostulacion = estadoPostulacion;
+        OrigenSeleccion = origenSeleccion;
+        ActualizadoUtc = actualizadoUtc ?? DateTimeOffset.UtcNow;
     }
 }

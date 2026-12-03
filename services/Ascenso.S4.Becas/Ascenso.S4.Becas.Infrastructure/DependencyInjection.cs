@@ -46,14 +46,19 @@ public static class DependencyInjection
 
         services.AddScoped<IConsultaHistorialBecas, ConsultaHistorialBecasEfCore>();
 
-        // RF-16: aceptación y rechazo de ofertas, regla C2 (D-3) y activación S10.
+        // RF-15 / RF-16: emisión, consulta, expiración, aceptación y rechazo de ofertas, regla C2 (D-3) y activación S10.
         services.AddScoped<IOfertaRepository, OfertaRepositoryEfCore>();
         services.AddScoped<IBeneficiosPersonaRepository, BeneficiosPersonaRepositoryEfCore>();
         services.AddScoped<IReferenciaProgramaOferta, ReferenciaProgramaOfertaEfCore>();
         services.AddScoped<IConsultaCostoMatricula, ConsultaCostoMatriculaEfCore>();
         services.AddScoped<IBecaPorOfertaRepository, BecaPorOfertaRepositoryEfCore>();
         services.AddScoped<IUnidadTrabajoOfertas, UnidadTrabajoOfertasEfCore>();
-        services.TryAddScoped<IConsultaEstadoPostulacion, ConsultaEstadoPostulacionPorDefecto>();
+        services.AddScoped<IConsultaPostulacionSeleccionada, ConsultaPostulacionSeleccionadaEfCore>();
+        services.TryAddScoped<IConsultaEstadoPostulacion, ConsultaPostulacionSeleccionadaEfCore>();
+        services.TryAddScoped<IAlmacenamientoArchivos, AlmacenamientoArchivosSimulado>();
+        services.AddHttpClient<IClienteReservasS2, ClienteReservasS2Http>();
+        services.AddSingleton<ValidadorScopeInternoS4>();
+        services.AddScoped<ExpirarOfertasVencidasJob>();
 
         // RF-21: suspensión, reanudación y aviso de fecha de revisión.
         services.TryAddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));

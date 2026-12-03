@@ -309,4 +309,105 @@ public sealed class OfertasDominioTests
 
         Assert.Equal("TRANSICION_BECA_NO_PERMITIDA", ex.Codigo);
     }
+
+    [Fact]
+    public void OfertaFactory_EmitirValida_CreaPendienteConCartaPrivadaYEventoEmitido()
+    {
+        var ahora = new DateTimeOffset(2026, 10, 10, 9, 0, 0, TimeSpan.FromHours(-4));
+        var ofertaId = Guid.NewGuid();
+        var postulacionId = Guid.NewGuid();
+
+        var oferta = OfertaFactory.Emitir(
+            ofertaId,
+            postulacionId,
+            Guid.NewGuid(),
+            ProgramaIngenieria,
+            Universidad,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new CodigoPeriodo("2026-2"),
+            new Dinero(1200m, "USD"),
+            8,
+            exigeCompromiso: true,
+            new CondicionesPermanencia(15.0m, 20, "Notas semestrales"),
+            new FechaLimite(FechaLimite),
+            new ReferenciaArchivo("ofertas/ingenieria/carta.pdf"),
+            ahora);
+
+        Assert.Equal(EstadoOferta.Pendiente, oferta.Estado);
+        Assert.Equal(9600m, oferta.MontoTotal.Cantidad);
+        Assert.Equal("ofertas/ingenieria/carta.pdf", oferta.CartaReferencia);
+        var evento = Assert.IsType<OfertaEmitida>(Assert.Single(oferta.EventosPendientes));
+        Assert.Equal(ofertaId, evento.OfertaId);
+        Assert.Equal(postulacionId, evento.PostulacionId);
+    }
+
+    [Fact]
+    public void OfertaFactory_ProgramaSinCondiciones_FallaConMensajeLiteralHu151E2()
+    {
+        var ahora = new DateTimeOffset(2026, 10, 10, 9, 0, 0, TimeSpan.FromHours(-4));
+
+        var ex = Assert.Throws<ExcepcionDeDominio>(() => OfertaFactory.Emitir(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            ProgramaArte,
+            Universidad,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new CodigoPeriodo("2026-2"),
+            new Dinero(800m, "USD"),
+            4,
+            exigeCompromiso: false,
+            condiciones: null,
+            new FechaLimite(FechaLimite),
+            new ReferenciaArchivo("ofertas/arte/carta.pdf"),
+            ahora));
+
+        Assert.Equal("PROGRAMA_SIN_CONDICIONES", ex.Codigo);
+        Assert.Equal("El programa no tiene condiciones de permanencia definidas.", ex.Message);
+    }
+
+    [Fact]
+    public void OfertaFactory_FechaLimiteVencida_Falla()
+    {
+        var diaSiguiente = new DateTimeOffset(2026, 10, 16, 0, 0, 0, TimeSpan.FromHours(-4));
+
+        var ex = Assert.Throws<ExcepcionDeDominio>(() => OfertaFactory.Emitir(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            ProgramaIngenieria,
+            Universidad,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new CodigoPeriodo("2026-2"),
+            new Dinero(1200m, "USD"),
+            4,
+            exigeCompromiso: true,
+            new CondicionesPermanencia(15.0m, 20, "Notas"),
+            new FechaLimite(FechaLimite),
+            new ReferenciaArchivo("ofertas/ingenieria/carta.pdf"),
+            diaSiguiente));
+
+        Assert.Equal("FECHA_LIMITE_VENCIDA", ex.Codigo);
+    }
+
+    [Fact]
+    public void Oferta_ExpirarVigenteOAceptada_FallaSinCambiarEstado()
+    {
+        var pendiente = CrearOferta(estado: EstadoOferta.Pendiente);
+        var antesDe2359 = new DateTimeOffset(2026, 10, 15, 23, 59, 0, TimeSpan.FromHours(-4));
+
+        var exVigente = Assert.Throws<ExcepcionDeDominio>(() => pendiente.Expirar(antesDe2359));
+        Assert.Equal("OFERTA_VIGENTE", exVigente.Codigo);
+        Assert.Equal(EstadoOferta.Pendiente, pendiente.Estado);
+
+        var aceptada = CrearOferta(estado: EstadoOferta.Aceptada);
+        var despues = new DateTimeOffset(2026, 10, 16, 0, 1, 0, TimeSpan.FromHours(-4));
+
+        var exAceptada = Assert.Throws<ExcepcionDeDominio>(() => aceptada.Expirar(despues));
+        Assert.Equal("OFERTA_NO_PENDIENTE", exAceptada.Codigo);
+        Assert.Equal(EstadoOferta.Aceptada, aceptada.Estado);
+    }
 }

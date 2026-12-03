@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Ascenso.S4.Becas.Application.Ofertas;
 using Ascenso.S4.Becas.Domain.Becas;
@@ -34,6 +36,8 @@ public sealed class OfertasApiTests : IAsyncLifetime
 
     private readonly RelojControlado _reloj = new(new DateTimeOffset(2026, 10, 14, 15, 0, 0, TimeSpan.FromHours(-4)));
     private readonly EstadoPostulacionConfigurable _estadoPostulacion = new();
+    private readonly ReservasS2Configurables _reservasS2 = new();
+    private readonly AlmacenamientoConfigurable _almacenamiento = new();
     private SqliteConnection _conexion = null!;
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
@@ -53,6 +57,53 @@ public sealed class OfertasApiTests : IAsyncLifetime
             Task.FromResult(!PostulacionesRetiradas.Contains(postulacionId));
     }
 
+    private sealed class ReservasS2Configurables : IClienteReservasS2
+    {
+        public List<(Guid ReservaId, string Motivo)> Liberaciones { get; } = [];
+        public Func<Guid, ResultadoReservaS2>? AlReservar { get; set; }
+
+        public Task<ResultadoReservaS2> ReservarOfertaAsync(
+            Guid programaId,
+            Guid postulacionId,
+            Guid cicloId,
+            Guid operationId,
+            string? codigoPeriodo,
+            CancellationToken ct = default)
+        {
+            if (AlReservar is not null)
+            {
+                return Task.FromResult(AlReservar(programaId));
+            }
+
+            return Task.FromResult(new ResultadoReservaS2(Guid.NewGuid(), "RESERVADA", 9600m, 8, "USD"));
+        }
+
+        public Task<ResultadoReservaS2> LiberarReservaAsync(
+            Guid reservaId,
+            Guid operationId,
+            string motivo,
+            CancellationToken ct = default)
+        {
+            Liberaciones.Add((reservaId, motivo));
+            return Task.FromResult(new ResultadoReservaS2(reservaId, "LIBERADA", 0m, 8, "USD"));
+        }
+    }
+
+    private sealed class AlmacenamientoConfigurable : IAlmacenamientoArchivos
+    {
+        public bool SimularFallo { get; set; }
+
+        public Task<ReferenciaArchivo> GuardarCartaOfertaAsync(SolicitudCartaOferta solicitud, CancellationToken ct = default)
+        {
+            if (SimularFallo)
+            {
+                throw new InvalidOperationException("Firebase Storage inaccesible");
+            }
+
+            return Task.FromResult(new ReferenciaArchivo($"ofertas/{solicitud.ProgramaId:D}/{solicitud.OfertaId:D}/carta.pdf"));
+        }
+    }
+
     public async Task InitializeAsync()
     {
         _conexion = new SqliteConnection("DataSource=:memory:");
@@ -70,6 +121,10 @@ public sealed class OfertasApiTests : IAsyncLifetime
                 services.AddSingleton<IRelojNegocio>(_reloj);
                 services.RemoveAll<IConsultaEstadoPostulacion>();
                 services.AddSingleton<IConsultaEstadoPostulacion>(_estadoPostulacion);
+                services.RemoveAll<IClienteReservasS2>();
+                services.AddSingleton<IClienteReservasS2>(_reservasS2);
+                services.RemoveAll<IAlmacenamientoArchivos>();
+                services.AddSingleton<IAlmacenamientoArchivos>(_almacenamiento);
             });
         });
 
@@ -78,9 +133,15 @@ public sealed class OfertasApiTests : IAsyncLifetime
             var db = scope.ServiceProvider.GetRequiredService<BecaDbContext>();
             await db.Database.EnsureCreatedAsync();
             db.ReferenciasProgramas.AddRange(
-                new ReferenciaPrograma(Ingenieria, "Becas Ingeniería", Alcance.Completo, ModalidadPago.Mensual),
-                new ReferenciaPrograma(Salud, "Becas Salud", Alcance.Completo, ModalidadPago.PorPeriodo),
-                new ReferenciaPrograma(Arte, "Becas Arte", Alcance.Parcial, ModalidadPago.DirectoUniversidad));
+                new ReferenciaPrograma(
+                    Ingenieria, "Becas Ingeniería", Alcance.Completo, ModalidadPago.Mensual,
+                    exigeCompromiso: true, tieneCondicionesPermanencia: true, promedioMinimo: "15.0", horasServicio: 20, reportesExigidos: "Notas semestrales"),
+                new ReferenciaPrograma(
+                    Salud, "Becas Salud", Alcance.Completo, ModalidadPago.PorPeriodo,
+                    exigeCompromiso: false, tieneCondicionesPermanencia: true, promedioMinimo: "14.0", horasServicio: 0, reportesExigidos: "Notas"),
+                new ReferenciaPrograma(
+                    Arte, "Becas Arte", Alcance.Parcial, ModalidadPago.DirectoUniversidad,
+                    exigeCompromiso: false, tieneCondicionesPermanencia: false));
             db.CostosMatriculaVigentes.Add(
                 new ReferenciaCostoMatricula(Universidad, "2026-2", 2000m, "USD", _reloj.AhoraUtc));
             await db.SaveChangesAsync();
@@ -126,7 +187,12 @@ public sealed class OfertasApiTests : IAsyncLifetime
         return oferta;
     }
 
-    private async Task<HttpResponseMessage> PostAsync(string ruta, object body, Guid? usuarioId, string? rol)
+    private async Task<HttpResponseMessage> PostAsync(
+        string ruta,
+        object body,
+        Guid? usuarioId,
+        string? rol,
+        string? programas = null)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, ruta)
         {
@@ -140,9 +206,57 @@ public sealed class OfertasApiTests : IAsyncLifetime
         {
             req.Headers.Add("X-Actor-Rol", rol);
         }
+        if (programas is not null)
+        {
+            req.Headers.Add("X-Actor-Programas", programas);
+        }
 
         return await _client.SendAsync(req);
     }
+
+    private async Task<HttpResponseMessage> GetAsync(
+        string ruta,
+        Guid? usuarioId,
+        string? rol,
+        string? programas = null)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, ruta);
+        if (usuarioId.HasValue)
+        {
+            req.Headers.Add("X-Actor-Usuario-Id", usuarioId.Value.ToString());
+        }
+        if (rol is not null)
+        {
+            req.Headers.Add("X-Actor-Rol", rol);
+        }
+        if (programas is not null)
+        {
+            req.Headers.Add("X-Actor-Programas", programas);
+        }
+
+        return await _client.SendAsync(req);
+    }
+
+    private async Task<Guid> SembrarSeleccionAsync(Guid postulanteId, Guid programaId, string estado = "EnEvaluacion")
+    {
+        var postulacionId = Guid.NewGuid();
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<BecaDbContext>();
+        db.PostulacionesSeleccionadas.Add(new ReferenciaPostulacionSeleccionada(
+            postulacionId, postulanteId, programaId, Universidad, Guid.NewGuid(), "2026-2", estado));
+        await db.SaveChangesAsync();
+        return postulacionId;
+    }
+
+    private static string CrearJwtPrueba(object payloadObj)
+    {
+        var header = Base64Url(Encoding.UTF8.GetBytes("{\"alg\":\"none\",\"typ\":\"JWT\"}"));
+        var payload = Base64Url(JsonSerializer.SerializeToUtf8Bytes(payloadObj));
+        return $"{header}.{payload}.sig";
+    }
+
+    private static string Base64Url(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     [Fact]
     public async Task Aceptar_SinAutenticacion_Retorna401()
@@ -268,5 +382,115 @@ public sealed class OfertasApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, respSobreAceptada.StatusCode);
         var json = await respSobreAceptada.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Esta oferta ya fue aceptada.", json.GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task EmitirYConsultarOferta_FlujoCompletoYValidacionesHttp()
+    {
+        var postulacionId = await SembrarSeleccionAsync(Maria, Ingenieria);
+        var reservaId = Guid.NewGuid();
+        _reservasS2.AlReservar = _ => new ResultadoReservaS2(reservaId, "RESERVADA", 9600m, 8, "USD");
+
+        // Coordinador de otro programa recibe 403 con literal.
+        var respOtroCoord = await PostAsync(
+            "/api/v1/ofertas",
+            new { postulacionId, fechaLimite = "2026-10-15", operationId = Guid.NewGuid() },
+            Coordinador, "COORDINADOR", Salud.ToString());
+        Assert.Equal(HttpStatusCode.Forbidden, respOtroCoord.StatusCode);
+
+        // Emisión exitosa 201 Created sin OTP.
+        var respOk = await PostAsync(
+            "/api/v1/ofertas",
+            new { postulacionId, fechaLimite = "2026-10-15", operationId = Guid.NewGuid() },
+            Coordinador, "COORDINADOR", Ingenieria.ToString());
+        Assert.Equal(HttpStatusCode.Created, respOk.StatusCode);
+        var creada = await respOk.Content.ReadFromJsonAsync<JsonElement>();
+        var ofertaId = creada.GetProperty("ofertaId").GetGuid();
+        Assert.Equal(reservaId, creada.GetProperty("reservaId").GetGuid());
+        Assert.Equal("PENDIENTE", creada.GetProperty("estado").GetString());
+
+        // Duplicada pendiente retorna 409.
+        var respDuplicada = await PostAsync(
+            "/api/v1/ofertas",
+            new { postulacionId, fechaLimite = "2026-10-16", operationId = Guid.NewGuid() },
+            Coordinador, "COORDINADOR", Ingenieria.ToString());
+        Assert.Equal(HttpStatusCode.Conflict, respDuplicada.StatusCode);
+
+        // Consulta GET vigente por titular (200) y bloqueada a tercero (403).
+        var respGetTitular = await GetAsync($"/api/v1/ofertas/{ofertaId}", Maria, "POSTULANTE");
+        Assert.Equal(HttpStatusCode.OK, respGetTitular.StatusCode);
+        var detalleVigente = await respGetTitular.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(detalleVigente.GetProperty("estaExpirada").GetBoolean());
+        Assert.True(detalleVigente.GetProperty("puedeResponder").GetBoolean());
+
+        var respGetTercero = await GetAsync($"/api/v1/ofertas/{ofertaId}", Pedro, "POSTULANTE");
+        Assert.Equal(HttpStatusCode.Forbidden, respGetTercero.StatusCode);
+
+        // Consulta el 16/10/2026 refleja expiración literal sin opciones de respuesta.
+        _reloj.AhoraUtc = new DateTimeOffset(2026, 10, 16, 8, 0, 0, TimeSpan.FromHours(-4));
+        var respGetExpirada = await GetAsync($"/api/v1/ofertas/{ofertaId}", Maria, "POSTULANTE");
+        Assert.Equal(HttpStatusCode.OK, respGetExpirada.StatusCode);
+        var detalleExpirada = await respGetExpirada.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(detalleExpirada.GetProperty("estaExpirada").GetBoolean());
+        Assert.False(detalleExpirada.GetProperty("puedeResponder").GetBoolean());
+        Assert.Equal("Esta oferta expiró el 15/10/2026.", detalleExpirada.GetProperty("mensajeEstado").GetString());
+    }
+
+    [Fact]
+    public async Task Emitir_FalloAlmacenamientoCompensaReservaEnS2YProgramaSinCondiciones422()
+    {
+        var postulacionArte = await SembrarSeleccionAsync(Pedro, Arte);
+        var resp422 = await PostAsync(
+            "/api/v1/ofertas",
+            new { postulacionId = postulacionArte, fechaLimite = "2026-10-15", operationId = Guid.NewGuid() },
+            Coordinador, "COORDINADOR", Arte.ToString());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, resp422.StatusCode);
+
+        var postulacionIng = await SembrarSeleccionAsync(Luis, Ingenieria);
+        var reservaCompensar = Guid.NewGuid();
+        _reservasS2.AlReservar = _ => new ResultadoReservaS2(reservaCompensar, "RESERVADA", 9600m, 8, "USD");
+        _almacenamiento.SimularFallo = true;
+
+        var resp503 = await PostAsync(
+            "/api/v1/ofertas",
+            new { postulacionId = postulacionIng, fechaLimite = "2026-10-15", operationId = Guid.NewGuid() },
+            Coordinador, "COORDINADOR", Ingenieria.ToString());
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, resp503.StatusCode);
+        Assert.Contains((reservaCompensar, "COMPENSACION"), _reservasS2.Liberaciones);
+    }
+
+    [Fact]
+    public async Task ConciliacionInternaReserva_ValidaScopeInternoYRetornaEstadoVinculo()
+    {
+        var oferta = await SembrarOfertaAsync(Maria, Ingenieria);
+
+        // 1) Sin credencial -> 401.
+        var resp401 = await _client.GetAsync($"/internal/v1/reservas/{oferta.ReservaId}/vinculo");
+        Assert.Equal(HttpStatusCode.Unauthorized, resp401.StatusCode);
+
+        // 2) Token de usuario final -> 403.
+        using (var reqUser = new HttpRequestMessage(HttpMethod.Get, $"/internal/v1/reservas/{oferta.ReservaId}/vinculo"))
+        {
+            reqUser.Headers.Authorization = new AuthenticationHeaderValue(
+                "Bearer",
+                CrearJwtPrueba(new { sub = Maria, role = "POSTULANTE", scope = "ofertas.consultar-vinculo" }));
+            var respUser = await _client.SendAsync(reqUser);
+            Assert.Equal(HttpStatusCode.Forbidden, respUser.StatusCode);
+        }
+
+        // 3) Token de servicio con scope exacto -> 200 con vínculo real (ADR-26).
+        using (var reqSvc = new HttpRequestMessage(HttpMethod.Get, $"/internal/v1/reservas/{oferta.ReservaId}/vinculo"))
+        {
+            reqSvc.Headers.Authorization = new AuthenticationHeaderValue(
+                "Bearer",
+                CrearJwtPrueba(new { sub = "ascenso-s2-catalogofondos", scope = "ofertas.consultar-vinculo" }));
+            var respSvc = await _client.SendAsync(reqSvc);
+            Assert.Equal(HttpStatusCode.OK, respSvc.StatusCode);
+            var dto = await respSvc.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(dto.GetProperty("existeVinculo").GetBoolean());
+            Assert.Equal("OFERTA", dto.GetProperty("tipoVinculo").GetString());
+            Assert.Equal(oferta.Id, dto.GetProperty("recursoId").GetGuid());
+        }
     }
 }

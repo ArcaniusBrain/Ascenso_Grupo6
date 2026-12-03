@@ -7,14 +7,46 @@ using Microsoft.AspNetCore.Mvc;
 namespace Ascenso.S4.Becas.Api.Controllers;
 
 /// <summary>
-/// Aceptación y rechazo formal de ofertas de beca (RF-16, HU-16.1, HU-16.2).
+/// Emisión, consulta, aceptación y rechazo formal de ofertas de beca (RF-15, RF-16).
 /// Contratos alineados con <c>contracts/openapi.yaml</c>; no exige OTP ni 2FA.
 /// </summary>
 [ApiController]
-[Route("api/v1/ofertas/{ofertaId:guid}")]
+[Route("api/v1/ofertas")]
 public sealed class OfertasController(ISender sender) : ControllerBase
 {
-    [HttpPost("aceptar")]
+    [HttpPost]
+    [ProducesResponseType(typeof(OfertaEmitidaRespuesta), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Emitir([FromBody] EmitirOfertaRequest body, CancellationToken ct)
+    {
+        var resultado = await sender.Send(
+            new EmitirOfertaCommand(ResolverActor(), body.PostulacionId, body.FechaLimite, body.OperationId),
+            ct);
+
+        return CreatedAtAction(
+            nameof(Consultar),
+            new { ofertaId = resultado.OfertaId },
+            new OfertaEmitidaRespuesta(resultado.OfertaId, resultado.ReservaId, resultado.Estado));
+    }
+
+    [HttpGet("{ofertaId:guid}")]
+    [ProducesResponseType(typeof(DetalleOfertaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Consultar(Guid ofertaId, CancellationToken ct)
+    {
+        var detalle = await sender.Send(new ConsultarOfertaQuery(ResolverActor(), ofertaId), ct);
+        return Ok(detalle);
+    }
+
+    [HttpPost("{ofertaId:guid}/aceptar")]
     [ProducesResponseType(typeof(OperacionOfertaConfirmada), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -31,7 +63,7 @@ public sealed class OfertasController(ISender sender) : ControllerBase
         return Ok(new OperacionOfertaConfirmada(resultado.Id, resultado.Estado, resultado.CorrelationId, resultado.Version));
     }
 
-    [HttpPost("rechazar")]
+    [HttpPost("{ofertaId:guid}/rechazar")]
     [ProducesResponseType(typeof(OperacionOfertaConfirmada), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -58,7 +90,25 @@ public sealed class OfertasController(ISender sender) : ControllerBase
 
         var rol = User.FindFirstValue(ClaimTypes.Role) ?? User.FindFirstValue("role") ?? Cabecera("X-Actor-Rol") ?? string.Empty;
         var cedula = User.FindFirstValue("cedula") ?? Cabecera("X-Actor-Cedula");
-        return new ActorActual(usuarioId, rol, null, cedula);
+        var programas = ResolverProgramasAsignados();
+        return new ActorActual(usuarioId, rol, programas, cedula);
+    }
+
+    private IReadOnlyCollection<Guid>? ResolverProgramasAsignados()
+    {
+        var valor = Cabecera("X-Actor-Programas");
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            return null;
+        }
+
+        var ids = valor
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(texto => Guid.TryParse(texto, out var id) ? id : Guid.Empty)
+            .Where(id => id != Guid.Empty)
+            .ToArray();
+
+        return ids;
     }
 
     private Guid? ResolverCorrelationId() =>
@@ -69,6 +119,12 @@ public sealed class OfertasController(ISender sender) : ControllerBase
             ? valor.ToString()
             : null;
 }
+
+/// <summary>Cuerpo de <c>POST /api/v1/ofertas</c> (<c>OfertaRequest</c> en contracts/openapi.yaml).</summary>
+public sealed record EmitirOfertaRequest(Guid PostulacionId, DateOnly FechaLimite, Guid OperationId);
+
+/// <summary>Respuesta <c>OfertaEmitidaRespuesta</c> de <c>contracts/openapi.yaml</c>.</summary>
+public sealed record OfertaEmitidaRespuesta(Guid OfertaId, Guid ReservaId, string Estado);
 
 /// <summary>Cuerpo de <c>POST /api/v1/ofertas/{ofertaId}/aceptar</c> (<c>AceptarOfertaCommand</c>).</summary>
 public sealed record AceptarOfertaRequest(Guid OperationId);

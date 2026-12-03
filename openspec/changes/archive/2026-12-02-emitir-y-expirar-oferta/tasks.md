@@ -1,0 +1,36 @@
+# Tasks
+
+## 1. Domain (`Ascenso.S4.Becas.Domain`)
+
+- [x] 1.1 Completar literales de emisión y expiración en `MensajesOferta.cs` (`ProgramaSinCondiciones`, `CartaNoGuardada`, `ProgramaNoAsignado`, `OfertaDuplicadaPendiente`, `MotivoOfertaExpirada`, `PostulacionNoAdmitida(estado)`); verificar compilación del proyecto Domain.
+- [x] 1.2 Crear `OfertaFactory.cs` en `Ascenso.S4.Becas.Domain/Ofertas/` con método `Emitir(...)` que valide condiciones definidas, fecha límite vigente en `UTC-4`, `ReferenciaArchivo` privada y cree `Oferta` en `Pendiente` emitiendo `OfertaEmitida`; verificar compilación.
+- [x] 1.3 Agregar pruebas unitarias en `tests/Unit/OfertasDominioTests.cs` cubriendo `OfertaFactory.Emitir`, programa sin condiciones (`HU-15.1` E2), oferta vencida vs vigente a las `23:59 UTC-4` y `Oferta.Expirar` (`HU-15.2` E1, E4); verificar con `dotnet test tests/Ascenso.S4.Becas.UnitTests`.
+
+## 2. Application (`Ascenso.S4.Becas.Application`)
+
+- [x] 2.1 Ampliar `PuertosOfertas.cs` y `ContratosOfertas.cs` con `IAlmacenamientoArchivos`, `IClienteReservasS2`, `IConsultaPostulacionSeleccionada`, métodos de consulta/alta/expiración en `IOfertaRepository`, extensión de `ReferenciaProgramaOfertaDto` (condiciones y `ExigeCompromiso`), DTOs `DetalleOfertaDto`, `EstadoVinculoReservaDto` y contratos `SolicitudCartaOferta` / `ResultadoReservaS2`; verificar compilación de Application.
+- [x] 2.2 Implementar `EmitirOferta.cs` (`EmitirOfertaCommand`, `EmitirOfertaHandler`) con autorización por programa (`RF-37`, sin OTP), idempotencia por `operationId`, validación de postulación *En evaluación* y ausencia de oferta pendiente, reserva autoritativa en `S2`, guardado de carta con compensación automática ante fallo, persistencia atómica de `Oferta` + `RegistroDecision` (`OFERTA_EMITIDA`) + `OfertaEmitidaV1`; verificar compilación.
+- [x] 2.3 Implementar `ConsultarOferta.cs` (`ConsultarOfertaQuery`, `ConsultarOfertaHandler`) restringido a postulante titular y coordinador responsable del programa, calculando vigencia a las `23:59 UTC-4` y mensaje literal `"Esta oferta expiró el dd/MM/yyyy."`; verificar compilación.
+- [x] 2.4 Implementar `ExpirarOfertasVencidas.cs` (`ExpirarOfertasVencidasCommand`, `ExpirarOfertasVencidasHandler`) procesando una oferta por transacción con `Oferta.Expirar`, `RegistroDecision.CrearAutomatica` (`OFERTA_EXPIRADA`, actor `Sistema`, motivo `"oferta expirada"`), `OfertaExpiradaV1`, manejo de conflicto de concurrencia (`Version`) frente a respuestas simultáneas y liberación idempotente en `S2` (`EXPIRACION`); verificar compilación.
+- [x] 2.5 Implementar `ConsultarVinculoReserva.cs` (`ConsultarVinculoReservaQuery`, `ConsultarVinculoReservaHandler`) para responder el estado real del vínculo de `reservaId` en `S4` (`ADR-26`); verificar compilación.
+- [x] 2.6 Ampliar pruebas unitarias en `tests/Unit/OfertasApplicationTests.cs` nombrando explícitamente todos los escenarios de `HU-15.1` (E1–E13, consulta vigente/expirada/no autorizada) y `HU-15.2` (E1, E4, E5 carrera de concurrencia, E6 registro con actor `Sistema` sin OTP/2FA); verificar con `dotnet test tests/Ascenso.S4.Becas.UnitTests`.
+
+## 3. Infrastructure (`Ascenso.S4.Becas.Infrastructure`)
+
+- [x] 3.1 Extender `ProveedorTokenServicio.cs` (`IProveedorTokenServicio`) para solicitar y cachear tokens `client_credentials` por `scope` (`fondos.reservar`, `fondos.liberar`, conservando compatibilidad con `ValidadorOtpS1Http` en `otp.consumir` y respaldo local `ServiciosInternos:S2TokenServicio`) e implementar `ClienteReservasS2Http.cs` con timeout de `3 s`, sin reintentos y fail closed; verificar con pruebas unitarias/HTTP simuladas.
+- [x] 3.2 Implementar `AlmacenamientoArchivosSimulado.cs` (`IAlmacenamientoArchivos`) devolviendo rutas internas privadas `ReferenciaArchivo` sin URLs públicas (`ADR-06`); verificar en pruebas de aplicación e integración.
+- [x] 3.3 Ampliar `ReferenciasLocales.cs` (`ReferenciaPrograma` con `ExigeCompromiso` y condiciones de permanencia, más nueva entidad `ReferenciaPostulacionSeleccionada`), actualizar `BecaDbContext.cs` (tabla `postulaciones_seleccionadas` e índice único parcial `ux_ofertas_postulacion_ciclo_pendiente` donde `estado = 'Pendiente'`), ampliar `OfertaRepositoryEfCore.cs` y unificar `IConsultaEstadoPostulacion` con `postulaciones_seleccionadas`; verificar compilación sin advertencias EF Core.
+- [x] 3.4 Generar la migración EF Core `AgregarEmisionYProyeccionOfertas` con `$env:DesignTimeMigrations = 'true'` y `dotnet ef migrations add`, registrando los nuevos servicios en `DependencyInjection.cs` y creando `ExpirarOfertasVencidasJob` en `TareasProgramadasS4.cs` (`Hangfire:CronExpiracionOfertas`); verificar migración en PostgreSQL 16 Docker ejecutando `deploy/migrar-bd.ps1` con 0 advertencias.
+- [x] 3.5 Agregar pruebas de integración de persistencia, concurrencia y reloj en `tests/Integration/PersistenciaOfertasTests.cs` (atomicidad `OFERTA_EMITIDA`/`OFERTA_EXPIRADA` con `Sistema`, índice único parcial en carrera de emisión simultánea, carrera real entre `AceptarOfertaHandler` y `ExpirarOfertasVencidasHandler` con dos `BecaDbContext`, conciliación por `ReservaId` y pruebas de `ClienteReservasS2Http`); verificar con `dotnet test tests/Ascenso.S4.Becas.IntegrationTests`.
+
+## 4. Api (`Ascenso.S4.Becas.Api`)
+
+- [x] 4.1 Ampliar `OfertasController.cs` con `POST /api/v1/ofertas` (`201 Created`, `OfertaEmitidaRespuesta`) y `GET /api/v1/ofertas/{ofertaId}` (`200 OK`, detalle vigente o expirado), actualizando el mapeo de códigos de dominio en `Program.cs` (`403`, `404`, `409`, `422`, `503`); verificar con pruebas API.
+- [x] 4.2 Crear `ReservasInternasController.cs` exponiendo `GET /internal/v1/reservas/{reservaId}/vinculo` protegido por frontera privada (`ofertas.consultar-vinculo` / configuración interna) alineado con `ConsultorVinculoReservaS4Http` de `S2` y `contracts/openapi-interno.yaml`; verificar respuesta `200`/`401`/`403`.
+- [x] 4.3 Ampliar `tests/Integration/OfertasApiTests.cs` cubriendo `POST /api/v1/ofertas` (éxito sin OTP, errores `403`, `409`, `422`, compensación), `GET /api/v1/ofertas/{ofertaId}` (titular vigente, expirada `16/10/2026`, tercero `403`) y `GET /internal/v1/reservas/{reservaId}/vinculo`; verificar con `dotnet test tests/Ascenso.S4.Becas.IntegrationTests`.
+
+## 5. Integración y Documentación
+
+- [x] 5.1 Documentar `GET /api/v1/ofertas/{ofertaId}` y su esquema de respuesta en `contracts/openapi.yaml` (manteniendo `POST /api/v1/ofertas` intacto).
+- [x] 5.2 Actualizar `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md` con la sección completa de `RF-15`: conexiones directas ya operativas con `S2` (reservas, liberación y conciliación `ADR-26`), adaptador simulado de `Firebase Storage` (`IAlmacenamientoArchivos`), proyección local `postulaciones_seleccionadas` para `S3`, delimitación explícita de los escenarios de lista de espera de `HU-15.2` (E2, E3, E7 en `S3` tras consumir `OfertaExpiradaV1`), condiciones en `ReferenciaPrograma` desde `S2` y eventos hacia `S6`.
+- [x] 5.3 Ejecutar compilación y suite completa de la solución (`dotnet build Ascenso.sln --configuration Release` y `dotnet test Ascenso.sln --no-build --configuration Release`, incluyendo `ArchitectureTests`) y validar `openspec validate emitir-y-expirar-oferta --strict`.

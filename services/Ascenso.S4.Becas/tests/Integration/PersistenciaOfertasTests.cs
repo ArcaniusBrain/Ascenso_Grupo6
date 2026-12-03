@@ -1,8 +1,11 @@
+using System.Net;
+using System.Net.Http.Json;
 using Ascenso.Messaging.Outbox;
 using Ascenso.S4.Becas.Application.GestionBeca;
 using Ascenso.S4.Becas.Application.Ofertas;
 using Ascenso.S4.Becas.Domain.Becas;
 using Ascenso.S4.Becas.Domain.Ofertas;
+using Ascenso.S4.Becas.Infrastructure.Integracion;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Ascenso.SharedKernel.Tiempo;
 using Ascenso.SharedKernel.TiposBase;
@@ -10,6 +13,8 @@ using Ascenso.SharedKernel.Trazabilidad;
 using Ascenso.SharedKernel.ValueObjects;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Ascenso.S4.Becas.IntegrationTests;
@@ -36,8 +41,12 @@ public sealed class PersistenciaOfertasTests : IAsyncLifetime
         await db.Database.EnsureCreatedAsync();
 
         db.ReferenciasProgramas.AddRange(
-            new ReferenciaPrograma(ProgramaIngenieria, "Becas Ingeniería", Alcance.Completo, ModalidadPago.Mensual),
-            new ReferenciaPrograma(ProgramaSalud, "Becas Salud", Alcance.Completo, ModalidadPago.DirectoUniversidad));
+            new ReferenciaPrograma(
+                ProgramaIngenieria, "Becas Ingeniería", Alcance.Completo, ModalidadPago.Mensual,
+                exigeCompromiso: true, tieneCondicionesPermanencia: true, promedioMinimo: "15.0", horasServicio: 20, reportesExigidos: "Notas y constancia"),
+            new ReferenciaPrograma(
+                ProgramaSalud, "Becas Salud", Alcance.Completo, ModalidadPago.DirectoUniversidad,
+                exigeCompromiso: false, tieneCondicionesPermanencia: true, promedioMinimo: "14.0", horasServicio: 0, reportesExigidos: "Notas"));
         db.CostosMatriculaVigentes.Add(
             new ReferenciaCostoMatricula(Universidad, "2026-2", 2500m, "USD", Ahora));
         await db.SaveChangesAsync();
@@ -278,5 +287,231 @@ public sealed class PersistenciaOfertasTests : IAsyncLifetime
                 await db.OutboxMessages.ToListAsync(),
                 m => m.EventType == "OfertaRechazada.v1" && m.CorrelationId == correlationId);
         }
+    }
+
+    private sealed class ClienteReservasFalso(Guid reservaId) : IClienteReservasS2
+    {
+        public List<(Guid ReservaId, string Motivo)> Liberaciones { get; } = [];
+
+        public Task<ResultadoReservaS2> ReservarOfertaAsync(
+            Guid programaId,
+            Guid postulacionId,
+            Guid cicloId,
+            Guid operationId,
+            string? codigoPeriodo,
+            CancellationToken ct = default) =>
+            Task.FromResult(new ResultadoReservaS2(reservaId, "RESERVADA", 9600m, 8, "USD"));
+
+        public Task<ResultadoReservaS2> LiberarReservaAsync(
+            Guid idReserva,
+            Guid operationId,
+            string motivo,
+            CancellationToken ct = default)
+        {
+            Liberaciones.Add((idReserva, motivo));
+            return Task.FromResult(new ResultadoReservaS2(idReserva, "LIBERADA", 0m, 8, "USD"));
+        }
+    }
+
+    private sealed class ManejadorHttpFalso(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
+    {
+        public List<(Uri? Uri, string? Auth, string Body)> Solicitudes { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+            Solicitudes.Add((request.RequestUri, request.Headers.Authorization?.ToString(), body));
+            return responder(request);
+        }
+    }
+
+    private sealed class ProveedorTokenFijo(string? token) : IProveedorTokenServicio
+    {
+        public List<string> ScopesSolicitados { get; } = [];
+
+        public Task<string?> ObtenerTokenAsync(CancellationToken ct = default) =>
+            Task.FromResult(token);
+
+        public Task<string?> ObtenerTokenAsync(string scope, string? claveTokenEstatico = null, CancellationToken ct = default)
+        {
+            ScopesSolicitados.Add(scope);
+            return Task.FromResult(token);
+        }
+    }
+
+    [Fact]
+    public async Task HU15_1_E1_E8_E9_EmitirOferta_PersisteYProtegeIndiceUnicoParcial()
+    {
+        var coordinadorId = Guid.NewGuid();
+        var postulanteId = Guid.NewGuid();
+        var postulacionId = Guid.NewGuid();
+        var cicloId = Guid.NewGuid();
+        var reservaId = Guid.NewGuid();
+        var operationId = Guid.NewGuid();
+
+        await using (var dbSeed = CrearContexto())
+        {
+            dbSeed.PostulacionesSeleccionadas.Add(new ReferenciaPostulacionSeleccionada(
+                postulacionId, postulanteId, ProgramaIngenieria, Universidad, cicloId, "2026-2", "EnEvaluacion"));
+            await dbSeed.SaveChangesAsync();
+        }
+
+        await using (var db = CrearContexto())
+        {
+            var handler = new EmitirOfertaHandler(
+                new OfertaRepositoryEfCore(db),
+                new ConsultaPostulacionSeleccionadaEfCore(db),
+                new ReferenciaProgramaOfertaEfCore(db),
+                new ClienteReservasFalso(reservaId),
+                new AlmacenamientoArchivosSimulado(),
+                new UnidadTrabajoOfertasEfCore(db),
+                new RelojFijo(Ahora));
+
+            var res = await handler.Handle(
+                new EmitirOfertaCommand(
+                    new ActorActual(coordinadorId, "COORDINADOR", [ProgramaIngenieria]),
+                    postulacionId,
+                    new DateOnly(2026, 10, 15),
+                    operationId),
+                CancellationToken.None);
+
+            Assert.Equal("PENDIENTE", res.Estado);
+            Assert.Equal(reservaId, res.ReservaId);
+        }
+
+        await using (var dbCheck = CrearContexto())
+        {
+            var oferta = await new OfertaRepositoryEfCore(dbCheck).ObtenerPorReservaIdAsync(reservaId);
+            Assert.NotNull(oferta);
+            Assert.Equal(EstadoOferta.Pendiente, oferta!.Estado);
+            Assert.Equal(9600m, oferta.MontoTotal.Cantidad);
+
+            var decision = await dbCheck.RegistrosDecision.FirstAsync(r => r.CorrelationId == operationId);
+            Assert.Equal(TipoDecision.OFERTA_EMITIDA, decision.Tipo);
+            Assert.Contains(await dbCheck.OutboxMessages.ToListAsync(), m => m.EventType == "OfertaEmitida.v1");
+
+            // Índice único parcial ux_ofertas_postulacion_ciclo_pendiente impide segunda Pendiente en BD.
+            dbCheck.Ofertas.Add(new Oferta(
+                Guid.NewGuid(), postulacionId, postulanteId, ProgramaIngenieria, Universidad, cicloId, Guid.NewGuid(),
+                new CodigoPeriodo("2026-2"), new Dinero(1200m, "USD"), 8, true,
+                new CondicionesPermanencia(15.0m, 20, "Notas"), new FechaLimite(new DateOnly(2026, 10, 20)),
+                "ofertas/duplicada.pdf"));
+            await Assert.ThrowsAsync<DbUpdateException>(() => dbCheck.SaveChangesAsync());
+        }
+    }
+
+    [Fact]
+    public async Task HU15_2_E1_E5_E6_ExpirarOfertaYCarreraConcurrenteEntreDosDbContext()
+    {
+        var postulanteId = Guid.NewGuid();
+        var ofertaVencida = await SembrarOfertaAsync(postulanteId, ProgramaIngenieria);
+        var fechaDespues = new DateTimeOffset(2026, 10, 16, 0, 5, 0, TimeSpan.FromHours(-4));
+
+        // 1) Carrera real de concurrencia entre Aceptar (db1) y Expirar (db2) sobre la misma Oferta.
+        await using var db1 = CrearContexto();
+        await using var db2 = CrearContexto();
+
+        var o1 = await db1.Ofertas.FirstAsync(o => o.Id == ofertaVencida.Id);
+        var o2 = await db2.Ofertas.FirstAsync(o => o.Id == ofertaVencida.Id);
+
+        o1.Aceptar(new DateTimeOffset(2026, 10, 15, 23, 58, 0, TimeSpan.FromHours(-4)));
+        await new UnidadTrabajoOfertasEfCore(db1).ConfirmarDecisionAsync(
+            RegistroDecision.Crear(
+                TipoDecision.OFERTA_ACEPTADA,
+                SujetoRef.DesdeGuid(TipoSujeto.POSTULACION, o1.PostulacionId),
+                ActorDecision.Usuario(postulanteId, "POSTULANTE"),
+                Ahora,
+                "Aceptación en el instante límite",
+                "S4",
+                Guid.NewGuid()),
+            [],
+            CancellationToken.None);
+
+        o2.Expirar(fechaDespues);
+        await Assert.ThrowsAsync<ExcepcionConflictoConcurrencia>(() =>
+            new UnidadTrabajoOfertasEfCore(db2).ConfirmarDecisionAsync(
+                RegistroDecision.CrearAutomatica(
+                    TipoDecision.OFERTA_EXPIRADA,
+                    SujetoRef.DesdeGuid(TipoSujeto.POSTULACION, o2.PostulacionId),
+                    fechaDespues,
+                    MensajesOferta.MotivoOfertaExpirada,
+                    "S4",
+                    Guid.NewGuid()),
+                [],
+                CancellationToken.None));
+
+        // 2) Una segunda oferta vencida sí expira por el job y libera reserva en S2.
+        var otraVencida = await SembrarOfertaAsync(Guid.NewGuid(), ProgramaSalud);
+        var clienteS2 = new ClienteReservasFalso(otraVencida.ReservaId);
+        await using (var dbJob = CrearContexto())
+        {
+            var handler = new ExpirarOfertasVencidasHandler(
+                new OfertaRepositoryEfCore(dbJob),
+                new UnidadTrabajoOfertasEfCore(dbJob),
+                clienteS2,
+                new RelojFijo(fechaDespues));
+
+            var res = await handler.Handle(new ExpirarOfertasVencidasCommand(), CancellationToken.None);
+            Assert.Equal(1, res.Expiradas);
+            Assert.Equal(0, res.OmitidasPorConcurrencia);
+        }
+
+        await using (var dbCheck = CrearContexto())
+        {
+            Assert.Equal(EstadoOferta.Aceptada, (await dbCheck.Ofertas.FirstAsync(o => o.Id == ofertaVencida.Id)).Estado);
+            Assert.Equal(EstadoOferta.Expirada, (await dbCheck.Ofertas.FirstAsync(o => o.Id == otraVencida.Id)).Estado);
+            var decisionExp = await dbCheck.RegistrosDecision.FirstAsync(r => r.Tipo == TipoDecision.OFERTA_EXPIRADA);
+            Assert.Equal(ActorDecision.Sistema().UsuarioId, decisionExp.Actor.UsuarioId);
+            Assert.Equal("oferta expirada", decisionExp.Justificacion.Texto);
+            Assert.Contains(await dbCheck.OutboxMessages.ToListAsync(), m => m.EventType == "OfertaExpirada.v1");
+            Assert.Equal((otraVencida.ReservaId, "EXPIRACION"), Assert.Single(clienteS2.Liberaciones));
+        }
+    }
+
+    [Fact]
+    public async Task ClienteReservasS2Http_OkConflictoYFailClosed()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ServiciosInternos:S2CatalogoBaseUrl"] = "http://s2.internal:8080"
+            })
+            .Build();
+        var proveedor = new ProveedorTokenFijo("tok-s2");
+
+        var reservaId = Guid.NewGuid();
+        var handlerOk = new ManejadorHttpFalso(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(new ResultadoReservaS2(reservaId, "RESERVADA", 9600m, 8, "USD"))
+        });
+
+        var clienteOk = new ClienteReservasS2Http(
+            new HttpClient(handlerOk), config, proveedor, NullLogger<ClienteReservasS2Http>.Instance);
+
+        var ok = await clienteOk.ReservarOfertaAsync(ProgramaIngenieria, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "2026-2");
+        Assert.Equal(reservaId, ok.ReservaId);
+        Assert.Equal("fondos.reservar", Assert.Single(proveedor.ScopesSolicitados));
+        Assert.Equal("Bearer tok-s2", Assert.Single(handlerOk.Solicitudes).Auth);
+
+        var handler409 = new ManejadorHttpFalso(_ => new HttpResponseMessage(HttpStatusCode.Conflict)
+        {
+            Content = JsonContent.Create(new { title = "Conflicto", detail = "Presupuesto insuficiente (800 USD)." })
+        });
+        var cliente409 = new ClienteReservasS2Http(
+            new HttpClient(handler409), config, proveedor, NullLogger<ClienteReservasS2Http>.Instance);
+
+        var ex409 = await Assert.ThrowsAsync<ExcepcionDeDominio>(() =>
+            cliente409.ReservarOfertaAsync(ProgramaIngenieria, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "2026-2"));
+        Assert.Equal("PRESUPUESTO_O_CUPO_INSUFICIENTE", ex409.Codigo);
+        Assert.Equal("Presupuesto insuficiente (800 USD).", ex409.Message);
+
+        var handler503 = new ManejadorHttpFalso(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        var cliente503 = new ClienteReservasS2Http(
+            new HttpClient(handler503), config, proveedor, NullLogger<ClienteReservasS2Http>.Instance);
+
+        var ex503 = await Assert.ThrowsAsync<ExcepcionDeDominio>(() =>
+            cliente503.LiberarReservaAsync(reservaId, Guid.NewGuid(), "EXPIRACION"));
+        Assert.Equal("RESERVA_S2_NO_DISPONIBLE", ex503.Codigo);
+        Assert.Equal("fondos.liberar", proveedor.ScopesSolicitados[^1]);
     }
 }

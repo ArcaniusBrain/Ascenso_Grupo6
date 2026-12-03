@@ -109,6 +109,9 @@ public sealed class Oferta : RaizDeAgregado<Guid>
         Estado = estado;
     }
 
+    internal void RegistrarEmision(DateTimeOffset ahoraUtc) =>
+        Registrar(new OfertaEmitida(Id, PostulacionId, ahoraUtc));
+
     public bool EstaExpirada(DateTimeOffset ahoraUtc) =>
         Estado == EstadoOferta.Expirada || (Estado == EstadoOferta.Pendiente && FechaLimite.Vencida(ahoraUtc));
 
