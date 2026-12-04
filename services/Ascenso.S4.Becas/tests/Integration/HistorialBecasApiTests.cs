@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
-using Ascenso.S4.Becas.Domain.Becas;
+using Ascenso.S4.Becas.Domain.Agregados;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Ascenso.SharedKernel.ValueObjects;
 using Microsoft.AspNetCore.Authentication;

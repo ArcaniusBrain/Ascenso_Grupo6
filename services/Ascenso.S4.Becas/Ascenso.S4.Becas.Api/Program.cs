@@ -1,5 +1,5 @@
 using Ascenso.Messaging.Outbox;
-using Ascenso.S4.Becas.Application.HistorialBecas;
+using Ascenso.S4.Becas.Application.CasosDeUso.HistorialBecas;
 using Ascenso.S4.Becas.Infrastructure;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Ascenso.S4.Becas.Infrastructure.TareasProgramadas;

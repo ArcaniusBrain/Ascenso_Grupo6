@@ -1,10 +1,12 @@
 using Ascenso.Messaging.Outbox;
 using Ascenso.Messaging.Outbox.RabbitMq;
-using Ascenso.S4.Becas.Application.GestionBeca;
-using Ascenso.S4.Becas.Application.HistorialBecas;
-using Ascenso.S4.Becas.Application.Ofertas;
+using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
+using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
+using Ascenso.S4.Becas.Application.Puertos;
+using Ascenso.S4.Becas.Domain.Repositorios;
 using Ascenso.S4.Becas.Infrastructure.Integracion;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
+using Ascenso.S4.Becas.Infrastructure.Seguridad;
 using Ascenso.S4.Becas.Infrastructure.TareasProgramadas;
 using Ascenso.SharedKernel.Tiempo;
 using Microsoft.EntityFrameworkCore;

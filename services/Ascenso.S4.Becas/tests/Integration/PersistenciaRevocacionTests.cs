@@ -1,6 +1,7 @@
 using Ascenso.Messaging.Outbox;
-using Ascenso.S4.Becas.Application.GestionBeca;
-using Ascenso.S4.Becas.Domain.Becas;
+using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
+using Ascenso.S4.Becas.Application.Puertos;
+using Ascenso.S4.Becas.Domain.Agregados;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Ascenso.SharedKernel.Seguridad;
 using Ascenso.SharedKernel.Trazabilidad;

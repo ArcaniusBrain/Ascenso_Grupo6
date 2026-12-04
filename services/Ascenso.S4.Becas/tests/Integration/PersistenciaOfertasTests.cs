@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using Ascenso.Messaging.Outbox;
-using Ascenso.S4.Becas.Application.GestionBeca;
-using Ascenso.S4.Becas.Application.Ofertas;
-using Ascenso.S4.Becas.Domain.Becas;
-using Ascenso.S4.Becas.Domain.Ofertas;
+using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
+using Ascenso.S4.Becas.Application.Puertos;
+using Ascenso.S4.Becas.Domain.Agregados;
+using Ascenso.S4.Becas.Domain.Servicios;
 using Ascenso.S4.Becas.Infrastructure.Integracion;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Ascenso.SharedKernel.Tiempo;

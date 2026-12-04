@@ -1,5 +1,6 @@
 using System.Security.Claims;
-using Ascenso.S4.Becas.Application.GestionBeca;
+using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
+using Ascenso.S4.Becas.Application.Puertos;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 

@@ -1,8 +1,8 @@
 using Ascenso.Contracts.Eventos;
-using Ascenso.S4.Becas.Application.GestionBeca;
-using Ascenso.S4.Becas.Application.Ofertas;
-using Ascenso.S4.Becas.Domain.Becas;
-using Ascenso.S4.Becas.Domain.Ofertas;
+using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
+using Ascenso.S4.Becas.Application.Puertos;
+using Ascenso.S4.Becas.Domain.Agregados;
+using Ascenso.S4.Becas.Domain.Repositorios;
 using Ascenso.SharedKernel.Tiempo;
 using Ascenso.SharedKernel.TiposBase;
 using Ascenso.SharedKernel.Trazabilidad;
