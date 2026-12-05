@@ -297,7 +297,11 @@ public sealed class OfertasApplicationTests
         var beca = Assert.Single(d.Becas);
         Assert.Equal(EstadoBeca.Activa, beca.Estado);
         Assert.Contains(d.Eventos, e => e.EventType == "OfertaAceptada.v1");
-        Assert.Contains(d.Eventos, e => e.EventType == "BecaActivada.v1");
+        var activada = Assert.Single(d.Eventos, e => e.EventType == "BecaActivada.v1");
+        // registrar-reporte-academico: la universidad de la oferta viaja a S5 (HU-24.2).
+        var payload = Assert.IsType<BecaActivadaV1>(activada.Payload);
+        Assert.Equal(oferta.UniversidadId, payload.UniversidadId);
+        Assert.NotNull(payload.UniversidadId);
     }
 
     [Fact]

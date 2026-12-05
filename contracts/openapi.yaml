@@ -1908,6 +1908,201 @@ components:
           - string
           - 'null'
           format: date
+    PlazoReporteRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - programaId
+      - codigoPeriodo
+      - fechaLimite
+      properties:
+        programaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        fechaLimite:
+          type: string
+          format: date
+          description: Día límite de entrega; se evalúa en UTC-4 incluido hasta las 23:59 (R20).
+      description: HU-24.1 Escenario 7. Un único plazo por programa y periodo registrado.
+    PlazoReporte:
+      type: object
+      required:
+      - plazoId
+      - programaId
+      - codigoPeriodo
+      - fechaLimite
+      properties:
+        plazoId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        fechaLimite:
+          type: string
+          format: date
+    BecaSeguimiento:
+      type: object
+      required:
+      - becaId
+      - programaId
+      - codigoPeriodo
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        nombreBecario:
+          type:
+          - string
+          - 'null'
+          description: Solo en la lista del enlace de universidad (HU-24.2).
+    ReporteAcademicoRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - becaId
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        promedio:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        materiasAprobadas:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        materiasReprobadas:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        estadoMatricula:
+          type:
+          - string
+          - 'null'
+          description: Texto libre; S5 conserva el original y lo clasifica (ADR-29 / C10).
+      description: HU-24.1 y HU-24.2. Si falta promedio, materias aprobadas, materias reprobadas o estado de matrícula
+        responde 422 con "Completa promedio, materias aprobadas, materias reprobadas y estado de matrícula." El origen
+        (BECARIO o ENLACE_UNIVERSIDAD) lo decide el rol del actor, no el cuerpo.
+    ReporteAcademicoRegistrado:
+      type: object
+      required:
+      - reporteId
+      - becaId
+      - codigoPeriodo
+      - origen
+      - tardio
+      - entregadoUtc
+      properties:
+        reporteId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        origen:
+          $ref: '#/components/schemas/OrigenReporte'
+        tardio:
+          type: boolean
+          description: Entregado después de la fecha límite del periodo (UTC-4, día de cierre hasta las 23:59).
+        entregadoUtc:
+          type: string
+          format: date-time
+    OrigenReporte:
+      type: string
+      enum:
+      - BECARIO
+      - ENLACE_UNIVERSIDAD
+      - API_UNIVERSIDAD
+    ReporteAcademico:
+      type: object
+      required:
+      - reporteId
+      - becaId
+      - codigoPeriodo
+      - promedio
+      - materiasAprobadas
+      - materiasReprobadas
+      - estadoMatricula
+      - estadoMatriculaClasificado
+      - origen
+      - origenDescripcion
+      - autorId
+      - entregadoUtc
+      - tardio
+      properties:
+        reporteId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        promedio:
+          type: number
+        materiasAprobadas:
+          type: integer
+        materiasReprobadas:
+          type: integer
+        estadoMatricula:
+          type: string
+          description: Texto original recibido.
+        estadoMatriculaClasificado:
+          type: string
+          enum:
+          - INSCRITO
+          - RETIRADO
+          - CONGELADO
+          - EGRESADO
+          - NO_RECONOCIDO
+        origen:
+          $ref: '#/components/schemas/OrigenReporte'
+        origenDescripcion:
+          type: string
+          description: Nombre de la universidad cuando el origen es la universidad (HU-24.2 E1); "Becario" en otro
+            caso.
+        autorId:
+          $ref: '#/components/schemas/Id'
+        entregadoUtc:
+          type: string
+          format: date-time
+        tardio:
+          type: boolean
+    AlertaEntregaTardia:
+      type: object
+      required:
+      - reporteId
+      - becaId
+      - programaId
+      - codigoPeriodo
+      - nombreBecario
+      - entregadoUtc
+      - mensaje
+      properties:
+        reporteId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        nombreBecario:
+          type: string
+        entregadoUtc:
+          type: string
+          format: date-time
+        mensaje:
+          type: string
+          example: Reporte académico de Pedro Gómez entregado tarde (2026-2)
 paths:
   /api/v1/tipos-usuario:
     get:
@@ -5106,6 +5301,307 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/JustificarCommand'
+  /api/v1/seguimiento/plazos-reporte:
+    post:
+      tags:
+      - S5
+      summary: Registrar la fecha límite de reportes académicos de un programa y periodo (HU-24.1 E7)
+      operationId: RegistrarPlazoReporte
+      description: Solo el coordinador asignado al programa. El periodo debe estar registrado. Un único plazo por
+        programa y periodo (409 si ya existe).
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlazoReporteRequest'
+      responses:
+        '201':
+          description: Plazo registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlazoReporte'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    get:
+      tags:
+      - S5
+      summary: Consultar la fecha límite de reportes de un programa y periodo
+      operationId: ConsultarPlazoReporte
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: programaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: codigoPeriodo
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Plazo del programa y periodo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlazoReporte'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/seguimiento/periodos:
+    get:
+      tags:
+      - S5
+      summary: Periodos académicos registrados disponibles para el reporte (HU-24.1 FA-3)
+      operationId: ListarPeriodosSeguimiento
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Códigos de periodo registrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CodigoPeriodo'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/seguimiento/mis-becas:
+    get:
+      tags:
+      - S5
+      summary: Becas del becario autenticado (HU-24.1 E4)
+      operationId: ListarMisBecasSeguimiento
+      description: Solo las becas propias; el filtro se aplica en la consulta de datos.
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Becas propias
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BecaSeguimiento'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/seguimiento/universidad/becarios:
+    get:
+      tags:
+      - S5
+      summary: Becarios de la universidad del enlace (HU-24.2 E3)
+      operationId: ListarBecariosUniversidad
+      description: La universidad se toma de la identidad del enlace (claim universidad_id), no de la URL. Un enlace
+        sin universidad recibe 403.
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Becarios de la universidad
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BecaSeguimiento'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/seguimiento/alertas-entrega-tardia:
+    get:
+      tags:
+      - S5
+      summary: Alertas de entrega tardía de reportes académicos (HU-24.1 E3)
+      operationId: ListarAlertasEntregaTardia
+      description: Reportes entregados después de la fecha límite en los programas asignados al coordinador.
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: periodo
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Alertas de entrega tardía
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertaEntregaTardia'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes-academicos:
+    post:
+      tags:
+      - S5
+      summary: Entregar o registrar el reporte académico del periodo (HU-24.1, HU-24.2)
+      operationId: RegistrarReporteAcademico
+      description: El becario dueño entrega su reporte (origen BECARIO); el enlace de la universidad de la beca lo
+        registra (origen ENLACE_UNIVERSIDAD). Una entrega tardía se registra igual y genera la alerta. El reporte es
+        append-only. No existen PUT, PATCH ni DELETE (HU-24.2 E5). Una beca ajena responde 404.
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReporteAcademicoRequest'
+      responses:
+        '201':
+          description: Reporte registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteAcademicoRegistrado'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    get:
+      tags:
+      - S5
+      summary: Consultar los reportes académicos de una beca
+      operationId: ListarReportesAcademicosBeca
+      description: Becario dueño, enlace de la universidad de la beca o coordinador del programa.
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Reportes de la beca
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReporteAcademico'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/universidades/{universidadId}/reportes-academicos:
     post:
       tags:

@@ -10,14 +10,14 @@ PostulacionConsolidada,S3,S6,Proyección ranking,No decidir selección desde rea
 OfertaEmitida,S4,"S2, S3, S6","Vincular reserva, postulación y correo",Clave ofertaId
 OfertaAceptada,S4,"S2, S3, S6","Confirmar otorgamiento, beca y avisos",D-3 ya persistió ambas raíces S4
 OfertaRechazada / OfertaExpirada,S4,"S2, S3, S6","Liberar reserva, retirar, sugerir espera",Compensar de manera idempotente
-BecaActivada / BecaSuspendida,S4,"S3, S6","Proyección de estado en S3 (informativa), avisos e indicadores; BecaActivada también al reanudar (HU-21.2); BecaSuspendida con Motivo y AccionRequerida opcionales (HU-21.1)","HU-01.2 siempre valida por consulta síncrona S3->S4 (fail closed)"
+BecaActivada / BecaSuspendida,S4,"S3, S5, S6","Proyección de estado en S3 (informativa), avisos e indicadores; BecaActivada también al reanudar (HU-21.2) y con UniversidadId opcional para la referencia de becas de S5 (HU-24.2); BecaSuspendida con Motivo y AccionRequerida opcionales (HU-21.1)","HU-01.2 siempre valida por consulta síncrona S3->S4 (fail closed)"
 RevisionSuspensionAlcanzada,S4,S6,"Aviso al coordinador del programa al llegar (UTC-4) la fecha de revisión de una suspensión vigente (HU-21.3)","Un aviso por suspensión (idempotente); no cambia el estado de la beca ni registra decisión"
 BecaRevocada,S4,"S2, S3, S6","Liberación eventual segura en S2, proyección en S3, audit",No sobreliberar fondos
 BecaInactivada,S4,"S3, S6","Proyección de estado en S3 e indicadores en S6",R27 cupo/presupuesto se conservan; no cuenta como activa (S6)
 PagoConfirmado / PagoFallido / PagoDevuelto,S4,"S2, S6",Registrar desembolso y estado,No duplicar ni reescribir pago previo
 ReporteAcademicoRegistrado,S5,"S5, S6","Evaluar cumplimiento, indicador",Proveniencia API/manual
 IncumplimientoDetectado,S5,"S4, S6",Coordinador decide consecuencia,No revocar sin decisión autorizada
-PeriodoMarcadoActual,S2,"S4, S6",Iniciar periodo en becas en background,Idempotente por códigoPeriodo
+PeriodoMarcadoActual,S2,"S4, S5, S6","Iniciar periodo en becas en background; S5 lo registra como periodo disponible (HU-24.1)",Idempotente por códigoPeriodo
 PostulacionSeleccionada,S3,"S4, S6","Habilita emisión por S4, clave idempotente postulacionId+cicloId",Sin datos personales sensibles; versión y eventId
 CostoMatriculaVigente,S2,S4,Proyectar en S4 el costo vigente por universidad y periodo (C2),No confirmar un segundo beneficio sin dato vigente; versión por universidad y periodo
 SugerenciaListaEspera,S3,S6,Notificar al coordinador el siguiente elegible sugerido tras una oferta expirada o rechazada,S6 solo notifica; la sugerencia se calcula en S3 y no decide la selección

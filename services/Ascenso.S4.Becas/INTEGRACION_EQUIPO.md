@@ -95,3 +95,20 @@ Este documento registra cómo se conectan los RF implementados en `S4` por **Leo
 | **Infraestructura externa** (`Firebase Storage`) | **Simulado (ACL detrás de puerto):** no hay cliente Firebase Storage en el repo todavía. | `IAlmacenamientoArchivos` en `PuertosOfertas.cs` y `AlmacenamientoArchivosSimulado.cs` (devuelve `ReferenciaArchivo` privada) | Reemplazar `AlmacenamientoArchivosSimulado` por `AdaptadorFirebaseStorage` oficial usando la cuenta de Firebase de la Fundación Ascenso (`ADR-06`, nunca URLs públicas). |
 | **Diego y Daniel** (`S3` — `Postulacion` y **Lista de Espera `HU-15.2`**) | **Proyección local + frontera por evento:** `S3` solo tiene `CicloPostulacion` (`RF-02`). S4 lee `s4_becas.postulaciones_seleccionadas` para validar estado *En evaluación* y datos del seleccionado, y publica `OfertaExpiradaV1` al vencer la oferta. | `ReferenciaPostulacionSeleccionada`, `ConsultaPostulacionSeleccionadaEfCore` (`IConsultaPostulacionSeleccionada` e `IConsultaEstadoPostulacion`) y `ExpirarOfertasVencidas.cs` | 1) Alimentar `s4_becas.postulaciones_seleccionadas` vía Inbox al emitir `PostulacionSeleccionada.v1` y cambios de estado (*Retirada*).<br>2) **Lista de espera (`HU-15.2` Escenarios 2, 3 y 7):** evaluar y mostrar al siguiente candidato elegible, mostrar *"No hay postulantes en lista de espera para este ciclo."* o bloquear por universidad que ya inició inscripciones (`HU-14.3` / `HU-10.2`) es **responsabilidad de `S3`** al consumir `OfertaExpiradaV1` / `CupoLiberadoV1`. |
 | **Daniel** (`S6` — notificaciones y auditoría) | **Outbox listo (`Ascenso.Contracts`):** S4 ya escribe `OfertaEmitidaV1`, `OfertaExpiradaV1` y `DecisionRegistradaV1` (`OFERTA_EMITIDA` y `OFERTA_EXPIRADA` con actor `Sistema`). | `EmitirOferta.cs`, `ExpirarOfertasVencidas.cs` y `EventosBecasV1.cs` | Consumir `OfertaEmitidaV1` para notificar por correo al postulante con fecha límite (`HU-15.1` E5 / `RF-29`) y consumir `OfertaExpiradaV1` / `DecisionRegistradaV1` para la línea de tiempo (`HU-15.2` E6). |
+
+---
+
+## `RF-24` (S5) · `UniversidadId` en `Beca` y `BecaActivada.v1` (`registrar-reporte-academico`)
+
+- **Estado:** cambio acotado en S4 para que S5 autorice al enlace de universidad sobre los becarios de su universidad (`HU-24.2`). Sin reglas nuevas en `Beca`.
+- **Dominio:** `Beca.UniversidadId (Guid?)` guarda solo el ID de la universidad. `BecaFactory.DesdeOferta` lo copia de `Oferta.UniversidadId`. El constructor de `Beca` lo recibe como último parámetro opcional, compatible con las pruebas existentes.
+- **Contrato:** `BecaActivadaV1(..., Guid? UniversidadId = null)` en `building-blocks/Ascenso.Contracts/Eventos/EventosBecasV1.cs`. Es compatible con v1: los mensajes anteriores se deserializan con `null`. Lo publican `AceptarOferta` y `ReanudarBeca`.
+- **Persistencia:** migración `AgregarUniversidadBeca` con la columna `s4_becas.becas.universidad_id uuid NULL`. Completa las becas existentes desde `s4_becas.ofertas` (mismo schema).
+
+### Conexiones por compañero
+
+| Compañero | Qué comparte / conecta | Punto exacto en código | Qué queda pendiente |
+|---|---|---|---|
+| **Leonel** (S4 — `Beca` compartido) | Nueva propiedad `UniversidadId` en el agregado y parámetro opcional final `universidadId` del constructor. | `Ascenso.S4.Becas.Domain/Agregados/Beca.cs`, `BecaFactory.cs` | Al crear becas por otras vías (por ejemplo, renovación o compromiso), conservar el `UniversidadId` de la beca. Si se agrega otro parámetro opcional al constructor, ponerlo después de `universidadId` o usar argumentos con nombre. |
+| **Sebas** (S5 — seguimiento académico) | S5 consume `BecaActivada.v1` para su referencia local `referencia_becas`. | `services/Ascenso.S5.SeguimientoAcademico/` | Ver `services/Ascenso.S5.SeguimientoAcademico/INTEGRACION_EQUIPO.md`. |
+| **Daniel y Diego** (S3, S6) | Siguen consumiendo `BecaActivada.v1` sin cambios: el campo nuevo es opcional. | `EventosBecasV1.cs` | Ninguno. |

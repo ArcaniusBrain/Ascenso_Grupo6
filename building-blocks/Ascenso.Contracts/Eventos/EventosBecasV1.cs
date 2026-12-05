@@ -42,11 +42,17 @@ public sealed record OfertaExpiradaV1(
     decimal MontoLiberado,
     string Moneda);
 
+/// <summary>
+/// Beca activada o reanudada (HU-16.1, HU-21.2). <c>UniversidadId</c> es opcional (compatible con v1):
+/// S5 lo usa para autorizar al enlace de universidad sobre los becarios de su universidad (HU-24.2).
+/// Los mensajes publicados antes de agregarlo lo deserializan como <c>null</c>.
+/// </summary>
 public sealed record BecaActivadaV1(
     Guid BecaId,
     Guid PostulanteId,
     Guid ProgramaId,
-    string CodigoPeriodo);
+    string CodigoPeriodo,
+    Guid? UniversidadId = null);
 
 /// <summary>
 /// Beca suspendida (HU-21.1). <c>FechaRevision</c> nula significa suspensión indefinida.

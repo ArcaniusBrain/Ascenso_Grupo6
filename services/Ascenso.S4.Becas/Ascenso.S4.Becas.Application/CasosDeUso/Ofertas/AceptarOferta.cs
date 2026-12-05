@@ -246,7 +246,8 @@ public static class CrearBecaAlAceptar
                     beca.Id,
                     beca.PostulanteId,
                     beca.ProgramaId,
-                    oferta.Periodo.Valor),
+                    oferta.Periodo.Valor,
+                    beca.UniversidadId),
                 correlationId,
                 ahoraUtc);
 

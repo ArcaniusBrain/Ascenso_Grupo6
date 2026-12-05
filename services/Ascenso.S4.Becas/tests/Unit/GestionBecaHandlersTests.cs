@@ -193,6 +193,8 @@ public sealed class GestionBecaHandlersTests
         Assert.Equal("BecaActivada.v1", evento.EventType);
         var payload = Assert.IsType<BecaActivadaV1>(evento.Payload);
         Assert.Equal("2026-2", payload.CodigoPeriodo);
+        // registrar-reporte-academico: S5 recibe la universidad de la beca (HU-24.2).
+        Assert.Equal(FabricaBecasPrueba.UniversidadNorte, payload.UniversidadId);
     }
 
     [Fact]
