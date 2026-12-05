@@ -1,0 +1,143 @@
+using System.Text.Json;
+using Ascenso.Contracts.Eventos;
+using Ascenso.Messaging.Outbox;
+using Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia;
+using Ascenso.SharedKernel.Tiempo;
+using Ascenso.SharedKernel.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Mensajeria;
+
+public enum ResultadoConsumoEvento
+{
+    PROCESADO = 1,
+    DUPLICADO_OMITIDO = 2,
+    EVENTO_NO_RELEVANTE = 3
+}
+
+/// <summary>
+/// Proyector idempotente de las referencias locales de S5 (design.md §4, ADR-13): actualiza referencia_becas con
+/// BecaActivada.v1 (S4) y referencia_periodos con PeriodoMarcadoActual.v1 (S2), registrando el InboxMessage en la
+/// misma transacción. Acepta el payload solo o envuelto en el sobre común (S2 y S4 publican de forma distinta).
+/// </summary>
+public sealed class ProyectorReferenciasSeguimiento(SeguimientoDbContext db, IRelojNegocio reloj)
+{
+    public const string NombreConsumidor = "s5.referencias-seguimiento";
+    public const string EventoBecaActivada = "BecaActivada.v1";
+    public const string EventoPeriodoMarcadoActual = "PeriodoMarcadoActual.v1";
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task<ResultadoConsumoEvento> ProcesarEventoAsync(
+        Guid eventId,
+        string eventType,
+        string payloadJson,
+        CancellationToken ct = default)
+    {
+        if (eventId == Guid.Empty)
+        {
+            throw new ArgumentException("EventId obligatorio para idempotencia Inbox.", nameof(eventId));
+        }
+
+        var yaProcesado = await db.InboxMessages
+            .AsNoTracking()
+            .AnyAsync(x => x.ConsumerName == NombreConsumidor && x.EventId == eventId, ct);
+
+        if (yaProcesado)
+        {
+            return ResultadoConsumoEvento.DUPLICADO_OMITIDO;
+        }
+
+        switch (eventType.Trim())
+        {
+            case EventoBecaActivada:
+                await ProyectarBecaActivadaAsync(Deserializar<BecaActivadaV1>(payloadJson), ct);
+                break;
+
+            case EventoPeriodoMarcadoActual:
+                await ProyectarPeriodoMarcadoActualAsync(Deserializar<PeriodoMarcadoActualV1>(payloadJson), ct);
+                break;
+
+            default:
+                return ResultadoConsumoEvento.EVENTO_NO_RELEVANTE;
+        }
+
+        await db.InboxMessages.AddAsync(InboxMessage.Crear(NombreConsumidor, eventId, eventType, reloj.AhoraUtc), ct);
+        await db.SaveChangesAsync(ct);
+
+        return ResultadoConsumoEvento.PROCESADO;
+    }
+
+    /// <summary>Lee el payload directo o el campo <c>payload</c> del sobre <c>IntegrationEventEnvelope</c>.</summary>
+    public static T Deserializar<T>(string json)
+    {
+        using var documento = JsonDocument.Parse(json);
+        var raiz = documento.RootElement;
+
+        if (raiz.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var propiedad in raiz.EnumerateObject())
+            {
+                if (string.Equals(propiedad.Name, "payload", StringComparison.OrdinalIgnoreCase)
+                    && propiedad.Value.ValueKind == JsonValueKind.Object)
+                {
+                    return propiedad.Value.Deserialize<T>(JsonOptions)
+                        ?? throw new InvalidOperationException($"No se pudo deserializar {typeof(T).Name}.");
+                }
+            }
+        }
+
+        return raiz.Deserialize<T>(JsonOptions)
+            ?? throw new InvalidOperationException($"No se pudo deserializar {typeof(T).Name}.");
+    }
+
+    private async Task ProyectarBecaActivadaAsync(BecaActivadaV1 evento, CancellationToken ct)
+    {
+        var existente = await db.ReferenciasBecas.FirstOrDefaultAsync(b => b.BecaId == evento.BecaId, ct);
+        var universidad = evento.UniversidadId is { } u && u != Guid.Empty ? u : (Guid?)null;
+
+        if (existente is null)
+        {
+            await db.ReferenciasBecas.AddAsync(
+                new ReferenciaBecaSeguimiento
+                {
+                    BecaId = evento.BecaId,
+                    ProgramaId = evento.ProgramaId,
+                    UniversidadId = universidad,
+                    PostulanteId = evento.PostulanteId,
+                    // Convención de S4: el PostulanteId identifica al usuario dueño de la beca (design.md §4).
+                    PropietarioUsuarioId = evento.PostulanteId,
+                    CodigoPeriodo = evento.CodigoPeriodo
+                },
+                ct);
+            return;
+        }
+
+        existente.ProgramaId = evento.ProgramaId;
+        existente.CodigoPeriodo = evento.CodigoPeriodo;
+        // Un mensaje v1 sin universidad no borra la universidad ya conocida.
+        existente.UniversidadId = universidad ?? existente.UniversidadId;
+    }
+
+    private async Task ProyectarPeriodoMarcadoActualAsync(PeriodoMarcadoActualV1 evento, CancellationToken ct)
+    {
+        await AsegurarPeriodoAsync(evento.CodigoPeriodo, ct);
+
+        if (!string.IsNullOrWhiteSpace(evento.CodigoPeriodoAnterior))
+        {
+            await AsegurarPeriodoAsync(evento.CodigoPeriodoAnterior, ct);
+        }
+    }
+
+    private async Task AsegurarPeriodoAsync(string codigoPeriodo, CancellationToken ct)
+    {
+        var codigo = new CodigoPeriodo(codigoPeriodo).Valor;
+        var existe = await db.ReferenciasPeriodos.AnyAsync(p => p.CodigoPeriodo == codigo, ct)
+            || db.ReferenciasPeriodos.Local.Any(p => p.CodigoPeriodo == codigo);
+
+        if (!existe)
+        {
+            await db.ReferenciasPeriodos.AddAsync(new ReferenciaPeriodoRegistrado { CodigoPeriodo = codigo }, ct);
+        }
+    }
+}

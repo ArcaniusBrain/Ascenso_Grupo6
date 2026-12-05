@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ascenso.S5.SeguimientoAcademico.Infrastructure</RootNamespace>
+    <AssemblyName>Ascenso.S5.SeguimientoAcademico.Infrastructure</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ascenso.S5.SeguimientoAcademico.Application\Ascenso.S5.SeguimientoAcademico.Application.csproj" />
+    <ProjectReference Include="..\Ascenso.S5.SeguimientoAcademico.Domain\Ascenso.S5.SeguimientoAcademico.Domain.csproj" />
+    <ProjectReference Include="..\..\..\building-blocks\Ascenso.Messaging.Outbox\Ascenso.Messaging.Outbox.csproj" />
+    <ProjectReference Include="..\..\..\building-blocks\Ascenso.Contracts\Ascenso.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(DesignTimeMigrations)' == 'true'">
+    <!-- Habilita EF Core Design solo durante la generación local de migraciones sin activar alertas en CI. -->
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(DesignTimeMigrations)' == 'true'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

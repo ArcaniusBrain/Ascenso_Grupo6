@@ -38,6 +38,8 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.PostulanteId).HasColumnName("postulante_id").IsRequired();
             builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
             builder.Property(x => x.OfertaId).HasColumnName("oferta_id").IsRequired();
+            // registrar-reporte-academico: universidad de la beca (solo el ID), copiada de la oferta (HU-24.2).
+            builder.Property(x => x.UniversidadId).HasColumnName("universidad_id");
             builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(30).IsRequired();
             builder.Property(x => x.Alcance).HasColumnName("alcance").HasConversion<string>().HasMaxLength(20).IsRequired();
             builder.Property(x => x.Modalidad).HasColumnName("modalidad").HasConversion<string>().HasMaxLength(30).IsRequired();

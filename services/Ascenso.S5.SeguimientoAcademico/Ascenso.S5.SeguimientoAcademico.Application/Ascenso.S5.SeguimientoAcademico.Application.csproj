@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ascenso.S5.SeguimientoAcademico.Application</RootNamespace>
+    <AssemblyName>Ascenso.S5.SeguimientoAcademico.Application</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ascenso.S5.SeguimientoAcademico.Domain\Ascenso.S5.SeguimientoAcademico.Domain.csproj" />
+    <ProjectReference Include="..\..\..\building-blocks\Ascenso.Contracts\Ascenso.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MediatR" />
+  </ItemGroup>
+</Project>

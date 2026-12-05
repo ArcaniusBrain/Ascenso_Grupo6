@@ -90,7 +90,7 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("outbox_messages", "s4_becas");
                 });
 
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Becas.Beca", b =>
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Beca", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -126,6 +126,10 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("programa_id");
 
+                    b.Property<Guid?>("UniversidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("universidad_id");
+
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
@@ -145,94 +149,7 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("becas", "s4_becas");
                 });
 
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Becas.Suspension", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("AccionRequerida")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("accion_requerida");
-
-                    b.Property<DateTimeOffset?>("AvisoRevisionEnviadoUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("aviso_revision_enviado_utc");
-
-                    b.Property<DateOnly?>("FechaRevision")
-                        .HasColumnType("date")
-                        .HasColumnName("fecha_revision");
-
-                    b.Property<DateTimeOffset?>("FinUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("fin_utc");
-
-                    b.Property<DateTimeOffset>("InicioUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("inicio_utc");
-
-                    b.Property<string>("Motivo")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("motivo");
-
-                    b.Property<string>("Tipo")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("tipo");
-
-                    b.Property<Guid>("beca_id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("beca_id");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("FechaRevision")
-                        .HasDatabaseName("ix_suspensiones_beca_revision_pendiente")
-                        .HasFilter("fin_utc IS NULL AND aviso_revision_enviado_utc IS NULL");
-
-                    b.HasIndex("beca_id");
-
-                    b.ToTable("suspensiones_beca", "s4_becas");
-                });
-
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Becas.TramoBeca", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Origen")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("origen");
-
-                    b.Property<string>("Periodo")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("periodo");
-
-                    b.Property<Guid>("beca_id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("beca_id");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Periodo")
-                        .HasDatabaseName("ix_tramos_beca_periodo");
-
-                    b.HasIndex("beca_id");
-
-                    b.ToTable("tramos_beca", "s4_becas");
-                });
-
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.BeneficioVigente", b =>
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.BeneficioVigente", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -280,7 +197,7 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("beneficios_vigentes", "s4_becas");
                 });
 
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.BeneficiosPersona", b =>
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.BeneficiosPersona", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -304,7 +221,7 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("beneficios_persona", "s4_becas");
                 });
 
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.Oferta", b =>
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Oferta", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -382,6 +299,93 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasFilter("estado = 'Pendiente'");
 
                     b.ToTable("ofertas", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Suspension", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccionRequerida")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("accion_requerida");
+
+                    b.Property<DateTimeOffset?>("AvisoRevisionEnviadoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("aviso_revision_enviado_utc");
+
+                    b.Property<DateOnly?>("FechaRevision")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_revision");
+
+                    b.Property<DateTimeOffset?>("FinUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fin_utc");
+
+                    b.Property<DateTimeOffset>("InicioUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicio_utc");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("motivo");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<Guid>("beca_id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FechaRevision")
+                        .HasDatabaseName("ix_suspensiones_beca_revision_pendiente")
+                        .HasFilter("fin_utc IS NULL AND aviso_revision_enviado_utc IS NULL");
+
+                    b.HasIndex("beca_id");
+
+                    b.ToTable("suspensiones_beca", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.TramoBeca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Origen")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origen");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("periodo");
+
+                    b.Property<Guid>("beca_id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Periodo")
+                        .HasDatabaseName("ix_tramos_beca_periodo");
+
+                    b.HasIndex("beca_id");
+
+                    b.ToTable("tramos_beca", "s4_becas");
                 });
 
             modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaCostoMatricula", b =>
@@ -618,54 +622,9 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("registro_decisiones", "s4_becas");
                 });
 
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Becas.Suspension", b =>
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.BeneficioVigente", b =>
                 {
-                    b.HasOne("Ascenso.S4.Becas.Domain.Becas.Beca", null)
-                        .WithMany("Suspensiones")
-                        .HasForeignKey("beca_id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Becas.TramoBeca", b =>
-                {
-                    b.HasOne("Ascenso.S4.Becas.Domain.Becas.Beca", null)
-                        .WithMany("Tramos")
-                        .HasForeignKey("beca_id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "MontoAprobado", b1 =>
-                        {
-                            b1.Property<Guid>("TramoBecaId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<decimal>("Cantidad")
-                                .HasPrecision(18, 2)
-                                .HasColumnType("numeric(18,2)")
-                                .HasColumnName("monto_cantidad");
-
-                            b1.Property<string>("Moneda")
-                                .IsRequired()
-                                .HasMaxLength(3)
-                                .HasColumnType("character varying(3)")
-                                .HasColumnName("monto_moneda");
-
-                            b1.HasKey("TramoBecaId");
-
-                            b1.ToTable("tramos_beca", "s4_becas");
-
-                            b1.WithOwner()
-                                .HasForeignKey("TramoBecaId");
-                        });
-
-                    b.Navigation("MontoAprobado")
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.BeneficioVigente", b =>
-                {
-                    b.HasOne("Ascenso.S4.Becas.Domain.Ofertas.BeneficiosPersona", null)
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.BeneficiosPersona", null)
                         .WithMany("Beneficios")
                         .HasForeignKey("beneficios_persona_id")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -699,9 +658,9 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.Oferta", b =>
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Oferta", b =>
                 {
-                    b.OwnsOne("Ascenso.S4.Becas.Domain.Ofertas.CondicionesPermanencia", "Condiciones", b1 =>
+                    b.OwnsOne("Ascenso.S4.Becas.Domain.Agregados.CondicionesPermanencia", "Condiciones", b1 =>
                         {
                             b1.Property<Guid>("OfertaId")
                                 .HasColumnType("uuid");
@@ -757,6 +716,51 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .IsRequired();
 
                     b.Navigation("Monto")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Suspension", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Beca", null)
+                        .WithMany("Suspensiones")
+                        .HasForeignKey("beca_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.TramoBeca", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Beca", null)
+                        .WithMany("Tramos")
+                        .HasForeignKey("beca_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "MontoAprobado", b1 =>
+                        {
+                            b1.Property<Guid>("TramoBecaId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Cantidad")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("monto_cantidad");
+
+                            b1.Property<string>("Moneda")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("monto_moneda");
+
+                            b1.HasKey("TramoBecaId");
+
+                            b1.ToTable("tramos_beca", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TramoBecaId");
+                        });
+
+                    b.Navigation("MontoAprobado")
                         .IsRequired();
                 });
 
@@ -824,14 +828,14 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Becas.Beca", b =>
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Beca", b =>
                 {
                     b.Navigation("Suspensiones");
 
                     b.Navigation("Tramos");
                 });
 
-            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Ofertas.BeneficiosPersona", b =>
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.BeneficiosPersona", b =>
                 {
                     b.Navigation("Beneficios");
                 });

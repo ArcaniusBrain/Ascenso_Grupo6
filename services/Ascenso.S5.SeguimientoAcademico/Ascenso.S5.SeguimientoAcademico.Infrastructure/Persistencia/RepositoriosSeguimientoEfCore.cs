@@ -1,0 +1,226 @@
+using System.Text.Json;
+using Ascenso.Contracts;
+using Ascenso.Messaging.Outbox;
+using Ascenso.S5.SeguimientoAcademico.Application.Puertos;
+using Ascenso.S5.SeguimientoAcademico.Domain.Agregados;
+using Ascenso.S5.SeguimientoAcademico.Domain.Repositorios;
+using Ascenso.SharedKernel.Trazabilidad;
+using Ascenso.SharedKernel.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia;
+
+public sealed class PlazoReporteRepositoryEfCore(SeguimientoDbContext db) : IPlazoReporteRepository
+{
+    public Task<PlazoReporte?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
+        db.PlazosReporte.FirstOrDefaultAsync(p => p.Id == id, ct);
+
+    public Task<PlazoReporte?> ObtenerPorProgramaYPeriodoAsync(Guid programaId, CodigoPeriodo periodo, CancellationToken ct = default) =>
+        db.PlazosReporte.FirstOrDefaultAsync(p => p.ProgramaId == programaId && p.Periodo == periodo, ct);
+
+    public async Task AgregarAsync(PlazoReporte plazo, CancellationToken ct = default) =>
+        await db.PlazosReporte.AddAsync(plazo, ct);
+}
+
+/// <summary>Repositorio append-only: solo agrega y consulta (HU-24.2 Escenario 5).</summary>
+public sealed class ReporteAcademicoRepositoryEfCore(SeguimientoDbContext db) : IReporteAcademicoRepository
+{
+    public Task<ReporteAcademico?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default) =>
+        db.ReportesAcademicos.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct);
+
+    public async Task<IReadOnlyList<ReporteAcademico>> ListarPorBecaAsync(Guid becaId, CancellationToken ct = default) =>
+        await db.ReportesAcademicos.AsNoTracking().Where(r => r.BecaId == becaId).ToListAsync(ct);
+
+    public async Task AgregarAsync(ReporteAcademico reporte, CancellationToken ct = default) =>
+        await db.ReportesAcademicos.AddAsync(reporte, ct);
+}
+
+/// <summary>
+/// Adaptador de lectura de las referencias locales. Los filtros por propietario, universidad y programa se aplican
+/// en la consulta SQL, no en memoria (Anexo A HU-24.1 y HU-24.2).
+/// </summary>
+public sealed class ReferenciasSeguimientoEfCore(SeguimientoDbContext db)
+    : IConsultaBecasSeguimiento, IConsultaPeriodosRegistrados, IConsultaUniversidades, IConsultaPersonas, IConsultaReportesSeguimiento
+{
+    public async Task<ReferenciaBeca?> ObtenerAsync(Guid becaId, CancellationToken ct = default)
+    {
+        var beca = await db.ReferenciasBecas.AsNoTracking().FirstOrDefaultAsync(b => b.BecaId == becaId, ct);
+        return beca is null ? null : Mapear(beca);
+    }
+
+    public async Task<IReadOnlyList<ReferenciaBeca>> ListarPorPropietarioAsync(Guid usuarioId, CancellationToken ct = default) =>
+        (await db.ReferenciasBecas.AsNoTracking().Where(b => b.PropietarioUsuarioId == usuarioId).ToListAsync(ct))
+            .Select(Mapear).ToList();
+
+    public async Task<IReadOnlyList<ReferenciaBeca>> ListarPorUniversidadAsync(Guid universidadId, CancellationToken ct = default) =>
+        (await db.ReferenciasBecas.AsNoTracking().Where(b => b.UniversidadId == universidadId).ToListAsync(ct))
+            .Select(Mapear).ToList();
+
+    public async Task<IReadOnlyList<string>> ListarAsync(CancellationToken ct = default) =>
+        await db.ReferenciasPeriodos.AsNoTracking().Select(p => p.CodigoPeriodo).OrderBy(c => c).ToListAsync(ct);
+
+    public Task<bool> EstaRegistradoAsync(string codigoPeriodo, CancellationToken ct = default)
+    {
+        var codigo = new CodigoPeriodo(codigoPeriodo).Valor;
+        return db.ReferenciasPeriodos.AsNoTracking().AnyAsync(p => p.CodigoPeriodo == codigo, ct);
+    }
+
+    async Task<ReferenciaUniversidad?> IConsultaUniversidades.ObtenerAsync(Guid universidadId, CancellationToken ct)
+    {
+        var universidad = await db.ReferenciasUniversidades.AsNoTracking().FirstOrDefaultAsync(u => u.UniversidadId == universidadId, ct);
+        return universidad is null
+            ? null
+            : new ReferenciaUniversidad(universidad.UniversidadId, universidad.Nombre, universidad.ViaDatosAcademicos);
+    }
+
+    async Task<IReadOnlyDictionary<Guid, string>> IConsultaUniversidades.ObtenerNombresAsync(
+        IReadOnlyCollection<Guid> universidadIds,
+        CancellationToken ct)
+    {
+        if (universidadIds.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await db.ReferenciasUniversidades.AsNoTracking()
+            .Where(u => universidadIds.Contains(u.UniversidadId))
+            .ToDictionaryAsync(u => u.UniversidadId, u => u.Nombre, ct);
+    }
+
+    async Task<IReadOnlyDictionary<Guid, string>> IConsultaPersonas.ObtenerNombresAsync(
+        IReadOnlyCollection<Guid> postulanteIds,
+        CancellationToken ct)
+    {
+        if (postulanteIds.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await db.ReferenciasPersonas.AsNoTracking()
+            .Where(p => postulanteIds.Contains(p.PostulanteId))
+            .ToDictionaryAsync(p => p.PostulanteId, p => p.NombreCompleto, ct);
+    }
+
+    public async Task<IReadOnlyList<ReporteTardio>> ListarTardiosAsync(
+        IReadOnlyCollection<Guid> programaIds,
+        string? codigoPeriodo,
+        CancellationToken ct = default)
+    {
+        if (programaIds.Count == 0)
+        {
+            return [];
+        }
+
+        var consulta =
+            from r in db.ReportesAcademicos.AsNoTracking()
+            join b in db.ReferenciasBecas.AsNoTracking() on r.BecaId equals b.BecaId
+            where r.Tardio && programaIds.Contains(b.ProgramaId)
+            select new { Reporte = r, Beca = b };
+
+        if (codigoPeriodo is not null)
+        {
+            var periodo = new CodigoPeriodo(codigoPeriodo);
+            consulta = consulta.Where(x => x.Reporte.Periodo == periodo);
+        }
+
+        var filas = await consulta.ToListAsync(ct);
+        return filas
+            .Select(x => new ReporteTardio(
+                x.Reporte.Id,
+                x.Reporte.BecaId,
+                x.Beca.ProgramaId,
+                x.Beca.PostulanteId,
+                x.Reporte.Periodo.Valor,
+                x.Reporte.EntregadoUtc))
+            .ToList();
+    }
+
+    private static ReferenciaBeca Mapear(ReferenciaBecaSeguimiento b) =>
+        new(b.BecaId, b.ProgramaId, b.UniversidadId, b.PostulanteId, b.PropietarioUsuarioId, b.CodigoPeriodo);
+}
+
+/// <summary>
+/// Confirma el agregado nuevo, su RegistroDecision y su Outbox en una transacción (UnidadAtomicaDecisiones, ADR-12).
+/// </summary>
+public sealed class UnidadTrabajoSeguimientoEfCore(SeguimientoDbContext db) : IUnidadTrabajoSeguimiento
+{
+    public const string Productor = "S5";
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task ConfirmarDecisionAsync(
+        RegistroDecision registro,
+        IReadOnlyCollection<EventoIntegracionSaliente> eventos,
+        CancellationToken ct = default)
+    {
+        await UnidadAtomicaDecisiones.ConfirmarAsync(
+            db,
+            _ => Task.FromResult(registro),
+            eventos.Select(CrearMensaje).ToList(),
+            ct);
+    }
+
+    public async Task ConfirmarAsync(IReadOnlyCollection<EventoIntegracionSaliente> eventos, CancellationToken ct = default)
+    {
+        var agregaPlazo = db.ChangeTracker.Entries<PlazoReporte>().Any(e => e.State == EntityState.Added);
+        var transaccionPropia = db.Database.IsRelational() && db.Database.CurrentTransaction is null;
+        await using var transaccion = transaccionPropia ? await db.Database.BeginTransactionAsync(ct) : null;
+
+        try
+        {
+            db.OutboxMessages.AddRange(eventos.Select(CrearMensaje));
+            await db.SaveChangesAsync(ct);
+
+            if (transaccion is not null)
+            {
+                await transaccion.CommitAsync(ct);
+            }
+        }
+        catch (DbUpdateException ex) when (agregaPlazo && ex is not DbUpdateConcurrencyException)
+        {
+            // Índice único (programa, periodo): otro coordinador registró el mismo plazo al mismo tiempo.
+            if (transaccion is not null)
+            {
+                await transaccion.RollbackAsync(ct);
+            }
+
+            db.ChangeTracker.Clear();
+            throw new ExcepcionPlazoDuplicado(ex);
+        }
+        catch
+        {
+            if (transaccion is not null)
+            {
+                await transaccion.RollbackAsync(ct);
+            }
+
+            db.ChangeTracker.Clear();
+            throw;
+        }
+    }
+
+    /// <summary>Envuelve el evento en el sobre común de <c>Ascenso.Contracts</c> (contracts/EVENTOS_E_INTERFACES.md).</summary>
+    public static OutboxMessage CrearMensaje(EventoIntegracionSaliente evento)
+    {
+        var eventId = Guid.NewGuid();
+        var sobre = new IntegrationEventEnvelope<object>(
+            eventId,
+            evento.EventType,
+            evento.SchemaVersion,
+            evento.AggregateId,
+            evento.OccurredAtUtc,
+            Productor,
+            evento.CorrelationId,
+            evento.CorrelationId,
+            evento.Payload);
+
+        return OutboxMessage.Crear(
+            eventId,
+            evento.EventType,
+            evento.SchemaVersion,
+            JsonSerializer.Serialize(sobre, JsonOptions),
+            evento.CorrelationId,
+            evento.CorrelationId,
+            evento.OccurredAtUtc);
+    }
+}

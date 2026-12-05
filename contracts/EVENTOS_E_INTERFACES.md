@@ -25,14 +25,14 @@ Una nueva propiedad opcional mantiene compatibilidad; cambiar el significado o e
 | `OfertaEmitida.v1` | S4 | S2, S3, S6 | Vincular reserva, marcar oferta, aviso |
 | `OfertaAceptada.v1` | S4 | S2, S3, S6 | Confirmar asignación, registrar otorgamiento, aviso |
 | `OfertaExpirada.v1` | S4 | S2, S3, S6 | Liberar fondos/cupo, retiro por expiración, sugerir espera |
-| `BecaActivada.v1` / `BecaSuspendida.v1` | S4 | S3, S6 | Proyección de estado en S3 (informativa; HU-01.2 siempre consulta S3→S4), avisos e indicadores. `BecaActivada.v1` también se publica al reanudar una beca suspendida (HU-21.2). `BecaSuspendida.v1` lleva `Motivo` y `AccionRequerida` opcionales para el correo al becario (HU-21.1); `FechaRevision` nula = indefinida |
+| `BecaActivada.v1` / `BecaSuspendida.v1` | S4 | S3, S5 (`BecaActivada.v1`), S6 | Proyección de estado en S3 (informativa; HU-01.2 siempre consulta S3→S4), avisos e indicadores. `BecaActivada.v1` también se publica al reanudar una beca suspendida (HU-21.2) y lleva `UniversidadId` opcional (compatible con v1), con el que S5 alimenta su referencia local de becas para autorizar al enlace de universidad (HU-24.2). `BecaSuspendida.v1` lleva `Motivo` y `AccionRequerida` opcionales para el correo al becario (HU-21.1); `FechaRevision` nula = indefinida |
 | `RevisionSuspensionAlcanzada.v1` | S4 | S6 | Avisar al coordinador del programa que llegó (UTC-4) la fecha de revisión de una suspensión vigente; un aviso por suspensión, **sin cambiar el estado de la beca** (HU-21.3) |
 | `BecaRevocada.v1` | S4 | S2, S3, S6 | Liberación eventual segura en S2, proyección en S3, informes |
 | `BecaInactivada.v1` | S4 | S3, S6 | Actualizar proyección en S3 y panel en S6; **no liberar cupo/presupuesto** (R27) |
 | `PagoConfirmado.v1` | S4 | S2, S6 | Registro/indicadores financieros idempotentes |
-| `ReporteAcademicoRegistrado.v1` | S5 | S6 | Proyección de seguimiento |
+| `ReporteAcademicoRegistrado.v1` | S5 | S6 | Proyección de seguimiento y aviso al coordinador de la entrega tardía (`Tardio = true`, HU-24.1); `OrigenReporte` = `BECARIO`, `ENLACE_UNIVERSIDAD` o `API_UNIVERSIDAD` |
 | `IncumplimientoDetectado.v1` | S5 | S4, S6 | Crear alerta, **no revocar automáticamente** |
-| `PeriodoMarcadoActual.v1` | S2 | S4, S6 | Iniciar nuevo periodo por lotes |
+| `PeriodoMarcadoActual.v1` | S2 | S4, S5, S6 | Iniciar nuevo periodo por lotes; S5 registra el periodo en su referencia local de periodos registrados (HU-24.1) |
 | `PostulacionSeleccionada.v1` | S3 | S4, S6 | Habilitar la emisión de la oferta con clave `(postulacionId, cicloId)` |
 | `CostoMatriculaVigente.v1` | S2 | S4 | Proyectar el costo vigente por universidad y periodo (C2) |
 | `SugerenciaListaEspera.v1` | S3 | S6 | Notificar al coordinador el siguiente elegible sugerido; S6 no decide |

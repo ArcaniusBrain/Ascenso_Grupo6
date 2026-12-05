@@ -146,6 +146,9 @@ public sealed class PersistenciaOfertasTests : IAsyncLifetime
             var becaDb = await db.Becas.Include(b => b.Tramos).FirstAsync(b => b.OfertaId == oferta.Id);
             Assert.Equal(EstadoBeca.Otorgada, becaDb.Estado);
             Assert.Single(becaDb.Tramos);
+            // registrar-reporte-academico: la beca persiste la universidad de su oferta (HU-24.2).
+            Assert.NotNull(becaDb.UniversidadId);
+            Assert.Equal(oferta.UniversidadId, becaDb.UniversidadId);
 
             var decision = await db.RegistrosDecision.FirstAsync(r => r.CorrelationId == operationId);
             Assert.Equal(TipoDecision.OFERTA_ACEPTADA, decision.Tipo);

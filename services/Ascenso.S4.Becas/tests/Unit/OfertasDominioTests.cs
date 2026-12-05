@@ -284,6 +284,19 @@ public sealed class OfertasDominioTests
     }
 
     [Fact]
+    public void BecaFactory_DesdeOferta_CopiaLaUniversidadDeLaOferta_HU24_2()
+    {
+        var oferta = CrearOferta(exigeCompromiso: true);
+        var ahora = new DateTimeOffset(2026, 10, 14, 10, 0, 0, TimeSpan.FromHours(-4));
+        oferta.Aceptar(ahora);
+
+        var beca = BecaFactory.DesdeOferta(Guid.NewGuid(), oferta, Alcance.Completo, ModalidadPago.Mensual, ahora);
+
+        Assert.NotEqual(Guid.Empty, oferta.UniversidadId);
+        Assert.Equal(oferta.UniversidadId, beca.UniversidadId);
+    }
+
+    [Fact]
     public void BecaFactory_DesdeOfertaSinCompromiso_ActivaAutomaticamenteS10()
     {
         var oferta = CrearOferta(exigeCompromiso: false);
