@@ -1,0 +1,36 @@
+namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia;
+
+// Tablas de referencia locales de S5 (ACL, design.md §4). No son agregados: copian datos de otros servicios
+// recibidos por eventos (Inbox) o sembrados en desarrollo mientras su productor no publique el evento.
+
+/// <summary>Beca conocida por S5 (fuente: BecaActivada.v1 de S4).</summary>
+public sealed class ReferenciaBecaSeguimiento
+{
+    public Guid BecaId { get; set; }
+    public Guid ProgramaId { get; set; }
+    public Guid? UniversidadId { get; set; }
+    public Guid PostulanteId { get; set; }
+    public Guid PropietarioUsuarioId { get; set; }
+    public string CodigoPeriodo { get; set; } = string.Empty;
+}
+
+/// <summary>Periodo académico registrado (fuente: PeriodoMarcadoActual.v1 de S2 y siembra).</summary>
+public sealed class ReferenciaPeriodoRegistrado
+{
+    public string CodigoPeriodo { get; set; } = string.Empty;
+}
+
+/// <summary>Universidad aliada (fuente pendiente en S2; siembra en desarrollo).</summary>
+public sealed class ReferenciaUniversidadAliada
+{
+    public Guid UniversidadId { get; set; }
+    public string Nombre { get; set; } = string.Empty;
+    public string ViaDatosAcademicos { get; set; } = string.Empty;
+}
+
+/// <summary>Persona becaria, solo su nombre (fuente pendiente en S3; siembra en desarrollo).</summary>
+public sealed class ReferenciaPersonaBecaria
+{
+    public Guid PostulanteId { get; set; }
+    public string NombreCompleto { get; set; } = string.Empty;
+}

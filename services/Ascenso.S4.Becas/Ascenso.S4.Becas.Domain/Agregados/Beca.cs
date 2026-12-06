@@ -17,6 +17,13 @@ public sealed class Beca : RaizDeAgregado<Guid>
     public Guid PostulanteId { get; private set; }
     public Guid ProgramaId { get; private set; }
     public Guid OfertaId { get; private set; }
+
+    /// <summary>
+    /// Universidad aliada de la beca (solo el ID), copiada de la oferta al crearse. La consume S5 para autorizar
+    /// al enlace de universidad (HU-24.2). Es nula en becas anteriores sin oferta con universidad registrada.
+    /// </summary>
+    public Guid? UniversidadId { get; private set; }
+
     public EstadoBeca Estado { get; private set; }
     public Alcance Alcance { get; private set; }
     public ModalidadPago Modalidad { get; private set; }
@@ -50,7 +57,8 @@ public sealed class Beca : RaizDeAgregado<Guid>
         Alcance alcance,
         ModalidadPago modalidad,
         IEnumerable<TramoBeca>? tramos = null,
-        IEnumerable<Suspension>? suspensiones = null)
+        IEnumerable<Suspension>? suspensiones = null,
+        Guid? universidadId = null)
         : base(id)
     {
         if (id == Guid.Empty)
@@ -76,6 +84,7 @@ public sealed class Beca : RaizDeAgregado<Guid>
         PostulanteId = postulanteId;
         ProgramaId = programaId;
         OfertaId = ofertaId;
+        UniversidadId = universidadId == Guid.Empty ? null : universidadId;
         Estado = estado;
         Alcance = alcance;
         Modalidad = modalidad;

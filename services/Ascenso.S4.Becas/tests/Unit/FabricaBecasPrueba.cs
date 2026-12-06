@@ -7,6 +7,7 @@ namespace Ascenso.S4.Becas.UnitTests;
 internal static class FabricaBecasPrueba
 {
     public static readonly Guid ProgramaIngenieria = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    public static readonly Guid UniversidadNorte = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
 
     /// <summary>01/10/2026 09:00 en UTC-4.</summary>
     public static readonly DateTimeOffset Ahora = new(2026, 10, 1, 9, 0, 0, TimeSpan.FromHours(-4));
@@ -24,7 +25,8 @@ internal static class FabricaBecasPrueba
             Alcance.Completo,
             ModalidadPago.Mensual,
             [new TramoBeca(Guid.NewGuid(), new CodigoPeriodo("2026-2"), new Dinero(1200m, "USD"), OrigenTramo.Oferta)],
-            suspensiones);
+            suspensiones,
+            UniversidadNorte);
 
     /// <summary>Beca suspendida por "Constancia de matrícula pendiente" con revisión el 15/11/2026.</summary>
     public static Beca SuspendidaConRevision(DateOnly? fechaRevision = null)

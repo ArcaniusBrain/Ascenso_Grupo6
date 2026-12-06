@@ -81,6 +81,32 @@ public sealed class ContractsTests
     }
 
     [Fact]
+    public void BecaActivadaV1_MensajeAnteriorSinUniversidad_SigueDeserializando()
+    {
+        // Mensaje v1 publicado antes de agregar UniversidadId (cambio compatible, registrar-reporte-academico).
+        const string jsonAnterior =
+            """{"BecaId":"11111111-1111-1111-1111-111111111111","PostulanteId":"22222222-2222-2222-2222-222222222222","ProgramaId":"33333333-3333-3333-3333-333333333333","CodigoPeriodo":"2026-2"}""";
+
+        var evento = JsonSerializer.Deserialize<BecaActivadaV1>(jsonAnterior);
+
+        Assert.NotNull(evento);
+        Assert.Equal("2026-2", evento!.CodigoPeriodo);
+        Assert.Null(evento.UniversidadId);
+    }
+
+    [Fact]
+    public void BecaActivadaV1_ConUniversidad_ViajaEnElSobre()
+    {
+        var payload = new BecaActivadaV1(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "2026-2", UniversidadId: Guid.NewGuid());
+
+        var recuperado = JsonSerializer.Deserialize<BecaActivadaV1>(JsonSerializer.Serialize(payload));
+
+        Assert.Equal(payload, recuperado);
+        Assert.NotNull(recuperado!.UniversidadId);
+    }
+
+    [Fact]
     public void RevisionSuspensionAlcanzadaV1_SerializaYDeserializa()
     {
         var payload = new RevisionSuspensionAlcanzadaV1(

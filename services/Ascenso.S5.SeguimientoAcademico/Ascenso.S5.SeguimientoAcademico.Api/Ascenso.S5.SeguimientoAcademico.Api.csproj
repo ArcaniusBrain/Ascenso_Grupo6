@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Ascenso.S5.SeguimientoAcademico.Api</RootNamespace>
+    <AssemblyName>Ascenso.S5.SeguimientoAcademico.Api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ascenso.S5.SeguimientoAcademico.Application\Ascenso.S5.SeguimientoAcademico.Application.csproj" />
+    <ProjectReference Include="..\Ascenso.S5.SeguimientoAcademico.Infrastructure\Ascenso.S5.SeguimientoAcademico.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

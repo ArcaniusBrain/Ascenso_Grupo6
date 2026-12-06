@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Ascenso.S5.SeguimientoAcademico.ArchitectureTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Ascenso.S5.SeguimientoAcademico.Api\Ascenso.S5.SeguimientoAcademico.Api.csproj" />
+    <ProjectReference Include="..\..\Ascenso.S5.SeguimientoAcademico.Application\Ascenso.S5.SeguimientoAcademico.Application.csproj" />
+    <ProjectReference Include="..\..\Ascenso.S5.SeguimientoAcademico.Domain\Ascenso.S5.SeguimientoAcademico.Domain.csproj" />
+    <ProjectReference Include="..\..\Ascenso.S5.SeguimientoAcademico.Infrastructure\Ascenso.S5.SeguimientoAcademico.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

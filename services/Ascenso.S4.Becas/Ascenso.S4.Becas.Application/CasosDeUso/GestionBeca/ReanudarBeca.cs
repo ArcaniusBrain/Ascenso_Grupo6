@@ -66,7 +66,7 @@ public sealed class ReanudarBecaHandler(
             NombreEventoIntegracion,
             SchemaVersion: 1,
             AggregateId: beca.Id,
-            Payload: new BecaActivadaV1(beca.Id, beca.PostulanteId, beca.ProgramaId, codigoPeriodo),
+            Payload: new BecaActivadaV1(beca.Id, beca.PostulanteId, beca.ProgramaId, codigoPeriodo, beca.UniversidadId),
             correlationId,
             ahoraUtc);
 
