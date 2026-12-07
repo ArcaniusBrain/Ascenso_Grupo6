@@ -112,3 +112,16 @@ Este documento registra cómo se conectan los RF implementados en `S4` por **Leo
 | **Leonel** (S4 — `Beca` compartido) | Nueva propiedad `UniversidadId` en el agregado y parámetro opcional final `universidadId` del constructor. | `Ascenso.S4.Becas.Domain/Agregados/Beca.cs`, `BecaFactory.cs` | Al crear becas por otras vías (por ejemplo, renovación o compromiso), conservar el `UniversidadId` de la beca. Si se agrega otro parámetro opcional al constructor, ponerlo después de `universidadId` o usar argumentos con nombre. |
 | **Sebas** (S5 — seguimiento académico) | S5 consume `BecaActivada.v1` para su referencia local `referencia_becas`. | `services/Ascenso.S5.SeguimientoAcademico/` | Ver `services/Ascenso.S5.SeguimientoAcademico/INTEGRACION_EQUIPO.md`. |
 | **Daniel y Diego** (S3, S6) | Siguen consumiendo `BecaActivada.v1` sin cambios: el campo nuevo es opcional. | `EventosBecasV1.cs` | Ninguno. |
+
+## RF-17 — Compromiso del becario (HU-17.2 en S4 y coordinación HU-17.1 con S2)
+
+- **Qué queda implementado en S4:**
+  - `Beca.FirmarCompromiso(condiciones, ahoraUtc)` valida que el programa exija compromiso (`PROGRAMA_NO_EXIGE_COMPROMISO`), no haya firma previa (`COMPROMISO_YA_FIRMADO`), la beca siga en estado `Otorgada` (`COMPROMISO_BECA_NO_OTORGADA`) y existan condiciones configuradas (`COMPROMISO_CONDICIONES_NO_DEFINIDAS`), pasando la beca a `Activa` (`S10`), incrementando `Version` y emitiendo `CompromisoFirmado` + `BecaActivada`.
+  - `GET /api/v1/becas/{becaId}/compromiso` (accesible para el becario titular o coordinador del programa; devuelve el texto inmutable firmado cuando existe) y `POST /api/v1/becas/{becaId}/compromiso/firmar` (exclusivo del becario titular sin OTP/2FA, registra `RegistroDecision` `COMPROMISO_FIRMADO` y publica `BecaActivada.v1` incluyendo `UniversidadId`).
+- **Contrato esperado de S2 (`HU-17.1` — dueño: Jesús):**
+  - Al configurar el compromiso en S2 (`Programa.ConfigurarCompromiso`), mantener las **condiciones de compromiso** separadas de las **condiciones de permanencia académica** (`promedioMinimo`, `horasServicio`, `reportesExigidos`).
+  - Se espera el evento de integración `CompromisoRequerido.v1` (o proyección equivalente de programa desde S2) con al menos `{ ProgramaId, ExigeCompromiso, CondicionesCompromiso }` para alimentar `s4_becas.referencia_programas` (`exige_compromiso` y `condiciones_compromiso`).
+- **S5 (Seguimiento Académico) y S6 (Comunicaciones y Reportería):**
+  - La firma emite `BecaActivadaV1(BecaId, PostulanteId, ProgramaId, CodigoPeriodo, UniversidadId)` (compatible con el contrato `PR #19` consumido por S5) y registra `TipoDecision.COMPROMISO_FIRMADO` con `PropietarioUsuarioId` para auditoría y notificaciones en S6.
+- **RF-19 / RF-20 (Desembolsos):**
+  - `Beca.ExigirDesembolsosPermitidos()` ahora bloquea con `COMPROMISO_PENDIENTE` cualquier intento de desembolso mientras `CompromisoPendiente` sea `true` (`ExigeCompromiso && Compromiso == null && Estado == Otorgada`). Los desembolsos de `RF-19`/`RF-20` deben invocar este método antes de ejecutar pagos.

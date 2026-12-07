@@ -27,6 +27,9 @@ public sealed class Beca : RaizDeAgregado<Guid>
     public EstadoBeca Estado { get; private set; }
     public Alcance Alcance { get; private set; }
     public ModalidadPago Modalidad { get; private set; }
+    public bool ExigeCompromiso { get; private set; }
+    public Compromiso? Compromiso { get; private set; }
+    public bool CompromisoPendiente => ExigeCompromiso && Compromiso is null && Estado == EstadoBeca.Otorgada;
     public IReadOnlyCollection<TramoBeca> Tramos => _tramos.AsReadOnly();
 
     /// <summary>Historial de suspensiones y pausas de la beca, incluidas las cerradas (RF-21, RF-28).</summary>
@@ -58,7 +61,9 @@ public sealed class Beca : RaizDeAgregado<Guid>
         ModalidadPago modalidad,
         IEnumerable<TramoBeca>? tramos = null,
         IEnumerable<Suspension>? suspensiones = null,
-        Guid? universidadId = null)
+        Guid? universidadId = null,
+        bool exigeCompromiso = false,
+        Compromiso? compromiso = null)
         : base(id)
     {
         if (id == Guid.Empty)
@@ -89,6 +94,14 @@ public sealed class Beca : RaizDeAgregado<Guid>
         Alcance = alcance;
         Modalidad = modalidad;
 
+        if (compromiso is not null && !exigeCompromiso)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.ProgramaNoExigeCompromiso, "PROGRAMA_NO_EXIGE_COMPROMISO");
+        }
+
+        ExigeCompromiso = exigeCompromiso;
+        Compromiso = compromiso;
+
         if (tramos is not null)
         {
             _tramos.AddRange(tramos);
@@ -103,6 +116,33 @@ public sealed class Beca : RaizDeAgregado<Guid>
         {
             throw new ExcepcionDeDominio("Una beca no puede tener más de una suspensión vigente.", "SUSPENSION_VIGENTE_DUPLICADA");
         }
+    }
+
+    /// <summary>
+    /// Firma electrónicamente el compromiso del becario y activa la beca (Otorgada → Activa, S7, S10, HU-17.2).
+    /// </summary>
+    public void FirmarCompromiso(string condiciones, DateTimeOffset ahoraUtc)
+    {
+        if (!ExigeCompromiso)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.ProgramaNoExigeCompromiso, "PROGRAMA_NO_EXIGE_COMPROMISO");
+        }
+
+        if (Compromiso is not null)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.CompromisoYaFirmado, "COMPROMISO_YA_FIRMADO");
+        }
+
+        if (Estado != EstadoBeca.Otorgada)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.CompromisoBecaNoOtorgada(Estado), "COMPROMISO_BECA_NO_OTORGADA");
+        }
+
+        var nuevoCompromiso = new Compromiso(condiciones, ahoraUtc);
+        Compromiso = nuevoCompromiso;
+
+        Registrar(new CompromisoFirmado(Id, ahoraUtc));
+        Activar(ahoraUtc);
     }
 
     /// <summary>
@@ -275,6 +315,11 @@ public sealed class Beca : RaizDeAgregado<Guid>
         if (Estado == EstadoBeca.Revocada)
         {
             throw new ExcepcionDeDominio(MensajesBeca.DesembolsosBecaRevocada, "BECA_REVOCADA");
+        }
+
+        if (CompromisoPendiente)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.CompromisoPendienteDesembolso, "COMPROMISO_PENDIENTE");
         }
     }
 

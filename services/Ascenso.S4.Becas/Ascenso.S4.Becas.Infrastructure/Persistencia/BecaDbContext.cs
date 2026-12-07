@@ -43,6 +43,12 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(30).IsRequired();
             builder.Property(x => x.Alcance).HasColumnName("alcance").HasConversion<string>().HasMaxLength(20).IsRequired();
             builder.Property(x => x.Modalidad).HasColumnName("modalidad").HasConversion<string>().HasMaxLength(30).IsRequired();
+            builder.Property(x => x.ExigeCompromiso).HasColumnName("exige_compromiso").IsRequired();
+            builder.OwnsOne(x => x.Compromiso, owned =>
+            {
+                owned.Property(c => c.Condiciones).HasColumnName("compromiso_condiciones").HasMaxLength(4000);
+                owned.Property(c => c.FirmadoEnUtc).HasColumnName("compromiso_firmado_en_utc");
+            });
             builder.ConfigurarVersionExplicita<Beca, Guid>();
 
             builder.HasMany(x => x.Tramos)
@@ -62,6 +68,7 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Ignore(x => x.SuspensionVigente);
             builder.Ignore(x => x.DesembolsosEnPausa);
             builder.Ignore(x => x.TotalDesembolsado);
+            builder.Ignore(x => x.CompromisoPendiente);
 
             builder.HasIndex(x => x.PostulanteId).HasDatabaseName("ix_becas_postulante");
             builder.HasIndex(x => x.ProgramaId).HasDatabaseName("ix_becas_programa");
@@ -249,6 +256,7 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.PromedioMinimo).HasColumnName("promedio_minimo").HasMaxLength(20);
             builder.Property(x => x.HorasServicio).HasColumnName("horas_servicio");
             builder.Property(x => x.ReportesExigidos).HasColumnName("reportes_exigidos").HasMaxLength(1000);
+            builder.Property(x => x.CondicionesCompromiso).HasColumnName("condiciones_compromiso").HasMaxLength(4000);
         });
 
         modelBuilder.Entity<ReferenciaCostoMatricula>(builder =>

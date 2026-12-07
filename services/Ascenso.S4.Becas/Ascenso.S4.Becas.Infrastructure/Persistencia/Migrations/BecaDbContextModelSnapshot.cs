@@ -108,6 +108,10 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("estado");
 
+                    b.Property<bool>("ExigeCompromiso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exige_compromiso");
+
                     b.Property<string>("Modalidad")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -510,6 +514,11 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("alcance");
 
+                    b.Property<string>("CondicionesCompromiso")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("condiciones_compromiso");
+
                     b.Property<bool>("ExigeCompromiso")
                         .HasColumnType("boolean")
                         .HasColumnName("exige_compromiso");
@@ -620,6 +629,34 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasDatabaseName("ix_registro_decisiones_propietario");
 
                     b.ToTable("registro_decisiones", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Beca", b =>
+                {
+                    b.OwnsOne("Ascenso.S4.Becas.Domain.Agregados.Compromiso", "Compromiso", b1 =>
+                        {
+                            b1.Property<Guid>("BecaId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Condiciones")
+                                .IsRequired()
+                                .HasMaxLength(4000)
+                                .HasColumnType("character varying(4000)")
+                                .HasColumnName("compromiso_condiciones");
+
+                            b1.Property<DateTimeOffset>("FirmadoEnUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("compromiso_firmado_en_utc");
+
+                            b1.HasKey("BecaId");
+
+                            b1.ToTable("becas", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BecaId");
+                        });
+
+                    b.Navigation("Compromiso");
                 });
 
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.BeneficioVigente", b =>
