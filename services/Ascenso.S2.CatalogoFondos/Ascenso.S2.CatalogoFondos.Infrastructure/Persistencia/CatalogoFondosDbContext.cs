@@ -263,6 +263,8 @@ public sealed class CatalogoFondosDbContext : DbContext
                 .IsRequired();
 
             builder.Property(x => x.PermiteAcumulacion).HasColumnName("permite_acumulacion").IsRequired();
+            builder.Property(x => x.ExigeCompromiso).HasColumnName("exige_compromiso").IsRequired();
+            builder.Property(x => x.CondicionesCompromiso).HasColumnName("condiciones_compromiso").HasMaxLength(4000);
             builder.Property(x => x.CreadoEnUtc).HasColumnName("creado_en_utc").IsRequired();
             builder.ConfigurarVersionExplicita<Programa, Guid>();
 

@@ -531,6 +531,37 @@ app.MapPut("/api/v1/programas/{programaId:guid}/condiciones", async (
     return Results.Ok(detalle);
 });
 
+app.MapPut("/api/v1/programas/{programaId:guid}/compromiso", async (
+    Guid programaId,
+    HttpContext http,
+    ConfigurarCompromisoProgramaRequest body,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    Guid? correlationId = http.Request.Headers.TryGetValue("X-Correlation-Id", out var corrHeader)
+        && Guid.TryParse(corrHeader.ToString(), out var corrGuid)
+        && corrGuid != Guid.Empty
+        ? corrGuid
+        : null;
+
+    var detalle = await mediator.Send(
+        new ConfigurarCompromisoProgramaCommand(
+            actor,
+            programaId,
+            body.ExigeCompromiso,
+            body.CondicionesCompromiso,
+            correlationId),
+        ct);
+
+    return Results.Ok(detalle);
+});
+
 // ── Donantes y aportes (RF-13: HU-13.1 y HU-13.2) ─────────────────────────────
 app.MapGet("/api/v1/donantes", async (HttpContext http, IMediator mediator, CancellationToken ct) =>
 {
@@ -796,10 +827,17 @@ static ActorSolicitudCatalogo? ResolverActor(HttpContext http)
                   : string.Empty);
 
     List<Guid>? programasAsignados = null;
-    if (http.Request.Headers.TryGetValue("X-Actor-Programas", out var headerProgramas)
-        && !string.IsNullOrWhiteSpace(headerProgramas.ToString()))
+    var claimProgramas = http.User.FindFirst("programas")?.Value;
+    var tieneHeaderProgramas = http.Request.Headers.TryGetValue("X-Actor-Programas", out var headerProgramas);
+    var programasTexto = !string.IsNullOrWhiteSpace(claimProgramas)
+        ? claimProgramas
+        : tieneHeaderProgramas
+            ? headerProgramas.ToString()
+            : null;
+
+    if (programasTexto is not null)
     {
-        programasAsignados = headerProgramas.ToString()
+        programasAsignados = programasTexto
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
             .Where(g => g != Guid.Empty)
@@ -913,6 +951,10 @@ public sealed record ConfigurarCondicionesRequest(
     IReadOnlyList<string>? ReportesExigidos,
     int? DuracionMaxPausaMeses,
     string? DescripcionRenovacion);
+
+public sealed record ConfigurarCompromisoProgramaRequest(
+    bool ExigeCompromiso,
+    string? CondicionesCompromiso);
 
 public sealed record RegistrarDonanteRequest(
     string? Nombre,

@@ -467,6 +467,11 @@ namespace Ascenso.S2.CatalogoFondos.Infrastructure.Persistencia.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("alcance");
 
+                    b.Property<string>("CondicionesCompromiso")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("condiciones_compromiso");
+
                     b.Property<DateTimeOffset>("CreadoEnUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creado_en_utc");
@@ -478,6 +483,10 @@ namespace Ascenso.S2.CatalogoFondos.Infrastructure.Persistencia.Migrations
                     b.Property<int>("DuracionPeriodos")
                         .HasColumnType("integer")
                         .HasColumnName("duracion_periodos");
+
+                    b.Property<bool>("ExigeCompromiso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exige_compromiso");
 
                     b.Property<string>("ModalidadPago")
                         .IsRequired()

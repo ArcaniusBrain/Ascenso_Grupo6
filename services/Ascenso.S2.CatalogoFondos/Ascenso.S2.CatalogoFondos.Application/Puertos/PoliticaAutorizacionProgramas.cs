@@ -40,6 +40,36 @@ public static class PoliticaAutorizacionProgramas
         }
     }
 
+    /// <summary>
+    /// Autorización para configurar el compromiso de un programa (RF-17, HU-17.1 FA-3 y FA-4).
+    /// Niega el acceso a roles sin permiso (p. ej. FINANZAS, EVALUADOR, BECARIO) y responde el mensaje literal
+    /// de HU-17.1 Escenario 6 cuando un coordinador intenta gestionar un programa que no coordina.
+    /// </summary>
+    public static void ExigirGestionCompromiso(ActorSolicitudCatalogo actor, Guid programaId)
+    {
+        ValidarAutenticado(actor);
+
+        var rol = (actor.Rol ?? string.Empty).Trim();
+        if (string.Equals(rol, "DIRECCION", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (!string.Equals(rol, "COORDINADOR", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ExcepcionDeDominio(
+                "No tienes permiso para configurar el compromiso de este programa.",
+                "ACCESO_DENEGADO_PROGRAMAS");
+        }
+
+        if (actor.ProgramasAsignados is not null && !actor.ProgramasAsignados.Contains(programaId))
+        {
+            throw new ExcepcionDeDominio(
+                "No tienes permiso para gestionar este programa.",
+                "ACCESO_DENEGADO_PROGRAMAS");
+        }
+    }
+
     public static void ExigirLectura(ActorSolicitudCatalogo actor) => ValidarAutenticado(actor);
 
     private static void ValidarAutenticado(ActorSolicitudCatalogo actor)

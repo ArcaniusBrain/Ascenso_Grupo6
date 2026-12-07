@@ -35,6 +35,7 @@ Una nueva propiedad opcional mantiene compatibilidad; cambiar el significado o e
 | `PeriodoMarcadoActual.v1` | S2 | S4, S5, S6 | Iniciar nuevo periodo por lotes; S5 registra el periodo en su referencia local de periodos registrados (HU-24.1) |
 | `PostulacionSeleccionada.v1` | S3 | S4, S6 | Habilitar la emisión de la oferta con clave `(postulacionId, cicloId)` |
 | `CostoMatriculaVigente.v1` | S2 | S4 | Proyectar el costo vigente por universidad y periodo (C2) |
+| `CompromisoRequerido.v1` | S2 | S4 | Proyectar en `s4_becas.referencia_programas` si el programa exige compromiso y sus condiciones vigentes (RF-17, HU-17.1 → HU-17.2), separado de las condiciones de permanencia |
 | `SugerenciaListaEspera.v1` | S3 | S6 | Notificar al coordinador el siguiente elegible sugerido; S6 no decide |
 | `DecisionRegistrada.v1` | S1, S2, S3, S4, S5 | S6 | Proyectar de forma idempotente `registro_decisiones` (HU-35.2) y `linea_tiempo_beca` (HU-28.1) sin cruzar schemas (ADR-05, ADR-12) |
 

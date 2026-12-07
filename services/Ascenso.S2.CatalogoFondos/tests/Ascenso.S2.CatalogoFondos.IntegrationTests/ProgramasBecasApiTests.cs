@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Ascenso.Contracts.Eventos;
 using Ascenso.S2.CatalogoFondos.Application.CasosDeUso.Calendario;
 using Ascenso.S2.CatalogoFondos.Application.CasosDeUso.Programas;
 using Ascenso.S2.CatalogoFondos.Application.CasosDeUso.Universidades;
@@ -266,6 +267,126 @@ public sealed class ProgramasBecasApiTests
         Assert.Equal(60000m, det2!.PresupuestoTotal);
         Assert.Contains(det2.Donantes, d => d.DonanteId == empresaAlfa && d.TotalAportado == 40000m && d.LeyendaSinAportes is null);
         Assert.Contains(det2.Donantes, d => d.DonanteId == juanPerez && d.TotalAportado == 20000m && d.LeyendaSinAportes is null);
+    }
+
+    [Fact]
+    public async Task HU17_1_ConfigurarCompromiso_Escenarios1a6_Outbox_Y_SeparacionDePermanencia()
+    {
+        await using var factory = new ProgramasApiFactory();
+        using var client = factory.CreateClient();
+
+        await client.SendAsync(CrearSolicitud(HttpMethod.Post, "/api/v1/periodos", "DIRECCION", new AbrirPeriodoRequest("2026-2")));
+
+        var progIng = await (await client.SendAsync(CrearSolicitud(
+            HttpMethod.Post,
+            "/api/v1/programas",
+            "COORDINADOR",
+            new CrearProgramaRequest("Becas Ingeniería", "2026-2", 20, 8, 2000m, "USD", ModalidadPago.DIRECTO_UNIVERSIDAD, AlcancePrograma.COMPLETO))))
+            .Content.ReadFromJsonAsync<ProgramaResumenDto>(JsonOptions);
+
+        var progArte = await (await client.SendAsync(CrearSolicitud(
+            HttpMethod.Post,
+            "/api/v1/programas",
+            "COORDINADOR",
+            new CrearProgramaRequest("Becas Arte", "2026-2", 10, 6, 1200m, "USD", ModalidadPago.SEMESTRAL, AlcancePrograma.PARCIAL))))
+            .Content.ReadFromJsonAsync<ProgramaResumenDto>(JsonOptions);
+
+        var progSalud = await (await client.SendAsync(CrearSolicitud(
+            HttpMethod.Post,
+            "/api/v1/programas",
+            "COORDINADOR",
+            new CrearProgramaRequest("Becas Salud", "2026-2", 15, 6, 1500m, "USD", ModalidadPago.MENSUAL, AlcancePrograma.PARCIAL))))
+            .Content.ReadFromJsonAsync<ProgramaResumenDto>(JsonOptions);
+
+        // Registrar condiciones de permanencia en Ingeniería para verificar separación total (HU-17.1 regla 4)
+        var rPerm = await client.SendAsync(CrearSolicitudRawJson(
+            HttpMethod.Put,
+            $"/api/v1/programas/{progIng!.Id}/condiciones",
+            "COORDINADOR",
+            """{"promedioMinimo":15,"exigeHorasServicio":true,"horasServicio":20,"reportesExigidos":["Notas"],"duracionMaxPausaMeses":4,"descripcionRenovacion":"Promedio vigente"}"""));
+        Assert.Equal(HttpStatusCode.OK, rPerm.StatusCode);
+
+        // HU-17.1 E5 / FA-3: FINANZAS no puede configurar compromiso -> 403
+        var rFinanzas = await client.SendAsync(CrearSolicitud(
+            HttpMethod.Put,
+            $"/api/v1/programas/{progIng.Id}/compromiso",
+            "FINANZAS",
+            new ConfigurarCompromisoProgramaRequest(true, "No debería guardar")));
+        Assert.Equal(HttpStatusCode.Forbidden, rFinanzas.StatusCode);
+
+        // HU-17.1 E6 / FA-4: coordinador que solo coordina Arte intenta configurar Ingeniería -> 403 + literal exacto
+        var reqOtroCoord = CrearSolicitud(
+            HttpMethod.Put,
+            $"/api/v1/programas/{progIng.Id}/compromiso",
+            "COORDINADOR",
+            new ConfigurarCompromisoProgramaRequest(true, "No debería guardar"));
+        reqOtroCoord.Headers.Add("X-Actor-Programas", progArte!.Id.ToString());
+        var rOtroCoord = await client.SendAsync(reqOtroCoord);
+        Assert.Equal(HttpStatusCode.Forbidden, rOtroCoord.StatusCode);
+        Assert.Contains("No tienes permiso para gestionar este programa.", await rOtroCoord.Content.ReadAsStringAsync());
+
+        // HU-17.1 E2 / FA-2: exigeCompromiso = true sin condiciones -> 422 + literal exacto
+        var reqSinCond = CrearSolicitud(
+            HttpMethod.Put,
+            $"/api/v1/programas/{progIng.Id}/compromiso",
+            "COORDINADOR",
+            new ConfigurarCompromisoProgramaRequest(true, "   "));
+        reqSinCond.Headers.Add("X-Actor-Programas", progIng.Id.ToString());
+        var rSinCond = await client.SendAsync(reqSinCond);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rSinCond.StatusCode);
+        Assert.Contains("Escribe las condiciones del compromiso.", await rSinCond.Content.ReadAsStringAsync());
+
+        // HU-17.1 E1: configurar Ingeniería con compromiso y condición específica
+        var reqIng = CrearSolicitud(
+            HttpMethod.Put,
+            $"/api/v1/programas/{progIng.Id}/compromiso",
+            "COORDINADOR",
+            new ConfigurarCompromisoProgramaRequest(true, "Cumplir 40 horas de servicio por periodo"));
+        reqIng.Headers.Add("X-Actor-Programas", progIng.Id.ToString());
+        var rIng = await client.SendAsync(reqIng);
+        Assert.Equal(HttpStatusCode.OK, rIng.StatusCode);
+        var detIng = await rIng.Content.ReadFromJsonAsync<ProgramaDetalleDto>(JsonOptions);
+        Assert.True(detIng!.ExigeCompromiso);
+        Assert.Equal("Cumplir 40 horas de servicio por periodo", detIng.CondicionesCompromiso);
+        // Permanencia intacta y separada
+        Assert.NotNull(detIng.Condiciones);
+        Assert.Equal(15m, detIng.Condiciones!.PromedioMinimo);
+        Assert.Equal(20, detIng.Condiciones.HorasServicio);
+
+        // HU-17.1 E3: Arte con condiciones distintas e independientes
+        var reqArte = CrearSolicitud(
+            HttpMethod.Put,
+            $"/api/v1/programas/{progArte.Id}/compromiso",
+            "COORDINADOR",
+            new ConfigurarCompromisoProgramaRequest(true, "Participar en la muestra cultural anual"));
+        reqArte.Headers.Add("X-Actor-Programas", progArte.Id.ToString());
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(reqArte)).StatusCode);
+
+        var consultaIng = await (await client.SendAsync(CrearSolicitud(HttpMethod.Get, $"/api/v1/programas/{progIng.Id}", "COORDINADOR")))
+            .Content.ReadFromJsonAsync<ProgramaDetalleDto>(JsonOptions);
+        var consultaArte = await (await client.SendAsync(CrearSolicitud(HttpMethod.Get, $"/api/v1/programas/{progArte.Id}", "COORDINADOR")))
+            .Content.ReadFromJsonAsync<ProgramaDetalleDto>(JsonOptions);
+        Assert.Equal("Cumplir 40 horas de servicio por periodo", consultaIng!.CondicionesCompromiso);
+        Assert.Equal("Participar en la muestra cultural anual", consultaArte!.CondicionesCompromiso);
+
+        // HU-17.1 E4 / FA-1: Salud sin compromiso
+        var consultaSalud = await (await client.SendAsync(CrearSolicitud(HttpMethod.Get, $"/api/v1/programas/{progSalud!.Id}", "COORDINADOR")))
+            .Content.ReadFromJsonAsync<ProgramaDetalleDto>(JsonOptions);
+        Assert.False(consultaSalud!.ExigeCompromiso);
+        Assert.Null(consultaSalud.CondicionesCompromiso);
+
+        // Verificar evento CompromisoRequerido.v1 persistido en Outbox
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CatalogoFondosDbContext>();
+        var eventosOutbox = await db.OutboxMessages
+            .Where(m => m.EventType == ConfigurarCompromisoProgramaHandler.NombreEventoIntegracion)
+            .ToListAsync();
+        Assert.Equal(2, eventosOutbox.Count);
+        var payloads = eventosOutbox
+            .Select(m => JsonSerializer.Deserialize<CompromisoRequeridoV1>(m.PayloadJson, JsonOptions)!)
+            .ToList();
+        Assert.Contains(payloads, p => p.ProgramaId == progIng.Id && p.ExigeCompromiso && p.CondicionesCompromiso == "Cumplir 40 horas de servicio por periodo");
+        Assert.Contains(payloads, p => p.ProgramaId == progArte.Id && p.ExigeCompromiso && p.CondicionesCompromiso == "Participar en la muestra cultural anual");
     }
 
     private static HttpRequestMessage CrearSolicitud(HttpMethod metodo, string ruta, string rol, object? body = null)
