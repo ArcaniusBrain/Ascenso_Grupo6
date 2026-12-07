@@ -38,6 +38,7 @@ public sealed class ReferenciaPrograma
     public string? PromedioMinimo { get; private set; }
     public int? HorasServicio { get; private set; }
     public string? ReportesExigidos { get; private set; }
+    public string? CondicionesCompromiso { get; private set; }
 
     private ReferenciaPrograma()
     {
@@ -52,7 +53,8 @@ public sealed class ReferenciaPrograma
         bool tieneCondicionesPermanencia = true,
         string? promedioMinimo = null,
         int? horasServicio = null,
-        string? reportesExigidos = null)
+        string? reportesExigidos = null,
+        string? condicionesCompromiso = null)
     {
         ProgramaId = programaId;
         Nombre = nombre;
@@ -63,6 +65,9 @@ public sealed class ReferenciaPrograma
         PromedioMinimo = promedioMinimo;
         HorasServicio = horasServicio;
         ReportesExigidos = reportesExigidos;
+        CondicionesCompromiso = string.IsNullOrWhiteSpace(condicionesCompromiso)
+            ? null
+            : condicionesCompromiso.Trim();
     }
 }
 

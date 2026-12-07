@@ -37,4 +37,13 @@ public static class MensajesBeca
     public const string BecaRevocadaNoSeReactiva = "Una beca revocada no se reactiva.";
     public const string BecaYaNoSuspendida = "La beca ya no está suspendida.";
     public const string BecaNoSuspendida = "La beca no está suspendida.";
+
+    // RF-17 / HU-17.2: compromiso del becario.
+    public const string ProgramaNoExigeCompromiso = "Este programa no exige firmar un compromiso para activar la beca.";
+    public const string CompromisoYaFirmado = "El compromiso de esta beca ya fue firmado.";
+    public static string CompromisoBecaNoOtorgada(EstadoBeca estado)
+        => $"Solo se puede firmar el compromiso cuando la beca está en estado otorgada (estado actual: {estado}).";
+    public const string SoloTitularFirmaCompromiso = "Solo el becario titular puede firmar el compromiso de su beca.";
+    public const string CompromisoPendienteDesembolso = "No se pueden ejecutar desembolsos mientras la firma del compromiso siga pendiente.";
+    public const string CompromisoCondicionesNoDefinidas = "El programa exige compromiso, pero aún no tiene condiciones configuradas.";
 }

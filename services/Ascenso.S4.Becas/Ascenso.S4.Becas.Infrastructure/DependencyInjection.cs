@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));
         services.AddScoped<IBecaRepository, BecaRepositoryEfCore>();
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
+        services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();
         services.AddScoped<IUnidadTrabajoBecas, UnidadTrabajoBecasEfCore>();
         services.AddScoped<VigilarRevisionesSuspensionJob>();
 

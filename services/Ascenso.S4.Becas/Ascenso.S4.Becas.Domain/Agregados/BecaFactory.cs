@@ -38,7 +38,8 @@ public static class BecaFactory
             alcance,
             modalidad,
             [primerTramo],
-            universidadId: oferta.UniversidadId);
+            universidadId: oferta.UniversidadId,
+            exigeCompromiso: oferta.ExigeCompromiso);
 
         // Supuesto S10: si el programa no exige compromiso, ejecuta la transición única Otorgada -> Activa.
         if (!oferta.ExigeCompromiso)
