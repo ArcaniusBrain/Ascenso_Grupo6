@@ -125,4 +125,92 @@ public sealed class ProgramaDominioTests
             PoliticaAutorizacionProgramas.ExigirCreacion(new ActorSolicitudCatalogo(Guid.NewGuid(), "EVALUADOR")));
         Assert.Equal("ACCESO_DENEGADO_PROGRAMAS", exEval.Codigo);
     }
+
+    [Fact]
+    public void ConfigurarCompromiso_GuardaSeparadoDePermanencia_IncrementaVersion_Y_EmiteEvento_HU17_1()
+    {
+        var programa = Programa.Crear(
+            "Becas Ingeniería",
+            new CodigoPeriodo("2026-2"),
+            20, 8, 2000m, "USD",
+            ModalidadPago.DIRECTO_UNIVERSIDAD,
+            AlcancePrograma.COMPLETO,
+            false,
+            AhoraBase);
+
+        Assert.False(programa.ExigeCompromiso);
+        Assert.Null(programa.CondicionesCompromiso);
+
+        var permanencia = CondicionesPermanencia.Crear(15m, true, 20, ["Reporte semestral"], 4, "Renovación anual");
+        programa.ConfigurarCondiciones(permanencia);
+        var versionPrevia = programa.Version;
+
+        programa.ConfigurarCompromiso(true, "  Cumplir 40 horas de servicio por periodo  ", AhoraBase.AddMinutes(5));
+
+        Assert.True(programa.ExigeCompromiso);
+        Assert.Equal("Cumplir 40 horas de servicio por periodo", programa.CondicionesCompromiso);
+        Assert.Equal(versionPrevia + 1, programa.Version);
+        // Las condiciones de permanencia permanecen intactas y separadas (HU-17.1 regla 4).
+        Assert.Equal(15m, programa.Condiciones!.PromedioMinimo);
+        Assert.Equal(20, programa.Condiciones.HorasServicio);
+        var evento = Assert.Single(programa.EventosPendientes.OfType<CompromisoProgramaConfiguradoEvento>());
+        Assert.Equal(programa.Id, evento.ProgramaId);
+        Assert.True(evento.ExigeCompromiso);
+        Assert.Equal("Cumplir 40 horas de servicio por periodo", evento.CondicionesCompromiso);
+    }
+
+    [Fact]
+    public void ConfigurarCompromiso_ValidaCondicionesObligatoriasYDesactivacion_HU17_1_E2_E4()
+    {
+        var programa = Programa.Crear(
+            "Becas Salud",
+            new CodigoPeriodo("2026-2"),
+            15, 6, 1500m, "USD",
+            ModalidadPago.MENSUAL,
+            AlcancePrograma.PARCIAL,
+            false,
+            AhoraBase);
+
+        // HU-17.1 E2 / FA-2: exige compromiso sin texto -> literal exacto
+        var exVacio = Assert.Throws<ExcepcionDeDominio>(() =>
+            programa.ConfigurarCompromiso(true, "   ", AhoraBase));
+        Assert.Equal("CONDICIONES_COMPROMISO_OBLIGATORIAS", exVacio.Codigo);
+        Assert.Equal("Escribe las condiciones del compromiso.", exVacio.Message);
+        Assert.False(programa.ExigeCompromiso);
+
+        // Límite de 4000 caracteres (alineado con S4)
+        var exLargo = Assert.Throws<ExcepcionDeDominio>(() =>
+            programa.ConfigurarCompromiso(true, new string('A', 4001), AhoraBase));
+        Assert.Equal("CONDICIONES_COMPROMISO_EXCEDIDAS", exLargo.Codigo);
+
+        // Activar y luego desactivar limpia las condiciones (FA-1 / E4)
+        programa.ConfigurarCompromiso(true, "Asistir a mentorías", AhoraBase);
+        programa.ConfigurarCompromiso(false, "Texto ignorado al desactivar", AhoraBase.AddMinutes(1));
+        Assert.False(programa.ExigeCompromiso);
+        Assert.Null(programa.CondicionesCompromiso);
+    }
+
+    [Fact]
+    public void PoliticaAutorizacionProgramas_ExigirGestionCompromiso_RespetaRolesYMensajeLiteral_HU17_1_E5_E6()
+    {
+        var p1 = Guid.NewGuid();
+        var p2 = Guid.NewGuid();
+
+        PoliticaAutorizacionProgramas.ExigirGestionCompromiso(new ActorSolicitudCatalogo(Guid.NewGuid(), "COORDINADOR", [p1]), p1);
+        PoliticaAutorizacionProgramas.ExigirGestionCompromiso(new ActorSolicitudCatalogo(Guid.NewGuid(), "DIRECCION"), p2);
+
+        // HU-17.1 E5 / FA-3: FINANZAS, EVALUADOR, BECARIO sin permiso
+        foreach (var rol in new[] { "FINANZAS", "EVALUADOR", "BECARIO", "POSTULANTE" })
+        {
+            var exRol = Assert.Throws<ExcepcionDeDominio>(() =>
+                PoliticaAutorizacionProgramas.ExigirGestionCompromiso(new ActorSolicitudCatalogo(Guid.NewGuid(), rol), p1));
+            Assert.Equal("ACCESO_DENEGADO_PROGRAMAS", exRol.Codigo);
+        }
+
+        // HU-17.1 E6 / FA-4: coordinador de otro programa -> literal exacto
+        var exOtro = Assert.Throws<ExcepcionDeDominio>(() =>
+            PoliticaAutorizacionProgramas.ExigirGestionCompromiso(new ActorSolicitudCatalogo(Guid.NewGuid(), "COORDINADOR", [p1]), p2));
+        Assert.Equal("ACCESO_DENEGADO_PROGRAMAS", exOtro.Codigo);
+        Assert.Equal("No tienes permiso para gestionar este programa.", exOtro.Message);
+    }
 }

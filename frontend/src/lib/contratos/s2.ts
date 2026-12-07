@@ -96,6 +96,8 @@ export interface ProgramaDetalleDto {
   leyendaElegibilidad: string | null;
   restricciones: RestriccionElegibilidadDto[];
   condiciones: CondicionesPermanenciaDto | null;
+  exigeCompromiso: boolean;
+  condicionesCompromiso: string | null;
   version: number;
 }
 

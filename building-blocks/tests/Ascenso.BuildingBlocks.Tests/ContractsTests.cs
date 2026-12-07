@@ -119,6 +119,22 @@ public sealed class ContractsTests
     }
 
     [Fact]
+    public void CompromisoRequeridoV1_SerializaYDeserializa()
+    {
+        var payload = new CompromisoRequeridoV1(
+            Guid.NewGuid(),
+            ExigeCompromiso: true,
+            CondicionesCompromiso: "Cumplir 40 horas de servicio por periodo",
+            ActualizadoEnUtc: DateTimeOffset.UtcNow);
+
+        var recuperado = JsonSerializer.Deserialize<CompromisoRequeridoV1>(JsonSerializer.Serialize(payload));
+
+        Assert.Equal(payload, recuperado);
+        Assert.True(recuperado!.ExigeCompromiso);
+        Assert.Equal("Cumplir 40 horas de servicio por periodo", recuperado.CondicionesCompromiso);
+    }
+
+    [Fact]
     public void ContratosDeIntegracion_NoExponenEntidadesDeDominioNiDatosProhibidos()
     {
         var assembly = typeof(IntegrationEventEnvelope<>).Assembly;

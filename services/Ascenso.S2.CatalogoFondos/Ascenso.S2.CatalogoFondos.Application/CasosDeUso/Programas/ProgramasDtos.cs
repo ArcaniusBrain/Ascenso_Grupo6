@@ -51,7 +51,9 @@ public sealed record ProgramaDetalleDto(
     string? LeyendaElegibilidad,
     IReadOnlyList<RestriccionElegibilidadDto> Restricciones,
     CondicionesPermanenciaDto? Condiciones,
-    int Version);
+    int Version,
+    bool ExigeCompromiso = false,
+    string? CondicionesCompromiso = null);
 
 public sealed record RestriccionUniversidadInput(
     Guid UniversidadId,

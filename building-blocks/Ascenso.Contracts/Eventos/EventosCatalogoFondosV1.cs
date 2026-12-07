@@ -31,3 +31,14 @@ public sealed record CupoLiberadoV1(
     decimal MontoLiberado,
     string Moneda,
     DateTimeOffset LiberadoEnUtc);
+
+/// <summary>
+/// Configuración de compromiso del becario para un programa (RF-17, HU-17.1 -> HU-17.2).
+/// Permite a S4 proyectar localmente si el programa exige compromiso y las condiciones vigentes
+/// separadas de las condiciones de permanencia académica.
+/// </summary>
+public sealed record CompromisoRequeridoV1(
+    Guid ProgramaId,
+    bool ExigeCompromiso,
+    string? CondicionesCompromiso,
+    DateTimeOffset ActualizadoEnUtc);

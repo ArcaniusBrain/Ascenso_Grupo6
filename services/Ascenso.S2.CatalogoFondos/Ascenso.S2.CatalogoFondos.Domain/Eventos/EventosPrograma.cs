@@ -11,3 +11,9 @@ public sealed record ProgramaCreadoEvento(
     decimal MontoPorPeriodo,
     string Moneda,
     DateTimeOffset Fecha) : IEventoDeDominio;
+
+public sealed record CompromisoProgramaConfiguradoEvento(
+    Guid ProgramaId,
+    bool ExigeCompromiso,
+    string? CondicionesCompromiso,
+    DateTimeOffset Fecha) : IEventoDeDominio;

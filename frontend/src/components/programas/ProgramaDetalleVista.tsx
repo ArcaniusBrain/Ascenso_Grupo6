@@ -61,6 +61,7 @@ export function ProgramaDetalleVista({
   const [modalEditar, setModalEditar] = useState(false);
   const [modalAsociarDonante, setModalAsociarDonante] = useState(false);
   const [modalCondiciones, setModalCondiciones] = useState(false);
+  const [modalCompromiso, setModalCompromiso] = useState(false);
   const [modalElegibilidad, setModalElegibilidad] = useState(false);
 
   // Estado formulario aporte
@@ -105,6 +106,10 @@ export function ProgramaDetalleVista({
     programa.condiciones?.descripcionRenovacion ??
       "Mantener el promedio mínimo y presentar recaudos antes del inicio del nuevo periodo."
   );
+
+  // Estado compromiso del becario (RF-17 / HU-17.1 — separado de condiciones de permanencia)
+  const [compExige, setCompExige] = useState(programa.exigeCompromiso ?? false);
+  const [compCondiciones, setCompCondiciones] = useState(programa.condicionesCompromiso ?? "");
 
   // Estado elegibilidad
   const [elegUniId, setElegUniId] = useState(universidadesCatalogo[0]?.id ?? "");
@@ -226,6 +231,30 @@ export function ProgramaDetalleVista({
     } catch (err) {
       setErrorModal(
         err instanceof ErrorApiAscenso ? err.message : "No se pudieron guardar las condiciones."
+      );
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function guardarCompromiso(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setErrorModal(null);
+    setGuardando(true);
+    try {
+      await llamarApiBff(`/api/v1/programas/${programa.id}/compromiso`, {
+        method: "PUT",
+        body: {
+          exigeCompromiso: compExige,
+          condicionesCompromiso: compExige ? compCondiciones.trim() : null,
+        },
+      });
+      await refrescarDatos();
+      setModalCompromiso(false);
+      setMensajeOk("Configuración de compromiso guardada.");
+    } catch (err) {
+      setErrorModal(
+        err instanceof ErrorApiAscenso ? err.message : "No se pudo guardar la configuración del compromiso."
       );
     } finally {
       setGuardando(false);
@@ -552,6 +581,42 @@ export function ProgramaDetalleVista({
                 </div>
               )}
             </SeccionPanel>
+
+            <SeccionPanel
+              titulo="Compromiso del becario"
+              accion={
+                usuario.roles.some((r) => r === "COORDINADOR" || r === "DIRECCION") ? (
+                  <Boton
+                    variante="terciario"
+                    onClick={() => {
+                      setErrorModal(null);
+                      setCompExige(programa.exigeCompromiso ?? false);
+                      setCompCondiciones(programa.condicionesCompromiso ?? "");
+                      setModalCompromiso(true);
+                    }}
+                  >
+                    Configurar compromiso
+                  </Boton>
+                ) : undefined
+              }
+            >
+              {!programa.exigeCompromiso ? (
+                <p className="py-5 text-[14px] text-[var(--color-text-secondary)]">
+                  Este programa no exige firmar compromiso; al aceptar la oferta la beca pasa
+                  directamente a estado Activa.
+                </p>
+              ) : (
+                <div className="py-2">
+                  <FilaDato etiqueta="Exige compromiso firmado" valor="Sí" />
+                  <p className="mt-3 whitespace-pre-line text-[13px] leading-[20px] text-[var(--color-text-secondary)]">
+                    <strong className="text-[var(--color-text-primary)]">
+                      Condiciones del compromiso:{" "}
+                    </strong>
+                    {programa.condicionesCompromiso}
+                  </p>
+                </div>
+              )}
+            </SeccionPanel>
           </div>
 
           <aside className="flex flex-col gap-10">
@@ -822,6 +887,47 @@ export function ProgramaDetalleVista({
             </Boton>
             <Boton type="submit" variante="primario" cargando={guardando}>
               Guardar condiciones
+            </Boton>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal: Configurar compromiso del becario (RF-17 / HU-17.1) */}
+      <Modal
+        abierto={modalCompromiso}
+        onCerrar={() => setModalCompromiso(false)}
+        titulo="Compromiso del becario"
+        descripcion="Define si el programa exige un compromiso electrónico antes de iniciar desembolsos y cuáles son sus condiciones (configuración separada de las condiciones de permanencia)."
+      >
+        <form onSubmit={guardarCompromiso} className="flex flex-col gap-4">
+          {errorModal ? <Aviso tono="peligro">{errorModal}</Aviso> : null}
+          <label className="flex items-center gap-2 text-[13px] text-[var(--color-text-secondary)]">
+            <input
+              type="checkbox"
+              checked={compExige}
+              onChange={(e) => setCompExige(e.target.checked)}
+            />
+            <span>Exige compromiso firmado del becario</span>
+          </label>
+          {compExige ? (
+            <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--color-text-primary)]">
+              <span>Condiciones del compromiso</span>
+              <textarea
+                rows={4}
+                maxLength={4000}
+                value={compCondiciones}
+                onChange={(e) => setCompCondiciones(e.target.value)}
+                placeholder="Describe las obligaciones que el becario acepta al firmar su compromiso"
+                className="w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[14px] font-normal text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
+              />
+            </label>
+          ) : null}
+          <div className="mt-2 flex justify-end gap-3">
+            <Boton variante="secundario" onClick={() => setModalCompromiso(false)}>
+              Cancelar
+            </Boton>
+            <Boton type="submit" variante="primario" cargando={guardando}>
+              Guardar compromiso
             </Boton>
           </div>
         </form>

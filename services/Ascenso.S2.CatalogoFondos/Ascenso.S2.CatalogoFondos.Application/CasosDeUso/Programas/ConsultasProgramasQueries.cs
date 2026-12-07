@@ -173,6 +173,8 @@ public sealed class ConsultarProgramaDetalleHandler
             restriccionesAgrupadas.Count == 0 ? Programa.MensajeSinRestriccion : null,
             restriccionesAgrupadas,
             condicionesDto,
-            programa.Version);
+            programa.Version,
+            programa.ExigeCompromiso,
+            programa.CondicionesCompromiso);
     }
 }

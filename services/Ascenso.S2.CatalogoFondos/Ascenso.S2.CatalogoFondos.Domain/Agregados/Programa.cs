@@ -22,6 +22,10 @@ public sealed class Programa : RaizDeAgregado<Guid>
     public const string MensajeModalidadObligatoria = "Elige la modalidad de pago del programa.";
     public const string MensajeDonanteDuplicado = "Este donante ya está asociado al programa.";
     public const string MensajeSinRestriccion = "Sin restricción de universidad ni carrera";
+    public const int LongitudMaximaCondicionesCompromiso = 4000;
+    public const string MensajeCondicionesCompromisoObligatorias = "Escribe las condiciones del compromiso.";
+    public const string MensajeCondicionesCompromisoExcedidas =
+        "Las condiciones del compromiso no pueden superar los 4000 caracteres.";
 
     private readonly List<AsociacionDonantePrograma> _donantes = [];
     private readonly List<RestriccionElegibilidad> _restricciones = [];
@@ -36,6 +40,8 @@ public sealed class Programa : RaizDeAgregado<Guid>
     public AlcancePrograma Alcance { get; private set; }
     public bool PermiteAcumulacion { get; private set; }
     public CondicionesPermanencia? Condiciones { get; private set; }
+    public bool ExigeCompromiso { get; private set; }
+    public string? CondicionesCompromiso { get; private set; }
     public DateTimeOffset CreadoEnUtc { get; private set; }
 
     public IReadOnlyCollection<AsociacionDonantePrograma> Donantes => _donantes.AsReadOnly();
@@ -253,5 +259,41 @@ public sealed class Programa : RaizDeAgregado<Guid>
         ArgumentNullException.ThrowIfNull(condiciones);
         Condiciones = condiciones;
         IncrementarVersion();
+    }
+
+    /// <summary>
+    /// Configura si el programa exige compromiso firmado del becario y sus condiciones (RF-17, HU-17.1).
+    /// Se mantiene completamente separado de <see cref="Condiciones"/> (condiciones de permanencia académica).
+    /// </summary>
+    public void ConfigurarCompromiso(bool exigeCompromiso, string? condicionesCompromiso, DateTimeOffset ahoraUtc)
+    {
+        if (exigeCompromiso)
+        {
+            var texto = (condicionesCompromiso ?? string.Empty).Trim();
+            if (texto.Length == 0)
+            {
+                throw new ExcepcionDeDominio(
+                    MensajeCondicionesCompromisoObligatorias,
+                    "CONDICIONES_COMPROMISO_OBLIGATORIAS");
+            }
+
+            if (texto.Length > LongitudMaximaCondicionesCompromiso)
+            {
+                throw new ExcepcionDeDominio(
+                    MensajeCondicionesCompromisoExcedidas,
+                    "CONDICIONES_COMPROMISO_EXCEDIDAS");
+            }
+
+            ExigeCompromiso = true;
+            CondicionesCompromiso = texto;
+        }
+        else
+        {
+            ExigeCompromiso = false;
+            CondicionesCompromiso = null;
+        }
+
+        IncrementarVersion();
+        Registrar(new CompromisoProgramaConfiguradoEvento(Id, ExigeCompromiso, CondicionesCompromiso, ahoraUtc));
     }
 }
