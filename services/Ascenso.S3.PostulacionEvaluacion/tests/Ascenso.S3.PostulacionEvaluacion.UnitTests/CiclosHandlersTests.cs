@@ -91,6 +91,15 @@ public sealed class CiclosHandlersTests
             ConsultasInicioInscripciones++;
             return Task.FromResult(IniciosInscripciones.TryGetValue((universidadId, codigoPeriodo), out var fecha) ? fecha : null);
         }
+
+        public Task<ResumenProgramaS2?> ObtenerProgramaAsync(Guid programaId, CancellationToken ct = default)
+            => Task.FromResult<ResumenProgramaS2?>(null);
+
+        public Task<ResumenUniversidadS2?> ObtenerUniversidadAliadaAsync(
+            Guid universidadId,
+            string codigoPeriodo,
+            CancellationToken ct = default)
+            => Task.FromResult<ResumenUniversidadS2?>(null);
     }
 
     private sealed record EventoOutboxCapturado(string EventType, int SchemaVersion, object Payload);

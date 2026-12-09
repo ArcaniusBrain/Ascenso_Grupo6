@@ -70,7 +70,9 @@ public sealed class ArquitecturaPostulacionEvaluacionTests
     {
         var raicesEsperadas = new[]
         {
-            typeof(CicloPostulacion)
+            typeof(CicloPostulacion),
+            typeof(Postulante),
+            typeof(Postulacion)
         };
 
         foreach (var raiz in raicesEsperadas)

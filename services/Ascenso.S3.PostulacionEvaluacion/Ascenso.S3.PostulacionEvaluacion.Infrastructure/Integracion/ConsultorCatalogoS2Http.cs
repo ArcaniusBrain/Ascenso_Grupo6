@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
+using Ascenso.S3.PostulacionEvaluacion.Domain.Servicios;
 using Ascenso.SharedKernel.TiposBase;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -162,6 +163,115 @@ public sealed class ConsultorCatalogoS2Http : IConsultorCatalogoS2
             $"S2 respondió HTTP {(int)resp.StatusCode} al consultar el inicio de inscripciones de la universidad '{universidadId}'.");
     }
 
+    public async Task<ResumenProgramaS2?> ObtenerProgramaAsync(
+        Guid programaId,
+        CancellationToken ct = default)
+    {
+        var ruta = $"/api/v1/programas/{programaId}";
+        using var resp = await EnviarGetConResilienciaAsync(ruta, ct);
+
+        if (resp.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        if (resp.StatusCode == HttpStatusCode.OK)
+        {
+            var dto = await resp.Content.ReadFromJsonAsync<ProgramaDetalleS2Response>(JsonOptions, ct);
+            if (dto is null)
+            {
+                return null;
+            }
+
+            IReadOnlyCollection<Guid>? universidadesPermitidas = null;
+            IReadOnlyCollection<string>? carrerasPermitidas = null;
+
+            if (dto.Restricciones is { Count: > 0 })
+            {
+                universidadesPermitidas = dto.Restricciones
+                    .Select(r => r.UniversidadId)
+                    .Where(id => id != Guid.Empty)
+                    .Distinct()
+                    .ToArray();
+
+                var carreras = dto.Restricciones
+                    .Where(r => r.Carreras is { Count: > 0 })
+                    .SelectMany(r => r.Carreras!)
+                    .Where(c => !string.IsNullOrWhiteSpace(c))
+                    .Select(c => c.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                if (carreras.Length > 0)
+                {
+                    carrerasPermitidas = carreras;
+                }
+            }
+
+            return new ResumenProgramaS2(
+                ProgramaId: dto.Id,
+                Nombre: dto.Nombre,
+                Alcance: PoliticaDobleBeneficio.ParseAlcance(dto.Alcance),
+                PermiteAcumulacion: dto.PermiteAcumulacion,
+                MontoPeriodo: dto.MontoPorPeriodo,
+                Moneda: string.IsNullOrWhiteSpace(dto.Moneda) ? "USD" : dto.Moneda.Trim().ToUpperInvariant(),
+                UniversidadesPermitidas: universidadesPermitidas,
+                CarrerasPermitidas: carrerasPermitidas,
+                Activo: true);
+        }
+
+        throw CrearErrorNoDisponible(
+            $"S2 respondió HTTP {(int)resp.StatusCode} al consultar el detalle del programa '{programaId}'.");
+    }
+
+    public async Task<ResumenUniversidadS2?> ObtenerUniversidadAliadaAsync(
+        Guid universidadId,
+        string codigoPeriodo,
+        CancellationToken ct = default)
+    {
+        var ruta = $"/api/v1/universidades/{universidadId}";
+        using var resp = await EnviarGetConResilienciaAsync(ruta, ct);
+
+        if (resp.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        if (resp.StatusCode == HttpStatusCode.OK)
+        {
+            var dto = await resp.Content.ReadFromJsonAsync<UniversidadDetalleS2Response>(JsonOptions, ct);
+            if (dto is null)
+            {
+                return null;
+            }
+
+            var periodoLimpio = (codigoPeriodo ?? string.Empty).Trim();
+            var costoVigente = dto.CostosVigentes?
+                .FirstOrDefault(c => string.Equals(
+                    (c.CodigoPeriodo ?? string.Empty).Trim(),
+                    periodoLimpio,
+                    StringComparison.OrdinalIgnoreCase));
+
+            var carrerasHabilitadas = dto.Carreras?
+                .Where(c => !string.IsNullOrWhiteSpace(c.Nombre))
+                .Select(c => c.Nombre.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            return new ResumenUniversidadS2(
+                UniversidadId: dto.Id,
+                Nombre: dto.Nombre,
+                Activa: true,
+                CarrerasHabilitadas: carrerasHabilitadas,
+                CostoMatriculaVigente: costoVigente?.Monto,
+                MonedaMatricula: costoVigente?.Moneda,
+                InicioInscripciones: null);
+        }
+
+        throw CrearErrorNoDisponible(
+            $"S2 respondió HTTP {(int)resp.StatusCode} al consultar la universidad aliada '{universidadId}'.");
+    }
+
     private async Task<HttpResponseMessage> EnviarGetConResilienciaAsync(string rutaRelativa, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(_baseUrl))
@@ -262,4 +372,30 @@ public sealed class ConsultorCatalogoS2Http : IConsultorCatalogoS2
             CodigoServicioNoDisponible);
 
     private sealed record InicioInscripcionesS2Response(DateOnly? FechaInicio);
+
+    private sealed record RestriccionElegibilidadS2Response(
+        Guid UniversidadId,
+        IReadOnlyList<string>? Carreras);
+
+    private sealed record ProgramaDetalleS2Response(
+        Guid Id,
+        string Nombre,
+        decimal MontoPorPeriodo,
+        string Moneda,
+        string Alcance,
+        bool PermiteAcumulacion,
+        IReadOnlyList<RestriccionElegibilidadS2Response>? Restricciones);
+
+    private sealed record CarreraElegibleS2Response(Guid Id, string Nombre);
+
+    private sealed record CostoMatriculaRegistroS2Response(
+        string CodigoPeriodo,
+        decimal Monto,
+        string Moneda);
+
+    private sealed record UniversidadDetalleS2Response(
+        Guid Id,
+        string Nombre,
+        IReadOnlyList<CarreraElegibleS2Response>? Carreras,
+        IReadOnlyList<CostoMatriculaRegistroS2Response>? CostosVigentes);
 }
