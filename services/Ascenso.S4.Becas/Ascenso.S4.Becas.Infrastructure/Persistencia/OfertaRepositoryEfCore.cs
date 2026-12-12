@@ -101,7 +101,7 @@ public sealed class ReferenciaProgramaOfertaEfCore(BecaDbContext db) : IReferenc
                 p.ProgramaId,
                 p.Nombre,
                 p.Alcance,
-                p.Modalidad,
+                p.Modalidad ?? ModalidadPago.PorPeriodo,
                 p.ExigeCompromiso,
                 p.TieneCondicionesPermanencia,
                 p.PromedioMinimo,

@@ -1,4 +1,5 @@
 using Ascenso.S4.Becas.Domain.Eventos;
+using Ascenso.SharedKernel.Tiempo;
 using Ascenso.SharedKernel.TiposBase;
 using Ascenso.SharedKernel.ValueObjects;
 
@@ -13,6 +14,7 @@ public sealed class Beca : RaizDeAgregado<Guid>
 {
     private readonly List<TramoBeca> _tramos = [];
     private readonly List<Suspension> _suspensiones = [];
+    private readonly List<Desembolso> _desembolsos = [];
 
     public Guid PostulanteId { get; private set; }
     public Guid ProgramaId { get; private set; }
@@ -34,6 +36,9 @@ public sealed class Beca : RaizDeAgregado<Guid>
 
     /// <summary>Historial de suspensiones y pausas de la beca, incluidas las cerradas (RF-21, RF-28).</summary>
     public IReadOnlyCollection<Suspension> Suspensiones => _suspensiones.AsReadOnly();
+
+    /// <summary>Calendario de desembolsos programados y ejecutados de la beca (RF-19, RF-20).</summary>
+    public IReadOnlyCollection<Desembolso> Desembolsos => _desembolsos.AsReadOnly();
 
     /// <summary>Suspensión o pausa vigente (sin fin registrado), si la hay.</summary>
     public Suspension? SuspensionVigente => _suspensiones.SingleOrDefault(s => s.EstaVigente);
@@ -63,7 +68,8 @@ public sealed class Beca : RaizDeAgregado<Guid>
         IEnumerable<Suspension>? suspensiones = null,
         Guid? universidadId = null,
         bool exigeCompromiso = false,
-        Compromiso? compromiso = null)
+        Compromiso? compromiso = null,
+        IEnumerable<Desembolso>? desembolsos = null)
         : base(id)
     {
         if (id == Guid.Empty)
@@ -112,6 +118,11 @@ public sealed class Beca : RaizDeAgregado<Guid>
             _suspensiones.AddRange(suspensiones);
         }
 
+        if (desembolsos is not null)
+        {
+            _desembolsos.AddRange(desembolsos);
+        }
+
         if (_suspensiones.Count(s => s.EstaVigente) > 1)
         {
             throw new ExcepcionDeDominio("Una beca no puede tener más de una suspensión vigente.", "SUSPENSION_VIGENTE_DUPLICADA");
@@ -152,6 +163,12 @@ public sealed class Beca : RaizDeAgregado<Guid>
     public void Activar(DateTimeOffset ahoraUtc)
     {
         CambiarEstado(EstadoBeca.Activa);
+
+        foreach (var desembolso in _desembolsos)
+        {
+            desembolso.ReprogramarTrasReanudacion();
+        }
+
         IncrementarVersion();
 
         var codigoPeriodo = _tramos.FirstOrDefault()?.Periodo.Valor ?? string.Empty;
@@ -201,6 +218,18 @@ public sealed class Beca : RaizDeAgregado<Guid>
 
         CambiarEstado(EstadoBeca.Suspendida);
         _suspensiones.Add(suspension);
+
+        var fechaInicioCaracas = DateOnly.FromDateTime(RelojSistemaCaracas.ConvertirACaracas(ahoraUtc).DateTime);
+        foreach (var desembolso in _desembolsos)
+        {
+            if (desembolso.Estado == EstadoDesembolso.Programado &&
+                desembolso.FechaPrevista >= fechaInicioCaracas &&
+                (indefinida || desembolso.FechaPrevista <= fechaRevision!.Value))
+            {
+                desembolso.Aplazar();
+            }
+        }
+
         IncrementarVersion();
 
         Registrar(new BecaSuspendida(
@@ -234,6 +263,12 @@ public sealed class Beca : RaizDeAgregado<Guid>
         suspension?.Cerrar(ahoraUtc);
 
         CambiarEstado(EstadoBeca.Activa);
+
+        foreach (var desembolso in _desembolsos)
+        {
+            desembolso.ReprogramarTrasReanudacion();
+        }
+
         IncrementarVersion();
 
         Registrar(new BecaReanudada(Id, suspension?.Id ?? Guid.Empty, ahoraUtc));
@@ -275,6 +310,11 @@ public sealed class Beca : RaizDeAgregado<Guid>
         var noDesembolsado = MontoNoDesembolsado();
         SuspensionVigente?.Cerrar(ahoraUtc);
 
+        foreach (var desembolso in _desembolsos)
+        {
+            desembolso.Cancelar();
+        }
+
         CambiarEstado(EstadoBeca.Revocada);
         IncrementarVersion();
 
@@ -302,6 +342,115 @@ public sealed class Beca : RaizDeAgregado<Guid>
 
         var aprobado = _tramos.Select(t => t.MontoAprobado).Aggregate((total, monto) => total.Sumar(monto));
         return new Dinero(Math.Max(0m, aprobado.Cantidad - TotalDesembolsado), aprobado.Moneda);
+    }
+
+    /// <summary>
+    /// Define o actualiza los desembolsos programados para un periodo sin superar lo aprobado en el tramo (RF-19, HU-19.1).
+    /// Conserva desembolsos en estados no programados (Pagado, ConIncidencia, Cancelado, Aplazado) para proteger RF-20.
+    /// </summary>
+    public void ProgramarDesembolsos(
+        CodigoPeriodo periodo,
+        IReadOnlyCollection<EntradaDesembolsoProgramado> entradas,
+        bool programaTieneMontoYModalidad,
+        DateTimeOffset ahoraUtc,
+        ModalidadPago? modalidadVigente = null)
+    {
+        if (!programaTieneMontoYModalidad)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.ProgramaSinMontoNiModalidad, "PROGRAMA_SIN_MONTO_NI_MODALIDAD");
+        }
+
+        ExigirActivaParaCalendario();
+
+        ArgumentNullException.ThrowIfNull(periodo);
+
+        var tramo = _tramos.FirstOrDefault(t => t.Periodo == periodo)
+            ?? throw new ExcepcionDeDominio(MensajesBeca.TramoPeriodoNoEncontrado(periodo.Valor), "TRAMO_PERIODO_NO_ENCONTRADO");
+
+        if (entradas is null || entradas.Count == 0)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.DesembolsosVacios, "DESEMBOLSOS_VACIOS");
+        }
+
+        foreach (var entrada in entradas)
+        {
+            ArgumentNullException.ThrowIfNull(entrada);
+            ArgumentNullException.ThrowIfNull(entrada.Monto);
+
+            if (entrada.Monto.Cantidad <= 0m)
+            {
+                throw new ExcepcionDeDominio(MensajesBeca.MontoDesembolsoPositivo, "DESEMBOLSO_MONTO_INVALIDO");
+            }
+
+            if (!string.Equals(entrada.Monto.Moneda, tramo.MontoAprobado.Moneda, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ExcepcionDeDominio(
+                    MensajesBeca.MonedaDesembolsoIncompatible(tramo.MontoAprobado.Moneda, entrada.Monto.Moneda),
+                    "MONEDA_DESEMBOLSO_INCOMPATIBLE");
+            }
+        }
+
+        var totalConservado = _desembolsos
+            .Where(d => d.Periodo == periodo &&
+                        d.Estado != EstadoDesembolso.Programado &&
+                        d.Estado != EstadoDesembolso.Cancelado)
+            .Sum(d => d.Monto.Cantidad);
+
+        var totalNuevo = entradas.Sum(e => e.Monto.Cantidad);
+        var totalPeriodo = totalConservado + totalNuevo;
+
+        if (totalPeriodo > tramo.MontoAprobado.Cantidad)
+        {
+            throw new ExcepcionDeDominio(
+                MensajesBeca.TotalProgramadoSuperaAprobado(periodo.Valor, totalPeriodo, tramo.MontoAprobado.Cantidad),
+                "CALENDARIO_SUPERA_APROBADO");
+        }
+
+        var modalidadEfectiva = modalidadVigente ?? Modalidad;
+        var destinatario = modalidadEfectiva == ModalidadPago.DirectoUniversidad
+            ? DestinatarioDesembolso.Universidad
+            : DestinatarioDesembolso.Becario;
+
+        var nuevos = entradas
+            .Select(e => new Desembolso(
+                Guid.NewGuid(),
+                periodo,
+                e.FechaPrevista,
+                e.Monto,
+                destinatario,
+                EstadoDesembolso.Programado))
+            .ToList();
+
+        _desembolsos.RemoveAll(d => d.Periodo == periodo && d.Estado == EstadoDesembolso.Programado);
+        _desembolsos.AddRange(nuevos);
+
+        IncrementarVersion();
+        Registrar(new CalendarioDesembolsosProgramado(
+            Id,
+            periodo.Valor,
+            totalPeriodo,
+            tramo.MontoAprobado.Moneda,
+            nuevos.Count,
+            ahoraUtc));
+    }
+
+    private void ExigirActivaParaCalendario()
+    {
+        switch (Estado)
+        {
+            case EstadoBeca.Activa:
+                return;
+            case EstadoBeca.Suspendida:
+                throw new ExcepcionDeDominio(MensajesBeca.DesembolsosEnPausa, "BECA_SUSPENDIDA");
+            case EstadoBeca.Revocada:
+                throw new ExcepcionDeDominio(MensajesBeca.DesembolsosBecaRevocada, "BECA_REVOCADA");
+            case EstadoBeca.Concluida:
+                throw new ExcepcionDeDominio(MensajesBeca.DesembolsosBecaConcluida, "BECA_CONCLUIDA");
+            case EstadoBeca.Inactiva:
+                throw new ExcepcionDeDominio(MensajesBeca.DesembolsosBecaInactiva, "BECA_INACTIVA");
+            default:
+                throw new ExcepcionDeDominio(MensajesBeca.BecaAunNoActiva, "BECA_NO_ACTIVA");
+        }
     }
 
     /// <summary>

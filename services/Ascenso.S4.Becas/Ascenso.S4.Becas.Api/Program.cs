@@ -88,13 +88,15 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             => (StatusCodes.Status400BadRequest, "Solicitud inválida", ex.Codigo, ex.Message),
         "NO_AUTENTICADO"
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
-        "ACCESO_DENEGADO_BECA" or "ACCESO_DENEGADO_OFERTA" or "PROGRAMA_NO_ASIGNADO" or "SOLO_TITULAR_FIRMA_COMPROMISO"
+        "ACCESO_DENEGADO_BECA" or "ACCESO_DENEGADO_OFERTA" or "ACCESO_DENEGADO_CALENDARIO"
+            or "PROGRAMA_NO_ASIGNADO" or "SOLO_TITULAR_FIRMA_COMPROMISO"
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
         "BECA_NO_ENCONTRADA" or "SUSPENSION_NO_VIGENTE" or "OFERTA_NO_ENCONTRADA" or "PROGRAMA_NO_ENCONTRADO" or "POSTULACION_NO_ENCONTRADA"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
         "BECA_YA_SUSPENDIDA" or "BECA_NO_ACTIVA" or "BECA_NO_SUSPENDIDA" or "BECA_EN_PAUSA" or "BECA_ESTADO_FINAL"
-            or "BECA_SUSPENDIDA" or "BECA_REVOCADA" or "BECA_NO_REVOCABLE" or "TRANSICION_BECA_NO_PERMITIDA"
-            or "CONCURRENCIA_BECA" or "REVOCACION_NO_CONFIRMADA"
+            or "BECA_SUSPENDIDA" or "BECA_REVOCADA" or "BECA_CONCLUIDA" or "BECA_INACTIVA"
+            or "BECA_NO_REVOCABLE" or "TRANSICION_BECA_NO_PERMITIDA"
+            or "CONCURRENCIA_BECA" or "CONCURRENCIA_CALENDARIO" or "REVOCACION_NO_CONFIRMADA"
             or "OFERTA_YA_ACEPTADA" or "OFERTA_YA_RECHAZADA" or "OFERTA_NO_DISPONIBLE"
             or "DOBLE_BENEFICIO_PROGRAMA_COMPLETO" or "DOBLE_BENEFICIO_TOPE_MATRICULA" or "CONCURRENCIA_OFERTA"
             or "OFERTA_DUPLICADA_PENDIENTE" or "POSTULACION_ESTADO_INVALIDO" or "PRESUPUESTO_O_CUPO_INSUFICIENTE"
@@ -105,6 +107,8 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         "OTP_NO_DISPONIBLE" or "RESERVA_S2_NO_DISPONIBLE" or "CARTA_NO_GUARDADA"
             => (StatusCodes.Status503ServiceUnavailable, "Servicio externo no disponible", ex.Codigo, ex.Message),
         "PROGRAMA_NO_EXIGE_COMPROMISO" or "COMPROMISO_CONDICIONES_NO_DEFINIDAS" or "COMPROMISO_CONDICIONES_EXCEDIDAS"
+            or "PROGRAMA_SIN_MONTO_NI_MODALIDAD" or "CALENDARIO_SUPERA_APROBADO" or "DESEMBOLSO_MONTO_INVALIDO"
+            or "TRAMO_PERIODO_NO_ENCONTRADO" or "DESEMBOLSOS_VACIOS" or "MONEDA_DESEMBOLSO_INCOMPATIBLE"
             => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };

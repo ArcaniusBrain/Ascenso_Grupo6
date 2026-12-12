@@ -1,6 +1,6 @@
 # Integración del Equipo — S4 · Gestión de Becas (`Ascenso.S4.Becas`)
 
-Este documento registra cómo se conectan los RF implementados en `S4` por **Leonel** (`RF-18`, `RF-16`, `RF-15`) y **Sebas** (`RF-21`, `RF-22`) con el trabajo de los demás integrantes del equipo, indicando los puntos exactos en el código y qué piezas están simuladas hasta la integración.
+Este documento registra cómo se conectan los RF implementados en `S4` por **Leonel** (`RF-18`, `RF-16`, `RF-15`, `RF-17`, `RF-19`) y **Sebas** (`RF-21`, `RF-22`) con el trabajo de los demás integrantes del equipo, indicando los puntos exactos en el código y qué piezas están simuladas hasta la integración.
 
 ---
 
@@ -125,3 +125,29 @@ Este documento registra cómo se conectan los RF implementados en `S4` por **Leo
   - La firma emite `BecaActivadaV1(BecaId, PostulanteId, ProgramaId, CodigoPeriodo, UniversidadId)` (compatible con el contrato `PR #19` consumido por S5) y registra `TipoDecision.COMPROMISO_FIRMADO` con `PropietarioUsuarioId` para auditoría y notificaciones en S6.
 - **RF-19 / RF-20 (Desembolsos):**
   - `Beca.ExigirDesembolsosPermitidos()` ahora bloquea con `COMPROMISO_PENDIENTE` cualquier intento de desembolso mientras `CompromisoPendiente` sea `true` (`ExigeCompromiso && Compromiso == null && Estado == Otorgada`). Los desembolsos de `RF-19`/`RF-20` deben invocar este método antes de ejecutar pagos.
+
+---
+
+## `RF-19` · Calendario de desembolsos por becario (`generar-calendario-desembolsos`, `HU-19.1`)
+
+- **Estado:** Implementado en S4 (`HU-19.1` completa con los 13 escenarios, sin OTP; requiere únicamente sesión autenticada con rol `FINANZAS` para editar).
+- **Dominio (`DDD_v3.3 §11b, §15.4`, `DDD-09`):**
+  - Nueva entidad interna `Desembolso` (`Ascenso.S4.Becas.Domain/Agregados/Desembolso.cs`) y enumeraciones `DestinatarioDesembolso` (`Becario`, `Universidad`) y `EstadoDesembolso` (`Programado`, `Aplazado`, `Pagado`, `ConIncidencia`, `Cancelado`) en `EnumsBeca.cs`.
+  - Cada `Desembolso` exige `Monto > 0` (`DESEMBOLSO_MONTO_INVALIDO`, decisión confirmada sobre Anexo B #2).
+  - `Beca.ProgramarDesembolsos(...)` valida que el programa tenga monto y modalidad definidos (`PROGRAMA_SIN_MONTO_NI_MODALIDAD`), que la beca esté `Activa` (rechazando con literales exactos en `Otorgada`, `Suspendida`, `Revocada`, `Concluida` e `Inactiva`), deriva el destinatario desde `ModalidadPago` del programa (`R9`), conserva intactos los desembolsos del periodo que no están en `Programado` (`Pagado`, `ConIncidencia`, `Cancelado`, `Aplazado`), verifica que la suma no cancelada del periodo no supere `TramoBeca.MontoAprobado` (`CALENDARIO_SUPERA_APROBADO`), incrementa `Version` (`ADR-25`) y emite el evento interno de dominio `CalendarioDesembolsosProgramado` (no sale por RabbitMQ).
+  - El constructor de `Beca` añade el parámetro opcional final `IEnumerable<Desembolso>? desembolsos = null` tras `compromiso`, manteniendo compatibilidad con todos los RF previos.
+- **Persistencia (`s4_becas`, migración `AgregarCalendarioDesembolsos`):**
+  - Nueva tabla `s4_becas.desembolsos_beca` (con índice `ix_desembolsos_beca_beca_periodo`) cargada por `BecaRepositoryEfCore.ObtenerPorIdAsync` vía `.Include(b => b.Desembolsos)`.
+  - `s4_becas.referencia_programas` añade `monto_por_periodo` (`numeric(18,2)`) y vuelve `modalidad` nullable (`ReferenciaPrograma` en `ReferenciasLocales.cs`) para poder representar programas sin configuración completa (`FA-1` / Escenario 10).
+  - Nueva proyección local mínima `s4_becas.referencia_universidades` (`ReferenciaUniversidad`) para devolver el nombre legible de la universidad destinataria (`"UCAB"`, Escenario 2).
+- **Endpoints públicos (`contracts/openapi.yaml`):**
+  - `GET /api/v1/becas/{becaId}/calendario-desembolsos` (`CalendarioDesembolsosController.cs`, devuelve `ETag`): accesible a `FINANZAS` (global o acotado si `X-Actor-Programas` / claim `programas` viene poblado), `BECARIO` titular (exclusivamente su propio calendario) y `COORDINADOR` asignado al programa.
+  - `PUT /api/v1/becas/{becaId}/calendario-desembolsos` (`CalendarioDesembolsosController.cs`, acepta `versionEsperada` o cabecera `If-Match`): exclusivo de `FINANZAS` (alcance global por defecto; si informa `ProgramasAsignados`, restringe a esos programas).
+
+### Conexiones con el equipo y guía de acción para agentes
+
+| Compañero / RF | Qué conecta / qué debe saber el agente | Punto exacto en código | Qué queda pendiente / cómo actuar |
+|---|---|---|---|
+| **Sebas** (`S4` — `RF-21` Suspender/Reanudar y `RF-22` Revocar) | **Ya conectado en `Beca.cs` (`DDD-09 / R12`, `§15.4`):** `Suspender(...)` pasa a `Aplazado` los desembolsos `Programado` cuya `FechaPrevista` cae en el rango de la suspensión (desde `HoyCaracas` hasta `FechaRevision`, o todos los `>= HoyCaracas` si es indefinida); `Reanudar(...)` devuelve los `Aplazado` a `Programado`; `Revocar(...)` pasa a `Cancelado` los `Programado`, `Aplazado` y `ConIncidencia` sin tocar los `Pagado`. | `Ascenso.S4.Becas.Domain/Agregados/Beca.cs` (`Suspender`, `Reanudar`, `Revocar`), `Desembolso.cs` (`Aplazar`, `ReprogramarTrasReanudacion`, `Cancelar`) y `BecaRepositoryEfCore.cs` | Para **futuros RF de Sebas (`RF-26` Renovación, `RF-27` Pausa, `Concluir`)**: al concluir una beca, invocar `desembolso.Cancelar()` sobre los desembolsos pendientes (`§15.4`), y confirmar en `RF-27` si la pausa aplica la misma regla `R12` de `Aplazado` (`Anexo B #12`). |
+| **Jesús** (`S2` — `Programa`, `UniversidadAliada`, `CalendarioAcademico`) | **Proyecciones locales pendientes de consumidor Inbox (`ADR-05`):** S4 lee `s4_becas.referencia_programas` (`monto_por_periodo`, `modalidad`) y `s4_becas.referencia_universidades` (`universidad_id`, `nombre`). | `ReferenciasLocales.cs` (`ReferenciaPrograma`, `ReferenciaUniversidad`) y `ConsultaReferenciasCalendarioEfCore.cs` | 1) Cuando S2 publique eventos de creación/edición de `Programa` y `UniversidadAliada`, el consumidor Inbox en S4 debe poblar/actualizar `monto_por_periodo`, `modalidad` y `referencia_universidades`.<br>2) **Anexo B `HU-19.1` #1 (abierta):** S4 no valida aún que `fechaPrevista` caiga dentro del rango del periodo de cada universidad (`C4`/`RF-38`) hasta recibir dichas fechas desde S2. |
+| **Leonel** (`S4` — futuro `RF-20`: `HU-20.1`, `HU-20.2`, `HU-20.3`) | **Base lista sobre el mismo agregado `Beca`:** `Desembolso` ya persiste en `s4_becas.desembolsos_beca` y `ProgramarDesembolsos` ya protege los desembolsos `Pagado`, `ConIncidencia`, `Cancelado` y `Aplazado`. | `Beca.cs` (`Desembolsos`, `TotalDesembolsado`, `ExigirDesembolsosPermitidos`), `Desembolso.cs`, `BecaDbContext.cs` | Al implementar `RF-20`:<br>1) Agregar entidad `Pago` dentro de `Desembolso`/`Beca` (`§11b`, `§15.5`) y usar `Beca.ExigirDesembolsosPermitidos()` + validación de no `Concluida`/`Inactiva` antes de registrar/confirmar.<br>2) Reemplazar el stub `Beca.TotalDesembolsado => 0m` calculándolo desde los pagos confirmados (para que `MontoNoDesembolsado()` en `RF-22` refleje lo real).<br>3) Validar OTP con `IValidadorOtp` (`S4 -> S1`), persistir `RegistroDecision` (`PAGO_*`, `DATOS_PAGO_*`) y publicar `PagoConfirmadoV1`/`PagoFallidoV1`/`PagoDevueltoV1`.<br>4) Mantener `DatosPago` detrás de `ICifradorDatosPago` (`D5`). |

@@ -225,6 +225,46 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("beneficios_persona", "s4_becas");
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Desembolso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Destinatario")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("destinatario");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateOnly>("FechaPrevista")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_prevista");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("periodo");
+
+                    b.Property<Guid>("beca_id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("beca_id", "Periodo")
+                        .HasDatabaseName("ix_desembolsos_beca_beca_periodo");
+
+                    b.ToTable("desembolsos_beca", "s4_becas");
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Oferta", b =>
                 {
                     b.Property<Guid>("Id")
@@ -528,12 +568,14 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnName("horas_servicio");
 
                     b.Property<string>("Modalidad")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
-                        .HasColumnName("modalidad")
-                        .HasDefaultValueSql("'PorPeriodo'");
+                        .HasColumnName("modalidad");
+
+                    b.Property<decimal?>("MontoPorPeriodo")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("monto_por_periodo");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -558,6 +600,23 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.HasKey("ProgramaId");
 
                     b.ToTable("referencia_programas", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaUniversidad", b =>
+                {
+                    b.Property<Guid>("UniversidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("universidad_id");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("UniversidadId");
+
+                    b.ToTable("referencia_universidades", "s4_becas");
                 });
 
             modelBuilder.Entity("Ascenso.SharedKernel.Trazabilidad.RegistroDecision", b =>
@@ -692,6 +751,42 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         });
 
                     b.Navigation("MontoPeriodo")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Desembolso", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Beca", null)
+                        .WithMany("Desembolsos")
+                        .HasForeignKey("beca_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "Monto", b1 =>
+                        {
+                            b1.Property<Guid>("DesembolsoId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Cantidad")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("monto_cantidad");
+
+                            b1.Property<string>("Moneda")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("monto_moneda");
+
+                            b1.HasKey("DesembolsoId");
+
+                            b1.ToTable("desembolsos_beca", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DesembolsoId");
+                        });
+
+                    b.Navigation("Monto")
                         .IsRequired();
                 });
 
@@ -867,6 +962,8 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
 
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Beca", b =>
                 {
+                    b.Navigation("Desembolsos");
+
                     b.Navigation("Suspensiones");
 
                     b.Navigation("Tramos");

@@ -67,6 +67,7 @@ public static class DependencyInjection
         services.AddScoped<IBecaRepository, BecaRepositoryEfCore>();
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();
+        services.AddScoped<IConsultaReferenciasCalendario, ConsultaReferenciasCalendarioEfCore>();
         services.AddScoped<IUnidadTrabajoBecas, UnidadTrabajoBecasEfCore>();
         services.AddScoped<VigilarRevisionesSuspensionJob>();
 

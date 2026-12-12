@@ -357,6 +357,161 @@ components:
         version:
           type: integer
           format: int32
+    EntradaDesembolsoRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - fechaPrevista
+      - monto
+      properties:
+        fechaPrevista:
+          type: string
+          format: date
+        monto:
+          type: number
+          format: decimal
+          exclusiveMinimum: 0
+        moneda:
+          type:
+          - string
+          - 'null'
+          minLength: 3
+          maxLength: 3
+    DefinirCalendarioDesembolsosRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - codigoPeriodo
+      - desembolsos
+      properties:
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        versionEsperada:
+          type:
+          - integer
+          - 'null'
+          format: int32
+          minimum: 0
+        desembolsos:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/EntradaDesembolsoRequest'
+    TramoCalendarioDto:
+      type: object
+      additionalProperties: false
+      required:
+      - codigoPeriodo
+      - montoAprobado
+      - totalProgramado
+      - moneda
+      - origen
+      properties:
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        montoAprobado:
+          type: number
+          format: decimal
+        totalProgramado:
+          type: number
+          format: decimal
+        moneda:
+          type: string
+        origen:
+          type: string
+          enum:
+          - Oferta
+          - Renovacion
+    DesembolsoCalendarioDto:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - codigoPeriodo
+      - fechaPrevista
+      - monto
+      - moneda
+      - destinatario
+      - destinatarioNombre
+      - estado
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        fechaPrevista:
+          type: string
+          format: date
+        monto:
+          type: number
+          format: decimal
+        moneda:
+          type: string
+        destinatario:
+          type: string
+          enum:
+          - Becario
+          - Universidad
+        destinatarioNombre:
+          type: string
+        estado:
+          type: string
+          enum:
+          - Programado
+          - Aplazado
+          - Pagado
+          - ConIncidencia
+          - Cancelado
+    CalendarioDesembolsosResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - becaId
+      - postulanteId
+      - programaId
+      - estadoBeca
+      - programaConfigurado
+      - puedeEditar
+      - version
+      - tramos
+      - desembolsos
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        postulanteId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        estadoBeca:
+          type: string
+        modalidad:
+          type:
+          - string
+          - 'null'
+        montoPorPeriodoPrograma:
+          type:
+          - number
+          - 'null'
+          format: decimal
+        programaConfigurado:
+          type: boolean
+        puedeEditar:
+          type: boolean
+        motivoNoEditable:
+          type:
+          - string
+          - 'null'
+        version:
+          type: integer
+          format: int32
+        tramos:
+          type: array
+          items:
+            $ref: '#/components/schemas/TramoCalendarioDto'
+        desembolsos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DesembolsoCalendarioDto'
     RevocacionValidacionRequest:
       type: object
       required:
@@ -5796,6 +5951,127 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '422':
           description: El programa no exige compromiso o no tiene condiciones configuradas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/calendario-desembolsos:
+    get:
+      tags:
+      - S4
+      summary: Consultar el calendario de desembolsos de una beca (RF-19, HU-19.1)
+      description: Accesible para FINANZAS (global o por programas asignados), becario titular (exclusivamente su calendario) y coordinador asignado al programa. Devuelve ETag con la versión vigente.
+      operationId: S4getapiv1becasbecaIdcalendariodesembolsos
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Calendario de desembolsos y tramos aprobados de la beca
+          headers:
+            ETag:
+              description: Versión optimista vigente del agregado Beca
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarioDesembolsosResponse'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Acceso denegado al calendario de desembolsos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Beca no encontrada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    put:
+      tags:
+      - S4
+      summary: Definir o editar el calendario de desembolsos de un periodo sin superar lo aprobado (RF-19, HU-19.1, sin OTP)
+      description: Exclusivo para el rol FINANZAS (global o acotado si se informan programas asignados). Solo aplica cuando la beca está Activa y el programa tiene monto y modalidad configurados; protege concurrencia mediante versionEsperada o cabecera If-Match y conserva desembolsos ya pagados o con incidencia.
+      operationId: S4putapiv1becasbecaIdcalendariodesembolsos
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: If-Match
+        required: false
+        description: Versión optimista alternativa a versionEsperada en el cuerpo
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefinirCalendarioDesembolsosRequest'
+      responses:
+        '200':
+          description: Calendario actualizado y versión incrementada
+          headers:
+            ETag:
+              description: Nueva versión optimista del agregado Beca
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarioDesembolsosResponse'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Acceso denegado (solo rol FINANZAS autorizado)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Beca no encontrada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflicto de concurrencia o estado de beca distinto de Activa (Otorgada, Suspendida, Revocada, Concluida, Inactiva)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Programa sin monto/modalidad, total supera lo aprobado, monto no positivo o tramo inexistente
           content:
             application/problem+json:
               schema:

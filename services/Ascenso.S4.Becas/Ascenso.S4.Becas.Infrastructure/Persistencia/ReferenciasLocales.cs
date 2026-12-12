@@ -32,7 +32,8 @@ public sealed class ReferenciaPrograma
     public Guid ProgramaId { get; private set; }
     public string Nombre { get; private set; } = string.Empty;
     public Alcance Alcance { get; private set; }
-    public ModalidadPago Modalidad { get; private set; }
+    public ModalidadPago? Modalidad { get; private set; }
+    public decimal? MontoPorPeriodo { get; private set; }
     public bool ExigeCompromiso { get; private set; }
     public bool TieneCondicionesPermanencia { get; private set; } = true;
     public string? PromedioMinimo { get; private set; }
@@ -48,18 +49,20 @@ public sealed class ReferenciaPrograma
         Guid programaId,
         string nombre,
         Alcance alcance,
-        ModalidadPago modalidad = ModalidadPago.PorPeriodo,
+        ModalidadPago? modalidad = ModalidadPago.PorPeriodo,
         bool exigeCompromiso = false,
         bool tieneCondicionesPermanencia = true,
         string? promedioMinimo = null,
         int? horasServicio = null,
         string? reportesExigidos = null,
-        string? condicionesCompromiso = null)
+        string? condicionesCompromiso = null,
+        decimal? montoPorPeriodo = null)
     {
         ProgramaId = programaId;
         Nombre = nombre;
         Alcance = alcance;
         Modalidad = modalidad;
+        MontoPorPeriodo = montoPorPeriodo;
         ExigeCompromiso = exigeCompromiso;
         TieneCondicionesPermanencia = tieneCondicionesPermanencia;
         PromedioMinimo = promedioMinimo;
@@ -68,6 +71,25 @@ public sealed class ReferenciaPrograma
         CondicionesCompromiso = string.IsNullOrWhiteSpace(condicionesCompromiso)
             ? null
             : condicionesCompromiso.Trim();
+    }
+}
+
+/// <summary>
+/// Proyección local mínima de universidades aliadas en el schema s4 (RF-19, HU-19.1 Escenario 2).
+/// </summary>
+public sealed class ReferenciaUniversidad
+{
+    public Guid UniversidadId { get; private set; }
+    public string Nombre { get; private set; } = string.Empty;
+
+    private ReferenciaUniversidad()
+    {
+    }
+
+    public ReferenciaUniversidad(Guid universidadId, string nombre)
+    {
+        UniversidadId = universidadId;
+        Nombre = nombre;
     }
 }
 

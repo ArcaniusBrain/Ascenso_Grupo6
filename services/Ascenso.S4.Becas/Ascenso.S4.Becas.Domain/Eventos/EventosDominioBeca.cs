@@ -45,3 +45,12 @@ public sealed record RevisionSuspensionAlcanzada(
     Guid SuspensionId,
     DateOnly FechaRevision,
     DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Se definió o actualizó el calendario de desembolsos de un periodo en la beca (RF-19, HU-19.1).</summary>
+public sealed record CalendarioDesembolsosProgramado(
+    Guid BecaId,
+    string CodigoPeriodo,
+    decimal TotalProgramado,
+    string Moneda,
+    int CantidadDesembolsos,
+    DateTimeOffset Fecha) : IEventoDeDominio;

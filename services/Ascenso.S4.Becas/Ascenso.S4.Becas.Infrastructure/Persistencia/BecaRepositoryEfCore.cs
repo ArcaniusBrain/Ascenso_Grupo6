@@ -16,6 +16,7 @@ public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
         db.Becas
             .Include(b => b.Tramos)
             .Include(b => b.Suspensiones)
+            .Include(b => b.Desembolsos)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == becaId, ct);
 

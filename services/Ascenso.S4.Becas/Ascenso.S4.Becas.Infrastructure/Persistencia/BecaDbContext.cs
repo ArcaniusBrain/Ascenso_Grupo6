@@ -12,11 +12,13 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
 
     public DbSet<Beca> Becas => Set<Beca>();
     public DbSet<TramoBeca> TramosBeca => Set<TramoBeca>();
+    public DbSet<Desembolso> Desembolsos => Set<Desembolso>();
     public DbSet<Oferta> Ofertas => Set<Oferta>();
     public DbSet<BeneficiosPersona> BeneficiosPersonas => Set<BeneficiosPersona>();
     public DbSet<BeneficioVigente> BeneficiosVigentes => Set<BeneficioVigente>();
     public DbSet<ReferenciaPersona> ReferenciasPersonas => Set<ReferenciaPersona>();
     public DbSet<ReferenciaPrograma> ReferenciasProgramas => Set<ReferenciaPrograma>();
+    public DbSet<ReferenciaUniversidad> ReferenciasUniversidades => Set<ReferenciaUniversidad>();
     public DbSet<ReferenciaCostoMatricula> CostosMatriculaVigentes => Set<ReferenciaCostoMatricula>();
     public DbSet<ReferenciaPostulacionSeleccionada> PostulacionesSeleccionadas => Set<ReferenciaPostulacionSeleccionada>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
@@ -65,6 +67,15 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Navigation(x => x.Suspensiones).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // RF-19 / RF-20: calendario de desembolsos dentro del agregado Beca (DDD_v3.3 §11b, §15.4).
+            builder.HasMany(x => x.Desembolsos)
+                .WithOne()
+                .HasForeignKey("beca_id")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Navigation(x => x.Desembolsos).UsePropertyAccessMode(PropertyAccessMode.Field);
+
             builder.Ignore(x => x.SuspensionVigente);
             builder.Ignore(x => x.DesembolsosEnPausa);
             builder.Ignore(x => x.TotalDesembolsado);
@@ -227,6 +238,33 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.HasIndex(x => x.Periodo).HasDatabaseName("ix_tramos_beca_periodo");
         });
 
+        modelBuilder.Entity<Desembolso>(builder =>
+        {
+            builder.ToTable("desembolsos_beca");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property<Guid>("beca_id").HasColumnName("beca_id").IsRequired();
+
+            builder.Property(x => x.Periodo)
+                .HasColumnName("periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.Property(x => x.FechaPrevista).HasColumnName("fecha_prevista").IsRequired();
+
+            builder.OwnsOne(x => x.Monto, dinero =>
+            {
+                dinero.Property(d => d.Cantidad).HasColumnName("monto_cantidad").HasPrecision(18, 2).IsRequired();
+                dinero.Property(d => d.Moneda).HasColumnName("monto_moneda").HasMaxLength(3).IsRequired();
+            });
+            builder.Navigation(x => x.Monto).IsRequired();
+
+            builder.Property(x => x.Destinatario).HasColumnName("destinatario").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.HasIndex("beca_id", nameof(Desembolso.Periodo)).HasDatabaseName("ix_desembolsos_beca_beca_periodo");
+        });
+
         modelBuilder.Entity<ReferenciaPersona>(builder =>
         {
             builder.ToTable("referencia_personas");
@@ -247,16 +285,24 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.Modalidad)
                 .HasColumnName("modalidad")
                 .HasConversion<string>()
-                .HasMaxLength(30)
-                .HasDefaultValueSql("'PorPeriodo'")
-                .HasSentinel((ModalidadPago)(-1))
-                .IsRequired();
+                .HasMaxLength(30);
+            builder.Property(x => x.MontoPorPeriodo)
+                .HasColumnName("monto_por_periodo")
+                .HasPrecision(18, 2);
             builder.Property(x => x.ExigeCompromiso).HasColumnName("exige_compromiso").IsRequired();
             builder.Property(x => x.TieneCondicionesPermanencia).HasColumnName("tiene_condiciones_permanencia").IsRequired();
             builder.Property(x => x.PromedioMinimo).HasColumnName("promedio_minimo").HasMaxLength(20);
             builder.Property(x => x.HorasServicio).HasColumnName("horas_servicio");
             builder.Property(x => x.ReportesExigidos).HasColumnName("reportes_exigidos").HasMaxLength(1000);
             builder.Property(x => x.CondicionesCompromiso).HasColumnName("condiciones_compromiso").HasMaxLength(4000);
+        });
+
+        modelBuilder.Entity<ReferenciaUniversidad>(builder =>
+        {
+            builder.ToTable("referencia_universidades");
+            builder.HasKey(x => x.UniversidadId);
+            builder.Property(x => x.UniversidadId).HasColumnName("universidad_id").ValueGeneratedNever();
+            builder.Property(x => x.Nombre).HasColumnName("nombre").HasMaxLength(200).IsRequired();
         });
 
         modelBuilder.Entity<ReferenciaCostoMatricula>(builder =>

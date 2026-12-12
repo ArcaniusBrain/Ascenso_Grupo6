@@ -52,6 +52,13 @@ public sealed class ArquitecturaS4Tests
     }
 
     [Fact]
+    public void Domain_DesembolsoEsEntidadInternaDelAgregadoBeca()
+    {
+        Assert.True(typeof(Ascenso.SharedKernel.TiposBase.Entidad<Guid>).IsAssignableFrom(typeof(Desembolso)));
+        Assert.False(typeof(Ascenso.SharedKernel.TiposBase.RaizDeAgregado<Guid>).IsAssignableFrom(typeof(Desembolso)));
+    }
+
+    [Fact]
     public void Application_NoReferenciaMensajeriaOutbox()
     {
         var assembly = Assembly.Load("Ascenso.S4.Becas.Application");

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Ascenso.S4.Becas.Domain.Agregados;
 
 /// <summary>
@@ -46,4 +48,28 @@ public static class MensajesBeca
     public const string SoloTitularFirmaCompromiso = "Solo el becario titular puede firmar el compromiso de su beca.";
     public const string CompromisoPendienteDesembolso = "No se pueden ejecutar desembolsos mientras la firma del compromiso siga pendiente.";
     public const string CompromisoCondicionesNoDefinidas = "El programa exige compromiso, pero aún no tiene condiciones configuradas.";
+
+    // RF-19 / HU-19.1: calendario de desembolsos.
+    public const string BecaAunNoActiva = "La beca de este becario aún no está Activa.";
+    public const string ProgramaSinMontoNiModalidad = "El programa no tiene monto ni modalidad de pago definidos.";
+    public const string DesembolsosBecaConcluida = "La beca está concluida. No recibe más desembolsos.";
+    public const string DesembolsosBecaInactiva = "La beca está inactiva y no recibe dinero en ese periodo.";
+    public const string MontoDesembolsoPositivo = "El monto de cada desembolso debe ser mayor que cero.";
+    public const string DesembolsosVacios = "Debes indicar al menos un desembolso para el periodo.";
+    public const string ConflictoConcurrenciaCalendario =
+        "El calendario de desembolsos fue modificado por otro usuario. Recarga los datos antes de reintentar.";
+    public const string AccesoDenegadoCalendario =
+        "No tienes permiso para acceder o modificar este calendario de desembolsos.";
+
+    public static string TramoPeriodoNoEncontrado(string periodo)
+        => $"La beca no tiene un monto aprobado para el periodo {periodo}.";
+
+    public static string MonedaDesembolsoIncompatible(string esperada, string recibida)
+        => $"La moneda del desembolso ({recibida}) debe coincidir con la moneda aprobada ({esperada}).";
+
+    public static string TotalProgramadoSuperaAprobado(string periodo, decimal totalProgramado, decimal montoAprobado)
+        => $"El total programado para {periodo} ({FormatearMonto(totalProgramado)}) supera lo aprobado en la oferta ({FormatearMonto(montoAprobado)}).";
+
+    public static string FormatearMonto(decimal monto)
+        => monto.ToString("#,##0.##", CultureInfo.GetCultureInfo("es-ES"));
 }
