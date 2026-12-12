@@ -17,8 +17,18 @@ public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
             .Include(b => b.Tramos)
             .Include(b => b.Suspensiones)
             .Include(b => b.Desembolsos)
+                .ThenInclude(d => d.Pagos)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == becaId, ct);
+
+    public Task<Beca?> ObtenerPorDesembolsoIdAsync(Guid desembolsoId, CancellationToken ct = default) =>
+        db.Becas
+            .Include(b => b.Tramos)
+            .Include(b => b.Suspensiones)
+            .Include(b => b.Desembolsos)
+                .ThenInclude(d => d.Pagos)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(b => b.Desembolsos.Any(d => d.Id == desembolsoId), ct);
 
     public async Task<IReadOnlyList<Guid>> ListarIdsConRevisionAlcanzadaAsync(DateOnly hoyCaracas, CancellationToken ct = default)
     {
@@ -38,15 +48,23 @@ public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
         return ids;
     }
 
-    public Task<bool> ExisteRevocacionConOperacionAsync(Guid becaId, Guid operationId, CancellationToken ct = default)
+    public Task<bool> ExisteRevocacionConOperacionAsync(Guid becaId, Guid operationId, CancellationToken ct = default) =>
+        ExisteDecisionConOperacionAsync(TipoDecision.REVOCACION, TipoSujeto.BECA, becaId, operationId, ct);
+
+    public Task<bool> ExisteDecisionConOperacionAsync(
+        TipoDecision tipo,
+        TipoSujeto tipoSujeto,
+        Guid sujetoId,
+        Guid operationId,
+        CancellationToken ct = default)
     {
-        var sujetoId = becaId.ToString("D");
+        var idTexto = sujetoId.ToString("D");
         return db.RegistrosDecision
             .AsNoTracking()
             .AnyAsync(
-                r => r.Tipo == TipoDecision.REVOCACION &&
-                     r.Sujeto.Tipo == TipoSujeto.BECA &&
-                     r.Sujeto.Id == sujetoId &&
+                r => r.Tipo == tipo &&
+                     r.Sujeto.Tipo == tipoSujeto &&
+                     r.Sujeto.Id == idTexto &&
                      r.CorrelationId == operationId,
                 ct);
     }

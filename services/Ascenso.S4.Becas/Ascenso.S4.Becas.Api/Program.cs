@@ -89,18 +89,24 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         "NO_AUTENTICADO"
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
         "ACCESO_DENEGADO_BECA" or "ACCESO_DENEGADO_OFERTA" or "ACCESO_DENEGADO_CALENDARIO"
+            or "ACCESO_DENEGADO_DATOS_PAGO" or "SOLO_TITULAR_MODIFICA_DATOS_PAGO"
             or "PROGRAMA_NO_ASIGNADO" or "SOLO_TITULAR_FIRMA_COMPROMISO"
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
-        "BECA_NO_ENCONTRADA" or "SUSPENSION_NO_VIGENTE" or "OFERTA_NO_ENCONTRADA" or "PROGRAMA_NO_ENCONTRADO" or "POSTULACION_NO_ENCONTRADA"
+        "BECA_NO_ENCONTRADA" or "SUSPENSION_NO_VIGENTE" or "OFERTA_NO_ENCONTRADA" or "PROGRAMA_NO_ENCONTRADO"
+            or "POSTULACION_NO_ENCONTRADA" or "DESEMBOLSO_NO_ENCONTRADO" or "PAGO_NO_ENCONTRADO" or "DATOS_PAGO_NO_ENCONTRADOS"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
         "BECA_YA_SUSPENDIDA" or "BECA_NO_ACTIVA" or "BECA_NO_SUSPENDIDA" or "BECA_EN_PAUSA" or "BECA_ESTADO_FINAL"
             or "BECA_SUSPENDIDA" or "BECA_REVOCADA" or "BECA_CONCLUIDA" or "BECA_INACTIVA"
             or "BECA_NO_REVOCABLE" or "TRANSICION_BECA_NO_PERMITIDA"
-            or "CONCURRENCIA_BECA" or "CONCURRENCIA_CALENDARIO" or "REVOCACION_NO_CONFIRMADA"
+            or "CONCURRENCIA_BECA" or "CONCURRENCIA_CALENDARIO" or "CONCURRENCIA_DATOS_PAGO"
+            or "REVOCACION_NO_CONFIRMADA" or "CONFIRMACION_NO_COMPLETADA"
             or "OFERTA_YA_ACEPTADA" or "OFERTA_YA_RECHAZADA" or "OFERTA_NO_DISPONIBLE"
             or "DOBLE_BENEFICIO_PROGRAMA_COMPLETO" or "DOBLE_BENEFICIO_TOPE_MATRICULA" or "CONCURRENCIA_OFERTA"
             or "OFERTA_DUPLICADA_PENDIENTE" or "POSTULACION_ESTADO_INVALIDO" or "PRESUPUESTO_O_CUPO_INSUFICIENTE"
             or "COMPROMISO_YA_FIRMADO" or "COMPROMISO_BECA_NO_OTORGADA" or "COMPROMISO_PENDIENTE"
+            or "DESEMBOLSO_YA_CONFIRMADO" or "DESEMBOLSO_YA_MARCADO_INCIDENCIA" or "PAGO_PENDIENTE_EXISTENTE"
+            or "PAGO_NO_CONFIRMADO" or "DESEMBOLSO_SIN_INCIDENCIA" or "DESEMBOLSO_ESTADO_INVALIDO"
+            or "EXCEDE_PRESUPUESTO_PROGRAMA"
             => (StatusCodes.Status409Conflict, "Conflicto con el estado de la beca", ex.Codigo, ex.Message),
         "OTP_BLOQUEADO"
             => (StatusCodes.Status429TooManyRequests, "Demasiados intentos fallidos", ex.Codigo, ex.Message),
@@ -109,6 +115,9 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         "PROGRAMA_NO_EXIGE_COMPROMISO" or "COMPROMISO_CONDICIONES_NO_DEFINIDAS" or "COMPROMISO_CONDICIONES_EXCEDIDAS"
             or "PROGRAMA_SIN_MONTO_NI_MODALIDAD" or "CALENDARIO_SUPERA_APROBADO" or "DESEMBOLSO_MONTO_INVALIDO"
             or "TRAMO_PERIODO_NO_ENCONTRADO" or "DESEMBOLSOS_VACIOS" or "MONEDA_DESEMBOLSO_INCOMPATIBLE"
+            or "METODO_DESEMBOLSO_OBLIGATORIO" or "DESTINATARIO_NO_COINCIDE_MODALIDAD" or "PAGO_SUPERA_APROBADO"
+            or "TIPO_INCIDENCIA_OBLIGATORIO" or "DESCRIPCION_RESOLUCION_OBLIGATORIA"
+            or "DATOS_PAGO_INVALIDOS" or "OTP_INVALIDO" or "CEDULA_INVALIDA"
             => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };

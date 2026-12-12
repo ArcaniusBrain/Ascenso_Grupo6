@@ -62,3 +62,23 @@ public enum EstadoDesembolso
     ConIncidencia,
     Cancelado
 }
+
+/// <summary>
+/// Estados de ejecución de un pago individual asociado a un desembolso (DDD_v3.3 §11b, §15.5, RF-20).
+/// </summary>
+public enum EstadoPago
+{
+    Registrado,
+    Confirmado,
+    Fallido,
+    Devuelto
+}
+
+/// <summary>
+/// Tipo de incidencia reportada sobre un desembolso ya confirmado (HU-20.2).
+/// </summary>
+public enum TipoIncidenciaPago
+{
+    Fallido,
+    Devuelto
+}

@@ -21,6 +21,9 @@ internal sealed class BecaRepositoryEnMemoria : IBecaRepository
     public Task<Beca?> ObtenerPorIdAsync(Guid becaId, CancellationToken ct = default) =>
         Task.FromResult(_becas.GetValueOrDefault(becaId));
 
+    public Task<Beca?> ObtenerPorDesembolsoIdAsync(Guid desembolsoId, CancellationToken ct = default) =>
+        Task.FromResult(_becas.Values.FirstOrDefault(b => b.Desembolsos.Any(d => d.Id == desembolsoId)));
+
     public Task<IReadOnlyList<Guid>> ListarIdsConRevisionAlcanzadaAsync(DateOnly hoyCaracas, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Guid>>(_becas.Values
             .Where(b => b.Estado == EstadoBeca.Suspendida &&
@@ -33,9 +36,18 @@ internal sealed class BecaRepositoryEnMemoria : IBecaRepository
     public UnidadTrabajoEnMemoria? Unidad { get; set; }
 
     public Task<bool> ExisteRevocacionConOperacionAsync(Guid becaId, Guid operationId, CancellationToken ct = default) =>
+        ExisteDecisionConOperacionAsync(TipoDecision.REVOCACION, TipoSujeto.BECA, becaId, operationId, ct);
+
+    public Task<bool> ExisteDecisionConOperacionAsync(
+        TipoDecision tipo,
+        TipoSujeto tipoSujeto,
+        Guid sujetoId,
+        Guid operationId,
+        CancellationToken ct = default) =>
         Task.FromResult(Unidad?.Decisiones.Any(d =>
-            d.Tipo == TipoDecision.REVOCACION &&
-            d.Sujeto.Id == becaId.ToString("D") &&
+            d.Tipo == tipo &&
+            d.Sujeto.Tipo == tipoSujeto &&
+            d.Sujeto.Id == sujetoId.ToString("D") &&
             d.CorrelationId == operationId) ?? false);
 }
 

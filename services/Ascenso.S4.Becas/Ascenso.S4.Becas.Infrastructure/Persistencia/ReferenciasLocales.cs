@@ -34,6 +34,8 @@ public sealed class ReferenciaPrograma
     public Alcance Alcance { get; private set; }
     public ModalidadPago? Modalidad { get; private set; }
     public decimal? MontoPorPeriodo { get; private set; }
+    public decimal? PresupuestoAprobado { get; private set; }
+    public decimal DesembolsadoBase { get; private set; }
     public bool ExigeCompromiso { get; private set; }
     public bool TieneCondicionesPermanencia { get; private set; } = true;
     public string? PromedioMinimo { get; private set; }
@@ -56,13 +58,17 @@ public sealed class ReferenciaPrograma
         int? horasServicio = null,
         string? reportesExigidos = null,
         string? condicionesCompromiso = null,
-        decimal? montoPorPeriodo = null)
+        decimal? montoPorPeriodo = null,
+        decimal? presupuestoAprobado = null,
+        decimal desembolsadoBase = 0m)
     {
         ProgramaId = programaId;
         Nombre = nombre;
         Alcance = alcance;
         Modalidad = modalidad;
         MontoPorPeriodo = montoPorPeriodo;
+        PresupuestoAprobado = presupuestoAprobado;
+        DesembolsadoBase = desembolsadoBase;
         ExigeCompromiso = exigeCompromiso;
         TieneCondicionesPermanencia = tieneCondicionesPermanencia;
         PromedioMinimo = promedioMinimo;

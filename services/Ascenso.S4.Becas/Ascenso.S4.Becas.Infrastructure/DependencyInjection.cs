@@ -62,12 +62,15 @@ public static class DependencyInjection
         services.AddSingleton<ValidadorScopeInternoS4>();
         services.AddScoped<ExpirarOfertasVencidasJob>();
 
-        // RF-21: suspensión, reanudación y aviso de fecha de revisión.
+        // RF-19 / RF-20 / RF-21: calendario, pagos, datos de pago, suspensión, reanudación y aviso de revisión.
         services.TryAddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));
         services.AddScoped<IBecaRepository, BecaRepositoryEfCore>();
+        services.AddScoped<IDatosPagoRepository, DatosPagoRepositoryEfCore>();
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();
         services.AddScoped<IConsultaReferenciasCalendario, ConsultaReferenciasCalendarioEfCore>();
+        services.AddScoped<IConsultaPresupuestoProgramaDesembolso, ConsultaPresupuestoProgramaDesembolsoEfCore>();
+        services.TryAddSingleton<ICifradorDatosPago, CifradorDatosPagoAesGcm>();
         services.AddScoped<IUnidadTrabajoBecas, UnidadTrabajoBecasEfCore>();
         services.AddScoped<VigilarRevisionesSuspensionJob>();
 

@@ -275,10 +275,21 @@ public sealed class CompromisoBecaHandlersTests
         public Task<Beca?> ObtenerPorIdAsync(Guid becaId, CancellationToken ct = default) =>
             Task.FromResult(beca is not null && beca.Id == becaId ? beca : null);
 
+        public Task<Beca?> ObtenerPorDesembolsoIdAsync(Guid desembolsoId, CancellationToken ct = default) =>
+            Task.FromResult(beca is not null && beca.Desembolsos.Any(d => d.Id == desembolsoId) ? beca : null);
+
         public Task<IReadOnlyList<Guid>> ListarIdsConRevisionAlcanzadaAsync(DateOnly hoyCaracas, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<Guid>>([]);
 
         public Task<bool> ExisteRevocacionConOperacionAsync(Guid becaId, Guid operationId, CancellationToken ct = default) =>
+            Task.FromResult(false);
+
+        public Task<bool> ExisteDecisionConOperacionAsync(
+            Ascenso.SharedKernel.Trazabilidad.TipoDecision tipo,
+            Ascenso.SharedKernel.Trazabilidad.TipoSujeto tipoSujeto,
+            Guid sujetoId,
+            Guid operationId,
+            CancellationToken ct = default) =>
             Task.FromResult(false);
     }
 

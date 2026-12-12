@@ -54,3 +54,54 @@ public sealed record CalendarioDesembolsosProgramado(
     string Moneda,
     int CantidadDesembolsos,
     DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Se registró un pago pendiente de confirmación OTP sobre un desembolso (RF-20, HU-20.1).</summary>
+public sealed record PagoRegistrado(
+    Guid BecaId,
+    Guid DesembolsoId,
+    Guid PagoId,
+    decimal Monto,
+    string Moneda,
+    DateOnly FechaPago,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Se confirmó un pago con OTP y el desembolso quedó pagado (RF-20, HU-20.1, HU-20.2).</summary>
+public sealed record PagoConfirmado(
+    Guid BecaId,
+    Guid DesembolsoId,
+    Guid PagoId,
+    decimal Monto,
+    string Moneda,
+    string Destinatario,
+    DateOnly FechaPago,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Un pago confirmado fue marcado como fallido (RF-20, HU-20.2).</summary>
+public sealed record PagoFallido(
+    Guid BecaId,
+    Guid DesembolsoId,
+    Guid PagoId,
+    Guid ActorUsuarioId,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Un pago confirmado fue marcado como devuelto (RF-20, HU-20.2).</summary>
+public sealed record PagoDevuelto(
+    Guid BecaId,
+    Guid DesembolsoId,
+    Guid PagoId,
+    Guid ActorUsuarioId,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Se registraron por primera vez los datos de pago de un becario (RF-20, HU-20.3).</summary>
+public sealed record DatosPagoRegistrados(
+    Guid DatosPagoId,
+    Guid BecarioId,
+    string UltimosDigitos,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Se modificaron los datos de pago de un becario (RF-20, HU-20.3).</summary>
+public sealed record DatosPagoModificados(
+    Guid DatosPagoId,
+    Guid BecarioId,
+    string UltimosDigitos,
+    DateTimeOffset Fecha) : IEventoDeDominio;
