@@ -1,0 +1,214 @@
+using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Postulantes;
+using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
+using Ascenso.S3.PostulacionEvaluacion.Domain.Agregados;
+using Ascenso.S3.PostulacionEvaluacion.Domain.Repositorios;
+using Ascenso.S3.PostulacionEvaluacion.Domain.Servicios;
+using Ascenso.SharedKernel.Tiempo;
+using Ascenso.SharedKernel.TiposBase;
+using Ascenso.SharedKernel.Trazabilidad;
+using MediatR;
+
+namespace Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Postulaciones;
+
+/// <summary>
+/// Crea una nueva postulación en estado Recibida tras verificar perfil completo, ventana abierta,
+/// programa y universidad aliada en S2, prevención de doble beneficio en S4 (fail closed, R39)
+/// y persiste atómicamente Postulacion + RegistroDecision (POSTULACION_RECIBIDA) + Outbox (ADR-12).
+/// </summary>
+public sealed record CrearPostulacionCommand(
+    ActorActual Actor,
+    Guid CicloId,
+    Guid? CorrelationId = null) : IRequest<PostulacionDto>;
+
+public sealed class CrearPostulacionHandler : IRequestHandler<CrearPostulacionCommand, PostulacionDto>
+{
+    public const string ServicioOrigen = "Ascenso.S3.PostulacionEvaluacion";
+    public const string CodigoServicioBeneficiosNoDisponible = "SERVICIO_BENEFICIOS_NO_DISPONIBLE";
+
+    private readonly IPostulanteRepository _postulanteRepo;
+    private readonly ICicloPostulacionRepository _cicloRepo;
+    private readonly IPostulacionRepository _postulacionRepo;
+    private readonly IConsultorCatalogoS2 _catalogoS2;
+    private readonly IConsultaBeneficiosPersona _consultaBeneficios;
+    private readonly IUnidadAtomicaPostulacionEvaluacion _unidadAtomica;
+    private readonly IRelojNegocio _reloj;
+
+    public CrearPostulacionHandler(
+        IPostulanteRepository postulanteRepo,
+        ICicloPostulacionRepository cicloRepo,
+        IPostulacionRepository postulacionRepo,
+        IConsultorCatalogoS2 catalogoS2,
+        IConsultaBeneficiosPersona consultaBeneficios,
+        IUnidadAtomicaPostulacionEvaluacion unidadAtomica,
+        IRelojNegocio reloj)
+    {
+        _postulanteRepo = postulanteRepo;
+        _cicloRepo = cicloRepo;
+        _postulacionRepo = postulacionRepo;
+        _catalogoS2 = catalogoS2;
+        _consultaBeneficios = consultaBeneficios;
+        _unidadAtomica = unidadAtomica;
+        _reloj = reloj;
+    }
+
+    public async Task<PostulacionDto> Handle(CrearPostulacionCommand request, CancellationToken cancellationToken)
+    {
+        PoliticaAutorizacionPostulaciones.ExigirPostulante(
+            request.Actor,
+            "ACCESO_DENEGADO_POSTULACION",
+            "Solo un postulante puede enviar una postulación.");
+
+        var postulante = await _postulanteRepo.ObtenerPorIdAsync(request.Actor.UsuarioId, cancellationToken)
+            ?? throw new ExcepcionDeDominio(
+                "Tu registro de postulante aún se está completando. Intenta nuevamente en unos segundos.",
+                "POSTULANTE_COMPLETANDO_REGISTRO");
+
+        if (!postulante.SeccionesCompletas)
+        {
+            throw new ExcepcionDeDominio(
+                postulante.ObtenerMensajeFaltantesParaPostular()!,
+                "PERFIL_INCOMPLETO");
+        }
+
+        var ciclo = await _cicloRepo.ObtenerPorIdAsync(request.CicloId, cancellationToken)
+            ?? throw new ExcepcionDeDominio(
+                "El ciclo de postulación no existe.",
+                "CICLO_NO_ENCONTRADO");
+
+        var universidadId = postulante.UniversidadId!.Value;
+        var universidad = await _catalogoS2.ObtenerUniversidadAliadaAsync(
+            universidadId,
+            ciclo.CodigoPeriodo.Valor,
+            cancellationToken);
+
+        if (universidad is null || !universidad.Activa)
+        {
+            throw new ExcepcionDeDominio(
+                ActualizarMiPerfilHandler.MensajeUniversidadNoAliada,
+                "UNIVERSIDAD_NO_ALIADA");
+        }
+
+        var inicioInscripciones = universidad.InicioInscripciones
+            ?? await _catalogoS2.ObtenerInicioInscripcionesUniversidadAsync(
+                universidadId,
+                ciclo.CodigoPeriodo.Valor,
+                cancellationToken);
+
+        var resultadoVentana = PoliticaVentanaPostulacion.Evaluar(ciclo, inicioInscripciones, _reloj);
+        if (!resultadoVentana.AdmitePostulaciones)
+        {
+            throw new ExcepcionDeDominio(
+                resultadoVentana.Mensaje ?? "La convocatoria no admite postulaciones en este momento.",
+                resultadoVentana.CodigoEstado);
+        }
+
+        var programa = await _catalogoS2.ObtenerProgramaAsync(ciclo.ProgramaId, cancellationToken);
+        if (programa is null || !programa.Activo)
+        {
+            throw new ExcepcionDeDominio(
+                "El programa de becas asociado al ciclo no se encuentra disponible.",
+                "PROGRAMA_NO_ENCONTRADO");
+        }
+
+        ResultadoBeneficiosPersonaS4 beneficiosS4;
+        try
+        {
+            beneficiosS4 = await _consultaBeneficios.ConsultarBeneficiosVigentesAsync(
+                postulante.Id,
+                ciclo.CodigoPeriodo.Valor,
+                cancellationToken);
+        }
+        catch (ExcepcionDeDominio)
+        {
+            throw;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            throw new ExcepcionDeDominio(
+                "No fue posible comprobar tus beneficios vigentes en este momento. Intenta nuevamente más tarde.",
+                CodigoServicioBeneficiosNoDisponible);
+        }
+
+        var contextoBeneficios = MapearContextoBeneficios(beneficiosS4);
+        var programaDestino = new ProgramaDestinoEvaluacion(
+            programa.ProgramaId,
+            ciclo.CodigoPeriodo.Valor,
+            programa.Alcance,
+            programa.PermiteAcumulacion,
+            programa.MontoPeriodo,
+            programa.Moneda);
+
+        var resultadoDobleBeneficio = PoliticaDobleBeneficio.Evaluar(
+            programaDestino,
+            contextoBeneficios,
+            universidad.CostoMatriculaVigente);
+
+        if (!resultadoDobleBeneficio.Permitido)
+        {
+            throw new ExcepcionDeDominio(
+                resultadoDobleBeneficio.Mensaje!,
+                resultadoDobleBeneficio.CodigoError!);
+        }
+
+        var ahoraUtc = _reloj.AhoraUtc;
+        var correlationId = request.CorrelationId is { } corr && corr != Guid.Empty
+            ? corr
+            : Guid.NewGuid();
+
+        var postulacion = Postulacion.Crear(postulante, ciclo, ahoraUtc);
+
+        await _unidadAtomica.ConfirmarConDecisionAsync(async ct =>
+        {
+            await _postulacionRepo.AgregarAsync(postulacion, ct);
+
+            return RegistroDecision.Crear(
+                tipo: TipoDecision.POSTULACION_RECIBIDA,
+                sujeto: SujetoRef.DesdeGuid(TipoSujeto.POSTULACION, postulacion.Id),
+                actor: ActorDecision.Usuario(request.Actor.UsuarioId, request.Actor.Rol),
+                ocurridoEnUtc: ahoraUtc,
+                justificacionTexto: "Postulación enviada por el postulante.",
+                servicioOrigen: ServicioOrigen,
+                correlationId: correlationId,
+                programaId: postulacion.ProgramaId,
+                propietarioUsuarioId: postulacion.PostulanteId,
+                estadoAnterior: null,
+                estadoNuevo: postulacion.Estado.ToString());
+        }, cancellationToken);
+
+        return PostulacionMapper.ADto(postulacion, incluirDatosSocioeconomicos: true, correlationId);
+    }
+
+    private static ContextoBeneficiosPostulante MapearContextoBeneficios(ResultadoBeneficiosPersonaS4 respuesta)
+    {
+        var lista = new List<BeneficioExistente>();
+
+        if (respuesta.Beneficios is { Count: > 0 })
+        {
+            foreach (var b in respuesta.Beneficios)
+            {
+                if (!PoliticaDobleBeneficio.TryParseEstado(b.Estado, out var estado))
+                {
+                    continue;
+                }
+
+                lista.Add(new BeneficioExistente(
+                    b.BecaId,
+                    b.ProgramaId,
+                    b.CodigoPeriodo,
+                    PoliticaDobleBeneficio.ParseAlcance(b.Alcance),
+                    b.MontoPeriodo,
+                    b.Moneda,
+                    estado));
+            }
+        }
+
+        var detalleIncompleto = respuesta.DetalleIncompletoConBecaActiva
+            || (respuesta.TieneBecaActiva && lista.Count == 0);
+
+        return new ContextoBeneficiosPostulante(lista, detalleIncompleto);
+    }
+}

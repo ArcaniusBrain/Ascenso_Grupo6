@@ -2,7 +2,10 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Ciclos;
+using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Postulaciones;
+using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Postulantes;
 using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
+using Ascenso.S3.PostulacionEvaluacion.Domain.ValueObjects;
 using Ascenso.S3.PostulacionEvaluacion.Infrastructure;
 using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Integracion;
 using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia;
@@ -46,7 +49,12 @@ app.UseExceptionHandler(errorApp =>
                 StatusCodes.Status409Conflict,
                 "Conflicto de concurrencia",
                 "CONCURRENCIA_CONFLICTO",
-                "El ciclo de postulación fue modificado simultáneamente por otro usuario. Recarga e intenta nuevamente."),
+                "El recurso fue modificado simultáneamente por otro usuario. Recarga e intenta nuevamente."),
+            DbUpdateException ex when PostulanteRepository.EsViolacionUnicidadCedula(ex) => (
+                StatusCodes.Status409Conflict,
+                "Conflicto de negocio",
+                PostulanteRepository.CodigoCedulaDuplicada,
+                PostulanteRepository.MensajeCedulaDuplicada),
             BadHttpRequestException ex => (
                 StatusCodes.Status400BadRequest,
                 "Solicitud inválida",
@@ -213,6 +221,156 @@ app.MapGet("/api/v1/ciclos/{cicloId:guid}/ventana", async (
     return Results.Ok(ventana);
 });
 
+app.MapGet("/api/v1/ciclos/{cicloId:guid}/retiros", async (
+    Guid cicloId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var retiros = await mediator.Send(new ListarRetirosPorCicloQuery(actor, cicloId), ct);
+    return Results.Ok(retiros);
+});
+
+// ── Perfil del postulante (RF-01: HU-01.1, ADR-30) ────────────────────────────
+app.MapGet("/api/v1/postulantes/mi-perfil", async (
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var perfil = await mediator.Send(new ObtenerMiPerfilQuery(actor), ct);
+    if (string.Equals(perfil.EstadoRegistro, "COMPLETANDO_REGISTRO", StringComparison.OrdinalIgnoreCase))
+    {
+        return Results.Accepted("/api/v1/postulantes/mi-perfil", perfil);
+    }
+
+    return Results.Ok(perfil);
+});
+
+app.MapPut("/api/v1/postulantes/mi-perfil", async (
+    HttpContext http,
+    ActualizarMiPerfilRequest body,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var perfil = await mediator.Send(
+        new ActualizarMiPerfilCommand(
+            actor,
+            body.Cedula,
+            body.Correo,
+            body.Telefono,
+            body.UniversidadId,
+            body.Condicion,
+            body.Carrera,
+            body.PeriodoActual,
+            body.IngresoFamiliar,
+            body.MonedaIngreso,
+            body.ComposicionFamiliar),
+        ct);
+
+    return Results.Ok(perfil);
+});
+
+// ── Postulaciones y retiro voluntario (RF-01, RF-05: HU-01.1, HU-01.2, HU-05.1)
+app.MapPost("/api/v1/postulaciones", async (
+    HttpContext http,
+    CrearPostulacionRequest body,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var correlationId = ResolverCorrelationId(http);
+    var creada = await mediator.Send(
+        new CrearPostulacionCommand(actor, body.CicloId, correlationId),
+        ct);
+
+    return Results.Created($"/api/v1/postulaciones/{creada.Id}", creada);
+});
+
+app.MapGet("/api/v1/postulaciones", async (
+    HttpContext http,
+    Guid? cicloId,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var lista = await mediator.Send(new ObtenerMisPostulacionesQuery(actor, cicloId), ct);
+    return Results.Ok(lista);
+});
+
+app.MapGet("/api/v1/postulaciones/{postulacionId:guid}", async (
+    Guid postulacionId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var correlationId = ResolverCorrelationId(http);
+    var detalle = await mediator.Send(
+        new ObtenerPostulacionDetalleQuery(actor, postulacionId, correlationId),
+        ct);
+
+    return Results.Ok(detalle);
+});
+
+app.MapPost("/api/v1/postulaciones/{postulacionId:guid}/retirar", async (
+    Guid postulacionId,
+    HttpContext http,
+    RetirarPostulacionRequest body,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var correlationId = ResolverCorrelationId(http);
+    var resultado = await mediator.Send(
+        new RetirarPostulacionCommand(
+            actor,
+            postulacionId,
+            body.Confirmado,
+            body.Justificacion,
+            correlationId),
+        ct);
+
+    return Results.Ok(resultado);
+});
+
 app.Run();
 
 static IResult NoAutenticado(HttpContext http) =>
@@ -278,14 +436,18 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
     {
         "NO_AUTENTICADO"
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
-        "ACCESO_DENEGADO_CICLOS"
+        var c when c.StartsWith("ACCESO_DENEGADO", StringComparison.Ordinal)
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
-        "CICLO_NO_ENCONTRADO" or "PERIODO_NO_ENCONTRADO" or "PROGRAMA_NO_ENCONTRADO"
+        var c when c.Contains("_NO_ENCONTRAD", StringComparison.Ordinal)
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
-        "CICLO_YA_PUBLICADO"
+        "CICLO_YA_PUBLICADO" or "RETIRO_NO_PERMITIDO" or "CEDULA_DUPLICADA"
             => (StatusCodes.Status409Conflict, "Conflicto de negocio", ex.Codigo, ex.Message),
+        var c when c.StartsWith("DOBLE_BENEFICIO_", StringComparison.Ordinal)
+            => (StatusCodes.Status409Conflict, "Conflicto de doble beneficio", ex.Codigo, ex.Message),
         ConsultorCatalogoS2Http.CodigoServicioNoDisponible
             => (StatusCodes.Status503ServiceUnavailable, "Servicio de catálogo no disponible", ex.Codigo, ex.Message),
+        ConsultaBeneficiosPersonaHttp.CodigoServicioNoDisponible
+            => (StatusCodes.Status503ServiceUnavailable, "Servicio de beneficios no disponible", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status400BadRequest, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };
 
@@ -306,6 +468,26 @@ public sealed record ActualizarCicloRequest(
     IReadOnlyList<DocumentoRequeridoDto>? Documentos = null);
 
 public sealed record PublicarCicloRequest(DateTimeOffset? FechaPublicacion = null);
+
+public sealed record ActualizarMiPerfilRequest(
+    string? Cedula = null,
+    string? Correo = null,
+    string? Telefono = null,
+    Guid? UniversidadId = null,
+    CondicionMatricula? Condicion = null,
+    string? Carrera = null,
+    string? PeriodoActual = null,
+    decimal? IngresoFamiliar = null,
+    string? MonedaIngreso = null,
+    int? ComposicionFamiliar = null);
+
+public sealed record CrearPostulacionRequest(
+    Guid CicloId,
+    IReadOnlyList<string>? Documentos = null);
+
+public sealed record RetirarPostulacionRequest(
+    bool Confirmado = false,
+    string? Justificacion = null);
 
 public partial class Program
 {

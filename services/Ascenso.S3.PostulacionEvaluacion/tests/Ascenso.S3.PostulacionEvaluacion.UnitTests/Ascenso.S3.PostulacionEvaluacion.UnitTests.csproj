@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Ascenso.S3.PostulacionEvaluacion.Domain\Ascenso.S3.PostulacionEvaluacion.Domain.csproj" />
     <ProjectReference Include="..\..\Ascenso.S3.PostulacionEvaluacion.Application\Ascenso.S3.PostulacionEvaluacion.Application.csproj" />
+    <ProjectReference Include="..\..\Ascenso.S3.PostulacionEvaluacion.Infrastructure\Ascenso.S3.PostulacionEvaluacion.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

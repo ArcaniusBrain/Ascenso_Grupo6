@@ -40,7 +40,7 @@ public static class PoliticaAutorizacionCiclos
            && actor!.ProgramasAsignados is { Count: > 0 } asignados
            && asignados.Contains(programaId);
 
-    public static void ExigirCoordinadorDePrograma(ActorActual? actor, Guid programaId)
+    public static void ExigirCoordinador(ActorActual? actor)
     {
         ValidarAutenticado(actor);
 
@@ -50,6 +50,11 @@ public static class PoliticaAutorizacionCiclos
                 "Solo un coordinador asignado al programa puede configurar o publicar ciclos de postulación.",
                 "ACCESO_DENEGADO_CICLOS");
         }
+    }
+
+    public static void ExigirCoordinadorDePrograma(ActorActual? actor, Guid programaId)
+    {
+        ExigirCoordinador(actor);
 
         if (!EsCoordinadorDePrograma(actor, programaId))
         {

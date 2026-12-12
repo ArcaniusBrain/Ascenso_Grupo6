@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Ascenso.Contracts.Eventos;
+using Ascenso.Messaging.Outbox;
 using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Ciclos;
 using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
 using Ascenso.S3.PostulacionEvaluacion.Domain.Agregados;
@@ -802,6 +803,38 @@ public sealed class CiclosPostulacionApiTests
                     : null);
         }
 
+        public Task<ResumenProgramaS2?> ObtenerProgramaAsync(Guid programaId, CancellationToken ct = default)
+        {
+            VerificarDisponibilidad();
+            if (!_programas.Contains(programaId))
+            {
+                return Task.FromResult<ResumenProgramaS2?>(null);
+            }
+
+            return Task.FromResult<ResumenProgramaS2?>(new ResumenProgramaS2(
+                programaId,
+                "Programa de prueba",
+                Domain.Servicios.AlcancePrograma.Parcial,
+                PermiteAcumulacion: false,
+                MontoPeriodo: 1000m,
+                Moneda: "USD"));
+        }
+
+        public Task<ResumenUniversidadS2?> ObtenerUniversidadAliadaAsync(
+            Guid universidadId,
+            string codigoPeriodo,
+            CancellationToken ct = default)
+        {
+            VerificarDisponibilidad();
+            return Task.FromResult<ResumenUniversidadS2?>(new ResumenUniversidadS2(
+                universidadId,
+                "Universidad Aliada",
+                Activa: true,
+                CarrerasHabilitadas: ["Ingeniería Civil", "Ingeniería Informática"],
+                CostoMatriculaVigente: 2500m,
+                MonedaMatricula: "USD"));
+        }
+
         private void VerificarDisponibilidad()
         {
             if (SimularCaida)
@@ -870,8 +903,11 @@ public sealed class CiclosPostulacionApiTests
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<PostulacionEvaluacionDbContext>>();
-                services.AddDbContext<PostulacionEvaluacionDbContext>(options =>
+                services.AddDbContext<PostulacionEvaluacionDbContext>((sp, options) =>
                 {
+                    options.AddInterceptors(
+                        sp.GetRequiredService<AppendOnlyRegistroDecisionInterceptor>(),
+                        sp.GetRequiredService<AppendOnlyAuditoriaAccesoDenegadoInterceptor>());
                     options.UseSqlite(_conexion);
                 });
 

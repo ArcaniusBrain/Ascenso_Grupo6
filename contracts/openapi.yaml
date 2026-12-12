@@ -2002,6 +2002,412 @@ components:
           - string
           - 'null'
           format: date
+    ActualizarMiPerfilRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        cedula:
+          type:
+          - string
+          - 'null'
+        correo:
+          type:
+          - string
+          - 'null'
+          format: email
+        telefono:
+          type:
+          - string
+          - 'null'
+        universidadId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        condicion:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Matriculado
+          - Admitido
+          - null
+        carrera:
+          type:
+          - string
+          - 'null'
+        periodoActual:
+          type:
+          - string
+          - 'null'
+        ingresoFamiliar:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        monedaIngreso:
+          type:
+          - string
+          - 'null'
+        composicionFamiliar:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+      description: Actualización parcial por secciones del perfil del postulante (HU-01.1).
+    PerfilPostulanteDto:
+      type: object
+      additionalProperties: false
+      required:
+      - usuarioId
+      - estadoRegistro
+      - seccionPersonalAcademicaCompleta
+      - seccionSocioeconomicaCompleta
+      - seccionesCompletas
+      - camposFaltantesPersonalAcademica
+      - camposFaltantesSocioeconomica
+      - camposFaltantes
+      - version
+      properties:
+        usuarioId:
+          $ref: '#/components/schemas/Id'
+        estadoRegistro:
+          type: string
+          enum:
+          - ACTIVO
+          - COMPLETANDO_REGISTRO
+        cedula:
+          type:
+          - string
+          - 'null'
+        correo:
+          type:
+          - string
+          - 'null'
+        telefono:
+          type:
+          - string
+          - 'null'
+        universidadId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        condicion:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Matriculado
+          - Admitido
+          - null
+        carrera:
+          type:
+          - string
+          - 'null'
+        periodoActual:
+          type:
+          - string
+          - 'null'
+        ingresoFamiliar:
+          type:
+          - number
+          - 'null'
+        monedaIngreso:
+          type:
+          - string
+          - 'null'
+        composicionFamiliar:
+          type:
+          - integer
+          - 'null'
+        seccionPersonalAcademicaCompleta:
+          type: boolean
+        seccionSocioeconomicaCompleta:
+          type: boolean
+        seccionesCompletas:
+          type: boolean
+        camposFaltantesPersonalAcademica:
+          type: array
+          items:
+            type: string
+        camposFaltantesSocioeconomica:
+          type: array
+          items:
+            type: string
+        camposFaltantes:
+          type: array
+          items:
+            type: string
+        mensajeFaltantesPersonalAcademica:
+          type:
+          - string
+          - 'null'
+        mensajeFaltantesSocioeconomica:
+          type:
+          - string
+          - 'null'
+        version:
+          type: integer
+        actualizadoEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    DatosSocioeconomicosDto:
+      type: object
+      additionalProperties: false
+      required:
+      - ingresoFamiliar
+      - monedaIngreso
+      - composicionFamiliar
+      properties:
+        ingresoFamiliar:
+          type: number
+        monedaIngreso:
+          type: string
+        composicionFamiliar:
+          type: integer
+    CopiaPerfilDto:
+      type: object
+      additionalProperties: false
+      required:
+      - tomadaEnUtc
+      - universidadId
+      - condicion
+      - carrera
+      - periodoActual
+      properties:
+        tomadaEnUtc:
+          type: string
+          format: date-time
+        universidadId:
+          $ref: '#/components/schemas/Id'
+        condicion:
+          type: string
+          enum:
+          - Matriculado
+          - Admitido
+        carrera:
+          type: string
+        periodoActual:
+          type: string
+        datosSocioeconomicos:
+          oneOf:
+          - $ref: '#/components/schemas/DatosSocioeconomicosDto'
+          - type: 'null'
+          description: Visible únicamente al titular y a evaluadores/coordinadores asignados (HU-01.1 E5, E9).
+    DocumentoCargadoDto:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - nombre
+      - obligatorio
+      - estado
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        nombre:
+          type: string
+        obligatorio:
+          type: boolean
+        estado:
+          type: string
+          enum:
+          - Faltante
+          - Cargado
+          - Validado
+          - Rechazado
+    PostulacionDto:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - postulanteId
+      - cicloId
+      - programaId
+      - codigoPeriodo
+      - estado
+      - fechaPostulacionUtc
+      - copiaPerfil
+      - documentos
+      - version
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        postulanteId:
+          $ref: '#/components/schemas/Id'
+        cicloId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        estado:
+          type: string
+          enum:
+          - Recibida
+          - EnVerificacion
+          - NoElegible
+          - EnEvaluacion
+          - Otorgada
+          - Rechazada
+          - Retirada
+        fechaPostulacionUtc:
+          type: string
+          format: date-time
+        fechaRetiroUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        motivoRetiro:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Voluntario
+          - OfertaRechazada
+          - OfertaExpirada
+          - null
+        justificacionRetiro:
+          type:
+          - string
+          - 'null'
+        ofertaPendienteId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        copiaPerfil:
+          $ref: '#/components/schemas/CopiaPerfilDto'
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoCargadoDto'
+        version:
+          type: integer
+        correlationId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    RetirarPostulacionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - confirmado
+      properties:
+        confirmado:
+          type: boolean
+          description: Confirmación explícita del retiro voluntario (HU-05.1 E1, E3).
+        justificacion:
+          type:
+          - string
+          - 'null'
+    RetiroPostulacionResultadoDto:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - estado
+      - correlationId
+      - version
+      - retiroEjecutado
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+          enum:
+          - Recibida
+          - EnVerificacion
+          - NoElegible
+          - EnEvaluacion
+          - Otorgada
+          - Rechazada
+          - Retirada
+        fechaRetiroUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        motivoRetiro:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Voluntario
+          - OfertaRechazada
+          - OfertaExpirada
+          - null
+        correlationId:
+          $ref: '#/components/schemas/Id'
+        version:
+          type: integer
+        retiroEjecutado:
+          type: boolean
+    PostulacionRetiradaResumenDto:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - postulanteId
+      - cicloId
+      - programaId
+      - codigoPeriodo
+      - estado
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        postulanteId:
+          $ref: '#/components/schemas/Id'
+        cicloId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        estado:
+          type: string
+          enum:
+          - Retirada
+        fechaRetiroUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        motivoRetiro:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Voluntario
+          - OfertaRechazada
+          - OfertaExpirada
+          - null
+        justificacionRetiro:
+          type:
+          - string
+          - 'null'
+    ListaRetirosCicloDto:
+      type: object
+      additionalProperties: false
+      required:
+      - cicloId
+      - retiros
+      properties:
+        cicloId:
+          $ref: '#/components/schemas/Id'
+        retiros:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostulacionRetiradaResumenDto'
+        mensaje:
+          type:
+          - string
+          - 'null'
     PlazoReporteRequest:
       type: object
       additionalProperties: false
@@ -3874,7 +4280,124 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/postulantes/mi-perfil:
+    get:
+      tags:
+      - S3
+      summary: Consultar perfil del postulante autenticado (HU-01.1, ADR-30)
+      operationId: ObtenerMiPerfilPostulante
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Perfil del postulante con completitud por sección y campos faltantes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfilPostulanteDto'
+        '202':
+          description: Registro de postulante en proceso de proyección eventual desde S1 (ADR-30)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfilPostulanteDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    put:
+      tags:
+      - S3
+      summary: Actualizar parcialmente una o ambas secciones del perfil del postulante (HU-01.1, R1)
+      operationId: ActualizarMiPerfilPostulante
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarMiPerfilRequest'
+      responses:
+        '200':
+          description: Perfil actualizado con completitud recalculada por sección
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfilPostulanteDto'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457 (cédula duplicada o conflicto de concurrencia)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/postulaciones:
+    get:
+      tags:
+      - S3
+      summary: Listar postulaciones según rol y autorización de campo socioeconómico (HU-01.1)
+      operationId: ListarPostulaciones
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: cicloId
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Lista de postulaciones visibles para el actor autenticado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PostulacionDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
     post:
       tags:
       - S3
@@ -3882,11 +4405,11 @@ paths:
       operationId: S3postapiv1postulaciones
       responses:
         '201':
-          description: Resultado tipado de la operación
+          description: Postulación creada en estado Recibida con CopiaPerfil congelada y documentos faltantes
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PostulacionCreada'
+                $ref: '#/components/schemas/PostulacionDto'
         '400':
           description: Error estructurado RFC 9457
           content:
@@ -3937,6 +4460,45 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PostulacionRequest'
+  /api/v1/postulaciones/{postulacionId}:
+    get:
+      tags:
+      - S3
+      summary: Consultar detalle de postulación con aislamiento horizontal y autorización socioeconómica (HU-01.1)
+      operationId: ObtenerPostulacionDetalle
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: postulacionId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Detalle de la postulación (datosSocioeconomicos omitidos si el actor no está autorizado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostulacionDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/postulaciones/{postulacionId}/verificar:
     post:
       tags:
@@ -4015,11 +4577,11 @@ paths:
       operationId: S3postapiv1postulacionespostulacionIdretirar
       responses:
         '200':
-          description: Resultado tipado de la operación
+          description: Resultado tipado del retiro voluntario (o conservación de estado si confirmado es false)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OperacionConfirmada'
+                $ref: '#/components/schemas/RetiroPostulacionResultadoDto'
         '400':
           description: Error estructurado RFC 9457
           content:
@@ -4076,7 +4638,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/JustificarCommand'
+              $ref: '#/components/schemas/RetirarPostulacionRequest'
   /api/v1/postulaciones/{postulacionId}/evaluaciones:
     post:
       tags:
@@ -4380,6 +4942,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/ciclos/{cicloId}/retiros:
+    get:
+      tags:
+      - S3
+      summary: Consultar historial permanente de postulaciones retiradas de un ciclo (HU-05.1)
+      operationId: ListarRetirosPorCiclo
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: cicloId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Lista de postulaciones retiradas del ciclo y mensaje informativo si está vacía
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaRetirosCicloDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
           description: Error estructurado RFC 9457
           content:
             application/problem+json:

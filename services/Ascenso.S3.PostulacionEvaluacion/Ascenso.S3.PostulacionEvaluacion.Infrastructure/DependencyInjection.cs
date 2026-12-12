@@ -4,6 +4,7 @@ using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Ciclos;
 using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
 using Ascenso.S3.PostulacionEvaluacion.Domain.Repositorios;
 using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Integracion;
+using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Mensajeria;
 using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia;
 using Ascenso.SharedKernel.Tiempo;
 using Microsoft.EntityFrameworkCore;
@@ -27,11 +28,15 @@ public static class DependencyInjection
 
         services.AddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));
         services.AddSingleton<AppendOnlyRegistroDecisionInterceptor>();
+        services.AddSingleton<AppendOnlyAuditoriaAccesoDenegadoInterceptor>();
         services.AddSingleton<EstadoCircuitoCatalogoS2>();
+        services.AddSingleton<EstadoCircuitoBeneficiosS4>();
 
         services.AddDbContext<PostulacionEvaluacionDbContext>((sp, options) =>
         {
-            options.AddInterceptors(sp.GetRequiredService<AppendOnlyRegistroDecisionInterceptor>());
+            options.AddInterceptors(
+                sp.GetRequiredService<AppendOnlyRegistroDecisionInterceptor>(),
+                sp.GetRequiredService<AppendOnlyAuditoriaAccesoDenegadoInterceptor>());
 
             if (configurarDbContext is not null)
             {
@@ -50,8 +55,16 @@ public static class DependencyInjection
         });
 
         services.AddScoped<ICicloPostulacionRepository, CicloPostulacionRepositoryEfCore>();
+        services.AddScoped<IPostulanteRepository, PostulanteRepository>();
+        services.AddScoped<IPostulacionRepository, PostulacionRepository>();
+        services.AddScoped<IRegistroAuditoriaAccesoDenegado, RegistroAuditoriaAccesoDenegadoEf>();
+        services.AddScoped<IUnidadAtomicaPostulacionEvaluacion, UnidadAtomicaPostulacionEvaluacionEf>();
         services.AddScoped<IEscritorOutboxPostulacionEvaluacion, EscritorOutboxPostulacionEvaluacionEfCore>();
         services.AddHttpClient<IConsultorCatalogoS2, ConsultorCatalogoS2Http>();
+        services.AddHttpClient<IConsultaBeneficiosPersona, ConsultaBeneficiosPersonaHttp>();
+
+        services.AddScoped<ProcesadorEventosIntegracionS3>();
+        services.AddHostedService<ConsumidorEventosPostulacionRabbitMqWorker>();
 
         services.AddOutboxRabbitMqDispatcher<PostulacionEvaluacionDbContext>(configuration, "s3-postulacion-evaluacion");
 
