@@ -52,6 +52,28 @@ public sealed class ArquitecturaS4Tests
     }
 
     [Fact]
+    public void Domain_DesembolsoEsEntidadInternaDelAgregadoBeca()
+    {
+        Assert.True(typeof(Ascenso.SharedKernel.TiposBase.Entidad<Guid>).IsAssignableFrom(typeof(Desembolso)));
+        Assert.False(typeof(Ascenso.SharedKernel.TiposBase.RaizDeAgregado<Guid>).IsAssignableFrom(typeof(Desembolso)));
+    }
+
+    [Fact]
+    public void Domain_PagoEsEntidadInternaDelAgregadoBeca()
+    {
+        Assert.True(typeof(Ascenso.SharedKernel.TiposBase.Entidad<Guid>).IsAssignableFrom(typeof(Pago)));
+        Assert.False(typeof(Ascenso.SharedKernel.TiposBase.RaizDeAgregado<Guid>).IsAssignableFrom(typeof(Pago)));
+    }
+
+    [Fact]
+    public void Domain_DatosPagoEsRaizDeAgregadoYConsultaDatosPagoEsEntidadInterna()
+    {
+        Assert.True(typeof(Ascenso.SharedKernel.TiposBase.RaizDeAgregado<Guid>).IsAssignableFrom(typeof(DatosPago)));
+        Assert.True(typeof(Ascenso.SharedKernel.TiposBase.Entidad<Guid>).IsAssignableFrom(typeof(ConsultaDatosPago)));
+        Assert.False(typeof(Ascenso.SharedKernel.TiposBase.RaizDeAgregado<Guid>).IsAssignableFrom(typeof(ConsultaDatosPago)));
+    }
+
+    [Fact]
     public void Application_NoReferenciaMensajeriaOutbox()
     {
         var assembly = Assembly.Load("Ascenso.S4.Becas.Application");
@@ -122,6 +144,17 @@ public sealed class ArquitecturaS4Tests
 
         Assert.NotEmpty(interfaces);
         Assert.All(interfaces, t => Assert.Equal("Ascenso.S4.Becas.Application.Puertos", t.Namespace));
+    }
+
+    [Fact]
+    public void Application_CifradoDatosPagoViveDetrasDePuerto()
+    {
+        var assembly = Assembly.Load("Ascenso.S4.Becas.Application");
+        var cifrador = assembly.GetExportedTypes().FirstOrDefault(t => t.Name == "ICifradorDatosPago");
+
+        Assert.NotNull(cifrador);
+        Assert.True(cifrador!.IsInterface);
+        Assert.Equal("Ascenso.S4.Becas.Application.Puertos", cifrador.Namespace);
     }
 
     private static bool EsInterfazRepositorio(Type tipo) =>

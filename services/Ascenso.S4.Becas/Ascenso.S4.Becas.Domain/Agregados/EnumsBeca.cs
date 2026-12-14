@@ -41,3 +41,44 @@ public enum OrigenTramo
     Oferta,
     Renovacion
 }
+
+/// <summary>
+/// Destinatario de un desembolso del calendario (DDD_v3.3 §11b, RF-19).
+/// </summary>
+public enum DestinatarioDesembolso
+{
+    Becario,
+    Universidad
+}
+
+/// <summary>
+/// Estados del desembolso programado dentro del agregado Beca (DDD_v3.3 §15.4, DDD-09).
+/// </summary>
+public enum EstadoDesembolso
+{
+    Programado,
+    Aplazado,
+    Pagado,
+    ConIncidencia,
+    Cancelado
+}
+
+/// <summary>
+/// Estados de ejecución de un pago individual asociado a un desembolso (DDD_v3.3 §11b, §15.5, RF-20).
+/// </summary>
+public enum EstadoPago
+{
+    Registrado,
+    Confirmado,
+    Fallido,
+    Devuelto
+}
+
+/// <summary>
+/// Tipo de incidencia reportada sobre un desembolso ya confirmado (HU-20.2).
+/// </summary>
+public enum TipoIncidenciaPago
+{
+    Fallido,
+    Devuelto
+}

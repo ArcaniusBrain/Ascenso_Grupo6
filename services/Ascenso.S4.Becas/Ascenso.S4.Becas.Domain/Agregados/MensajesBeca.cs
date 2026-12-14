@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Ascenso.S4.Becas.Domain.Agregados;
 
 /// <summary>
@@ -46,4 +48,52 @@ public static class MensajesBeca
     public const string SoloTitularFirmaCompromiso = "Solo el becario titular puede firmar el compromiso de su beca.";
     public const string CompromisoPendienteDesembolso = "No se pueden ejecutar desembolsos mientras la firma del compromiso siga pendiente.";
     public const string CompromisoCondicionesNoDefinidas = "El programa exige compromiso, pero aún no tiene condiciones configuradas.";
+
+    // RF-19 / HU-19.1: calendario de desembolsos.
+    public const string BecaAunNoActiva = "La beca de este becario aún no está Activa.";
+    public const string ProgramaSinMontoNiModalidad = "El programa no tiene monto ni modalidad de pago definidos.";
+    public const string DesembolsosBecaConcluida = "La beca está concluida. No recibe más desembolsos.";
+    public const string DesembolsosBecaInactiva = "La beca está inactiva y no recibe dinero en ese periodo.";
+    public const string MontoDesembolsoPositivo = "El monto de cada desembolso debe ser mayor que cero.";
+    public const string DesembolsosVacios = "Debes indicar al menos un desembolso para el periodo.";
+    public const string ConflictoConcurrenciaCalendario =
+        "El calendario de desembolsos fue modificado por otro usuario. Recarga los datos antes de reintentar.";
+    public const string AccesoDenegadoCalendario =
+        "No tienes permiso para acceder o modificar este calendario de desembolsos.";
+
+    public static string TramoPeriodoNoEncontrado(string periodo)
+        => $"La beca no tiene un monto aprobado para el periodo {periodo}.";
+
+    public static string MonedaDesembolsoIncompatible(string esperada, string recibida)
+        => $"La moneda del desembolso ({recibida}) debe coincidir con la moneda aprobada ({esperada}).";
+
+    public static string TotalProgramadoSuperaAprobado(string periodo, decimal totalProgramado, decimal montoAprobado)
+        => $"El total programado para {periodo} ({FormatearMonto(totalProgramado)}) supera lo aprobado en la oferta ({FormatearMonto(montoAprobado)}).";
+
+    // RF-20 / HU-20.1, HU-20.2, HU-20.3: pagos, incidencias y datos de pago.
+    public const string MetodoDesembolsoObligatorio = "Indica el método del desembolso.";
+    public const string CompromisoNoFirmadoDesembolso = "El becario no ha firmado el compromiso que exige el programa.";
+    public const string DestinatarioNoCoincideModalidad =
+        "El destinatario del pago debe coincidir con el definido en el calendario de la beca.";
+    public const string CodigoConfirmacionDesembolsoNoValido = "El código no es válido. No se confirmó el desembolso.";
+    public const string ExcedePresupuestoPrograma = "El desembolso excede el presupuesto aprobado del programa.";
+    public const string BecaRevocadaNoConfirmaDesembolso = "La beca fue revocada. No se puede confirmar el desembolso.";
+    public const string DesembolsoYaConfirmado = "Este desembolso ya fue confirmado.";
+    public const string ConfirmacionFallidaTrasCodigo =
+        "No se pudo confirmar el desembolso. Solicita un código nuevo e inténtalo otra vez.";
+    public const string TipoIncidenciaObligatorio = "Indica si el desembolso fue fallido o devuelto.";
+    public const string DesembolsoYaMarcadoIncidencia = "Este desembolso ya está marcado como fallido o devuelto.";
+    public const string DescripcionResolucionObligatoria = "Describe cómo se resolvió el desembolso.";
+    public const string CodigoDatosPagoNoValido = "El código no es válido. No se modificaron los datos de pago.";
+    public const string BecaRevocadaNoModificaDatosPago = "La beca está revocada y no recibirá más desembolsos.";
+    public const string BecaConcluidaNoModificaDatosPago = "La beca está concluida y no recibirá más desembolsos.";
+    public const string AccesoDenegadoDatosPago = "No tienes permiso para acceder o modificar estos datos de pago.";
+    public const string SoloTitularModificaDatosPago =
+        "Solo el becario titular puede registrar o modificar sus datos de pago.";
+
+    public static string PagoSuperaAprobado(string periodo, decimal montoAprobado)
+        => $"Este desembolso supera lo aprobado en la oferta para {periodo} ({FormatearMonto(montoAprobado)}).";
+
+    public static string FormatearMonto(decimal monto)
+        => monto.ToString("#,##0.##", CultureInfo.GetCultureInfo("es-ES"));
 }

@@ -7,4 +7,5 @@ public sealed record ActorActual(
     Guid UsuarioId,
     string Rol,
     IReadOnlyCollection<Guid>? ProgramasAsignados = null,
-    string? Cedula = null);
+    string? Cedula = null,
+    string? Nombre = null);

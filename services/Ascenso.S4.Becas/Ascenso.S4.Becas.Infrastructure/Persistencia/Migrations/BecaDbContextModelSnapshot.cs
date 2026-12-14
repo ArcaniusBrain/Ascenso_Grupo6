@@ -225,6 +225,128 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("beneficios_persona", "s4_becas");
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.ConsultaDatosPago", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ConsultadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consultado_en_utc");
+
+                    b.Property<Guid>("DatosPagoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("datos_pago_id");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("motivo");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("rol");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<string>("UsuarioNombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("usuario_nombre");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DatosPagoId", "ConsultadoEnUtc")
+                        .HasDatabaseName("ix_bitacora_consultas_datos_pago_fecha");
+
+                    b.ToTable("bitacora_consultas_datos_pago", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.DatosPago", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BecarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("becario_id");
+
+                    b.Property<DateTimeOffset>("UltimaActualizacionEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultima_actualizacion_en_utc");
+
+                    b.Property<string>("UltimaActualizacionPorNombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ultima_actualizacion_por_nombre");
+
+                    b.Property<Guid>("UltimaActualizacionPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ultima_actualizacion_por_usuario_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BecarioId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_datos_pago_becario");
+
+                    b.ToTable("datos_pago", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Desembolso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Destinatario")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("destinatario");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateOnly>("FechaPrevista")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_prevista");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("periodo");
+
+                    b.Property<Guid>("beca_id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("beca_id", "Periodo")
+                        .HasDatabaseName("ix_desembolsos_beca_beca_periodo");
+
+                    b.ToTable("desembolsos_beca", "s4_becas");
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Oferta", b =>
                 {
                     b.Property<Guid>("Id")
@@ -303,6 +425,100 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasFilter("estado = 'Pendiente'");
 
                     b.ToTable("ofertas", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Pago", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ConfirmadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmado_en_utc");
+
+                    b.Property<string>("ConfirmadoPorNombre")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("confirmado_por_nombre");
+
+                    b.Property<Guid?>("ConfirmadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("confirmado_por_usuario_id");
+
+                    b.Property<string>("DescripcionResolucion")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("descripcion_resolucion");
+
+                    b.Property<string>("Destinatario")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("destinatario");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha");
+
+                    b.Property<DateTimeOffset?>("IncidenciaRegistradaEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("incidencia_registrada_en_utc");
+
+                    b.Property<string>("IncidenciaRegistradaPorNombre")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("incidencia_registrada_por_nombre");
+
+                    b.Property<Guid?>("IncidenciaRegistradaPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("incidencia_registrada_por_usuario_id");
+
+                    b.Property<string>("Metodo")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("metodo");
+
+                    b.Property<Guid?>("PagoAnteriorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pago_anterior_id");
+
+                    b.Property<DateTimeOffset>("RegistradoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registrado_en_utc");
+
+                    b.Property<string>("RegistradoPorNombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("registrado_por_nombre");
+
+                    b.Property<Guid>("RegistradoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registrado_por_usuario_id");
+
+                    b.Property<string>("TipoIncidencia")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo_incidencia");
+
+                    b.Property<Guid>("desembolso_id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("desembolso_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("desembolso_id", "Estado")
+                        .HasDatabaseName("ix_pagos_beca_desembolso_estado");
+
+                    b.ToTable("pagos_beca", "s4_becas");
                 });
 
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Suspension", b =>
@@ -519,6 +735,13 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnType("character varying(4000)")
                         .HasColumnName("condiciones_compromiso");
 
+                    b.Property<decimal>("DesembolsadoBase")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("desembolsado_base");
+
                     b.Property<bool>("ExigeCompromiso")
                         .HasColumnType("boolean")
                         .HasColumnName("exige_compromiso");
@@ -528,18 +751,25 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnName("horas_servicio");
 
                     b.Property<string>("Modalidad")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
-                        .HasColumnName("modalidad")
-                        .HasDefaultValueSql("'PorPeriodo'");
+                        .HasColumnName("modalidad");
+
+                    b.Property<decimal?>("MontoPorPeriodo")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("monto_por_periodo");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nombre");
+
+                    b.Property<decimal?>("PresupuestoAprobado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("presupuesto_aprobado");
 
                     b.Property<string>("PromedioMinimo")
                         .HasMaxLength(20)
@@ -558,6 +788,23 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.HasKey("ProgramaId");
 
                     b.ToTable("referencia_programas", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaUniversidad", b =>
+                {
+                    b.Property<Guid>("UniversidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("universidad_id");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("UniversidadId");
+
+                    b.ToTable("referencia_universidades", "s4_becas");
                 });
 
             modelBuilder.Entity("Ascenso.SharedKernel.Trazabilidad.RegistroDecision", b =>
@@ -695,6 +942,132 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.ConsultaDatosPago", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.DatosPago", null)
+                        .WithMany("Consultas")
+                        .HasForeignKey("DatosPagoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.DatosPago", b =>
+                {
+                    b.OwnsOne("Ascenso.S4.Becas.Domain.Agregados.CuentaBancaria", "Cuenta", b1 =>
+                        {
+                            b1.Property<Guid>("DatosPagoId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Banco")
+                                .IsRequired()
+                                .HasMaxLength(120)
+                                .HasColumnType("character varying(120)")
+                                .HasColumnName("banco");
+
+                            b1.Property<string>("BancoPagoMovil")
+                                .HasMaxLength(120)
+                                .HasColumnType("character varying(120)")
+                                .HasColumnName("banco_pago_movil");
+
+                            b1.Property<string>("CedulaTitular")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("cedula_titular");
+
+                            b1.Property<string>("TelefonoPagoMovil")
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("telefono_pago_movil");
+
+                            b1.Property<string>("TipoCuenta")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("tipo_cuenta");
+
+                            b1.Property<string>("Titular")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("titular");
+
+                            b1.HasKey("DatosPagoId");
+
+                            b1.ToTable("datos_pago", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DatosPagoId");
+
+                            b1.OwnsOne("Ascenso.S4.Becas.Domain.Agregados.NumeroCuentaCifrado", "Numero", b2 =>
+                                {
+                                    b2.Property<Guid>("CuentaBancariaDatosPagoId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<string>("UltimosDigitos")
+                                        .IsRequired()
+                                        .HasMaxLength(4)
+                                        .HasColumnType("character varying(4)")
+                                        .HasColumnName("numero_cuenta_ultimos_digitos");
+
+                                    b2.Property<string>("ValorCifrado")
+                                        .IsRequired()
+                                        .HasMaxLength(1000)
+                                        .HasColumnType("character varying(1000)")
+                                        .HasColumnName("numero_cuenta_cifrado");
+
+                                    b2.HasKey("CuentaBancariaDatosPagoId");
+
+                                    b2.ToTable("datos_pago", "s4_becas");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("CuentaBancariaDatosPagoId");
+                                });
+
+                            b1.Navigation("Numero")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Cuenta")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Desembolso", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Beca", null)
+                        .WithMany("Desembolsos")
+                        .HasForeignKey("beca_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "Monto", b1 =>
+                        {
+                            b1.Property<Guid>("DesembolsoId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Cantidad")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("monto_cantidad");
+
+                            b1.Property<string>("Moneda")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("monto_moneda");
+
+                            b1.HasKey("DesembolsoId");
+
+                            b1.ToTable("desembolsos_beca", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DesembolsoId");
+                        });
+
+                    b.Navigation("Monto")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Oferta", b =>
                 {
                     b.OwnsOne("Ascenso.S4.Becas.Domain.Agregados.CondicionesPermanencia", "Condiciones", b1 =>
@@ -751,6 +1124,42 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
 
                     b.Navigation("Condiciones")
                         .IsRequired();
+
+                    b.Navigation("Monto")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Pago", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Desembolso", null)
+                        .WithMany("Pagos")
+                        .HasForeignKey("desembolso_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "Monto", b1 =>
+                        {
+                            b1.Property<Guid>("PagoId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Cantidad")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("monto_cantidad");
+
+                            b1.Property<string>("Moneda")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("monto_moneda");
+
+                            b1.HasKey("PagoId");
+
+                            b1.ToTable("pagos_beca", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PagoId");
+                        });
 
                     b.Navigation("Monto")
                         .IsRequired();
@@ -867,6 +1276,8 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
 
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Beca", b =>
                 {
+                    b.Navigation("Desembolsos");
+
                     b.Navigation("Suspensiones");
 
                     b.Navigation("Tramos");
@@ -875,6 +1286,16 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.BeneficiosPersona", b =>
                 {
                     b.Navigation("Beneficios");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.DatosPago", b =>
+                {
+                    b.Navigation("Consultas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Desembolso", b =>
+                {
+                    b.Navigation("Pagos");
                 });
 #pragma warning restore 612, 618
         }
