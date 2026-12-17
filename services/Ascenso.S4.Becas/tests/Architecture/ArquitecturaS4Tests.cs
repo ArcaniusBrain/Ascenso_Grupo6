@@ -157,6 +157,32 @@ public sealed class ArquitecturaS4Tests
         Assert.Equal("Ascenso.S4.Becas.Application.Puertos", cifrador.Namespace);
     }
 
+    [Fact]
+    public void Application_DobleBeneficioSoloDependeDePuertosYDominio()
+    {
+        // excluir-beca-revocada-del-doble-beneficio: el caso de uso no conoce RabbitMQ, EF Core ni Infrastructure;
+        // el consumidor vive en Infrastructure/Mensajeria y solo le envía el command.
+        const string espacio = "Ascenso.S4.Becas.Application.CasosDeUso.DobleBeneficio";
+        var assembly = Assembly.Load("Ascenso.S4.Becas.Application");
+        var tipos = assembly.GetTypes().Where(t => t.Namespace == espacio).ToArray();
+
+        Assert.NotEmpty(tipos);
+
+        var dependencias = tipos
+            .SelectMany(t => t.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                .SelectMany(c => c.GetParameters().Select(p => p.ParameterType))
+                .Concat(t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                    .Select(f => f.FieldType)))
+            .Select(t => t.Namespace ?? string.Empty)
+            .Distinct()
+            .ToArray();
+
+        foreach (var prohibido in PrefijosInfraestructuraProhibidos.Append("Ascenso.S4.Becas.Infrastructure"))
+        {
+            Assert.DoesNotContain(dependencias, d => d.StartsWith(prohibido, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
     private static bool EsInterfazRepositorio(Type tipo) =>
         tipo.IsInterface && tipo.Name.StartsWith('I') && tipo.Name.EndsWith("Repository", StringComparison.Ordinal);
 
