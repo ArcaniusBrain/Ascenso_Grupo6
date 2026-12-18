@@ -4,9 +4,9 @@
 
 ## 1. Domain
 
-- [ ] 1.1 Agregar a `SolicitudRenovacion` la resolución (`ResueltaPor`, `ResueltaUtc`, `JustificacionResolucion`) y los métodos internos `Aprobar` y `Rechazar`, que solo parten de *Pendiente*. Verificación: pruebas unitarias de la máquina de estados de §15.11 (no se resuelve dos veces).
-- [ ] 1.2 Crear el value object `ResultadoCumplimiento` (`Cumple`, `NoCumple`) e implementar `Beca.AprobarRenovacion` con el orden de `design.md` §2, el tramo `OrigenTramo.Renovacion` con `MontoComprometido`, la transición *Activa* → *Renovada* y los eventos de dominio `RenovacionAprobada` y `BecaRenovada`. Verificación: `tests/Unit/ResolucionRenovacionTests.cs` nombra HU-26.2 E1, E2 ("No cumple" → "El becario no tiene una evaluación de cumplimiento favorable."), "Sin evaluación de cumplimiento" (`null` → mismo literal), E7 (el tramo nuevo tiene el monto comprometido) y E8 (beca *Revocada* con evaluación "Cumple" → rechazo por estado).
-- [ ] 1.3 Implementar `Beca.RechazarRenovacion` (justificación obligatoria; el estado de la beca no cambia, también si está *Suspendida* o *Revocada*) con el evento de dominio `RenovacionRechazada`. Verificación: pruebas unitarias que nombran HU-26.2 E13 (la beca sigue *Activa*) y el rechazo sobre una beca *Revocada*.
+- [x] 1.1 Agregar a `SolicitudRenovacion` la resolución (`ResueltaPor`, `ResueltaUtc`, `JustificacionResolucion`) y los métodos internos `Aprobar` y `Rechazar`, que solo parten de *Pendiente*. Verificación: pruebas unitarias de la máquina de estados de §15.11 (no se resuelve dos veces).
+- [x] 1.2 Crear el value object `ResultadoCumplimiento` (`Cumple`, `NoCumple`) e implementar `Beca.AprobarRenovacion` con el orden de `design.md` §2, el tramo `OrigenTramo.Renovacion` con `MontoComprometido`, la transición *Activa* → *Renovada* y los eventos de dominio `RenovacionAprobada` y `BecaRenovada`. Verificación: `tests/Unit/ResolucionRenovacionTests.cs` nombra HU-26.2 E1, E2 ("No cumple" → "El becario no tiene una evaluación de cumplimiento favorable."), "Sin evaluación de cumplimiento" (`null` → mismo literal), E7 (el tramo nuevo tiene el monto comprometido) y E8 (beca *Revocada* con evaluación "Cumple" → rechazo por estado).
+- [x] 1.3 Implementar `Beca.RechazarRenovacion` (justificación obligatoria; el estado de la beca no cambia, también si está *Suspendida* o *Revocada*) con el evento de dominio `RenovacionRechazada`. Verificación: pruebas unitarias que nombran HU-26.2 E13 (la beca sigue *Activa*) y el rechazo sobre una beca *Revocada*.
 
 ## 2. Application
 
