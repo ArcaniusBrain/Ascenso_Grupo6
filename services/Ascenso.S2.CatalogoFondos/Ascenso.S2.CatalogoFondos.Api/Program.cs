@@ -562,6 +562,50 @@ app.MapPut("/api/v1/programas/{programaId:guid}/compromiso", async (
     return Results.Ok(detalle);
 });
 
+// ── Política de consecuencias del programa (RF-25: HU-25.1) ───────────────────
+// Recurso propio: no se incluye en el detalle general del programa porque solo la ven el coordinador del programa y
+// Dirección (HU-25.1 E7, design.md §3).
+app.MapGet("/api/v1/programas/{programaId:guid}/politica-consecuencias", async (
+    Guid programaId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    return Results.Ok(await mediator.Send(new ConsultarPoliticaConsecuenciasQuery(actor, programaId), ct));
+});
+
+app.MapPut("/api/v1/programas/{programaId:guid}/politica-consecuencias", async (
+    Guid programaId,
+    HttpContext http,
+    ConfigurarPoliticaConsecuenciasRequest body,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    Guid? correlationId = http.Request.Headers.TryGetValue("X-Correlation-Id", out var corrHeader)
+        && Guid.TryParse(corrHeader.ToString(), out var corrGuid)
+        && corrGuid != Guid.Empty
+        ? corrGuid
+        : null;
+
+    var politica = await mediator.Send(
+        new ConfigurarPoliticaConsecuenciasCommand(actor, programaId, body.Contempladas, body.Descripcion, correlationId),
+        ct);
+
+    return Results.Ok(politica);
+});
+
 // ── Donantes y aportes (RF-13: HU-13.1 y HU-13.2) ─────────────────────────────
 app.MapGet("/api/v1/donantes", async (HttpContext http, IMediator mediator, CancellationToken ct) =>
 {
@@ -951,6 +995,11 @@ public sealed record ConfigurarCondicionesRequest(
     IReadOnlyList<string>? ReportesExigidos,
     int? DuracionMaxPausaMeses,
     string? DescripcionRenovacion);
+
+/// <summary>Cuerpo de <c>PUT /api/v1/programas/{programaId}/politica-consecuencias</c> (HU-25.1).</summary>
+public sealed record ConfigurarPoliticaConsecuenciasRequest(
+    IReadOnlyList<string>? Contempladas,
+    string? Descripcion);
 
 public sealed record ConfigurarCompromisoProgramaRequest(
     bool ExigeCompromiso,

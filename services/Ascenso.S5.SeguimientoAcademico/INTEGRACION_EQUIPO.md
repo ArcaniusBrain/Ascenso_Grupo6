@@ -48,3 +48,81 @@ La siembra solo corre en `Development`, es idempotente y toma los datos de `apps
 - **Entrega sin fecha límite registrada:** el reporte se registra sin marca de tardío. Pendiente de confirmar con el cliente.
 - **Varios reportes de la misma beca y periodo:** se aceptan y coexisten, todos append-only (Anexo B `HU-24.1` #1 y `HU-24.2` #2). `RF-25` decidirá cuál evalúa.
 - **Estado de la beca:** no se filtra para entregar (Anexo B `HU-24.1` #2).
+
+---
+
+## `RF-25` · Evaluar el cumplimiento de las condiciones de permanencia (`evaluar-cumplimiento-permanencia`)
+
+- **Estado:** `HU-25.1` implementada en su parte de evaluación (Escenarios 3, 4, 5, 6, 8, 10 y 11). La política de consecuencias (E1, E2, E7 y E9) va en `definir-politica-consecuencias` (S2) y `HU-25.2` en `aplicar-consecuencia-incumplimiento` (S4).
+- **Migración:** `AgregarEvaluacionCumplimiento`, con las tablas `evaluaciones_cumplimiento` (índice único por `reporte_id`), `resultados_condicion` y `referencia_condiciones_programa`.
+- **Agregado:** `EvaluacionCumplimiento`, uno por reporte. Guarda una copia de las etiquetas evaluadas, el resultado `CUMPLE` o `NO_CUMPLE`, el evaluador y la fecha. No cambia el estado de la beca.
+- **Trazabilidad:** cada evaluación deja un `RegistroDecision` `CUMPLIMIENTO_EVALUADO` y publica `DecisionRegistrada.v1`. Con "No cumple" publica además `IncumplimientoDetectado.v1`. Todo va en la misma transacción.
+- **Endpoints públicos** (solo el coordinador del programa; documentados en `contracts/openapi.yaml`):
+  - `GET /api/v1/seguimiento/evaluaciones-cumplimiento/pendientes?programaId=&codigoPeriodo=`
+  - `GET /api/v1/reportes-academicos/{reporteId}/evaluacion-cumplimiento`
+  - `POST /api/v1/reportes-academicos/{reporteId}/evaluacion-cumplimiento` con `{ resultados: [{ condicion, cumple }] }`
+- **Etiquetas de las condiciones:** "Promedio mínimo {n}" (coma decimal), "Horas de servicio {n}" si el programa las exige, y cada reporte exigido con el texto de `HU-11.2`. El frontend debe enviar exactamente las etiquetas que devuelve el `GET`.
+
+### Referencias locales nuevas
+
+| Tabla en `s5_seguimiento` | Fuente | Estado |
+|---|---|---|
+| `referencia_condiciones_programa` | `CondicionesPermanenciaConfiguradas.v1` de S2 (mismo consumidor `ProyectorReferenciasSeguimiento`). Descarta fotos más viejas que la guardada. | **Conectado**. Los programas configurados antes de este cambio se pueden sembrar en desarrollo con `SembradoDesarrollo:Condiciones` |
+
+### Conexiones por compañero
+
+| Compañero | Qué conecta / comparte | Punto exacto en código | Qué queda pendiente |
+|---|---|---|---|
+| **Jesús** (S2 — programas) | Condiciones de permanencia del programa (`HU-11.2`). | `ConfigurarCondicionesProgramaHandler` publica `CondicionesPermanenciaConfiguradas.v1`; ver `services/Ascenso.S2.CatalogoFondos/INTEGRACION_EQUIPO.md` | Revisar y aprobar el contrato nuevo en `Ascenso.Contracts`. Acordar `definir-politica-consecuencias` (política en `Programa`). |
+| **Leonel / Sebas** (S4 — `aplicar-consecuencia-incumplimiento`) | Casos "No cumple" pendientes de consecuencia. | `IncumplimientoDetectado.v1` (`EvaluacionCumplimientoId`, `ReporteId`, `BecaId`, `CodigoPeriodo`, `CondicionesIncumplidas`) | Resuelto en `aplicar-consecuencia-incumplimiento` (ver la sección siguiente): S4 lleva la lista de pendientes y aplica la consecuencia; S5 la registra al consumir `ConsecuenciaPermanenciaAplicada.v1`. `R41` = orden de gravedad (DDD-19). |
+| **Daniel** (S6 — alertas y panel `HU-40.1`) | Becarios en riesgo y línea de tiempo. | `IncumplimientoDetectado.v1` y `DecisionRegistrada.v1` (`CUMPLIMIENTO_EVALUADO`) | Consumir ambos eventos (`design.md`, pregunta abierta 7). |
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Contrato nuevo `CondicionesPermanenciaConfiguradasV1` en `building-blocks/Ascenso.Contracts/Eventos/EventosCatalogoFondosV1.cs` | Todo el equipo | `Ascenso.Contracts` es compartido y cualquier cambio exige acuerdo de todos (`openspec/config.yaml`). | **Pendiente** |
+| 2 | Publicación del evento en S2 desde `ConfigurarCondicionesProgramaHandler` (`HU-11.2`), sin cambios de dominio, ruta ni migración | Jesús (dueño de S2) | El cambio vive en un servicio de otro integrante. | **Pendiente** |
+| 3 | Relación **Fondos → Seguimiento** (*Customer / Supplier*) en el Context Map y entrada **DDD-16** en `docs/dominio/DDD_v3.3.md` | Todo el equipo | El DDD es un documento compartido; el cambio es aditivo y no toca agregados ni invariantes. | **Pendiente** |
+| 4 | Campos `DuracionMaxPausaMeses` y `DescripcionRenovacion` dentro del evento, aunque S5 no los usa | Leonel y Sebas (S4, `RF-26` y `RF-27`) | Evitan una `v2` del evento cuando S4 los necesite. Si el equipo prefiere un evento mínimo, se quitan antes de fusionar. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+**Política de consecuencias (`definir-politica-consecuencias`):** vive en S2 (`Programa`), no en S5. Sus acuerdos (contrato `PoliticaConsecuenciasConfiguradaV1`, cambio de dominio con Jesús y DDD-17) están en la tabla de `services/Ascenso.S2.CatalogoFondos/INTEGRACION_EQUIPO.md`.
+
+### Decisiones provisionales (`evaluar-cumplimiento-permanencia/design.md` §6 y preguntas abiertas)
+
+- **Programa sin condiciones conocidas:** el detalle trae las condiciones vacías y el registro responde `422` con "Este programa no tiene condiciones de permanencia definidas." (literal de `HU-25.1` FA-2, reutilizado en la evaluación).
+- **Condiciones evaluadas:** se usan las vigentes del programa, no las informadas en la oferta. Pendiente de confirmar con el cliente.
+- **Varios reportes del mismo periodo:** cada reporte recibe su propia evaluación.
+
+---
+
+## `RF-25` · Consecuencia aplicada y vista del becario (`aplicar-consecuencia-incumplimiento`, `HU-25.2`)
+
+- **Estado:** `HU-25.2` implementada del lado de S5 (Escenarios 4, 5, 6 y 9). La consecuencia la aplica S4 (Escenarios 1, 2, 3, 7, 8, 10, 11 y 12); ver `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`.
+- **Dominio (DDD §12, DDD-18):** `EvaluacionCumplimiento.RegistrarConsecuencia(tipo, siguientePaso, aplicadaUtc)`. Solo se admite con resultado `NO_CUMPLE`, es idempotente (si ya hay una consecuencia no cambia nada) y sube `Version`. Enumeración local `Consecuencia` con los mismos nombres que S2 y S4. No recibe la justificación interna.
+- **Migración:** `AgregarConsecuenciaEvaluacion`, con las columnas *nullable* `consecuencia`, `siguiente_paso` y `consecuencia_aplicada_utc` en `evaluaciones_cumplimiento`.
+- **Consumidor:** `ProyectorReferenciasSeguimiento` suma el `case` y la *routing key* `ConsecuenciaPermanenciaAplicada.v1` (S4), con Inbox. No deja `RegistroDecision`, porque la decisión ya está registrada en S4.
+- **Endpoint público** (solo el becario dueño; una beca ajena responde `404`, E6): `GET /api/v1/seguimiento/mis-evaluaciones-permanencia?becaId=`. Devuelve por evaluación el resultado, las condiciones incumplidas, el periodo, la consecuencia, el siguiente paso y un `mensaje`:
+  - Con "Cumple": "Cumples las condiciones de permanencia del periodo {periodo}." (E5).
+  - Con `REVOCACION`: "Tu beca no puede reactivarse. Para continuar, debes postular de nuevo." (E9).
+  - Ambos son textos técnicos: la HU describe qué se indica, pero no fija el literal.
+
+### Conexiones por compañero
+
+| Compañero | Qué conecta / comparte | Punto exacto en código | Qué queda pendiente |
+|---|---|---|---|
+| **Sebas** (S4) | Consecuencia aplicada sobre la beca. | `ConsecuenciaPermanenciaAplicada.v1` (`EvaluacionCumplimientoId`, `BecaId`, `CodigoPeriodo`, `CondicionesIncumplidas`, `Consecuencia`, `SiguientePaso`, `AplicadaUtc`) | Ninguno. |
+| **Daniel** (S6) | Notificación al becario (`HU-29.1`). | El mismo evento, que también llega a S6. | Ver el acuerdo 3 de S4. |
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 5 | Contrato nuevo `ConsecuenciaPermanenciaAplicadaV1` (S4 → S5, S6) en `building-blocks/Ascenso.Contracts/Eventos/EventosBecasV1.cs` | Todo el equipo | `Ascenso.Contracts` es compartido (`openspec/config.yaml`). Es el mismo acuerdo 2 de S4. | **Pendiente** |
+| 6 | Entidad nueva `ConsecuenciaPermanencia` en `Beca` (S4) que alimenta `RegistrarConsecuencia` | Leonel (`Beca` compartido) | Es el mismo acuerdo 1 de S4. | **Pendiente** |
+| 7 | Notificación al becario de la consecuencia (`HU-29.1`) desde S6 | Daniel (S6) | Es el mismo acuerdo 3 de S4. | **Pendiente** |
+| 8 | Entradas **DDD-18** y **DDD-19** (`R41` = orden de gravedad) en `docs/dominio/DDD_v3.3.md` | Todo el equipo | El DDD es compartido. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.

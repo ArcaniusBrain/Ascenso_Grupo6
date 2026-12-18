@@ -36,6 +36,9 @@ public sealed class ArranqueS5Tests
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(entorno);
+            // RF-25: condiciones de permanencia de un programa configurado antes de que S2 publicara el evento.
+            builder.UseSetting("SembradoDesarrollo:Condiciones:0:ProgramaId", Datos.BecasIngenieria.ToString());
+            builder.UseSetting("SembradoDesarrollo:Condiciones:0:PromedioMinimo", "14");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<SeguimientoDbContext>>();
@@ -49,6 +52,8 @@ public sealed class ArranqueS5Tests
         await using var db = bd.CrearContexto();
         var periodos = await db.ReferenciasPeriodos.CountAsync();
         Assert.Equal(debeSembrar, periodos > 0);
+        var condiciones = await db.ReferenciasCondicionesPrograma.CountAsync();
+        Assert.Equal(debeSembrar, condiciones > 0);
     }
 
     [Fact]

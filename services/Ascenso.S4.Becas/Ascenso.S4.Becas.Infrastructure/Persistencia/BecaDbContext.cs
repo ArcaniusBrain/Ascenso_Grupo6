@@ -24,6 +24,9 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
     public DbSet<ReferenciaUniversidad> ReferenciasUniversidades => Set<ReferenciaUniversidad>();
     public DbSet<ReferenciaCostoMatricula> CostosMatriculaVigentes => Set<ReferenciaCostoMatricula>();
     public DbSet<ReferenciaPostulacionSeleccionada> PostulacionesSeleccionadas => Set<ReferenciaPostulacionSeleccionada>();
+    public DbSet<ConsecuenciaPermanencia> ConsecuenciasPermanencia => Set<ConsecuenciaPermanencia>();
+    public DbSet<ReferenciaPoliticaConsecuencias> PoliticasConsecuencias => Set<ReferenciaPoliticaConsecuencias>();
+    public DbSet<CasoIncumplimientoLocal> CasosIncumplimiento => Set<CasoIncumplimientoLocal>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<RegistroDecision> RegistrosDecision => Set<RegistroDecision>();
@@ -78,6 +81,14 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Navigation(x => x.Desembolsos).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // RF-25 / HU-25.2: consecuencias por incumplimiento de permanencia dentro del agregado (DDD-18).
+            builder.HasMany(x => x.ConsecuenciasPermanencia)
+                .WithOne()
+                .HasForeignKey("beca_id")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Navigation(x => x.ConsecuenciasPermanencia).UsePropertyAccessMode(PropertyAccessMode.Field);
 
             builder.Ignore(x => x.SuspensionVigente);
             builder.Ignore(x => x.DesembolsosEnPausa);
@@ -215,6 +226,61 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.HasIndex(x => x.FechaRevision)
                 .HasDatabaseName("ix_suspensiones_beca_revision_pendiente")
                 .HasFilter("fin_utc IS NULL AND aviso_revision_enviado_utc IS NULL");
+        });
+
+        modelBuilder.Entity<ConsecuenciaPermanencia>(builder =>
+        {
+            builder.ToTable("consecuencias_permanencia");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property<Guid>("beca_id").HasColumnName("beca_id").IsRequired();
+            builder.Property(x => x.EvaluacionCumplimientoId).HasColumnName("evaluacion_cumplimiento_id").IsRequired();
+
+            builder.Property(x => x.CodigoPeriodo)
+                .HasColumnName("codigo_periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.Property(x => x.CondicionesIncumplidas).HasColumnName("condiciones_incumplidas").ComoJson().IsRequired();
+            builder.Property(x => x.Tipo).HasColumnName("tipo").HasConversion<string>().HasMaxLength(30).IsRequired();
+            builder.Property(x => x.SiguientePaso).HasColumnName("siguiente_paso").HasMaxLength(2000).IsRequired();
+
+            builder.Property(x => x.Justificacion)
+                .HasColumnName("justificacion")
+                .HasConversion(j => j.Texto, v => new Justificacion(v))
+                .HasMaxLength(2000)
+                .IsRequired();
+
+            builder.Property(x => x.AutorId).HasColumnName("autor_id").IsRequired();
+            builder.Property(x => x.AplicadaUtc).HasColumnName("aplicada_utc").IsRequired();
+
+            // Una consecuencia por evaluación dentro de la beca (design.md §3, Anexo B HU-25.2 #1 provisional).
+            builder.HasIndex("beca_id", nameof(ConsecuenciaPermanencia.EvaluacionCumplimientoId))
+                .IsUnique()
+                .HasDatabaseName("ux_consecuencias_permanencia_beca_evaluacion");
+        });
+
+        modelBuilder.Entity<ReferenciaPoliticaConsecuencias>(builder =>
+        {
+            builder.ToTable("referencia_politicas_consecuencias");
+            builder.HasKey(x => x.ProgramaId);
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").ValueGeneratedNever();
+            builder.Property(x => x.Contempladas).HasColumnName("contempladas").ComoJson().IsRequired();
+            builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
+        });
+
+        modelBuilder.Entity<CasoIncumplimientoLocal>(builder =>
+        {
+            builder.ToTable("casos_incumplimiento");
+            builder.HasKey(x => x.EvaluacionCumplimientoId);
+            builder.Property(x => x.EvaluacionCumplimientoId).HasColumnName("evaluacion_cumplimiento_id").ValueGeneratedNever();
+            builder.Property(x => x.ReporteId).HasColumnName("reporte_id").IsRequired();
+            builder.Property(x => x.BecaId).HasColumnName("beca_id").IsRequired();
+            builder.Property(x => x.CodigoPeriodo).HasColumnName("codigo_periodo").HasMaxLength(20).IsRequired();
+            builder.Property(x => x.CondicionesIncumplidas).HasColumnName("condiciones_incumplidas").ComoJson().IsRequired();
+            builder.Property(x => x.DetectadoUtc).HasColumnName("detectado_utc").IsRequired();
+            builder.HasIndex(x => x.BecaId).HasDatabaseName("ix_casos_incumplimiento_beca");
         });
 
         modelBuilder.Entity<TramoBeca>(builder =>

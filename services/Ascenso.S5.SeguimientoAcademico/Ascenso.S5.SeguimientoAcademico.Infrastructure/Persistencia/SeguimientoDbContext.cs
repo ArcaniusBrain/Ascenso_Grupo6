@@ -17,6 +17,8 @@ public sealed class SeguimientoDbContext(DbContextOptions<SeguimientoDbContext> 
     public DbSet<ReferenciaPeriodoRegistrado> ReferenciasPeriodos => Set<ReferenciaPeriodoRegistrado>();
     public DbSet<ReferenciaUniversidadAliada> ReferenciasUniversidades => Set<ReferenciaUniversidadAliada>();
     public DbSet<ReferenciaPersonaBecaria> ReferenciasPersonas => Set<ReferenciaPersonaBecaria>();
+    public DbSet<EvaluacionCumplimiento> EvaluacionesCumplimiento => Set<EvaluacionCumplimiento>();
+    public DbSet<ReferenciaCondicionesPrograma> ReferenciasCondicionesPrograma => Set<ReferenciaCondicionesPrograma>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<RegistroDecision> RegistrosDecision => Set<RegistroDecision>();
@@ -127,6 +129,58 @@ public sealed class SeguimientoDbContext(DbContextOptions<SeguimientoDbContext> 
             builder.HasKey(x => x.PostulanteId);
             builder.Property(x => x.PostulanteId).HasColumnName("postulante_id").ValueGeneratedNever();
             builder.Property(x => x.NombreCompleto).HasColumnName("nombre_completo").HasMaxLength(200).IsRequired();
+        });
+
+        modelBuilder.Entity<EvaluacionCumplimiento>(builder =>
+        {
+            builder.ToTable("evaluaciones_cumplimiento");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.ReporteId).HasColumnName("reporte_id").IsRequired();
+            builder.Property(x => x.BecaId).HasColumnName("beca_id").IsRequired();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+            builder.Property(x => x.Periodo)
+                .HasColumnName("codigo_periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+            builder.Property(x => x.Resultado).HasColumnName("resultado").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.Property(x => x.EvaluadorId).HasColumnName("evaluador_id").IsRequired();
+            builder.Property(x => x.EvaluadoUtc).HasColumnName("evaluado_utc").IsRequired();
+            // HU-25.2: consecuencia aplicada en S4, reflejada al consumir ConsecuenciaPermanenciaAplicada.v1 (design.md §7).
+            builder.Property(x => x.Consecuencia).HasColumnName("consecuencia").HasConversion<string>().HasMaxLength(30);
+            builder.Property(x => x.SiguientePaso).HasColumnName("siguiente_paso").HasMaxLength(2000);
+            builder.Property(x => x.ConsecuenciaAplicadaUtc).HasColumnName("consecuencia_aplicada_utc");
+            builder.Ignore(x => x.CondicionesIncumplidas);
+            builder.ConfigurarVersionExplicita<EvaluacionCumplimiento, Guid>();
+
+            builder.OwnsMany(x => x.Resultados, resultado =>
+            {
+                resultado.ToTable("resultados_condicion");
+                resultado.Property<Guid>("EvaluacionId").HasColumnName("evaluacion_id");
+                resultado.WithOwner().HasForeignKey("EvaluacionId");
+                resultado.HasKey("EvaluacionId", nameof(ResultadoCondicion.Orden));
+                resultado.Property(r => r.Orden).HasColumnName("orden").ValueGeneratedNever();
+                resultado.Property(r => r.Condicion).HasColumnName("condicion").HasMaxLength(300).IsRequired();
+                resultado.Property(r => r.Cumple).HasColumnName("cumple").IsRequired();
+            });
+            builder.Navigation(x => x.Resultados).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // HU-25.1 FA-5 / E8 (Anexo A): una sola evaluación válida por reporte, también entre sesiones simultáneas.
+            builder.HasIndex(x => x.ReporteId).IsUnique().HasDatabaseName("ux_evaluaciones_cumplimiento_reporte");
+            builder.HasIndex(x => new { x.ProgramaId, x.Resultado }).HasDatabaseName("ix_evaluaciones_cumplimiento_programa_resultado");
+        });
+
+        modelBuilder.Entity<ReferenciaCondicionesPrograma>(builder =>
+        {
+            builder.ToTable("referencia_condiciones_programa");
+            builder.HasKey(x => x.ProgramaId);
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").ValueGeneratedNever();
+            builder.Property(x => x.PromedioMinimo).HasColumnName("promedio_minimo").HasPrecision(5, 2).IsRequired();
+            builder.Property(x => x.ExigeHorasServicio).HasColumnName("exige_horas_servicio").IsRequired();
+            builder.Property(x => x.HorasServicio).HasColumnName("horas_servicio");
+            builder.Property(x => x.ReportesExigidos).HasColumnName("reportes_exigidos").HasMaxLength(2000).IsRequired();
+            builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
         });
 
         modelBuilder.ConfigurarOutboxEInbox();

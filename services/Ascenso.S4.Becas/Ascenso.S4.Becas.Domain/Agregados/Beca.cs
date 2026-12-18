@@ -8,13 +8,15 @@ namespace Ascenso.S4.Becas.Domain.Agregados;
 /// <summary>
 /// Agregado Beca (DDD_v3.3 §11b, §15.2, ADR-16, ADR-25).
 /// Esqueleto compartido de RF-18 más el ciclo de vida de la suspensión (RF-21: HU-21.1, HU-21.2, HU-21.3).
-/// Las demás transiciones se incorporan en sus RF sin acoplar RF-18.
+/// Las demás transiciones se incorporan en sus RF sin acoplar RF-18. RF-25 (HU-25.2, DDD-18) agrega la entidad interna
+/// <see cref="ConsecuenciaPermanencia"/>, que reutiliza la suspensión y la revocación.
 /// </summary>
 public sealed class Beca : RaizDeAgregado<Guid>
 {
     private readonly List<TramoBeca> _tramos = [];
     private readonly List<Suspension> _suspensiones = [];
     private readonly List<Desembolso> _desembolsos = [];
+    private readonly List<ConsecuenciaPermanencia> _consecuenciasPermanencia = [];
 
     public Guid PostulanteId { get; private set; }
     public Guid ProgramaId { get; private set; }
@@ -39,6 +41,9 @@ public sealed class Beca : RaizDeAgregado<Guid>
 
     /// <summary>Calendario de desembolsos programados y ejecutados de la beca (RF-19, RF-20).</summary>
     public IReadOnlyCollection<Desembolso> Desembolsos => _desembolsos.AsReadOnly();
+
+    /// <summary>Consecuencias aplicadas por incumplimiento de permanencia (RF-25, HU-25.2, DDD-18).</summary>
+    public IReadOnlyCollection<ConsecuenciaPermanencia> ConsecuenciasPermanencia => _consecuenciasPermanencia.AsReadOnly();
 
     /// <summary>Suspensión o pausa vigente (sin fin registrado), si la hay.</summary>
     public Suspension? SuspensionVigente => _suspensiones.SingleOrDefault(s => s.EstaVigente);
@@ -72,7 +77,8 @@ public sealed class Beca : RaizDeAgregado<Guid>
         Guid? universidadId = null,
         bool exigeCompromiso = false,
         Compromiso? compromiso = null,
-        IEnumerable<Desembolso>? desembolsos = null)
+        IEnumerable<Desembolso>? desembolsos = null,
+        IEnumerable<ConsecuenciaPermanencia>? consecuencias = null)
         : base(id)
     {
         if (id == Guid.Empty)
@@ -124,6 +130,11 @@ public sealed class Beca : RaizDeAgregado<Guid>
         if (desembolsos is not null)
         {
             _desembolsos.AddRange(desembolsos);
+        }
+
+        if (consecuencias is not null)
+        {
+            _consecuenciasPermanencia.AddRange(consecuencias);
         }
 
         if (_suspensiones.Count(s => s.EstaVigente) > 1)
@@ -190,6 +201,14 @@ public sealed class Beca : RaizDeAgregado<Guid>
         DateTimeOffset ahoraUtc,
         Guid? suspensionId = null)
     {
+        var suspension = EjecutarSuspension(motivo, accionRequerida, fechaRevision, indefinida, ahoraUtc, suspensionId);
+        IncrementarVersion();
+        return suspension;
+    }
+
+    /// <summary>Reglas de la suspensión sin cambiar la beca (HU-21.1): estado, motivo, acción requerida y revisión.</summary>
+    private void ValidarSuspension(string? motivo, string? accionRequerida, DateOnly? fechaRevision, bool indefinida)
+    {
         if (EvaluarSuspension() is { } impedimento)
         {
             throw new ExcepcionDeDominio(impedimento.Mensaje, impedimento.Codigo);
@@ -210,11 +229,26 @@ public sealed class Beca : RaizDeAgregado<Guid>
         {
             throw new ExcepcionDeDominio(MensajesBeca.FechaRevisionOIndefinida, "FECHA_REVISION_O_INDEFINIDA");
         }
+    }
+
+    /// <summary>
+    /// Suspende sin incrementar <see cref="RaizDeAgregado{TId}.Version"/>: lo hace quien la invoca, una sola vez por
+    /// operación (DDD-07), tanto <see cref="Suspender"/> como <see cref="AplicarConsecuenciaPermanencia"/>.
+    /// </summary>
+    private Suspension EjecutarSuspension(
+        string? motivo,
+        string? accionRequerida,
+        DateOnly? fechaRevision,
+        bool indefinida,
+        DateTimeOffset ahoraUtc,
+        Guid? suspensionId)
+    {
+        ValidarSuspension(motivo, accionRequerida, fechaRevision, indefinida);
 
         var suspension = new Suspension(
             suspensionId ?? Guid.NewGuid(),
             TipoSuspension.Suspension,
-            new Justificacion(motivo),
+            new Justificacion(motivo!),
             accionRequerida,
             indefinida ? null : fechaRevision,
             ahoraUtc);
@@ -232,8 +266,6 @@ public sealed class Beca : RaizDeAgregado<Guid>
                 desembolso.Aplazar();
             }
         }
-
-        IncrementarVersion();
 
         Registrar(new BecaSuspendida(
             Id,
@@ -308,6 +340,17 @@ public sealed class Beca : RaizDeAgregado<Guid>
     /// </summary>
     public Dinero Revocar(string? motivo, bool incumplimientoGrave, DateTimeOffset ahoraUtc)
     {
+        var noDesembolsado = EjecutarRevocacion(motivo, incumplimientoGrave, ahoraUtc);
+        IncrementarVersion();
+        return noDesembolsado;
+    }
+
+    /// <summary>
+    /// Revoca sin incrementar <see cref="RaizDeAgregado{TId}.Version"/>: lo hace quien la invoca, una sola vez por
+    /// operación (DDD-07), tanto <see cref="Revocar"/> como <see cref="AplicarConsecuenciaPermanencia"/>.
+    /// </summary>
+    private Dinero EjecutarRevocacion(string? motivo, bool incumplimientoGrave, DateTimeOffset ahoraUtc)
+    {
         ValidarRevocacion(motivo, incumplimientoGrave);
 
         var noDesembolsado = MontoNoDesembolsado();
@@ -319,7 +362,6 @@ public sealed class Beca : RaizDeAgregado<Guid>
         }
 
         CambiarEstado(EstadoBeca.Revocada);
-        IncrementarVersion();
 
         Registrar(new BecaRevocada(
             Id,
@@ -330,6 +372,144 @@ public sealed class Beca : RaizDeAgregado<Guid>
             ahoraUtc));
 
         return noDesembolsado;
+    }
+
+    /// <summary>Indica si ya se aplicó una consecuencia por esa evaluación de cumplimiento (design.md §3).</summary>
+    public bool TieneConsecuenciaPara(Guid evaluacionCumplimientoId) =>
+        _consecuenciasPermanencia.Any(c => c.EvaluacionCumplimientoId == evaluacionCumplimientoId);
+
+    /// <summary>
+    /// Consecuencias de la política vigente que el estado actual de la beca admite, de menor a mayor gravedad
+    /// (HU-25.2 FA-3, E8; R41 = orden de gravedad). El llamado de atención exige que la beca no esté en un estado
+    /// final; la suspensión, que esté <see cref="EstadoBeca.Activa"/> (HU-21.1); la revocación sigue HU-22.1.
+    /// </summary>
+    public IReadOnlyList<Consecuencia> ConsecuenciasAdmitidas(IReadOnlyCollection<Consecuencia>? contempladas) =>
+        (contempladas ?? [])
+            .Distinct()
+            .Where(tipo => EvaluarConsecuenciaPorEstado(tipo) is null)
+            .OrderBy(tipo => tipo)
+            .ToList()
+            .AsReadOnly();
+
+    /// <summary>
+    /// Valida, sin cambiar la beca, que la consecuencia procede (HU-25.2). Se usa antes de consumir el código de un
+    /// solo uso de la revocación, para no gastarlo cuando la consecuencia no procede, y de nuevo al aplicarla.
+    /// Orden (design.md §2): caso de la beca, siguiente paso, contemplada por la política vigente, sin consecuencia
+    /// previa para la evaluación y, por último, las reglas del tipo (HU-21.1 para suspender, HU-22.1 para revocar).
+    /// </summary>
+    public void ValidarConsecuenciaPermanencia(
+        CasoIncumplimiento caso,
+        Consecuencia tipo,
+        string? siguientePaso,
+        string? justificacion,
+        IReadOnlyCollection<Consecuencia>? contempladas,
+        DateOnly? fechaRevision,
+        bool indefinida)
+    {
+        ArgumentNullException.ThrowIfNull(caso);
+
+        if (caso.BecaId != Id)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.CasoNoCorresponde, "CASO_NO_CORRESPONDE");
+        }
+
+        if (string.IsNullOrWhiteSpace(siguientePaso))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.SiguientePasoObligatorio, "SIGUIENTE_PASO_OBLIGATORIO");
+        }
+
+        if (!Enum.IsDefined(tipo) || contempladas is null || !contempladas.Contains(tipo))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.ConsecuenciaNoContemplada, "CONSECUENCIA_NO_CONTEMPLADA");
+        }
+
+        if (TieneConsecuenciaPara(caso.EvaluacionCumplimientoId))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.ConsecuenciaYaAplicada, "CONSECUENCIA_YA_APLICADA");
+        }
+
+        switch (tipo)
+        {
+            case Consecuencia.SUSPENSION:
+                ValidarSuspension(justificacion, siguientePaso, fechaRevision, indefinida);
+                break;
+            case Consecuencia.REVOCACION:
+                // R19: incumplir una condición de permanencia es incumplimiento grave (HU-25.2 E11).
+                ValidarRevocacion(justificacion, incumplimientoGrave: true);
+                break;
+            default:
+                if (EvaluarConsecuenciaPorEstado(tipo) is { } impedimento)
+                {
+                    throw new ExcepcionDeDominio(impedimento.Mensaje, impedimento.Codigo);
+                }
+
+                break;
+        }
+
+        // El motivo queda registrado con la consecuencia (RF-35); valida también el del llamado de atención.
+        _ = new Justificacion(justificacion ?? string.Empty);
+    }
+
+    /// <summary>
+    /// Aplica la consecuencia por incumplimiento de permanencia (HU-25.2, DDD-18) en una sola operación del agregado:
+    /// el llamado de atención no cambia el estado (E1); la suspensión reutiliza <see cref="Suspender"/> con la
+    /// justificación como motivo y el siguiente paso como acción requerida (E2, E10); la revocación reutiliza
+    /// <see cref="Revocar"/> como incumplimiento grave (R19, E11). <see cref="RaizDeAgregado{TId}.Version"/> sube una
+    /// sola vez (DDD-07).
+    /// </summary>
+    public ResultadoConsecuenciaPermanencia AplicarConsecuenciaPermanencia(
+        CasoIncumplimiento caso,
+        Consecuencia tipo,
+        string? siguientePaso,
+        string? justificacion,
+        IReadOnlyCollection<Consecuencia>? contempladas,
+        DateOnly? fechaRevision,
+        bool indefinida,
+        Guid autorId,
+        DateTimeOffset ahoraUtc,
+        Guid? consecuenciaId = null)
+    {
+        ValidarConsecuenciaPermanencia(caso, tipo, siguientePaso, justificacion, contempladas, fechaRevision, indefinida);
+
+        var consecuencia = new ConsecuenciaPermanencia(
+            consecuenciaId ?? Guid.NewGuid(),
+            caso,
+            tipo,
+            siguientePaso!,
+            new Justificacion(justificacion!),
+            autorId,
+            ahoraUtc);
+
+        Suspension? suspension = null;
+        Dinero? noDesembolsado = null;
+
+        switch (tipo)
+        {
+            case Consecuencia.SUSPENSION:
+                suspension = EjecutarSuspension(
+                    consecuencia.Justificacion.Texto,
+                    consecuencia.SiguientePaso,
+                    fechaRevision,
+                    indefinida,
+                    ahoraUtc,
+                    suspensionId: null);
+                break;
+            case Consecuencia.REVOCACION:
+                noDesembolsado = EjecutarRevocacion(consecuencia.Justificacion.Texto, incumplimientoGrave: true, ahoraUtc);
+                break;
+        }
+
+        _consecuenciasPermanencia.Add(consecuencia);
+        IncrementarVersion();
+
+        Registrar(new ConsecuenciaPermanenciaAplicada(
+            Id,
+            consecuencia.Id,
+            consecuencia.EvaluacionCumplimientoId,
+            consecuencia.Tipo.ToString(),
+            ahoraUtc));
+
+        return new ResultadoConsecuenciaPermanencia(consecuencia, suspension, noDesembolsado);
     }
 
     /// <summary>
@@ -930,6 +1110,16 @@ public sealed class Beca : RaizDeAgregado<Guid>
             => ("BECA_EN_PAUSA", MensajesBeca.BecaEnPausa),
         EstadoBeca.Suspendida => null,
         _ => ("BECA_NO_SUSPENDIDA", MensajesBeca.BecaNoSuspendida)
+    };
+
+    /// <summary>Impedimento por estado para cada consecuencia (HU-25.2 FA-6, E10): reutiliza HU-21.1 y HU-22.1.</summary>
+    private (string Codigo, string Mensaje)? EvaluarConsecuenciaPorEstado(Consecuencia tipo) => tipo switch
+    {
+        Consecuencia.SUSPENSION => EvaluarSuspension(),
+        Consecuencia.REVOCACION => EvaluarRevocacionPorEstado(),
+        _ => TransicionesBeca.EsFinal(Estado)
+            ? ("BECA_EN_ESTADO_FINAL", MensajesBeca.BecaEstadoFinalSinConsecuencias)
+            : null
     };
 
     /// <summary>Estados desde los que se revoca: Activa, Suspendida e Inactiva (DDD §15.2; R29, R33).</summary>

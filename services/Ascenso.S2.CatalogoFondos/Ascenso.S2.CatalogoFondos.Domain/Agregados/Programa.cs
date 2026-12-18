@@ -21,6 +21,7 @@ public sealed class Programa : RaizDeAgregado<Guid>
     public const string MensajeAlcanceObligatorio = "Elige si el programa es completo o parcial.";
     public const string MensajeModalidadObligatoria = "Elige la modalidad de pago del programa.";
     public const string MensajeDonanteDuplicado = "Este donante ya está asociado al programa.";
+    public const string MensajeProgramaSinCondiciones = "Este programa no tiene condiciones de permanencia definidas.";
     public const string MensajeSinRestriccion = "Sin restricción de universidad ni carrera";
     public const int LongitudMaximaCondicionesCompromiso = 4000;
     public const string MensajeCondicionesCompromisoObligatorias = "Escribe las condiciones del compromiso.";
@@ -42,6 +43,7 @@ public sealed class Programa : RaizDeAgregado<Guid>
     public CondicionesPermanencia? Condiciones { get; private set; }
     public bool ExigeCompromiso { get; private set; }
     public string? CondicionesCompromiso { get; private set; }
+    public PoliticaConsecuencias? PoliticaConsecuencias { get; private set; }
     public DateTimeOffset CreadoEnUtc { get; private set; }
 
     public IReadOnlyCollection<AsociacionDonantePrograma> Donantes => _donantes.AsReadOnly();
@@ -295,5 +297,23 @@ public sealed class Programa : RaizDeAgregado<Guid>
 
         IncrementarVersion();
         Registrar(new CompromisoProgramaConfiguradoEvento(Id, ExigeCompromiso, CondicionesCompromiso, ahoraUtc));
+    }
+
+    /// <summary>
+    /// Registra la política de consecuencias del programa (RF-25, HU-25.1). Exige condiciones de permanencia definidas
+    /// (FA-2, literal), reemplaza la política completa, incrementa <c>Version</c> y registra el evento de dominio.
+    /// </summary>
+    public void ConfigurarPoliticaConsecuencias(PoliticaConsecuencias politica, DateTimeOffset ahoraUtc)
+    {
+        ArgumentNullException.ThrowIfNull(politica);
+
+        if (Condiciones is null)
+        {
+            throw new ExcepcionDeDominio(MensajeProgramaSinCondiciones, "PROGRAMA_SIN_CONDICIONES");
+        }
+
+        PoliticaConsecuencias = politica;
+        IncrementarVersion();
+        Registrar(new PoliticaConsecuenciasConfiguradaEvento(Id, politica.Contempladas, politica.Descripcion, ahoraUtc));
     }
 }

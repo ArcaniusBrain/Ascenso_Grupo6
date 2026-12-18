@@ -134,6 +134,87 @@ public sealed class ContractsTests
         Assert.Equal("Cumplir 40 horas de servicio por periodo", recuperado.CondicionesCompromiso);
     }
 
+    [Theory]
+    [InlineData(true, 40)]
+    [InlineData(false, null)]
+    public void CondicionesPermanenciaConfiguradasV1_SerializaYDeserializa_ConYSinHorasServicio(bool exigeHoras, int? horas)
+    {
+        var evento = new CondicionesPermanenciaConfiguradasV1(
+            ProgramaId: Guid.NewGuid(),
+            PromedioMinimo: 14.5m,
+            ExigeHorasServicio: exigeHoras,
+            HorasServicio: horas,
+            ReportesExigidos: ["Entrega del reporte académico", "Constancia de inscripción"],
+            DuracionMaxPausaMeses: 6,
+            DescripcionRenovacion: "Renovación semestral con promedio mínimo.",
+            ActualizadoEnUtc: new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero));
+
+        var json = JsonSerializer.Serialize(evento);
+        var recuperado = JsonSerializer.Deserialize<CondicionesPermanenciaConfiguradasV1>(json);
+
+        Assert.NotNull(recuperado);
+        Assert.Equal(evento.ProgramaId, recuperado!.ProgramaId);
+        Assert.Equal(14.5m, recuperado.PromedioMinimo);
+        Assert.Equal(exigeHoras, recuperado.ExigeHorasServicio);
+        Assert.Equal(horas, recuperado.HorasServicio);
+        Assert.Equal(evento.ReportesExigidos, recuperado.ReportesExigidos);
+        Assert.Equal(6, recuperado.DuracionMaxPausaMeses);
+        Assert.Equal(evento.ActualizadoEnUtc, recuperado.ActualizadoEnUtc);
+    }
+
+    [Theory]
+    [InlineData("SUSPENSION")]
+    [InlineData("LLAMADO_ATENCION,SUSPENSION,REVOCACION")]
+    public void PoliticaConsecuenciasConfiguradaV1_SerializaYDeserializa(string codigos)
+    {
+        var contempladas = codigos.Split(',');
+        var evento = new PoliticaConsecuenciasConfiguradaV1(
+            ProgramaId: Guid.NewGuid(),
+            Contempladas: contempladas,
+            Descripcion: "Política del programa ante incumplimientos.",
+            ActualizadoEnUtc: new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero));
+
+        var json = JsonSerializer.Serialize(evento);
+        var recuperado = JsonSerializer.Deserialize<PoliticaConsecuenciasConfiguradaV1>(json);
+
+        Assert.NotNull(recuperado);
+        Assert.Equal(evento.ProgramaId, recuperado!.ProgramaId);
+        Assert.Equal(contempladas, recuperado.Contempladas);
+        Assert.Equal(evento.Descripcion, recuperado.Descripcion);
+        Assert.Equal(evento.ActualizadoEnUtc, recuperado.ActualizadoEnUtc);
+    }
+
+    [Theory]
+    [InlineData("LLAMADO_ATENCION")]
+    [InlineData("SUSPENSION")]
+    [InlineData("REVOCACION")]
+    public void ConsecuenciaPermanenciaAplicadaV1_SerializaYDeserializa_SinJustificacionInterna(string consecuencia)
+    {
+        var evento = new ConsecuenciaPermanenciaAplicadaV1(
+            EvaluacionCumplimientoId: Guid.NewGuid(),
+            BecaId: Guid.NewGuid(),
+            CodigoPeriodo: "2026-2",
+            CondicionesIncumplidas: ["Promedio mínimo 14"],
+            Consecuencia: consecuencia,
+            SiguientePaso: "Presentar plan de recuperación académica",
+            AplicadaUtc: new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero));
+
+        var json = JsonSerializer.Serialize(evento);
+        var recuperado = JsonSerializer.Deserialize<ConsecuenciaPermanenciaAplicadaV1>(json);
+
+        Assert.NotNull(recuperado);
+        Assert.Equal(evento.EvaluacionCumplimientoId, recuperado!.EvaluacionCumplimientoId);
+        Assert.Equal(evento.BecaId, recuperado.BecaId);
+        Assert.Equal("2026-2", recuperado.CodigoPeriodo);
+        Assert.Equal(evento.CondicionesIncumplidas, recuperado.CondicionesIncumplidas);
+        Assert.Equal(consecuencia, recuperado.Consecuencia);
+        Assert.Equal(evento.SiguientePaso, recuperado.SiguientePaso);
+        Assert.Equal(evento.AplicadaUtc, recuperado.AplicadaUtc);
+        Assert.DoesNotContain(
+            typeof(ConsecuenciaPermanenciaAplicadaV1).GetProperties(),
+            p => p.Name.Contains("Justificacion", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public void ContratosDeIntegracion_NoExponenEntidadesDeDominioNiDatosProhibidos()
     {

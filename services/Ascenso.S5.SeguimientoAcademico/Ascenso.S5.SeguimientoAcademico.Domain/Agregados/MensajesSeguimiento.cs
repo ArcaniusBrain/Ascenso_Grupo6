@@ -22,6 +22,40 @@ public static class MensajesSeguimiento
 
     public const string BecaNoEncontrada = "No se encontró la beca indicada.";
 
+    /// <summary>HU-25.1 FA-3 / Escenario 5: evaluación con alguna condición de permanencia sin marcar.</summary>
+    public const string CondicionSinMarcar = "Indica si se cumple cada condición de permanencia.";
+
+    /// <summary>HU-25.1 FA-2 / Escenario 9; en la evaluación es una extensión provisional (design.md §6).</summary>
+    public const string ProgramaSinCondiciones = "Este programa no tiene condiciones de permanencia definidas.";
+
+    /// <summary>HU-25.1 Escenario 6: lista de pendientes de evaluación vacía.</summary>
+    public const string SinReportesPendientes = "No hay reportes académicos pendientes de evaluar.";
+
+    public const string CondicionesDesactualizadas =
+        "Las condiciones de permanencia del programa cambiaron. Vuelve a abrir el reporte.";
+
+    public const string CondicionDuplicada = "Cada condición de permanencia se marca una sola vez.";
+
+    public const string EvaluacionYaRegistrada = "El reporte académico ya fue evaluado.";
+
+    public const string ReporteNoEncontrado = "No se encontró el reporte académico indicado.";
+
+    /// <summary>HU-25.2 FA-1 / Escenario 3 (literal).</summary>
+    public const string SiguientePasoObligatorio = "Indica el siguiente paso para el becario.";
+
+    public const string ConsecuenciaSinIncumplimiento =
+        "Solo se registra una consecuencia sobre una evaluación con resultado \"No cumple\".";
+
+    /// <summary>
+    /// HU-25.2 Escenario 9 / FA-5: la beca revocada no se reactiva. Texto técnico; la HU describe qué se indica,
+    /// pero no fija el literal (design.md §7).
+    /// </summary>
+    public const string BecaRevocadaNoSeReactiva = "Tu beca no puede reactivarse. Para continuar, debes postular de nuevo.";
+
+    /// <summary>HU-25.2 Escenario 5: el becario cumple. Texto técnico (design.md §7).</summary>
+    public static string CumplePermanencia(string codigoPeriodo) =>
+        $"Cumples las condiciones de permanencia del periodo {codigoPeriodo}.";
+
     /// <summary>HU-24.1 Escenario 3: alerta de entrega tardía para el coordinador del programa.</summary>
     public static string AlertaEntregaTardia(string nombreBecario, string codigoPeriodo) =>
         $"Reporte académico de {nombreBecario} entregado tarde ({codigoPeriodo})";

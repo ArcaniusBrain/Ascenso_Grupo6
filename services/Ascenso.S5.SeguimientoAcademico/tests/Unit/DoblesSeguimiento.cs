@@ -155,3 +155,58 @@ internal sealed class UnidadTrabajoEnMemoria : IUnidadTrabajoSeguimiento
         return Task.CompletedTask;
     }
 }
+
+/// <summary>Condiciones de permanencia, evaluaciones y pendientes en memoria (RF-25, HU-25.1).</summary>
+internal sealed class EvaluacionesEnMemoria(ReferenciasEnMemoria referencias, RepositoriosEnMemoria repositorios)
+    : IConsultaCondicionesPrograma, IEvaluacionCumplimientoRepository, IConsultaEvaluacionesSeguimiento
+{
+    public Dictionary<Guid, CondicionesPermanenciaPrograma> Condiciones { get; } = new()
+    {
+        [Escenario.BecasIngenieria] = CondicionesPermanenciaPrograma.Crear(14m, false, null, [])
+    };
+
+    public List<EvaluacionCumplimiento> Evaluaciones { get; } = [];
+
+    /// <summary>Simula que otra sesión ganó la carrera entre la comprobación y la escritura (índice único).</summary>
+    public bool SimularCarreraEnExiste { get; set; }
+
+    public Task<CondicionesPermanenciaPrograma?> ObtenerAsync(Guid programaId, CancellationToken ct = default) =>
+        Task.FromResult(Condiciones.GetValueOrDefault(programaId));
+
+    public Task<EvaluacionCumplimiento?> ObtenerPorReporteAsync(Guid reporteId, CancellationToken ct = default) =>
+        Task.FromResult(Evaluaciones.SingleOrDefault(e => e.ReporteId == reporteId));
+
+    public Task<bool> ExisteParaReporteAsync(Guid reporteId, CancellationToken ct = default) =>
+        Task.FromResult(!SimularCarreraEnExiste && Evaluaciones.Any(e => e.ReporteId == reporteId));
+
+    public Task AgregarAsync(EvaluacionCumplimiento evaluacion, CancellationToken ct = default)
+    {
+        if (Evaluaciones.Any(e => e.ReporteId == evaluacion.ReporteId))
+        {
+            throw new ExcepcionEvaluacionDuplicada();
+        }
+
+        Evaluaciones.Add(evaluacion);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<EvaluacionCumplimiento>> ListarPorBecaAsync(Guid becaId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<EvaluacionCumplimiento>>(Evaluaciones.Where(e => e.BecaId == becaId).ToList());
+
+    public Task<IReadOnlyList<ReportePendienteEvaluacion>> ListarPendientesAsync(
+        IReadOnlyCollection<Guid> programaIds,
+        string? codigoPeriodo,
+        CancellationToken ct = default)
+    {
+        var resultado =
+            from r in repositorios.Reportes
+            join b in referencias.Becas on r.BecaId equals b.BecaId
+            where programaIds.Contains(b.ProgramaId)
+                  && (codigoPeriodo == null || r.Periodo.Valor == codigoPeriodo)
+                  && Evaluaciones.All(e => e.ReporteId != r.Id)
+            select new ReportePendienteEvaluacion(
+                r.Id, r.BecaId, b.ProgramaId, b.PostulanteId, r.Periodo.Valor, r.Origen, r.Tardio, r.EntregadoUtc);
+
+        return Task.FromResult<IReadOnlyList<ReportePendienteEvaluacion>>(resultado.ToList());
+    }
+}

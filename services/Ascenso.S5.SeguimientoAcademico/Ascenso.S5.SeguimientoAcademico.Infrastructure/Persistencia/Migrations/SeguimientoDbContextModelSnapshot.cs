@@ -90,6 +90,75 @@ namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.Migrations
                     b.ToTable("outbox_messages", "s5_seguimiento");
                 });
 
+            modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Domain.Agregados.EvaluacionCumplimiento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BecaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.Property<string>("Consecuencia")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("consecuencia");
+
+                    b.Property<DateTimeOffset?>("ConsecuenciaAplicadaUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consecuencia_aplicada_utc");
+
+                    b.Property<DateTimeOffset>("EvaluadoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("evaluado_utc");
+
+                    b.Property<Guid>("EvaluadorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evaluador_id");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_periodo");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<Guid>("ReporteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reporte_id");
+
+                    b.Property<string>("Resultado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("resultado");
+
+                    b.Property<string>("SiguientePaso")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("siguiente_paso");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReporteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_evaluaciones_cumplimiento_reporte");
+
+                    b.HasIndex("ProgramaId", "Resultado")
+                        .HasDatabaseName("ix_evaluaciones_cumplimiento_programa_resultado");
+
+                    b.ToTable("evaluaciones_cumplimiento", "s5_seguimiento");
+                });
+
             modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Domain.Agregados.PlazoReporte", b =>
                 {
                     b.Property<Guid>("Id")
@@ -233,6 +302,40 @@ namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.Migrations
                     b.ToTable("referencia_becas", "s5_seguimiento");
                 });
 
+            modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.ReferenciaCondicionesPrograma", b =>
+                {
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<DateTimeOffset>("ActualizadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en_utc");
+
+                    b.Property<bool>("ExigeHorasServicio")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exige_horas_servicio");
+
+                    b.Property<int?>("HorasServicio")
+                        .HasColumnType("integer")
+                        .HasColumnName("horas_servicio");
+
+                    b.Property<decimal>("PromedioMinimo")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("promedio_minimo");
+
+                    b.Property<string>("ReportesExigidos")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("reportes_exigidos");
+
+                    b.HasKey("ProgramaId");
+
+                    b.ToTable("referencia_condiciones_programa", "s5_seguimiento");
+                });
+
             modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.ReferenciaPeriodoRegistrado", b =>
                 {
                     b.Property<string>("CodigoPeriodo")
@@ -354,6 +457,39 @@ namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.Migrations
                         .HasDatabaseName("ix_registro_decisiones_propietario");
 
                     b.ToTable("registro_decisiones", "s5_seguimiento");
+                });
+
+            modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Domain.Agregados.EvaluacionCumplimiento", b =>
+                {
+                    b.OwnsMany("Ascenso.S5.SeguimientoAcademico.Domain.Agregados.ResultadoCondicion", "Resultados", b1 =>
+                        {
+                            b1.Property<Guid>("EvaluacionId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("evaluacion_id");
+
+                            b1.Property<int>("Orden")
+                                .HasColumnType("integer")
+                                .HasColumnName("orden");
+
+                            b1.Property<string>("Condicion")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("condicion");
+
+                            b1.Property<bool>("Cumple")
+                                .HasColumnType("boolean")
+                                .HasColumnName("cumple");
+
+                            b1.HasKey("EvaluacionId", "Orden");
+
+                            b1.ToTable("resultados_condicion", "s5_seguimiento");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EvaluacionId");
+                        });
+
+                    b.Navigation("Resultados");
                 });
 
             modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Domain.Agregados.ReporteAcademico", b =>

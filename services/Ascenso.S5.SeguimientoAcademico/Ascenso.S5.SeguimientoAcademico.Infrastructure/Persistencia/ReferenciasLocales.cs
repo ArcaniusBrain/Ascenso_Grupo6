@@ -34,3 +34,19 @@ public sealed class ReferenciaPersonaBecaria
     public Guid PostulanteId { get; set; }
     public string NombreCompleto { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// Condiciones de permanencia vigentes de un programa (fuente: CondicionesPermanenciaConfiguradas.v1 de S2; RF-25,
+/// design.md §3). Foto completa que se reemplaza; los reportes exigidos se guardan separados por "||", como en S2.
+/// </summary>
+public sealed class ReferenciaCondicionesPrograma
+{
+    public const string SeparadorReportes = "||";
+
+    public Guid ProgramaId { get; set; }
+    public decimal PromedioMinimo { get; set; }
+    public bool ExigeHorasServicio { get; set; }
+    public int? HorasServicio { get; set; }
+    public string ReportesExigidos { get; set; } = string.Empty;
+    public DateTimeOffset ActualizadoEnUtc { get; set; }
+}

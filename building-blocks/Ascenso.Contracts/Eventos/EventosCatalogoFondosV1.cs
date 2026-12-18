@@ -42,3 +42,31 @@ public sealed record CompromisoRequeridoV1(
     bool ExigeCompromiso,
     string? CondicionesCompromiso,
     DateTimeOffset ActualizadoEnUtc);
+
+/// <summary>
+/// Foto completa de las condiciones de permanencia de un programa (HU-11.2), publicada por S2 cada vez que se
+/// configuran. S5 la proyecta para evaluar el cumplimiento (RF-25, HU-25.1); S4 podrá usar la pausa máxima y la
+/// descripción de renovación (RF-27, RF-26). <c>HorasServicio</c> es nulo cuando el programa no exige horas.
+/// Los consumidores descartan una foto cuyo <c>ActualizadoEnUtc</c> sea anterior a la ya proyectada.
+/// </summary>
+public sealed record CondicionesPermanenciaConfiguradasV1(
+    Guid ProgramaId,
+    decimal PromedioMinimo,
+    bool ExigeHorasServicio,
+    int? HorasServicio,
+    IReadOnlyList<string> ReportesExigidos,
+    int DuracionMaxPausaMeses,
+    string DescripcionRenovacion,
+    DateTimeOffset ActualizadoEnUtc);
+
+/// <summary>
+/// Foto completa de la política de consecuencias de un programa (RF-25, HU-25.1), publicada por S2 cada vez que se
+/// configura. S4 la proyecta para ofrecer y aceptar solo las consecuencias que contempla la política vigente
+/// (HU-25.2 FA-3, E8). <c>Contempladas</c> usa los códigos <c>LLAMADO_ATENCION</c>, <c>SUSPENSION</c> y
+/// <c>REVOCACION</c>. Los consumidores descartan una foto con <c>ActualizadoEnUtc</c> anterior a la proyectada.
+/// </summary>
+public sealed record PoliticaConsecuenciasConfiguradaV1(
+    Guid ProgramaId,
+    IReadOnlyList<string> Contempladas,
+    string Descripcion,
+    DateTimeOffset ActualizadoEnUtc);

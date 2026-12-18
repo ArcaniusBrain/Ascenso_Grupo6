@@ -103,9 +103,9 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
         "PROGRAMA_NO_ASIGNADO" or "ROL_NO_PERMITIDO" or "ENLACE_SIN_UNIVERSIDAD"
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
-        "BECA_NO_ENCONTRADA" or "PLAZO_NO_ENCONTRADO"
+        "BECA_NO_ENCONTRADA" or "PLAZO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
-        "PLAZO_YA_REGISTRADO"
+        "PLAZO_YA_REGISTRADO" or "EVALUACION_YA_REGISTRADA"
             => (StatusCodes.Status409Conflict, "Conflicto", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };

@@ -172,3 +172,74 @@ public sealed class ReferenciaPostulacionSeleccionada
         ActualizadoUtc = actualizadoUtc ?? DateTimeOffset.UtcNow;
     }
 }
+
+/// <summary>
+/// Proyección local en s4_becas de la política de consecuencias vigente por programa, alimentada por
+/// <c>PoliticaConsecuenciasConfigurada.v1</c> de S2 (RF-25, HU-25.2 FA-3 y E8; design.md §4). Guarda la foto completa
+/// y descarta las más viejas que la proyectada.
+/// </summary>
+public sealed class ReferenciaPoliticaConsecuencias
+{
+    public Guid ProgramaId { get; private set; }
+    public IReadOnlyList<string> Contempladas { get; private set; } = [];
+    public DateTimeOffset ActualizadoEnUtc { get; private set; }
+
+    private ReferenciaPoliticaConsecuencias()
+    {
+    }
+
+    public ReferenciaPoliticaConsecuencias(Guid programaId, IEnumerable<string> contempladas, DateTimeOffset actualizadoEnUtc)
+    {
+        ProgramaId = programaId;
+        Contempladas = contempladas.ToArray();
+        ActualizadoEnUtc = actualizadoEnUtc;
+    }
+
+    /// <summary>Reemplaza la foto si es más reciente; devuelve <c>false</c> si es igual o más vieja (se ignora).</summary>
+    public bool Actualizar(IEnumerable<string> contempladas, DateTimeOffset actualizadoEnUtc)
+    {
+        if (actualizadoEnUtc <= ActualizadoEnUtc)
+        {
+            return false;
+        }
+
+        Contempladas = contempladas.ToArray();
+        ActualizadoEnUtc = actualizadoEnUtc;
+        return true;
+    }
+}
+
+/// <summary>
+/// Proyección local en s4_becas de los casos "No cumple" publicados por S5 con <c>IncumplimientoDetectado.v1</c>
+/// (RF-25, HU-25.2; design.md §4). Se inserta una vez y no se reescribe al aplicar la consecuencia: "pendiente" se
+/// calcula contra <c>consecuencias_permanencia</c>.
+/// </summary>
+public sealed class CasoIncumplimientoLocal
+{
+    public Guid EvaluacionCumplimientoId { get; private set; }
+    public Guid ReporteId { get; private set; }
+    public Guid BecaId { get; private set; }
+    public string CodigoPeriodo { get; private set; } = string.Empty;
+    public IReadOnlyList<string> CondicionesIncumplidas { get; private set; } = [];
+    public DateTimeOffset DetectadoUtc { get; private set; }
+
+    private CasoIncumplimientoLocal()
+    {
+    }
+
+    public CasoIncumplimientoLocal(
+        Guid evaluacionCumplimientoId,
+        Guid reporteId,
+        Guid becaId,
+        string codigoPeriodo,
+        IEnumerable<string> condicionesIncumplidas,
+        DateTimeOffset detectadoUtc)
+    {
+        EvaluacionCumplimientoId = evaluacionCumplimientoId;
+        ReporteId = reporteId;
+        BecaId = becaId;
+        CodigoPeriodo = codigoPeriodo;
+        CondicionesIncumplidas = condicionesIncumplidas.ToArray();
+        DetectadoUtc = detectadoUtc;
+    }
+}

@@ -84,7 +84,7 @@ app.Run();
 static (int Status, string Title, string Code, string Detail) MapearExcepcionDeDominio(ExcepcionDeDominio ex) =>
     ex.Codigo switch
     {
-        "OPERATION_ID_INVALIDO"
+        "OPERATION_ID_INVALIDO" or "CONSECUENCIA_INVALIDA"
             => (StatusCodes.Status400BadRequest, "Solicitud inválida", ex.Codigo, ex.Message),
         "NO_AUTENTICADO"
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
@@ -94,6 +94,7 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
         "BECA_NO_ENCONTRADA" or "SUSPENSION_NO_VIGENTE" or "OFERTA_NO_ENCONTRADA" or "PROGRAMA_NO_ENCONTRADO"
             or "POSTULACION_NO_ENCONTRADA" or "DESEMBOLSO_NO_ENCONTRADO" or "PAGO_NO_ENCONTRADO" or "DATOS_PAGO_NO_ENCONTRADOS"
+            or "CASO_INCUMPLIMIENTO_NO_ENCONTRADO"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
         "BECA_YA_SUSPENDIDA" or "BECA_NO_ACTIVA" or "BECA_NO_SUSPENDIDA" or "BECA_EN_PAUSA" or "BECA_ESTADO_FINAL"
             or "BECA_SUSPENDIDA" or "BECA_REVOCADA" or "BECA_CONCLUIDA" or "BECA_INACTIVA"
@@ -106,7 +107,7 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             or "COMPROMISO_YA_FIRMADO" or "COMPROMISO_BECA_NO_OTORGADA" or "COMPROMISO_PENDIENTE"
             or "DESEMBOLSO_YA_CONFIRMADO" or "DESEMBOLSO_YA_MARCADO_INCIDENCIA" or "PAGO_PENDIENTE_EXISTENTE"
             or "PAGO_NO_CONFIRMADO" or "DESEMBOLSO_SIN_INCIDENCIA" or "DESEMBOLSO_ESTADO_INVALIDO"
-            or "EXCEDE_PRESUPUESTO_PROGRAMA"
+            or "EXCEDE_PRESUPUESTO_PROGRAMA" or "CONSECUENCIA_YA_APLICADA" or "BECA_EN_ESTADO_FINAL"
             => (StatusCodes.Status409Conflict, "Conflicto con el estado de la beca", ex.Codigo, ex.Message),
         "OTP_BLOQUEADO"
             => (StatusCodes.Status429TooManyRequests, "Demasiados intentos fallidos", ex.Codigo, ex.Message),
@@ -118,6 +119,7 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             or "METODO_DESEMBOLSO_OBLIGATORIO" or "DESTINATARIO_NO_COINCIDE_MODALIDAD" or "PAGO_SUPERA_APROBADO"
             or "TIPO_INCIDENCIA_OBLIGATORIO" or "DESCRIPCION_RESOLUCION_OBLIGATORIA"
             or "DATOS_PAGO_INVALIDOS" or "OTP_INVALIDO" or "CEDULA_INVALIDA"
+            or "SIGUIENTE_PASO_OBLIGATORIO" or "CONSECUENCIA_NO_CONTEMPLADA" or "CASO_NO_CORRESPONDE"
             => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };
