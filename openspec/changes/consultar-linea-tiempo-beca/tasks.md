@@ -115,13 +115,13 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
 
 ## 5. Contratos, catálogos y documentación del equipo
 
-- [ ] 5.1 Documentar las tres rutas y sus esquemas (`BecasConsultablesResponse`, `LineaTiempoBecaResponse` y `EventoLineaTiempoResponse`) en `contracts/openapi.yaml`, con *tag* `S6` y los `operationId` de la decisión 9. Verificación: el YAML sigue siendo OpenAPI 3.1 válido, y las pruebas de contratos de `building-blocks/tests` siguen en verde.
-- [ ] 5.2 Actualizar la fila `DecisionRegistrada.v1` de `contracts/EVENTOS_E_INTERFACES.md` y la fila `DecisionRegistrada` de `docs/arquitectura/v1.3/04_MATRICES/CATALOGO_EVENTOS_INTEGRACION.csv`:
+- [x] 5.1 Documentar las tres rutas y sus esquemas (`BecasConsultablesResponse`, `LineaTiempoBecaResponse` y `EventoLineaTiempoResponse`) en `contracts/openapi.yaml`, con *tag* `S6` y los `operationId` de la decisión 9. Verificación: el YAML sigue siendo OpenAPI 3.1 válido, y las pruebas de contratos de `building-blocks/tests` siguen en verde.
+- [x] 5.2 Actualizar la fila `DecisionRegistrada.v1` de `contracts/EVENTOS_E_INTERFACES.md` y la fila `DecisionRegistrada` de `docs/arquitectura/v1.3/04_MATRICES/CATALOGO_EVENTOS_INTEGRACION.csv`:
   - la cola `s6.linea-tiempo-beca` con su *routing key* `DecisionRegistradaV1`;
   - el campo `becaId` en `DatosResumenJson` de `OFERTA_ACEPTADA`.
 
   Agregar las filas `IConsultaLineaTiempo` e `IProyeccionLineaTiempo` (adaptador MongoDB) a `CATALOGO_PUERTOS_ADAPTADORES.csv`. Verificación: los CSV conservan el mismo número de columnas en cada fila.
-- [ ] 5.3 Crear `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md` (o, si RF-34 ya lo creó, agregar ahí) la sección RF-28 (cola, consumidor, rutas y condición de *broker*) y la tabla «Acuerdos pendientes con el equipo (antes de fusionar el PR)». La tabla tiene las columnas # · qué se acuerda · con quién · por qué · estado, y todos los estados en **Pendiente**:
+- [x] 5.3 Crear `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md` (o, si RF-34 ya lo creó, agregar ahí) la sección RF-28 (cola, consumidor, rutas y condición de *broker*) y la tabla «Acuerdos pendientes con el equipo (antes de fusionar el PR)». La tabla tiene las columnas # · qué se acuerda · con quién · por qué · estado, y todos los estados en **Pendiente**:
   1. Proyección `linea_tiempo_beca` en MongoDB y rutas `/api/v1/lineas-tiempo/*` en S6. Con Daniel y Diego (base de S6) y Jesús (autor del patrón de proyector de RF-33). Por qué: es un servicio de otros integrantes.
   2. Primer uso de MongoDB en S6, compartido con RF-34: los paquetes `MongoDB.Driver` y `Testcontainers.MongoDb` y la conexión `LecturaMongo`. El cambio que se aplique primero los agrega y el otro los reutiliza (ADR-07, D-14; el pendiente B7 con el profesor sigue abierto). Con todo el equipo. Por qué: `Directory.Packages.props` y la configuración de S6 son compartidos.
   3. Ruta YARP `s6-lineas-tiempo`. Con todo el equipo. Por qué: el gateway es compartido.
@@ -129,13 +129,13 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
   5. Reproyección de decisiones publicadas antes de desplegar los consumidores de S6. Con Jesús y Leonel. Por qué: afecta también a HU-35.2 y a RF-36.
 
   Agregar el enlace en `README.md` de S6. Verificación: revisión del documento en el PR.
-- [ ] 5.4 Agregar a `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md` la sección RF-28 y su tabla «Acuerdos pendientes con el equipo (antes de fusionar el PR)», con todos los estados en **Pendiente**:
+- [x] 5.4 Agregar a `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md` la sección RF-28 y su tabla «Acuerdos pendientes con el equipo (antes de fusionar el PR)», con todos los estados en **Pendiente**:
   1. `becaId` en `DatosResumenJson` de `OFERTA_ACEPTADA` como campo del contrato, que no debe renombrarse. Con Leonel (`AceptarOferta`, RF-16) y todo el equipo. Por qué: `Ascenso.Contracts` es compartido y S6 depende de ese campo para el otorgamiento.
   2. Los productores de RF-26 y RF-27 (`INACTIVACION`, `RENOVACION_*`, `PAUSA`, `REACTIVACION`) registran con sujeto `BECA`, `programaId`, `propietarioUsuarioId` y, en `INACTIVACION`, `DatosJson.motivo`. Con Leonel (`Beca` compartido). Por qué: la línea de tiempo y el Escenario 9 dependen de esos datos.
   3. Completar `propietarioUsuarioId` en `SUSPENSION`, `REANUDACION` y `REVOCACION`. Con Leonel y Jesús. Por qué: la línea de tiempo no lo necesita, pero la consulta del caso propio de HU-35.2 sí. Es un ajuste opcional, fuera de este cambio.
 
   Verificación: revisión del documento en el PR.
-- [ ] 5.5 En `services/Ascenso.S5.SeguimientoAcademico/INTEGRACION_EQUIPO.md`, actualizar la fila «Daniel (S6 — línea de tiempo, HU-28.1)»: `REPORTE_ACADEMICO` y `CUMPLIMIENTO_EVALUADO` ya se proyectan en `linea_tiempo_beca` (consumidor `s6.linea-tiempo-beca`). Verificación: revisión del documento en el PR.
+- [x] 5.5 En `services/Ascenso.S5.SeguimientoAcademico/INTEGRACION_EQUIPO.md`, actualizar la fila «Daniel (S6 — línea de tiempo, HU-28.1)»: `REPORTE_ACADEMICO` y `CUMPLIMIENTO_EVALUADO` ya se proyectan en `linea_tiempo_beca` (consumidor `s6.linea-tiempo-beca`). Verificación: revisión del documento en el PR.
 
 ## 6. Verificación integral
 

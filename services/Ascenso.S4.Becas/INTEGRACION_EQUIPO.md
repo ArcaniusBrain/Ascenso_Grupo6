@@ -249,3 +249,23 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 - **Justificación interna** (Anexo B `HU-25.2` #2): el becario no la ve; solo viaja en `RegistroDecision`.
 - **Llamado de atención sobre una beca *Revocada* o *Concluida*:** `409` `BECA_EN_ESTADO_FINAL`, con texto técnico.
 - **Casos anteriores a la cola de S4:** no llegan a la proyección. En desarrollo se republican o se siembran en `casos_incumplimiento`.
+
+---
+
+## `RF-28` · Línea de tiempo de la beca (`consultar-linea-tiempo-beca`, `HU-28.1`) — Sebas
+
+- **Estado:** S4 es el dueño funcional de RF-28 y la fuente autoritativa de sus decisiones. La proyección y la consulta viven en **S6** (`/api/v1/lineas-tiempo/*`, MongoDB), porque la línea de tiempo también necesita las decisiones de S5. Detalle en `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`.
+- **Cambios en S4:** ninguno de código. S6 consume el `DecisionRegistradaV1` que S4 ya publica.
+- **Qué usa S6 de S4:**
+  - todas las decisiones con sujeto `BECA`: `ACTIVACION`, `COMPROMISO_FIRMADO`, `SUSPENSION`, `REANUDACION`, `REVOCACION` y `PAGO_*`;
+  - `OFERTA_ACEPTADA` (sujeto `POSTULACION`), con `DatosResumenJson.becaId`, que se muestra como otorgamiento.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | `becaId` en `DatosResumenJson` de `OFERTA_ACEPTADA` (`AceptarOferta.cs`) pasa a ser campo del contrato y no debe renombrarse. Ya está documentado en `contracts/EVENTOS_E_INTERFACES.md`. | Leonel (`AceptarOferta`, RF-16) y todo el equipo | `Ascenso.Contracts` es compartido, y S6 depende de ese campo para mostrar el otorgamiento. | **Pendiente** |
+| 2 | Los productores de RF-26 y RF-27 (`INACTIVACION`, `RENOVACION_*`, `PAUSA`, `REACTIVACION`) registran con sujeto `BECA`, `programaId` y `propietarioUsuarioId`. En `INACTIVACION`, además, el motivo va en `DatosJson.motivo` («beca no renovada» o «pausa vencida sin reactivar»). | Leonel (`Beca` compartido) | La línea de tiempo y el Escenario 9 de HU-28.1 dependen de esos datos. | **Pendiente** |
+| 3 | Completar `propietarioUsuarioId` en `SUSPENSION`, `REANUDACION` y `REVOCACION`. Hoy solo llevan `programaId`. | Leonel y Jesús | La línea de tiempo no lo necesita (S6 toma el titular de la cabecera de la beca), pero la consulta del caso propio de HU-35.2 sí. Es un ajuste opcional, fuera de este cambio. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
