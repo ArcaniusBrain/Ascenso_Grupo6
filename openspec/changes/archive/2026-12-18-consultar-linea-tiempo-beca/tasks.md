@@ -140,7 +140,7 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
 ## 6. Verificación integral
 
 - [x] 6.1 Ejecutar `dotnet build Ascenso.sln --configuration Release`, `dotnet test Ascenso.sln --configuration Release --no-build` y `openspec validate --all --strict`. Verificación: compilación y pruebas en verde, y validación sin errores.
-- [ ] 6.2 Prueba manual con `docker compose` (Postgres, RabbitMQ y MongoDB), S4, S5 y S6 levantados. Pasos: aceptar una oferta, suspender la beca y registrar un reporte académico; después, consultar `GET /api/v1/lineas-tiempo/becas/{becaId}` por el gateway como coordinador y como becario. Verificación: se ven los eventos en orden, y se anotan en el PR la respuesta y el `actualizadoEnUtc`.
+- [x] 6.2 Prueba manual con `docker compose` (Postgres, RabbitMQ y MongoDB), S4, S5 y S6 levantados. Pasos: aceptar una oferta, suspender la beca y registrar un reporte académico; después, consultar `GET /api/v1/lineas-tiempo/becas/{becaId}` por el gateway como coordinador y como becario. Verificación: se ven los eventos en orden, y se anotan en el PR la respuesta y el `actualizadoEnUtc`. Hecho el 18-dic-2026 en local (base aislada `ascenso_rf28`, gateway, S2, S4, S5 y S6; reserva S4→S2 con `client_credentials` real): los 4 eventos salen en orden para coordinador y becario, `actualizadoEnUtc` 2026-12-18T04:04:48Z; casos negativos 404/403/401/405 correctos. Referencias locales de S4 sembradas por SQL porque S4 no tiene consumidores que las llenen. Evidencia completa para el PR en `EVIDENCIA_RF28_6.2.md`. Se corrigió además `actualizadoEnUtc` de la lista y del detalle.
 
 ## Workflow follow-up
 
