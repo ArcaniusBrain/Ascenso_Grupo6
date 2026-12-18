@@ -2,7 +2,7 @@
 
 ## 1. Acuerdos de equipo y contratos compartidos
 
-- [ ] 1.1 Crear `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md` con la sección `RF-34` y la tabla «Acuerdos pendientes con el equipo (antes de fusionar el PR)» (`#` · qué se acuerda · con quién · por qué · estado **Pendiente**) con estas filas:
+- [x] 1.1 Crear `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md` con la sección `RF-34` y la tabla «Acuerdos pendientes con el equipo (antes de fusionar el PR)» (`#` · qué se acuerda · con quién · por qué · estado **Pendiente**) con estas filas:
   1. Eventos nuevos `PostulacionRecibida.v1` y `PeriodoAbierto.v1`, y propiedades opcionales en `Ascenso.Contracts` — todo el equipo.
   2. Publicación de `PeriodoAbierto.v1` en S2 — Jesús.
   3. Publicación de `PostulacionRecibida.v1` en S3 con universidad y carrera de la copia, y carrera alineada con el catálogo de S2 — Daniel y Diego.
@@ -12,15 +12,15 @@
   7. Migración futura de las proyecciones de `RF-33` a MongoDB y defecto de `PagoFallido`/`PagoDevuelto` no descontados — Jesús.
 
   Verificación: el archivo existe y la tabla tiene las 7 filas en **Pendiente**.
-- [ ] 1.2 Agregar la misma tabla (solo las filas que les tocan) en `services/Ascenso.S2.CatalogoFondos/INTEGRACION_EQUIPO.md` (crearlo si no existe), `services/Ascenso.S3.PostulacionEvaluacion/INTEGRACION_EQUIPO.md` (crearlo si no existe) y `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`. Verificación: revisión del diff; cada fila remite a la de S6.
-- [ ] 1.3 Agregar en `building-blocks/Ascenso.Contracts/Eventos/` estos cambios, todos como propiedades opcionales al final con `= null` (design D10):
+- [x] 1.2 Agregar la misma tabla (solo las filas que les tocan) en `services/Ascenso.S2.CatalogoFondos/INTEGRACION_EQUIPO.md` (crearlo si no existe), `services/Ascenso.S3.PostulacionEvaluacion/INTEGRACION_EQUIPO.md` (crearlo si no existe) y `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`. Verificación: revisión del diff; cada fila remite a la de S6.
+- [x] 1.3 Agregar en `building-blocks/Ascenso.Contracts/Eventos/` estos cambios, todos como propiedades opcionales al final con `= null` (design D10):
   - `PostulacionRecibidaV1` y `PeriodoAbiertoV1` nuevos.
   - `PostulacionId?` en `BecaActivadaV1`.
   - `CodigoPeriodo?` en `BecaSuspendidaV1`, `BecaRevocadaV1`, `BecaInactivadaV1`, `PagoConfirmadoV1`, `PagoFallidoV1` y `PagoDevueltoV1`.
 
   Verificación: `dotnet build Ascenso.sln` sin errores y `dotnet test` de S2–S6 en verde (compatibilidad).
-- [ ] 1.4 Prueba de compatibilidad en `building-blocks/tests`: un JSON v1 sin las propiedades nuevas se deserializa con `null`, y uno con ellas conserva los valores. Verificación: la prueba pasa.
-- [ ] 1.5 Actualizar `contracts/EVENTOS_E_INTERFACES.md` (tabla de publicaciones y nueva sección «Coherencia RF-34»), `docs/arquitectura/v1.3/04_MATRICES/CATALOGO_EVENTOS_INTEGRACION.csv` (`PostulacionRecibida` y `PeriodoAbierto` → S6) y `MAPEO_34_EVENTOS_DOMINIO.csv`. Verificación: revisión del diff; los CSV abren con el mismo número de columnas.
+- [x] 1.4 Prueba de compatibilidad en `building-blocks/tests`: un JSON v1 sin las propiedades nuevas se deserializa con `null`, y uno con ellas conserva los valores. Verificación: la prueba pasa.
+- [x] 1.5 Actualizar `contracts/EVENTOS_E_INTERFACES.md` (tabla de publicaciones y nueva sección «Coherencia RF-34»), `docs/arquitectura/v1.3/04_MATRICES/CATALOGO_EVENTOS_INTEGRACION.csv` (`PostulacionRecibida` y `PeriodoAbierto` → S6) y `MAPEO_34_EVENTOS_DOMINIO.csv`. Verificación: revisión del diff; los CSV abren con el mismo número de columnas.
 
 ## 2. Domain (S6)
 

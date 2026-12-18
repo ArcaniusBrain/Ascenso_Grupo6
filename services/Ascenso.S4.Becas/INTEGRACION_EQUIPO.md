@@ -269,3 +269,18 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 3 | Completar `propietarioUsuarioId` en `SUSPENSION`, `REANUDACION` y `REVOCACION`. Hoy solo llevan `programaId`. | Leonel y Jesús | La línea de tiempo no lo necesita (S6 toma el titular de la cabecera de la beca), pero la consulta del caso propio de HU-35.2 sí. Es un ajuste opcional, fuera de este cambio. | **Acordado por Jesús (18-dic-2026)**; falta el OK de Leonel |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+---
+
+## `RF-34` (S6) · Datos de beca y pago para el reporte institucional (`generar-reporte-institucional`)
+
+S6 ubica cada hecho de beca y pago en su periodo y enlaza la beca con la copia de su postulación (`HU-34.1`). Por eso S4 llena dos propiedades opcionales, compatibles con v1: `PostulacionId` en `BecaActivada.v1` y `CodigoPeriodo` en `BecaSuspendida.v1`, `BecaRevocada.v1`, `BecaInactivada.v1`, `PagoConfirmado.v1`, `PagoFallido.v1` y `PagoDevuelto.v1`. No cambia el dominio, las rutas ni las migraciones. Ver `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Propiedades opcionales nuevas en los eventos de beca y pago de `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Pendiente** |
+| 2 | Llenar `PostulacionId` en `AceptarOferta` y `FirmarCompromisoBeca`, y `CodigoPeriodo` en `ConfirmarPago`, `ResolverDesembolso` y `MarcarIncidenciaDesembolso` (fila 4 de S6) | Leonel | Son handlers de otro integrante; los de Sebas (`ReanudarBeca`, `SuspenderBeca`, `RevocarBeca`) se cambian en el mismo PR. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de S6.
