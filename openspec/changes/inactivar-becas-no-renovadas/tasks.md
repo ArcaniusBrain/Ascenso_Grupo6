@@ -26,8 +26,8 @@
 
 ## 5. Api
 
-- [ ] 5.1 Agregar a `RenovacionesController` las dos rutas de `design.md` §6 y documentarlas en `contracts/openapi.yaml` (`RegistrarExcepcionRenovacionCommand`, `BecasSinSolicitudDto`). Verificación: revisión de rutas y códigos.
-- [ ] 5.2 Crear `tests/Integration/CierreRenovacionApiTests.cs` con una prueba por escenario de `specs/renovaciones/spec.md`: HU-26.2 E4 (invocando el job), "Antes de terminar el día de cierre no se inactiva", "Inactivación sin liberar presupuesto ni cupo" (el doble de S2 no recibe ninguna liberación), "Rechazo resuelto antes del cierre", "Solicitud pendiente al cerrar la ventana", E5, E6, E11 (`POST /api/v1/becas/{becaId}/renovaciones` sobre una beca *Inactiva* → "Solo puedes solicitar la renovación con una beca activa."), E12 y E14. Verificación: `dotnet test services/Ascenso.S4.Becas/tests/Integration` en verde.
+- [x] 5.1 Agregar a `RenovacionesController` las dos rutas de `design.md` §6 y documentarlas en `contracts/openapi.yaml` (`RegistrarExcepcionRenovacionCommand`, `BecasSinSolicitudDto`). Verificación: revisión de rutas y códigos.
+- [x] 5.2 Crear `tests/Integration/CierreRenovacionApiTests.cs` con una prueba por escenario de `specs/renovaciones/spec.md`: HU-26.2 E4 (invocando el job), "Antes de terminar el día de cierre no se inactiva", "Inactivación sin liberar presupuesto ni cupo" (el doble de S2 no recibe ninguna liberación), "Rechazo resuelto antes del cierre", "Solicitud pendiente al cerrar la ventana", E5, E6, E11 (`POST /api/v1/becas/{becaId}/renovaciones` sobre una beca *Inactiva* → "Solo puedes solicitar la renovación con una beca activa."), E12 y E14. Verificación: `dotnet test services/Ascenso.S4.Becas/tests/Integration` en verde.
 
 ## 6. Contratos, DDD, integración del equipo y cierre
 

@@ -110,7 +110,7 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             or "PAGO_NO_CONFIRMADO" or "DESEMBOLSO_SIN_INCIDENCIA" or "DESEMBOLSO_ESTADO_INVALIDO"
             or "EXCEDE_PRESUPUESTO_PROGRAMA" or "CONSECUENCIA_YA_APLICADA" or "BECA_EN_ESTADO_FINAL"
             or "VENTANA_YA_DEFINIDA" or "SOLICITUD_RENOVACION_DUPLICADA" or "PRESUPUESTO_RENOVACION_INSUFICIENTE"
-            or "SOLICITUD_YA_RESUELTA" or "BECA_NO_ACTIVA_PARA_RENOVAR"
+            or "SOLICITUD_YA_RESUELTA" or "BECA_NO_ACTIVA_PARA_RENOVAR" or "EXCEPCION_RENOVACION_NO_APLICA"
             => (StatusCodes.Status409Conflict, "Conflicto con el estado de la beca", ex.Codigo, ex.Message),
         "OTP_BLOQUEADO"
             => (StatusCodes.Status429TooManyRequests, "Demasiados intentos fallidos", ex.Codigo, ex.Message),

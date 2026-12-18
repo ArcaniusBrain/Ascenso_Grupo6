@@ -139,7 +139,41 @@ public sealed class RenovacionesController(ISender sender) : ControllerBase
         Ok(await sender.Send(
             new RechazarRenovacionCommand(ActorHttpHelper.Resolver(Request, User), becaId, solicitudId, body.Justificacion, body.OperationId),
             ct));
+
+    /// <summary>
+    /// Becas del programa sin solicitud de renovación para el periodo de la ventana, con su estado y si tienen excepción
+    /// (HU-26.2 paso 6, E6, E14).
+    /// </summary>
+    [HttpGet("renovaciones/ventanas/{ventanaId:guid}/becas-sin-solicitud")]
+    [ProducesResponseType(typeof(BecasSinSolicitudDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> BecasSinSolicitud(Guid ventanaId, CancellationToken ct) =>
+        Ok(await sender.Send(new ListarBecasSinSolicitudQuery(ActorHttpHelper.Resolver(Request, User), ventanaId), ct));
+
+    /// <summary>Registra la excepción del programa para una beca Activa sin solicitud (HU-26.2 E5, E12).</summary>
+    [HttpPost("{becaId:guid}/renovaciones/excepciones")]
+    [ProducesResponseType(typeof(ExcepcionRenovacionDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> RegistrarExcepcion(Guid becaId, [FromBody] RegistrarExcepcionRenovacionRequest body, CancellationToken ct)
+    {
+        var excepcion = await sender.Send(
+            new RegistrarExcepcionRenovacionCommand(
+                ActorHttpHelper.Resolver(Request, User), becaId, body.CodigoPeriodo, body.Justificacion, body.OperationId),
+            ct);
+
+        return StatusCode(StatusCodes.Status201Created, excepcion);
+    }
 }
+
+/// <summary>Cuerpo de <c>POST /api/v1/becas/{becaId}/renovaciones/excepciones</c> (HU-26.2).</summary>
+public sealed record RegistrarExcepcionRenovacionRequest(string? CodigoPeriodo, string? Justificacion, Guid OperationId);
 
 /// <summary>Cuerpo de <c>POST .../renovaciones/{solicitudId}/aprobar</c> y <c>/rechazar</c> (HU-26.2).</summary>
 public sealed record ResolverRenovacionRequest(string? Justificacion, Guid OperationId);
