@@ -79,8 +79,8 @@
 
 ## 7. Verificación integral
 
-- [ ] 7.1 Prueba de extremo a extremo en S6: secuencia de eventos simulados de los Escenarios 1, 4, 5, 11 y 12 → proyector → solicitud → worker → `GET` con las cifras esperadas. Verificación: la prueba pasa contra Mongo en Testcontainers.
-- [ ] 7.2 `dotnet test Ascenso.sln` y `openspec validate --all --strict` en verde. Verificación: salida de ambos comandos.
+- [x] 7.1 Prueba de extremo a extremo en S6: secuencia de eventos simulados de los Escenarios 1, 4, 5, 11 y 12 → proyector → solicitud → worker → `GET` con las cifras esperadas. Verificación: la prueba pasa contra Mongo en Testcontainers.
+- [x] 7.2 `dotnet test Ascenso.sln` y `openspec validate --all --strict` en verde. Verificación: salida de ambos comandos.
 
 ## Workflow follow-up
 
