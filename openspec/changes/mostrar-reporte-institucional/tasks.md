@@ -4,13 +4,13 @@
 
 ## 1. Contratos y navegación
 
-- [ ] 1.1 Agregar en `frontend/src/lib/contratos/s6.ts` los tipos `SolicitarReporteInstitucionalRequest`, `TipoDesgloseInstitucional` y `ReporteInstitucionalDto`, copiados de `contracts/openapi.yaml`. Verificación: `npm run typecheck` en verde.
-- [ ] 1.2 Agregar la entrada `reporte-institucional` («Institucional», `rolesPermitidos: ["DIRECCION"]`, `rf: "RF-34"`) en `frontend/src/lib/navegacion.ts`. El router del BFF ya envía `/api/v1/reportes` a S6. Verificación: un caso nuevo en `router.test.ts` comprueba que `/api/v1/reportes/institucional` resuelve a S6, y una prueba de navegación comprueba que un `COORDINADOR` no ve la entrada (Escenario 7).
+- [x] 1.1 Agregar en `frontend/src/lib/contratos/s6.ts` los tipos `SolicitarReporteInstitucionalRequest`, `TipoDesgloseInstitucional` y `ReporteInstitucionalDto`, copiados de `contracts/openapi.yaml`. Verificación: `npm run typecheck` en verde.
+- [x] 1.2 Agregar la entrada `reporte-institucional` («Institucional», `rolesPermitidos: ["DIRECCION"]`, `rf: "RF-34"`) en `frontend/src/lib/navegacion.ts`. El router del BFF ya envía `/api/v1/reportes` a S6. Verificación: un caso nuevo en `router.test.ts` comprueba que `/api/v1/reportes/institucional` resuelve a S6, y una prueba de navegación comprueba que un `COORDINADOR` no ve la entrada (Escenario 7).
 
 ## 2. Vista
 
-- [ ] 2.1 Crear `frontend/src/app/(app)/reporte-institucional/page.tsx`: valida la sesión (si no hay, redirige a `/login`) y carga en paralelo los periodos y las universidades con sus carreras desde S2. Verificación: `npm run build` en verde.
-- [ ] 2.2 Crear `frontend/src/components/reportes/ReporteInstitucionalVista.tsx`:
+- [x] 2.1 Crear `frontend/src/app/(app)/reporte-institucional/page.tsx`: valida la sesión (si no hay, redirige a `/login`) y carga en paralelo los periodos y las universidades con sus carreras desde S2. Verificación: `npm run build` en verde.
+- [x] 2.2 Crear `frontend/src/components/reportes/ReporteInstitucionalVista.tsx`:
   - Selectores «Desglosar por» y valor (design D4) y un solo botón primario «Generar reporte».
   - Cuatro tarjetas de cifras (D5).
   - Sondeo no bloqueante que se cancela al desmontar y retoma `?solicitud=` (D3).
@@ -26,7 +26,7 @@
 ## 3. Verificación integral
 
 - [ ] 3.1 Con `deploy/docker-compose.yml` y S2, S6 y el frontend en marcha, recorrer como Dirección: vista general, desglose por periodo, por universidad y por carrera sin datos; como coordinador, comprobar el acceso denegado. Verificación: el recorrido funciona y las capturas van al PR.
-- [ ] 3.2 `npm run lint`, `npm run typecheck`, `npm test` y `openspec validate --all --strict` en verde. Verificación: salida de los comandos.
+- [x] 3.2 `npm run lint`, `npm run typecheck`, `npm test` y `openspec validate --all --strict` en verde. Verificación: salida de los comandos.
 
 ## Workflow follow-up
 
