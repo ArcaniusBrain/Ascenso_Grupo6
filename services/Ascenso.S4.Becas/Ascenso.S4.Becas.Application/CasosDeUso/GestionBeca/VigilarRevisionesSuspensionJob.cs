@@ -44,7 +44,8 @@ public sealed class VigilarRevisionesSuspensionJob(
                     beca.ProgramaId,
                     suspension.Id,
                     suspension.Motivo.Texto,
-                    suspension.FechaRevision!.Value),
+                    suspension.FechaRevision!.Value,
+                    GestionBecaComun.NombreTipo(suspension.Tipo)),
                 CorrelationId: Guid.NewGuid(),
                 OccurredAtUtc: ahoraUtc);
 

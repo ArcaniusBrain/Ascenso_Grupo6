@@ -119,6 +119,33 @@ public sealed class ContractsTests
     }
 
     [Fact]
+    public void RevisionSuspensionAlcanzadaV1_MensajeAnteriorSinTipo_SigueDeserializando()
+    {
+        // Mensaje v1 publicado antes de agregar TipoSuspension (cambio compatible, pausar-y-reactivar-beca).
+        const string jsonAnterior =
+            """{"BecaId":"11111111-1111-1111-1111-111111111111","PostulanteId":"22222222-2222-2222-2222-222222222222","ProgramaId":"33333333-3333-3333-3333-333333333333","SuspensionId":"44444444-4444-4444-4444-444444444444","Motivo":"Constancia de matrícula pendiente","FechaRevision":"2026-11-15"}""";
+
+        var evento = JsonSerializer.Deserialize<RevisionSuspensionAlcanzadaV1>(jsonAnterior);
+
+        Assert.NotNull(evento);
+        Assert.Equal(new DateOnly(2026, 11, 15), evento!.FechaRevision);
+        Assert.Null(evento.TipoSuspension);
+    }
+
+    [Fact]
+    public void RevisionSuspensionAlcanzadaV1_DePausa_ViajaConSuTipo()
+    {
+        var payload = new RevisionSuspensionAlcanzadaV1(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            "Pausa", new DateOnly(2027, 3, 1), TipoSuspension: "PAUSA");
+
+        var recuperado = JsonSerializer.Deserialize<RevisionSuspensionAlcanzadaV1>(JsonSerializer.Serialize(payload));
+
+        Assert.Equal(payload, recuperado);
+        Assert.Equal("PAUSA", recuperado!.TipoSuspension);
+    }
+
+    [Fact]
     public void CompromisoRequeridoV1_SerializaYDeserializa()
     {
         var payload = new CompromisoRequeridoV1(

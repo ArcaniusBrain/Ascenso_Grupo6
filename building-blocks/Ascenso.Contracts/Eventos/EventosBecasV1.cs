@@ -69,8 +69,10 @@ public sealed record BecaSuspendidaV1(
     string? AccionRequerida = null);
 
 /// <summary>
-/// Llegó la fecha de revisión (UTC-4) de una suspensión que sigue vigente (HU-21.3). S6 avisa al
-/// coordinador responsable del programa; el estado de la beca no cambia.
+/// Llegó la fecha de revisión (UTC-4) de una suspensión que sigue vigente (HU-21.3) o el día de vencimiento de una
+/// pausa (HU-27.2). S6 avisa al coordinador responsable del programa; el estado de la beca no cambia.
+/// <c>TipoSuspension</c> es opcional (compatible con v1): <c>"SUSPENSION"</c> o <c>"PAUSA"</c>; los mensajes publicados
+/// antes de agregarlo lo deserializan como <c>null</c>, que equivale a <c>"SUSPENSION"</c>.
 /// </summary>
 public sealed record RevisionSuspensionAlcanzadaV1(
     Guid BecaId,
@@ -78,7 +80,8 @@ public sealed record RevisionSuspensionAlcanzadaV1(
     Guid ProgramaId,
     Guid SuspensionId,
     string Motivo,
-    DateOnly FechaRevision);
+    DateOnly FechaRevision,
+    string? TipoSuspension = null);
 
 public sealed record BecaRevocadaV1(
     Guid BecaId,
