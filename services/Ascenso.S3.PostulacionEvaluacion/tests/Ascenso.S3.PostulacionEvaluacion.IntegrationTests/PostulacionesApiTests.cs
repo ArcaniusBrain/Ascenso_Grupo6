@@ -239,6 +239,57 @@ public sealed class PostulacionesApiTests
     }
 
     [Fact]
+    public async Task RF34_Crear_Postulacion_Publica_PostulacionRecibida_Con_Universidad_Y_Carrera_De_La_Copia_Sin_Datos_Sensibles()
+    {
+        var reloj = new RelojPruebaMutable(new DateTimeOffset(2026, 10, 10, 16, 0, 0, TimeSpan.Zero));
+        var programaId = Guid.NewGuid();
+        var universidadId = Guid.NewGuid();
+        var postulanteId = Guid.NewGuid();
+
+        var catalogo = new CatalogoS2Stub()
+            .ConPeriodo("2026-2")
+            .ConPrograma(programaId, AlcancePrograma.Parcial, permiteAcumulacion: false, montoPeriodo: 800m)
+            .ConUniversidad(universidadId, "Universidad A", costoMatricula: 2500m);
+
+        await using var factory = new PostulacionEvaluacionApiFactory(reloj, catalogo, new BeneficiosPersonaS4Stub());
+        using var client = factory.CreateClient();
+
+        await SembrarPostulanteCompletoAsync(factory, postulanteId, "V-20333444", universidadId, 400m, 4, reloj.AhoraUtc);
+        var cicloId = await SembrarCicloPublicadoAsync(
+            factory,
+            programaId,
+            "2026-2",
+            new DateOnly(2026, 10, 1),
+            new DateOnly(2026, 10, 31),
+            reloj.AhoraUtc,
+            [new DocumentoRequerido("Cédula de identidad", true)]);
+
+        var correlationId = Guid.NewGuid();
+        var req = CrearSolicitud(HttpMethod.Post, "/api/v1/postulaciones", "POSTULANTE", usuarioId: postulanteId, body: new CrearPostulacionRequest(cicloId));
+        req.Headers.Add("X-Correlation-Id", correlationId.ToString());
+        var resp = await client.SendAsync(req);
+        Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+        var creada = (await resp.Content.ReadFromJsonAsync<PostulacionDto>(JsonOptions))!;
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PostulacionEvaluacionDbContext>();
+        var mensaje = await db.OutboxMessages
+            .SingleAsync(o => o.CorrelationId == correlationId && o.EventType == CrearPostulacionHandler.NombreEventoIntegracion);
+        var payload = JsonSerializer.Deserialize<PostulacionRecibidaV1>(mensaje.PayloadJson, JsonOptions)!;
+
+        Assert.Equal(creada.Id, payload.PostulacionId);
+        Assert.Equal(postulanteId, payload.PostulanteId);
+        Assert.Equal(programaId, payload.ProgramaId);
+        Assert.Equal(cicloId, payload.CicloId);
+        Assert.Equal("2026-2", payload.CodigoPeriodo);
+        Assert.Equal(universidadId, payload.UniversidadId);
+        Assert.Equal("Ingeniería Civil", payload.Carrera);
+        Assert.DoesNotContain("ingresoFamiliar", mensaje.PayloadJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("composicionFamiliar", mensaje.PayloadJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("V-20333444", mensaje.PayloadJson, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task HU01_2_Doble_Beneficio_Tres_Capas_Acumulacion_Permitida_Y_503_Fail_Closed()
     {
         var reloj = new RelojPruebaMutable(new DateTimeOffset(2026, 10, 12, 16, 0, 0, TimeSpan.Zero));

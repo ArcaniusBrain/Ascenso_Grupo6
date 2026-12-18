@@ -166,6 +166,25 @@ public sealed class ConsolidadoInstitucionalMongoTests
     }
 
     [Fact]
+    public async Task Proyector_CambioDeEstadoConPeriodoFuturo_RigeDesdeElPeriodoActualDeEseInstante()
+    {
+        await Procesar(Guid.NewGuid(), "PeriodoMarcadoActual.v1", Json(new PeriodoMarcadoActualV1(Guid.NewGuid(), "2026-1", null)), T0);
+        var becaId = Guid.NewGuid();
+        var postulanteId = Guid.NewGuid();
+        await Procesar(Guid.NewGuid(), "BecaActivada.v1", Json(new BecaActivadaV1(becaId, postulanteId, Guid.NewGuid(), "2026-1")), T0.AddDays(1));
+        await Procesar(Guid.NewGuid(), "BecaSuspendida.v1", Json(new BecaSuspendidaV1(becaId, postulanteId, Guid.NewGuid(), "Suspension", null)), T0.AddDays(2));
+        // La reanudación publica el último tramo de la beca (2027-2), pero ocurre en 2026-1.
+        await Procesar(Guid.NewGuid(), "BecaActivada.v1", Json(new BecaActivadaV1(becaId, postulanteId, Guid.NewGuid(), "2027-2")), T0.AddDays(3));
+
+        var general = CalculadoraConsolidadoInstitucional.Calcular(
+            await _lectura.CargarHechosAsync(CriterioDesglose.VistaGeneral), CriterioDesglose.VistaGeneral, PoliticaConteoConsolidado.Provisional);
+
+        Assert.Equal(1, general.BecariosActivos);
+        var beca = await _c.BecasCol.Find(b => b.BecaId == becaId.ToString()).SingleAsync();
+        Assert.All(beca.Transiciones, t => Assert.Equal("2026-1", t.CodigoPeriodo));
+    }
+
+    [Fact]
     public async Task Proyector_PeriodoAbierto_RegistraUnPeriodoNuncaMarcadoComoActual()
     {
         Assert.False(await _lectura.ExistePeriodoAsync("2025-2"));

@@ -196,7 +196,7 @@ public sealed class ProyectorConsolidadoInstitucional
         CancellationToken ct)
     {
         var id = becaId.ToString();
-        var periodo = await ResolverPeriodoAsync(codigoPeriodo, instante, ct);
+        var periodo = await ResolverPeriodoTransicionAsync(codigoPeriodo, instante, ct);
 
         var datos = Builders<BecaDocumento>.Update
             .Set(b => b.PostulanteId, postulanteId.ToString())
@@ -284,6 +284,28 @@ public sealed class ProyectorConsolidadoInstitucional
             documento,
             new ReplaceOptions { IsUpsert = true },
             ct);
+    }
+
+    /// <summary>
+    /// Periodo de un cambio de estado de la beca (design D4). El cambio rige desde que ocurre: si el evento trae un
+    /// periodo posterior al que S6 tenía como actual en ese instante (por ejemplo, la reanudación publica el último
+    /// tramo de la beca), se ubica en el periodo actual de ese instante. Sin periodo en el evento, también.
+    /// </summary>
+    private async Task<string?> ResolverPeriodoTransicionAsync(string? codigoPeriodo, DateTime instante, CancellationToken ct)
+    {
+        var periodos = await _c.PeriodosCol.Find(FilterDefinition<PeriodoDocumento>.Empty).ToListAsync(ct);
+        var actualEnInstante = PeriodosConsolidado.PeriodoActualEn(periodos, instante);
+        var delEvento = ProyeccionConsolidadoMongo.ClavePeriodo(codigoPeriodo);
+
+        if (delEvento is null)
+        {
+            return actualEnInstante;
+        }
+
+        return actualEnInstante is not null
+            && CodigoPeriodoComparable.Crear(delEvento).CompareTo(CodigoPeriodoComparable.Crear(actualEnInstante)) > 0
+                ? actualEnInstante
+                : delEvento;
     }
 
     /// <summary>Periodo del evento o, si no lo trae, el que S6 tenía como actual en ese instante (design D4).</summary>

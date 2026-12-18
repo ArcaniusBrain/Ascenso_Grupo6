@@ -72,10 +72,10 @@
 
 ## 6. Productores (S2, S3 y S4), solo con los acuerdos 2, 3 y 4 cerrados
 
-- [ ] 6.1 S2: publicar `PeriodoAbierto.v1` por Outbox en `AbrirPeriodoHandler`, en la misma transacción, sin cambios de dominio ni migración. Verificación: prueba de integración de S2 que encuentra el mensaje en el Outbox.
-- [ ] 6.2 S3: publicar `PostulacionRecibida.v1` en `CrearPostulacionHandler` con la universidad y la carrera de `CopiaPerfil`, sin cédula ni datos socioeconómicos. Verificación: prueba de integración de S3 que revisa el payload del Outbox y que no contiene `IngresoFamiliar`.
-- [ ] 6.3 S4: llenar `PostulacionId` en `BecaActivadaV1` (`AceptarOferta`, `FirmarCompromisoBeca`, `ReanudarBeca`) y `CodigoPeriodo` en `SuspenderBeca`, `RevocarBeca`, `ConfirmarPago`, `ResolverDesembolso` y `MarcarIncidenciaDesembolso` (el periodo del tramo o desembolso). Verificación: las pruebas de S4 existentes siguen en verde, más una prueba por handler sobre el payload.
-- [ ] 6.4 Registrar en el `INTEGRACION_EQUIPO.md` de S4 que `BecaInactivada.v1`, la reactivación (`BecaActivada.v1`) y `BecaConcluida.v1` de `RF-26`/`RF-27` deben llevar `CodigoPeriodo` (y `PostulacionId` en la reactivación). Verificación: revisión del diff.
+- [x] 6.1 S2: publicar `PeriodoAbierto.v1` por Outbox en `AbrirPeriodoHandler`, en la misma transacción, sin cambios de dominio ni migración. Verificación: prueba de integración de S2 que encuentra el mensaje en el Outbox.
+- [x] 6.2 S3: publicar `PostulacionRecibida.v1` en `CrearPostulacionHandler` con la universidad y la carrera de `CopiaPerfil`, sin cédula ni datos socioeconómicos. Verificación: prueba de integración de S3 que revisa el payload del Outbox y que no contiene `IngresoFamiliar`.
+- [x] 6.3 S4: llenar `PostulacionId` en `BecaActivadaV1` (`AceptarOferta` desde la oferta; `FirmarCompromisoBeca` y `ReanudarBeca` con un `IOfertaRepository` opcional en el constructor) y `CodigoPeriodo` en `ConfirmarPago`, `ResolverDesembolso` y `MarcarIncidenciaDesembolso` (el periodo del desembolso). `SuspenderBeca` y `RevocarBeca` no lo llenan, porque S4 no conoce el periodo actual (design D4 y D10). Verificación: las pruebas de S4 existentes siguen en verde, más una prueba por handler sobre el payload.
+- [x] 6.4 Registrar en el `INTEGRACION_EQUIPO.md` de S4 que `BecaInactivada.v1`, la reactivación (`BecaActivada.v1`) y `BecaConcluida.v1` de `RF-26`/`RF-27` deben llevar `CodigoPeriodo` (y `PostulacionId` en la reactivación). Verificación: revisión del diff.
 
 ## 7. Verificación integral
 
