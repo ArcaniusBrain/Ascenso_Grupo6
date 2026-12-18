@@ -56,5 +56,5 @@ Toda salida dirigida a donantes (y futuras exportaciones anonimizadas como `RF-3
 - **Reglas:**
   - Las definiciones abiertas del Anexo B (`HU-34.1` #1 a #5) viven en `PoliticaConteoConsolidado.Provisional`: solo *Activa* cuenta, y se cuentan personas distintas. Son valores aceptados provisionalmente por el usuario el 17-dic-2026.
   - El cálculo es el servicio de dominio puro `CalculadoraConsolidadoInstitucional`.
-- **Sin MongoDB:** S6 usa el adaptador en memoria `ConsolidadoInstitucionalEnMemoria`. La API funciona, pero el reporte sale vacío porque el proyector solo existe con MongoDB.
+- **Sin MongoDB:** S6 arranca, pero las rutas del reporte responden `503` con `LECTURA_NO_DISPONIBLE` (`ConsolidadoInstitucionalNoDisponible`, el mismo código de `RF-28`). No hay proyector, consumidor ni cálculo.
 - **Panel `RF-40`:** reutilizar las colecciones `ci_*` en vez de crear otro mecanismo de agregados (acuerdo 6 en `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`).

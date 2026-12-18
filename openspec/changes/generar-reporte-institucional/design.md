@@ -96,6 +96,7 @@ El registro en `ci_inbox` se escribe **después** del efecto. Si el proceso cae 
   - Sin datos: `LISTO` con cifras en 0 y `mensajeSinDatos`, por ejemplo «No hay datos para la carrera Arquitectura.». Para el periodo y la universidad se usa la misma forma: «No hay datos para el periodo <código>.» y «No hay datos para la universidad seleccionada.». El frontend reemplaza el texto genérico por el nombre de la universidad.
 - `ProcesadorReportesInstitucionalesWorker` (`BackgroundService`) llama al caso de uso de cálculo. Al arrancar, vuelve a encolar las solicitudes en `PREPARANDO`.
 - Se descarta Hangfire: no es un trabajo programado. Se descarta el cálculo síncrono porque el Anexo A lo prohíbe expresamente.
+- **Sin MongoDB configurado** (`LecturaMongo:ConnectionString` vacío): S6 arranca igual, pero `POST` y `GET /api/v1/reportes/institucional...` responden `503` con código `LECTURA_NO_DISPONIBLE`, el mismo de `RF-28`, después de la comprobación de rol. No hay proyector ni consumidor, y el worker queda inactivo porque no hay solicitudes pendientes. Se descartó devolver un reporte vacío desde un adaptador en memoria, porque mostraría cifras en 0 que parecen reales; decisión del usuario del 17-dic-2026. El adaptador en memoria queda solo como doble de prueba.
 - Consultar no es una decisión, así que no hay `RegistroDecision` ni OTP. Tampoco hay agregado transaccional: la solicitud vive en el lado de lectura.
 
 ### D9. Autorización
@@ -121,7 +122,7 @@ Todas son propiedades opcionales al final del `record`, con valor por defecto `n
 
 ## Risks / Trade-offs
 
-- [El cálculo completo sobre los hechos crece con el volumen] → índices por `codigoPeriodo`, `universidadId`, `carreraNormalizada` y `programaId`. Se calcula con un *aggregation pipeline* para los conteos y en memoria solo para el estado de las becas. Cada solicitud queda guardada como instantánea. La prueba de carga del RNF queda fuera de este cambio.
+- [El cálculo completo sobre los hechos crece con el volumen] → índices por `codigoPeriodo`, `universidadId`, `carreraNormalizada` y `programaId`. Los hechos se cargan con filtros por periodo, universidad o carrera y el servicio de dominio cuenta en memoria. Si el volumen lo exige, se puede pasar a un *aggregation pipeline*. Cada solicitud queda guardada como instantánea. La prueba de carga del RNF queda fuera de este cambio.
 - [Mensajes antiguos sin `CodigoPeriodo` o sin `PostulacionId`] → respaldo de D4/D7, documentado. Recomendar reprocesar las proyecciones tras el despliegue.
 - [Carrera en texto libre en S3] → normalización de D7. Queda acuerdo pendiente con Daniel para que la copia guarde el nombre del catálogo de S2 (o su `CarreraElegibleId`).
 - [Primer uso de MongoDB en el repo] → adaptador aislado en `Infrastructure` detrás de puertos de `Application`. La prueba de arquitectura confirma que `Domain`/`Application` no referencian `MongoDB.Driver`. Pruebas del adaptador con `Testcontainers.MongoDb`, que requieren Docker; los runners de GitHub lo tienen.

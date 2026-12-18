@@ -2,12 +2,11 @@ using System.Collections.Concurrent;
 using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Domain.ConsolidadoInstitucional;
 
-namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.ConsolidadoInstitucional;
+namespace Ascenso.S6.ComunicacionesReporteria.IntegrationTests.ReporteInstitucional;
 
 /// <summary>
-/// Adaptador en memoria del consolidado institucional. Se registra solo cuando <c>LecturaMongo</c> no está
-/// configurado (pruebas de la API y arranque local sin MongoDB): S6 arranca, pero el reporte queda sin hechos
-/// proyectados porque el proyector y su consumidor solo existen con MongoDB.
+/// Doble de prueba en memoria del consolidado institucional para las pruebas de la API. En producción, sin
+/// <c>LecturaMongo</c>, S6 usa <c>ConsolidadoInstitucionalNoDisponible</c> y responde 503.
 /// </summary>
 public sealed class ConsolidadoInstitucionalEnMemoria : IProyeccionConsolidadoInstitucional, IRepositorioSolicitudesInstitucionales
 {
@@ -22,7 +21,7 @@ public sealed class ConsolidadoInstitucionalEnMemoria : IProyeccionConsolidadoIn
         _periodos.Clear();
         foreach (var periodo in periodosRegistrados)
         {
-            var clave = ProyeccionConsolidadoMongo.ClavePeriodo(periodo);
+            var clave = ClavePeriodo(periodo);
             if (clave is not null)
             {
                 _periodos[clave] = 0;
@@ -32,7 +31,7 @@ public sealed class ConsolidadoInstitucionalEnMemoria : IProyeccionConsolidadoIn
 
     public Task<bool> ExistePeriodoAsync(string codigoPeriodo, CancellationToken ct = default)
     {
-        var clave = ProyeccionConsolidadoMongo.ClavePeriodo(codigoPeriodo);
+        var clave = ClavePeriodo(codigoPeriodo);
         return Task.FromResult(clave is not null && _periodos.ContainsKey(clave));
     }
 
@@ -53,4 +52,7 @@ public sealed class ConsolidadoInstitucionalEnMemoria : IProyeccionConsolidadoIn
             .Where(s => s.Estado == EstadoSolicitudInstitucional.PREPARANDO)
             .Select(s => s.Id)
             .ToList());
+
+    private static string? ClavePeriodo(string? codigo) =>
+        CodigoPeriodoComparable.TryCrear(codigo, out var periodo) ? periodo!.Valor : null;
 }

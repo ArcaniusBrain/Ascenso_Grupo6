@@ -261,6 +261,8 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
         "PERIODO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO" or "PERIODO_INEXISTENTE"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
+        "LECTURA_NO_DISPONIBLE"
+            => (StatusCodes.Status503ServiceUnavailable, "Servicio no disponible", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };
 
