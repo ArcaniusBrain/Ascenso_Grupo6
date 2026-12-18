@@ -2,6 +2,7 @@ using Ascenso.Messaging.Outbox;
 using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
 using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
+using Ascenso.S4.Becas.Application.CasosDeUso.Renovaciones;
 using Ascenso.S4.Becas.Application.Puertos;
 using Ascenso.S4.Becas.Domain.Repositorios;
 using Ascenso.S4.Becas.Infrastructure.Integracion;
@@ -69,6 +70,8 @@ public static class DependencyInjection
         services.AddScoped<IVentanaRenovacionRepository, VentanaRenovacionRepositoryEfCore>();
         services.AddScoped<IConsultaCumplimientoBeca, ConsultaCumplimientoBecaEfCore>();
         services.AddScoped<IConsultaSolicitudesRenovacion, ConsultaSolicitudesRenovacionEfCore>();
+        services.AddScoped<IConsultaCierreRenovacion, ConsultaCierreRenovacionEfCore>();
+        services.AddScoped<ProcesarCierreVentanasRenovacionJob>();
         services.AddScoped<IDatosPagoRepository, DatosPagoRepositoryEfCore>();
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();

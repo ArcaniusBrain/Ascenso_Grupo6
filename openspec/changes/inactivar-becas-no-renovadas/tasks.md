@@ -20,9 +20,9 @@
 
 ## 4. Infrastructure
 
-- [ ] 4.1 Mapear `excepciones_renovacion` y `cierre_completado_utc`, implementar las consultas paginadas en SQL y generar la migración `AgregarExcepcionesYCierreRenovacion`. Verificación: `dotnet ef migrations list` la muestra y una prueba de integración pagina 250 becas en tres páginas sin repetir ninguna.
-- [ ] 4.2 Registrar en `TareasProgramadasS4` la tarea recurrente `s4-cierre-ventanas-renovacion` con `Hangfire:CronCierreVentanasRenovacion` (por defecto `*/5 * * * *`). Verificación: `tests/Integration/TareasProgramadasS4Tests.cs` comprueba el registro y que S4 arranca con `Hangfire:Habilitado=false`.
-- [ ] 4.3 Agregar `BecaInactivada.v1` a las routing keys de `ConsumidorEventosBecaRabbitMqWorker` y su caso en `ProcesadorEventosBeneficios` (`ReflejarEstadoBeca(becaId, Inactiva)`, Inbox en la misma transacción). Verificación: `tests/Integration/ExclusionDobleBeneficioTests.cs` nombra el escenario "Beca inactivada fuera del doble beneficio" y comprueba que reprocesar el mismo `eventId` no cambia la `version` de `BeneficiosPersona`.
+- [x] 4.1 Mapear `excepciones_renovacion` y `cierre_completado_utc`, implementar las consultas paginadas en SQL y generar la migración `AgregarExcepcionesYCierreRenovacion`. Verificación: `dotnet ef migrations list` la muestra y una prueba de integración pagina 250 becas en tres páginas sin repetir ninguna.
+- [x] 4.2 Registrar en `TareasProgramadasS4` la tarea recurrente `s4-cierre-ventanas-renovacion` con `Hangfire:CronCierreVentanasRenovacion` (por defecto `*/5 * * * *`). Verificación: `tests/Integration/TareasProgramadasS4Tests.cs` comprueba el registro y que S4 arranca con `Hangfire:Habilitado=false`.
+- [x] 4.3 Agregar `BecaInactivada.v1` a las routing keys de `ConsumidorEventosBecaRabbitMqWorker` y su caso en `ProcesadorEventosBeneficios` (`ReflejarEstadoBeca(becaId, Inactiva)`, Inbox en la misma transacción). Verificación: `tests/Integration/ExclusionDobleBeneficioTests.cs` nombra el escenario "Beca inactivada fuera del doble beneficio" y comprueba que reprocesar el mismo `eventId` no cambia la `version` de `BeneficiosPersona`.
 
 ## 5. Api
 
