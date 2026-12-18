@@ -57,7 +57,7 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
 
 ## 3. Infrastructure
 
-- [ ] 3.1 Infraestructura MongoDB compartida con RF-34 (decisión 3). Si `generar-reporte-institucional` ya se aplicó en `main` o en esta rama, **reutilizar** sus paquetes, opciones y registro sin duplicarlos. Si este cambio se aplica primero, hacer aquí la tarea 4.1 de RF-34:
+- [x] 3.1 Infraestructura MongoDB compartida con RF-34 (decisión 3). Si `generar-reporte-institucional` ya se aplicó en `main` o en esta rama, **reutilizar** sus paquetes, opciones y registro sin duplicarlos. Si este cambio se aplica primero, hacer aquí la tarea 4.1 de RF-34:
   - agregar `MongoDB.Driver` y `Testcontainers.MongoDb` a `Directory.Packages.props`, referenciados solo por `S6.Infrastructure` y las pruebas de integración de S6;
   - agregar las opciones `LecturaMongo` (`ConnectionString`, `Database`) en `appsettings.json`, sin secretos;
   - agregar `S6_MONGO_CONNECTION_STRING` en `deploy/.env.example`;
@@ -65,7 +65,7 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
   - extender `ArquitecturaComunicacionesTests`: `Domain` y `Application` sin `MongoDB.*`.
 
   Verificación: `dotnet build Ascenso.sln --configuration Release` en verde, sin entradas duplicadas en `Directory.Packages.props` ni en DI, y `git grep` sin credenciales reales.
-- [ ] 3.2 Crear `Infrastructure/LecturaMongo/ProyeccionLineaTiempoMongo.cs` y `ConsultaLineaTiempoMongo.cs`, que implementan `IProyeccionLineaTiempo` e `IConsultaLineaTiempo` sobre las colecciones `linea_tiempo_beca`, `linea_tiempo_beca_cabeceras` y `lt_inbox`, con los índices de la decisión 3 creados al arrancar. Detalles:
+- [x] 3.2 Crear `Infrastructure/LecturaMongo/ProyeccionLineaTiempoMongo.cs` y `ConsultaLineaTiempoMongo.cs`, que implementan `IProyeccionLineaTiempo` e `IConsultaLineaTiempo` sobre las colecciones `linea_tiempo_beca`, `linea_tiempo_beca_cabeceras` y `lt_inbox`, con los índices de la decisión 3 creados al arrancar. Detalles:
   - *upsert* del evento por `_id = registroDecisionId`;
   - la cabecera se completa con `$ifNull`;
   - `cantidadEventos` y `estadoActual` solo cambian cuando el evento es nuevo o posterior;
@@ -78,7 +78,7 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
   - el coordinador sin el programa asignado obtiene una lista vacía;
   - el becario solo ve sus becas;
   - insertar dos veces el mismo `registroDecisionId` deja un documento y `cantidadEventos = 1`.
-- [ ] 3.3 Crear `Infrastructure/Mensajeria/ProyectorLineaTiempoBeca.cs` (consumidor `s6.linea-tiempo-beca`) según las decisiones 2 a 4:
+- [x] 3.3 Crear `Infrastructure/Mensajeria/ProyectorLineaTiempoBeca.cs` (consumidor `s6.linea-tiempo-beca`) según las decisiones 2 a 4:
   - consulta previa a `lt_inbox`;
   - sobre o *payload*;
   - filtro de la decisión 2;
@@ -93,7 +93,7 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
   - una `SUSPENSION` sin titular, llegada antes del otorgamiento, queda invisible para el becario hasta que llega el otorgamiento;
   - un `REPORTE_ACADEMICO` de S5 y un `CUMPLIMIENTO_EVALUADO` se proyectan;
   - un `DATOS_PAGO_MODIFICADOS` y un `RETIRO` de postulación devuelven `EVENTO_NO_RELEVANTE` sin marca Inbox.
-- [ ] 3.4 Crear `Infrastructure/Mensajeria/ConsumidorLineaTiempoBecaRabbitMqWorker.cs`: cola durable `s6.linea-tiempo-beca` enlazada a la *routing key* `DecisionRegistradaV1` en `ascenso.eventos`, con el mismo patrón de *ack*/*nack* que `ConsumidorEventosImpactoRabbitMqWorker` y desactivado si `RabbitMq:Host` está vacío. Registrar el proyector y el *worker*. Verificación:
+- [x] 3.4 Crear `Infrastructure/Mensajeria/ConsumidorLineaTiempoBecaRabbitMqWorker.cs`: cola durable `s6.linea-tiempo-beca` enlazada a la *routing key* `DecisionRegistradaV1` en `ascenso.eventos`, con el mismo patrón de *ack*/*nack* que `ConsumidorEventosImpactoRabbitMqWorker` y desactivado si `RabbitMq:Host` está vacío. Registrar el proyector y el *worker*. Verificación:
   - S6 arranca sin *broker* y sin MongoDB configurado (la prueba de `/health` existente sigue en verde);
   - `dotnet build Ascenso.sln --configuration Release` sin advertencias nuevas.
 
