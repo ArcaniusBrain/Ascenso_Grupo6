@@ -215,6 +215,21 @@ public sealed class ContractsTests
             p => p.Name.Contains("Justificacion", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RenovacionSolicitadaV1_SerializaYDeserializa_ConYSinReserva(bool excede)
+    {
+        var payload = new RenovacionSolicitadaV1(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "2027-1",
+            excede ? Guid.NewGuid() : null, excede, 2000m, "USD");
+
+        var recuperado = JsonSerializer.Deserialize<RenovacionSolicitadaV1>(JsonSerializer.Serialize(payload));
+
+        Assert.Equal(payload, recuperado);
+        Assert.Equal(excede, recuperado!.ReservaId is not null);
+    }
+
     [Fact]
     public void ContratosDeIntegracion_NoExponenEntidadesDeDominioNiDatosProhibidos()
     {
