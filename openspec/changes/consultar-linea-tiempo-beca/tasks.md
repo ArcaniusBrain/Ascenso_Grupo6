@@ -65,10 +65,10 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
   - extender `ArquitecturaComunicacionesTests`: `Domain` y `Application` sin `MongoDB.*`.
 
   Verificación: `dotnet build Ascenso.sln --configuration Release` en verde, sin entradas duplicadas en `Directory.Packages.props` ni en DI, y `git grep` sin credenciales reales.
-- [x] 3.2 Crear `Infrastructure/LecturaMongo/ProyeccionLineaTiempoMongo.cs` y `ConsultaLineaTiempoMongo.cs`, que implementan `IProyeccionLineaTiempo` e `IConsultaLineaTiempo` sobre las colecciones `linea_tiempo_beca`, `linea_tiempo_beca_cabeceras` y `lt_inbox`, con los índices de la decisión 3 creados al arrancar. Detalles:
+- [x] 3.2 Crear `Infrastructure/Lectura/LineaTiempo/LineaTiempoMongo.cs` con `ProyeccionLineaTiempoMongo` y `ConsultaLineaTiempoMongo`, que implementan `IProyeccionLineaTiempo` e `IConsultaLineaTiempo` sobre las colecciones `linea_tiempo_beca`, `linea_tiempo_beca_cabeceras` y `lt_inbox`, con los índices de la decisión 3 creados al arrancar. Detalles:
   - *upsert* del evento por `_id = registroDecisionId`;
   - la cabecera se completa con `$ifNull`;
-  - `cantidadEventos` y `estadoActual` solo cambian cuando el evento es nuevo o posterior;
+  - `cantidadEventos` y `estadoActual` se calculan al listar, con una agregación sobre los eventos;
   - el filtro de alcance va en la consulta a MongoDB;
   - el orden es `{ ocurridoEnUtc: 1, rangoCategoria: 1, _id: 1 }` con `skip`/`limit`.
 
@@ -99,7 +99,7 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
 
 ## 4. Api
 
-- [ ] 4.1 Mapear en `Ascenso.S6.ComunicacionesReporteria.Api/Program.cs` las tres rutas GET de la decisión 8, con `ResolverActor`, respuestas tipadas con `actualizadoEnUtc` y `ProblemDetails` `400`, `401`, `403` y `404`. Verificación: en `tests/.../IntegrationTests/LineaTiempoBecaApiTests.cs`, con `WebApplicationFactory`, reloj fijo y eventos sembrados por el proyector, una prueba por escenario de `specs/becas/spec.md` con su nombre:
+- [x] 4.1 Mapear en `Ascenso.S6.ComunicacionesReporteria.Api/Program.cs` las tres rutas GET de la decisión 8, con `ResolverActor`, respuestas tipadas con `actualizadoEnUtc` y `ProblemDetails` `400`, `401`, `403` y `404`. Verificación: en `tests/.../IntegrationTests/LineaTiempoBecaApiTests.cs`, con `WebApplicationFactory`, reloj fijo y eventos sembrados por el proyector, una prueba por escenario de `specs/becas/spec.md` con su nombre:
   - «Línea de tiempo con varios eventos»;
   - «Beca recién otorgada»;
   - «Detalle de un evento de desembolso»;
@@ -110,8 +110,8 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
   - «Beca de otra persona» (`404`);
   - «Becario con más de una beca» (la lista trae dos becas);
   - «Coordinador de un programa ajeno» (`404`, y la beca no está en la lista).
-- [ ] 4.2 Probar que los eventos son de solo lectura: `PUT`, `PATCH`, `POST` y `DELETE` sobre `/api/v1/lineas-tiempo/becas/{becaId}/eventos/{eventoId}` responden `405`, y el evento sigue igual. Verificación: pruebas «Eventos no editables» e «Intento de modificar un evento por otra vía» en `LineaTiempoBecaApiTests.cs`. `dotnet test services/Ascenso.S6.ComunicacionesReporteria/tests/Ascenso.S6.ComunicacionesReporteria.IntegrationTests` en verde.
-- [ ] 4.3 Agregar la ruta `s6-lineas-tiempo` (`/api/v1/lineas-tiempo/{**catch-all}` → `cluster-s6`) en `gateway/Ascenso.Gateway/appsettings.json`. Verificación: un nuevo `InlineData("/api/v1/lineas-tiempo/becas/123", "http://s6-comunicaciones:5106/api/v1/lineas-tiempo/becas/123")` en `gateway/tests/Ascenso.Gateway.Tests/GatewayRoutingTests.cs` pasa. El requisito de enrutamiento por prefijo de `gateway-yarp` no cambia.
+- [x] 4.2 Probar que los eventos son de solo lectura: `PUT`, `PATCH`, `POST` y `DELETE` sobre `/api/v1/lineas-tiempo/becas/{becaId}/eventos/{eventoId}` responden `405`, y el evento sigue igual. Verificación: pruebas «Eventos no editables» e «Intento de modificar un evento por otra vía» en `LineaTiempoBecaApiTests.cs`. `dotnet test services/Ascenso.S6.ComunicacionesReporteria/tests/Ascenso.S6.ComunicacionesReporteria.IntegrationTests` en verde.
+- [x] 4.3 Agregar la ruta `s6-lineas-tiempo` (`/api/v1/lineas-tiempo/{**catch-all}` → `cluster-s6`) en `gateway/Ascenso.Gateway/appsettings.json`. Verificación: un nuevo `InlineData("/api/v1/lineas-tiempo/becas/123", "http://s6-comunicaciones:5106/api/v1/lineas-tiempo/becas/123")` en `gateway/tests/Ascenso.Gateway.Tests/GatewayRoutingTests.cs` pasa. El requisito de enrutamiento por prefijo de `gateway-yarp` no cambia.
 
 ## 5. Contratos, catálogos y documentación del equipo
 

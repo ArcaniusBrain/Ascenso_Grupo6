@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Ascenso.S6.ComunicacionesReporteria.Api.Workers;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Consentimientos;
+using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.LineaTiempo;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.ReportesImpacto;
 using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure;
@@ -166,6 +167,60 @@ app.MapGet("/api/v1/reportes/impacto", async (
     return Results.Ok(reportes);
 });
 
+// ── Línea de tiempo de la beca, solo lectura (RF-28 · HU-28.1). No existen rutas de escritura: otros verbos → 405 ──
+app.MapGet("/api/v1/lineas-tiempo/becas", async (
+    Guid? programaId,
+    int? pagina,
+    int? tamanoPagina,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var respuesta = await mediator.Send(new ListarBecasConsultablesQuery(actor, programaId, pagina, tamanoPagina), ct);
+    return Results.Ok(respuesta);
+});
+
+app.MapGet("/api/v1/lineas-tiempo/becas/{becaId:guid}", async (
+    Guid becaId,
+    int? pagina,
+    int? tamanoPagina,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var respuesta = await mediator.Send(new ObtenerLineaTiempoBecaQuery(actor, becaId, pagina, tamanoPagina), ct);
+    return Results.Ok(respuesta);
+});
+
+app.MapGet("/api/v1/lineas-tiempo/becas/{becaId:guid}/eventos/{eventoId:guid}", async (
+    Guid becaId,
+    Guid eventoId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var respuesta = await mediator.Send(new ObtenerEventoLineaTiempoQuery(actor, becaId, eventoId), ct);
+    return Results.Ok(respuesta);
+});
+
 app.Run();
 
 static IResult NoAutenticado(HttpContext http) =>
@@ -219,10 +274,14 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
     {
         "NO_AUTENTICADO"
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
-        "ACCESO_DENEGADO_CONSENTIMIENTO" or "ACCESO_DENEGADO_REPORTES"
+        "ACCESO_DENEGADO_CONSENTIMIENTO" or "ACCESO_DENEGADO_REPORTES" or "ACCESO_DENEGADO_LINEA_TIEMPO"
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
-        "PERIODO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO"
+        "PERIODO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO" or "LINEA_TIEMPO_NO_ENCONTRADA"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
+        "PAGINACION_INVALIDA"
+            => (StatusCodes.Status400BadRequest, "Solicitud inválida", ex.Codigo, ex.Message),
+        "LECTURA_NO_DISPONIBLE"
+            => (StatusCodes.Status503ServiceUnavailable, "Servicio no disponible", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };
 

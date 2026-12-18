@@ -83,7 +83,7 @@ La motivación está en `proposal.md`; los requisitos, en `specs/becas/spec.md`.
   | Colección | Clave (`_id`) | Contenido | Índices |
   |---|---|---|---|
   | `linea_tiempo_beca` | `registroDecisionId` | Un documento por evento: `becaId`, `tipoDecision`, `categoria`, `rangoCategoria` (0 para el otorgamiento y 1 para el resto), `ocurridoEnUtc`, `estadoAnterior`, `estadoNuevo`, `justificacion`, `actorRol`, `actorEsSistema`, `servicioOrigen` y `datosResumen` | `{ becaId: 1, ocurridoEnUtc: 1, rangoCategoria: 1, _id: 1 }` para paginar sin recorrer el histórico (Anexo A, escalabilidad; ADR-22 «RegistroDecision por (sujeto, fecha)») |
-  | `linea_tiempo_beca_cabeceras` | `becaId` | `programaId?`, `propietarioUsuarioId?`, `otorgadaEnUtc?`, `estadoActual` y `estadoActualEnUtc` (el último `EstadoNuevo` por fecha), `cantidadEventos` y `actualizadoEnUtc` | `{ programaId: 1 }` y `{ propietarioUsuarioId: 1 }` |
+  | `linea_tiempo_beca_cabeceras` | `becaId` | `programaId?`, `propietarioUsuarioId?`, `otorgadaEnUtcTicks?` y `actualizadoEnUtcTicks`. `estadoActual` (el último `EstadoNuevo` por fecha) y `cantidadEventos` no se guardan: se calculan al listar con una agregación sobre los eventos de la página de becas, para que un reproceso no los descuadre | `{ programaId: 1 }` y `{ propietarioUsuarioId: 1 }` |
   | `lt_inbox` | `(consumidor, eventId)`, índice único | Registro de consumo (Inbox de ADR-05 y ADR-13) | único `{ consumidor: 1, eventId: 1 }` |
 
   Los índices se crean al arrancar, con el mismo mecanismo que RF-34. No hay migración EF Core: `ComunicacionesDbContext` y `s6_comunicaciones` no cambian.
@@ -91,12 +91,12 @@ La motivación está en `proposal.md`; los requisitos, en `specs/becas/spec.md`.
   - `IProyeccionLineaTiempo`, para la escritura del proyector;
   - `IConsultaLineaTiempo`, para la lectura. Es el nombre de DDD §18.
 
-  Los dos tienen adaptador en `Infrastructure/LecturaMongo/` (`ProyeccionLineaTiempoMongo` y `ConsultaLineaTiempoMongo`). La prueba de arquitectura comprueba que `Domain` y `Application` no referencian `MongoDB.*`.
+  Los dos tienen adaptador en `Infrastructure/Lectura/LineaTiempo/`, junto a la conexión compartida `Infrastructure/Lectura/` de RF-34 (`ProyeccionLineaTiempoMongo` y `ConsultaLineaTiempoMongo`). La prueba de arquitectura comprueba que `Domain` y `Application` no referencian `MongoDB.*`.
 - **Idempotencia sin transacción distribuida.** Es el mismo patrón que la decisión D3 de RF-34 (`generar-reporte-institucional`). MongoDB standalone no ofrece transacciones de varios documentos, así que cada efecto es idempotente por construcción:
   - el evento se inserta con *upsert* por `_id = registroDecisionId`;
   - la cabecera se completa con una actualización con *pipeline* (`$ifNull`), que solo llena campos nulos;
-  - `estadoActual` solo se reemplaza si el evento es posterior a `estadoActualEnUtc`;
-  - `cantidadEventos` solo suma (`$inc`) cuando el *upsert* del evento insertó un documento nuevo.
+  - `otorgadaEnUtcTicks` conserva el más antiguo (`$min`) y `actualizadoEnUtcTicks` el más reciente (`$max`);
+  - las fechas se guardan como *ticks* UTC (orden exacto, sin perder precisión) y además como fecha legible.
 
   La marca en `lt_inbox` se escribe **después** del efecto. Si el proceso cae entre los dos pasos, el reproceso repite un efecto idempotente. No se usa el Inbox de PostgreSQL de RF-33, porque obligaría a coordinar dos almacenes sin transacción común.
 - **Infraestructura de MongoDB compartida con RF-34, sin duplicarla.** RF-34 (`generar-reporte-institucional`, rama `feat/generar-reporte-institucional`) planifica el primer adaptador MongoDB de S6 (tarea 4.1). Comprende:
@@ -116,7 +116,7 @@ La motivación está en `proposal.md`; los requisitos, en `specs/becas/spec.md`.
   2. deserializa el sobre `IntegrationEventEnvelope<DecisionRegistradaV1>`, o el *payload* solo;
   3. aplica la decisión 2;
   4. crea o completa la cabecera: el otorgamiento fija `OtorgadaEnUtc`, y cualquier evento con `ProgramaId` o `PropietarioUsuarioId` completa lo que falte;
-  5. inserta el evento con *upsert* por `_id = registroDecisionId` y, si es nuevo, actualiza `cantidadEventos` y `estadoActual`;
+  5. inserta el evento con *upsert* (`$setOnInsert`) por `_id = registroDecisionId`;
   6. escribe la marca en `lt_inbox` después del efecto (decisión 3).
 - **Desorden:** el orden de llegada no importa. El orden visible sale de `OcurridoEnUtc` al leer, y la cabecera admite datos parciales. Un evento de suspensión que llega antes que el otorgamiento crea la cabecera con `ProgramaId` y sin titular. El becario no la ve hasta que llega un evento con titular (*fail closed*, decisión 6).
 - `ConsumidorLineaTiempoBecaRabbitMqWorker` copia el patrón de `ConsumidorEventosImpactoRabbitMqWorker`:
@@ -202,7 +202,7 @@ La motivación está en `proposal.md`; los requisitos, en `specs/becas/spec.md`.
 - **[La forma de `DatosResumenJson` no está tipada]** Si S4 cambia el nombre de `becaId` en `OFERTA_ACEPTADA`, el otorgamiento desaparece en silencio. → Se documenta como campo del contrato (decisión 9). Una prueba de contrato en S6 deserializa un `OFERTA_ACEPTADA` real con `becaId`, y se registra el acuerdo con Leonel.
 - **[Cabecera sin titular por eventos de S4 sin `PropietarioUsuarioId`]** → El otorgamiento siempre lo trae y completa la cabecera. Mientras falte, aplica *fail closed* para el becario. Se avisa en `INTEGRACION_EQUIPO.md` de S4 que conviene completarlo en `SUSPENSION`, `REANUDACION` y `REVOCACION`, porque HU-35.2 sí filtra el caso propio por registro.
 - **[Primer uso de MongoDB en el repositorio, compartido con RF-34]** Si los dos cambios agregan los paquetes y la conexión por su cuenta, habrá conflictos de *merge* o registros duplicados en DI. → Rige la regla «el primero que se aplique agrega, el otro reutiliza» (decisión 3), que figura como acuerdo en `INTEGRACION_EQUIPO.md` de S6. Las pruebas del adaptador usan `Testcontainers.MongoDb`, que necesita Docker; los *runners* de GitHub lo tienen.
-- **[Sin transacción entre el efecto y el Inbox en MongoDB]** → Los efectos son idempotentes por construcción y la marca de Inbox se escribe después (decisión 3). Un reproceso no duplica eventos ni infla `cantidadEventos`.
+- **[Sin transacción entre el efecto y el Inbox en MongoDB]** → Los efectos son idempotentes por construcción y la marca de Inbox se escribe después (decisión 3). Un reproceso no duplica eventos, y `cantidadEventos` y `estadoActual` se calculan al leer.
 - **[Consistencia eventual]** Un evento recién registrado puede tardar segundos en verse. → Las respuestas traen `actualizadoEnUtc` (v1.3 §7.2), y DDD §18 acepta atrasos de segundos en las consultas.
 - **[Los nombres de programa no están en S6]** → La lista devuelve `programaId` y el cliente obtiene el nombre de S2. Si el equipo prefiere que S6 lo proyecte, se hará en un cambio aparte, con un evento de S2.
 

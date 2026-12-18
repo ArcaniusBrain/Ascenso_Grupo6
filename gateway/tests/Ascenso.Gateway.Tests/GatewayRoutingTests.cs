@@ -76,6 +76,8 @@ public sealed class GatewayRoutingTests
     [InlineData("/api/v1/seguimiento/alertas-entrega-tardia", "http://s5-seguimiento:5105/api/v1/seguimiento/alertas-entrega-tardia")]
     [InlineData("/api/v1/reportes-academicos?becaId=abc", "http://s5-seguimiento:5105/api/v1/reportes-academicos?becaId=abc")]
     [InlineData("/api/v1/reportes/impacto", "http://s6-comunicaciones:5106/api/v1/reportes/impacto")]
+    [InlineData("/api/v1/lineas-tiempo/becas/123", "http://s6-comunicaciones:5106/api/v1/lineas-tiempo/becas/123")]
+    [InlineData("/api/v1/lineas-tiempo/becas?pagina=2", "http://s6-comunicaciones:5106/api/v1/lineas-tiempo/becas?pagina=2")]
     [InlineData("/hubs/notificaciones", "http://s6-comunicaciones:5106/hubs/notificaciones")]
     public async Task Yarp_EnrutaPorPrefijoHaciaElMicroservicioCorrecto(string rutaEntrante, string destinoEsperado)
     {
