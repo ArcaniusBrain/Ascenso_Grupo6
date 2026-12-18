@@ -77,6 +77,17 @@ La siembra solo corre en `Development`, es idempotente y toma los datos de `apps
 | **Leonel / Sebas** (S4 — `aplicar-consecuencia-incumplimiento`) | Casos "No cumple" pendientes de consecuencia. | `IncumplimientoDetectado.v1` (`EvaluacionCumplimientoId`, `ReporteId`, `BecaId`, `CodigoPeriodo`, `CondicionesIncumplidas`) | Consumirlo en S4. Decidir allí si S4 lleva su propia lista de pendientes o si S5 registra la consecuencia en el agregado (`design.md`, pregunta abierta 1). Resolver la tensión entre `R41` (consecuencias en orden) y `R19` (revocación directa). |
 | **Daniel** (S6 — alertas y panel `HU-40.1`) | Becarios en riesgo y línea de tiempo. | `IncumplimientoDetectado.v1` y `DecisionRegistrada.v1` (`CUMPLIMIENTO_EVALUADO`) | Consumir ambos eventos (`design.md`, pregunta abierta 7). |
 
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Contrato nuevo `CondicionesPermanenciaConfiguradasV1` en `building-blocks/Ascenso.Contracts/Eventos/EventosCatalogoFondosV1.cs` | Todo el equipo | `Ascenso.Contracts` es compartido y cualquier cambio exige acuerdo de todos (`openspec/config.yaml`). | **Pendiente** |
+| 2 | Publicación del evento en S2 desde `ConfigurarCondicionesProgramaHandler` (`HU-11.2`), sin cambios de dominio, ruta ni migración | Jesús (dueño de S2) | El cambio vive en un servicio de otro integrante. | **Pendiente** |
+| 3 | Relación **Fondos → Seguimiento** (*Customer / Supplier*) en el Context Map y entrada **DDD-16** en `docs/dominio/DDD_v3.3.md` | Todo el equipo | El DDD es un documento compartido; el cambio es aditivo y no toca agregados ni invariantes. | **Pendiente** |
+| 4 | Campos `DuracionMaxPausaMeses` y `DescripcionRenovacion` dentro del evento, aunque S5 no los usa | Leonel y Sebas (S4, `RF-26` y `RF-27`) | Evitan una `v2` del evento cuando S4 los necesite. Si el equipo prefiere un evento mínimo, se quitan antes de fusionar. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
 ### Decisiones provisionales (`evaluar-cumplimiento-permanencia/design.md` §6 y preguntas abiertas)
 
 - **Programa sin condiciones conocidas:** el detalle trae las condiciones vacías y el registro responde `422` con "Este programa no tiene condiciones de permanencia definidas." (literal de `HU-25.1` FA-2, reutilizado en la evaluación).
