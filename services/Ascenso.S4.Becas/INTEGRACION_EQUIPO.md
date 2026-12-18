@@ -268,13 +268,13 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 - **Llamado de atención sobre una beca *Revocada* o *Concluida*:** `409` `BECA_EN_ESTADO_FINAL`, con texto técnico.
 - **Casos anteriores a la cola de S4:** no llegan a la proyección. En desarrollo se republican o se siembran en `casos_incumplimiento`.
 
-| 1 | Contrato nuevo `RenovacionSolicitadaV1` (con `ReservaId` opcional y `ExcedeDuracionOriginal`) en `Ascenso.Contracts` | Todo el equipo | `Ascenso.Contracts` es compartido y cualquier cambio exige acuerdo de todos (`openspec/config.yaml`). | **Pendiente** |
-| 2 | Consumo opcional de `RenovacionSolicitada.v1` en S2 para vincular la reserva, y aviso de que el conciliador de reservas huérfanas ya recibe `SOLICITUD_RENOVACION` del vínculo de S4 | Jesús (S2) | El cambio toca el flujo de reservas del servicio de otro integrante (ADR-26). | **Pendiente** |
-| 3 | Cambio del contrato de reserva de renovación a "solo exceso sobre la duración original": S4 solo llama a `/internal/v1/fondos/reservas/renovaciones` cuando el periodo excede la duración reservada por la oferta, y los consumidores de S2 de `RenovacionAprobada`/`RenovacionRechazada` solo actúan si traen `ReservaId` | Jesús (S2) | Decisión del usuario del 17-dic-2026 para no contar dos veces el presupuesto (R32 + R31); cambia el significado de un contrato de S2. | **Pendiente** |
+| 1 | Contrato nuevo `RenovacionSolicitadaV1` (con `ReservaId` opcional y `ExcedeDuracionOriginal`) en `Ascenso.Contracts` | Todo el equipo | `Ascenso.Contracts` es compartido y cualquier cambio exige acuerdo de todos (`openspec/config.yaml`). | **Acordado (18-dic-2026, Jesús)** |
+| 2 | Consumo opcional de `RenovacionSolicitada.v1` en S2 para vincular la reserva, y aviso de que el conciliador de reservas huérfanas ya recibe `SOLICITUD_RENOVACION` del vínculo de S4 | Jesús (S2) | El cambio toca el flujo de reservas del servicio de otro integrante (ADR-26). | **Acordado (18-dic-2026, Jesús)** |
+| 3 | Cambio del contrato de reserva de renovación a "solo exceso sobre la duración original": S4 solo llama a `/internal/v1/fondos/reservas/renovaciones` cuando el periodo excede la duración reservada por la oferta, y los consumidores de S2 de `RenovacionAprobada`/`RenovacionRechazada` solo actúan si traen `ReservaId` | Jesús (S2) | Decisión del usuario del 17-dic-2026 para no contar dos veces el presupuesto (R32 + R31); cambia el significado de un contrato de S2. | **Acordado (18-dic-2026, Jesús)** |
 | 3b | La duración consumida se cuenta con los tramos de la beca, que hoy `BecaFactory` crea solo para el primer periodo | Leonel (S4) | La regla de exceso depende de cómo se crean los tramos de la oferta. | **Pendiente** |
 | 4 | Colección `SolicitudesRenovacion` y parámetro opcional nuevo `solicitudesRenovacion` en el constructor de `Beca` | Leonel (S4) | `Beca` es un agregado compartido (DDD_v3.3 §2.2). | **Pendiente** |
 | 5 | Aviso al coordinador con `RenovacionSolicitada.v1` (RF-29) | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
-| 6 | La ruta de YARP `/api/v1/renovaciones/**` apunta a S5, aunque la renovación es de S4 (ADR-02); este cambio no la usa | Jesús (gateway) | Evitar que alguien publique rutas de renovación en el servicio equivocado. | **Pendiente** |
+| 6 | La ruta de YARP `/api/v1/renovaciones/**` apunta a S5, aunque la renovación es de S4 (ADR-02); este cambio no la usa | Jesús (gateway) | Evitar que alguien publique rutas de renovación en el servicio equivocado. | **Acordado (18-dic-2026, Jesús)** |
 | 7 | Entrada **DDD-20** en `docs/dominio/DDD_v3.3.md` (monto del último tramo, reserva solo del exceso, `SolicitudRenovacion` con `ReservaId` opcional) | Todo el equipo | El DDD es un documento compartido. RF-25 usa DDD-16 a DDD-19 en otra rama; a RF-26 le corresponden DDD-20 a DDD-24. La posición de la fila se reordena al fusionar. | **Pendiente** |
 
 ---
@@ -293,11 +293,11 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Contratos nuevos `CumplimientoEvaluadoV1`, `RenovacionAprobadaV1` y `RenovacionRechazadaV1` en `Ascenso.Contracts` | Todo el equipo | `Ascenso.Contracts` es compartido. | **Pendiente** |
-| 2 | Consumidores en S2 de `RenovacionAprobada.v1` (`ConfirmarReservaCommand`) y `RenovacionRechazada.v1` (liberación de respaldo), que solo actúan si el evento trae `ReservaId` (contrato de reserva "solo exceso sobre la duración original") | Jesús (S2) | Sin el consumidor, el monto aprobado sigue en `RenovacionesPendientes` y no en `Otorgado` (el disponible es correcto, el desglose no). | **Pendiente** |
+| 1 | Contratos nuevos `CumplimientoEvaluadoV1`, `RenovacionAprobadaV1` y `RenovacionRechazadaV1` en `Ascenso.Contracts` | Todo el equipo | `Ascenso.Contracts` es compartido. | **Acordado (18-dic-2026, Jesús)** |
+| 2 | Consumidores en S2 de `RenovacionAprobada.v1` (`ConfirmarReservaCommand`) y `RenovacionRechazada.v1` (liberación de respaldo), que solo actúan si el evento trae `ReservaId` (contrato de reserva "solo exceso sobre la duración original") | Jesús (S2) | Sin el consumidor, el monto aprobado sigue en `RenovacionesPendientes` y no en `Otorgado` (el disponible es correcto, el desglose no). | **Acordado (18-dic-2026, Jesús)** |
 | 3 | Aviso al becario de la decisión de renovación (`HU-29.1`) con los dos eventos | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
 | 4 | Relación Seguimiento ↔ Becas ampliada con `CumplimientoEvaluado` y entrada **DDD-21** en `docs/dominio/DDD_v3.3.md` | Todo el equipo | El DDD es compartido. | **Pendiente** |
-| 5 | El tramo de renovación queda disponible para el calendario de desembolsos del periodo renovado (`RF-19`), que hoy exige beca *Activa*; la transición *Renovada* → *Activa* la hace `HU-38.2` al marcar el periodo actual | Leonel (S4) y Jesús (RF-38) | Sin esa transición, una beca *Renovada* no programa desembolsos del nuevo periodo. | **Pendiente** |
+| 5 | El tramo de renovación queda disponible para el calendario de desembolsos del periodo renovado (`RF-19`), que hoy exige beca *Activa*; la transición *Renovada* → *Activa* la hace `HU-38.2` al marcar el periodo actual | Leonel (S4) y Jesús (RF-38) | Sin esa transición, una beca *Renovada* no programa desembolsos del nuevo periodo. | **Acordado por Jesús (18-dic-2026)**; falta el OK de Leonel |
 
 ---
 
@@ -315,7 +315,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Valor nuevo `EXCEPCION_RENOVACION = 39` en `TipoDecision` (Shared Kernel) y catálogo §14 del DDD (entrada **DDD-22**) | Todo el equipo | El Shared Kernel y el DDD son compartidos; el valor va al final y no cambia los existentes. | **Pendiente** |
+| 1 | Valor nuevo `EXCEPCION_RENOVACION = 39` en `TipoDecision` (Shared Kernel) y catálogo §14 del DDD (entrada **DDD-22**) | Todo el equipo | El Shared Kernel y el DDD son compartidos; el valor va al final y no cambia los existentes. | **Shared Kernel acordado por Jesús (18-dic-2026)**; falta confirmar DDD-22 con el equipo |
 | 2 | Inactivación automática al cierre de la ventana (R38/DDD-08) en lugar de la confirmación manual de HU-26.2, también para la beca con la renovación rechazada (aceptado provisionalmente por el usuario el 17-dic-2026) | Todo el equipo | Cambia el flujo que describe la HU; sigue abierto para el cliente (preguntas 15 y 11). | **Pendiente** |
 | 3 | Desembolsos del periodo siguiente de una beca *Inactiva*: `ExigirActivaParaCalendario` y `ExigirDesembolsosPermitidos` ya los bloquean; confirmar que los ya programados no se ejecutan | Leonel (S4, RF-19/RF-20) | La beca no renovada no recibe dinero en ese periodo (C3). | **Pendiente** |
 | 4 | Aviso al becario de la inactivación (`HU-29.1`) con `BecaInactivada.v1` | Daniel (S6) | El envío lo hace S6. | **Pendiente** |

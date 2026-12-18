@@ -138,5 +138,5 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 9 | Contrato nuevo `CumplimientoEvaluadoV1` (S5 → S4) en `building-blocks/Ascenso.Contracts/Eventos/EventosSeguimientoV1.cs` | Todo el equipo | `Ascenso.Contracts` es compartido. Es el mismo acuerdo 1 de la sección `resolver-solicitud-renovacion` de S4. | **Pendiente** |
+| 9 | Contrato nuevo `CumplimientoEvaluadoV1` (S5 → S4) en `building-blocks/Ascenso.Contracts/Eventos/EventosSeguimientoV1.cs` | Todo el equipo | `Ascenso.Contracts` es compartido. Es el mismo acuerdo 1 de la sección `resolver-solicitud-renovacion` de S4. | **Acordado (18-dic-2026, Jesús)** |
 | 10 | Consumo opcional de `CumplimientoEvaluado.v1` para el panel de becarios en riesgo (`HU-40.1`) | Diego y Daniel (S6) | Evita que S6 infiera "Cumple" por ausencia de `IncumplimientoDetectado.v1`. | **Pendiente** |
