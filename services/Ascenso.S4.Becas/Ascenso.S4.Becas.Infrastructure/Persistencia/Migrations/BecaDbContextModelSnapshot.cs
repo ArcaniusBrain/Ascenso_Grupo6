@@ -597,9 +597,18 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("excede_duracion_original");
 
+                    b.Property<string>("JustificacionResolucion")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("justificacion_resolucion");
+
                     b.Property<Guid>("OperationId")
                         .HasColumnType("uuid")
                         .HasColumnName("operation_id");
+
+                    b.Property<Guid?>("OperationIdResolucion")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id_resolucion");
 
                     b.Property<string>("Periodo")
                         .IsRequired()
@@ -610,6 +619,14 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.Property<Guid?>("ReservaId")
                         .HasColumnType("uuid")
                         .HasColumnName("reserva_id");
+
+                    b.Property<Guid?>("ResueltaPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resuelta_por");
+
+                    b.Property<DateTimeOffset?>("ResueltaUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resuelta_utc");
 
                     b.Property<Guid>("SolicitadaPor")
                         .HasColumnType("uuid")
@@ -832,6 +849,37 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.HasKey("UniversidadId", "CodigoPeriodo");
 
                     b.ToTable("costos_matricula_vigentes", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaCumplimientoBeca", b =>
+                {
+                    b.Property<Guid>("BecaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.Property<string>("CodigoPeriodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_periodo");
+
+                    b.Property<Guid>("EvaluacionCumplimientoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evaluacion_id");
+
+                    b.Property<DateTimeOffset>("EvaluadoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("evaluado_utc");
+
+                    b.Property<string>("Resultado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("resultado");
+
+                    b.HasKey("BecaId");
+
+                    b.ToTable("referencia_cumplimiento_becas", "s4_becas");
                 });
 
             modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaPersona", b =>

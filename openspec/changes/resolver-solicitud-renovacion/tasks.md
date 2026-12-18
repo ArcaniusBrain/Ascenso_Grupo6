@@ -23,8 +23,8 @@
 
 ## 4. Infrastructure
 
-- [ ] 4.1 Mapear las columnas nuevas de `solicitudes_renovacion` y la tabla `referencia_cumplimiento_becas`, implementar `ConsultaCumplimientoBecaEfCore` y generar la migración `ResolverSolicitudesRenovacion`. Verificación: `dotnet ef migrations list` la muestra y una prueba de integración guarda y recarga una solicitud resuelta.
-- [ ] 4.2 Implementar `ProyectorCumplimientoBecas` (upsert por `beca_id`, descarta eventos más antiguos, Inbox en la misma transacción) y enlazar `CumplimientoEvaluado.v1` en `ConsumidorEventosBecaRabbitMqWorker`. Verificación: `tests/Integration/ProyeccionCumplimientoTests.cs` invoca el procesador con "No cumple" de 2026-1 y "Cumple" de 2026-2 en orden inverso y la proyección queda en "Cumple" de 2026-2; reprocesar el mismo `eventId` no cambia nada.
+- [x] 4.1 Mapear las columnas nuevas de `solicitudes_renovacion` y la tabla `referencia_cumplimiento_becas`, implementar `ConsultaCumplimientoBecaEfCore` y generar la migración `ResolverSolicitudesRenovacion`. Verificación: `dotnet ef migrations list` la muestra y una prueba de integración guarda y recarga una solicitud resuelta.
+- [x] 4.2 Implementar `ProyectorCumplimientoBecas` (upsert por `beca_id`, descarta eventos más antiguos, Inbox en la misma transacción) y enlazar `CumplimientoEvaluado.v1` en `ConsumidorEventosBecaRabbitMqWorker`. Verificación: `tests/Integration/ProyeccionCumplimientoTests.cs` invoca el procesador con "No cumple" de 2026-1 y "Cumple" de 2026-2 en orden inverso y la proyección queda en "Cumple" de 2026-2; reprocesar el mismo `eventId` no cambia nada.
 
 ## 5. Api
 
