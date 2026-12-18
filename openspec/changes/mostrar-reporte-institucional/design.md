@@ -21,6 +21,8 @@
 - **D5. Cifras.** Cuatro tarjetas (una superficie por idea). En el desglose por universidad o carrera, las cifras monetarias que S6 devuelve nulas se muestran como «No se desglosa por universidad/carrera», con el motivo que envía S6 (Anexo B HU-34.1 #3; valor aceptado provisionalmente por el usuario el 17-dic-2026). Montos con `formato.ts` (separador de miles venezolano, como en el resto de la plataforma).
 - **D6. Mensajes.** Se muestran tal cual `mensaje` / `ProblemDetails.detail` de S6. Para «No hay datos para la universidad seleccionada.», la vista sustituye el texto genérico por el nombre de la universidad elegida.
 
+- **D7. Lógica probable sin navegador (ajuste al implementar).** `vitest` corre en `node` y el proyecto no tiene `jsdom` ni Testing Library. Por eso la lógica de la vista vive en `lib/reporteInstitucional.ts` y se prueba ahí: armado de la solicitud, opciones de desglose, mensajes, tarjetas, interpretación del `403` y sondeo cancelable. El componente solo la conecta con el estado de React.
+
 ## Risks / Trade-offs
 
 - [Las rutas de S6 aún no existen hasta implementar el cambio hermano] → tipos de `lib/contratos/s6.ts` copiados del `openapi.yaml` actualizado; implementar este cambio después.
