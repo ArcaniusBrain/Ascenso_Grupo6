@@ -65,10 +65,10 @@
 
 ## 5. Api (S6)
 
-- [ ] 5.1 `POST /api/v1/reportes/institucional` (`202` con `solicitudId` y «El reporte se está preparando.»; `403`; `404` `PERIODO_INEXISTENTE`) y `GET /api/v1/reportes/institucional/{solicitudId}` en `Program.cs`, con `ProblemDetails` RFC 9457. Verificación: pruebas de integración con `WebApplicationFactory` y adaptador en memoria, nombradas por los Escenarios 1, 7, 8 y 10.
-- [ ] 5.2 Prueba de integración del Escenario 3: mientras una solicitud está en `PREPARANDO` con el worker bloqueado, otra ruta de S6 responde sin esperar. Verificación: la prueba pasa con un tiempo máximo acotado.
-- [ ] 5.3 Documentar las dos rutas, sus DTO (`SolicitarReporteInstitucionalRequest`, `ReporteInstitucionalDto`) y los errores en `contracts/openapi.yaml` (tag `S6`), y la ruta en el catálogo CSV correspondiente de `04_MATRICES/`. Actualizar `MATRIZ_40_RF_ARQUITECTURA.csv` (RF-34 → «En implementación»). Verificación: el YAML se valida con el validador de OpenAPI que use el equipo (o `npx @redocly/cli lint contracts/openapi.yaml`) y revisión del diff.
-- [ ] 5.4 Actualizar `services/Ascenso.S6.ComunicacionesReporteria/README.md` y `docs/guias-integracion/05-s6-comunicaciones-reporteria.md` con el consolidado (colecciones, eventos, rutas y variables). Verificación: revisión del diff.
+- [x] 5.1 `POST /api/v1/reportes/institucional` (`202` con `solicitudId` y «El reporte se está preparando.»; `403`; `404` `PERIODO_INEXISTENTE`) y `GET /api/v1/reportes/institucional/{solicitudId}` en `Program.cs`, con `ProblemDetails` RFC 9457. Verificación: pruebas de integración con `WebApplicationFactory` y adaptador en memoria, nombradas por los Escenarios 1, 7, 8 y 10.
+- [x] 5.2 Prueba de integración del Escenario 3: mientras una solicitud está en `PREPARANDO` con el worker bloqueado, otra ruta de S6 responde sin esperar. Verificación: la prueba pasa con un tiempo máximo acotado.
+- [x] 5.3 Documentar las dos rutas, sus DTO (`SolicitarReporteInstitucionalRequest`, `ReporteInstitucionalDto`) y los errores en `contracts/openapi.yaml` (tag `S6`), y la ruta en el catálogo CSV correspondiente de `04_MATRICES/`. Actualizar `MATRIZ_40_RF_ARQUITECTURA.csv` (RF-34 → «En implementación»). Verificación: el YAML se valida con el validador de OpenAPI que use el equipo (o `npx @redocly/cli lint contracts/openapi.yaml`) y revisión del diff.
+- [x] 5.4 Actualizar `services/Ascenso.S6.ComunicacionesReporteria/README.md` y `docs/guias-integracion/05-s6-comunicaciones-reporteria.md` con el consolidado (colecciones, eventos, rutas y variables). Verificación: revisión del diff.
 
 ## 6. Productores (S2, S3 y S4), solo con los acuerdos 2, 3 y 4 cerrados
 
