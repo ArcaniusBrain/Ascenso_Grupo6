@@ -74,14 +74,16 @@ public sealed class LineaTiempoHandlersTests
         var evento = LineaTiempoBecaDominioTests.Evento(beca, "SUSPENSION", Base);
         _consulta.AgregarEvento(evento);
 
-        var ex = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => new ObtenerEventoLineaTiempoHandler(_consulta, _reloj)
+        var ex = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => new ObtenerEventoLineaTiempoHandler(_consulta)
             .Handle(new ObtenerEventoLineaTiempoQuery(Coordinador(Guid.NewGuid()), beca, evento.RegistroDecisionId), default));
 
         Assert.Equal(PoliticaAccesoLineaTiempo.CodigoNoEncontrada, ex.Codigo);
 
-        var visible = await new ObtenerEventoLineaTiempoHandler(_consulta, _reloj)
+        var visible = await new ObtenerEventoLineaTiempoHandler(_consulta)
             .Handle(new ObtenerEventoLineaTiempoQuery(Coordinador(programa), beca, evento.RegistroDecisionId), default);
         Assert.Equal(evento.RegistroDecisionId, visible.Evento.EventoId);
+        // actualizadoEnUtc es la última proyección de la beca, no la hora de la consulta (v1.3 §7.2).
+        Assert.NotEqual(_reloj.AhoraUtc, visible.ActualizadoEnUtc);
     }
 
     [Theory]
@@ -128,6 +130,30 @@ public sealed class LineaTiempoHandlersTests
     private static ActorSolicitudComunicaciones Coordinador(Guid programa) =>
         new(Guid.NewGuid(), "COORDINADOR", [programa]);
 
+    [Fact]
+    public async Task Lista_De_Becas_ActualizadoEnUtc_Es_La_Ultima_Proyeccion_No_La_Hora_De_Consulta()
+    {
+        var pedro = Guid.NewGuid();
+        var programa = Guid.NewGuid();
+        _consulta.AgregarBeca(programa, pedro, Base);
+        _consulta.AgregarBeca(programa, pedro, Base.AddDays(3));
+
+        var respuesta = await new ListarBecasConsultablesHandler(_consulta, _reloj)
+            .Handle(new ListarBecasConsultablesQuery(Becario(pedro), null, null, null), default);
+
+        Assert.Equal(Base.AddDays(3), respuesta.ActualizadoEnUtc);
+        Assert.NotEqual(_reloj.AhoraUtc, respuesta.ActualizadoEnUtc);
+    }
+
+    [Fact]
+    public async Task Lista_Vacia_ActualizadoEnUtc_Es_La_Hora_De_Consulta()
+    {
+        var respuesta = await new ListarBecasConsultablesHandler(_consulta, _reloj)
+            .Handle(new ListarBecasConsultablesQuery(Becario(Guid.NewGuid()), null, null, null), default);
+
+        Assert.Equal(_reloj.AhoraUtc, respuesta.ActualizadoEnUtc);
+    }
+
     private sealed class RelojFijo(DateTimeOffset ahora) : IRelojNegocio
     {
         public DateTimeOffset AhoraUtc => ahora;
@@ -163,7 +189,8 @@ public sealed class LineaTiempoHandlersTests
                 .Select(c => new BecaConsultableLineaTiempo(
                     c.BecaId, c.ProgramaId, c.OtorgadaEnUtc, null, _eventos.Count(e => e.BecaId == c.BecaId)))
                 .ToArray();
-            return Task.FromResult(new PaginaResultados<BecaConsultableLineaTiempo>(items, visibles.Length));
+            DateTimeOffset? ultima = visibles.Length == 0 ? null : visibles.Max(c => c.ActualizadoEnUtc);
+            return Task.FromResult(new PaginaResultados<BecaConsultableLineaTiempo>(items, visibles.Length, ultima));
         }
 
         public Task<PaginaLineaTiempoBeca?> ObtenerLineaTiempoAsync(
@@ -180,13 +207,14 @@ public sealed class LineaTiempoHandlersTests
             return Task.FromResult<PaginaLineaTiempoBeca?>(new PaginaLineaTiempoBeca(cabecera, pag, eventos.Count));
         }
 
-        public Task<EventoLineaTiempo?> ObtenerEventoAsync(
+        public Task<EventoLineaTiempoVisible?> ObtenerEventoAsync(
             AlcanceLineaTiempo alcance, Guid becaId, Guid eventoId, CancellationToken ct = default)
         {
-            var evento = Visible(alcance, becaId) is null
+            var cabecera = Visible(alcance, becaId);
+            var evento = cabecera is null
                 ? null
                 : _eventos.FirstOrDefault(e => e.BecaId == becaId && e.RegistroDecisionId == eventoId);
-            return Task.FromResult(evento);
+            return Task.FromResult(evento is null ? null : new EventoLineaTiempoVisible(evento, cabecera!.ActualizadoEnUtc));
         }
 
         private CabeceraLineaTiempoBeca? Visible(AlcanceLineaTiempo alcance, Guid becaId) =>

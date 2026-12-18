@@ -299,7 +299,14 @@ public sealed class ConsultaLineaTiempoMongo(IMongoDatabase baseDatos) : IConsul
             return new BecaConsultableLineaTiempo(cabecera.BecaId, cabecera.ProgramaId, cabecera.OtorgadaEnUtc, estado, cantidad);
         }).ToArray();
 
-        return new PaginaResultados<BecaConsultableLineaTiempo>(items, total);
+        // Hora de la última proyección entre todas las becas visibles (no solo la página): actualizadoEnUtc, v1.3 §7.2.
+        var masReciente = await _cabeceras.Find(filtro)
+            .Sort(Builders<BsonDocument>.Sort.Descending(ColeccionesLineaTiempo.ActualizadoEnUtcTicks))
+            .Limit(1)
+            .FirstOrDefaultAsync(ct);
+        DateTimeOffset? ultimaProyeccion = masReciente is null ? null : ColeccionesLineaTiempo.ACabecera(masReciente).ActualizadoEnUtc;
+
+        return new PaginaResultados<BecaConsultableLineaTiempo>(items, total, ultimaProyeccion);
     }
 
     public async Task<PaginaLineaTiempoBeca?> ObtenerLineaTiempoAsync(
@@ -326,13 +333,14 @@ public sealed class ConsultaLineaTiempoMongo(IMongoDatabase baseDatos) : IConsul
         return new PaginaLineaTiempoBeca(cabecera, docs.Select(ColeccionesLineaTiempo.AEvento).ToArray(), total);
     }
 
-    public async Task<EventoLineaTiempo?> ObtenerEventoAsync(
+    public async Task<EventoLineaTiempoVisible?> ObtenerEventoAsync(
         AlcanceLineaTiempo alcance,
         Guid becaId,
         Guid eventoId,
         CancellationToken ct = default)
     {
-        if (await ObtenerCabeceraVisibleAsync(alcance, becaId, ct) is null)
+        var cabecera = await ObtenerCabeceraVisibleAsync(alcance, becaId, ct);
+        if (cabecera is null)
         {
             return null;
         }
@@ -340,7 +348,7 @@ public sealed class ConsultaLineaTiempoMongo(IMongoDatabase baseDatos) : IConsul
         var filtro = Builders<BsonDocument>.Filter.Eq(ColeccionesLineaTiempo.Id, ColeccionesLineaTiempo.Texto(eventoId))
                      & Builders<BsonDocument>.Filter.Eq(ColeccionesLineaTiempo.BecaId, ColeccionesLineaTiempo.Texto(becaId));
         var doc = await _eventos.Find(filtro).FirstOrDefaultAsync(ct);
-        return doc is null ? null : ColeccionesLineaTiempo.AEvento(doc);
+        return doc is null ? null : new EventoLineaTiempoVisible(ColeccionesLineaTiempo.AEvento(doc), cabecera.ActualizadoEnUtc);
     }
 
     private async Task<CabeceraLineaTiempoBeca?> ObtenerCabeceraVisibleAsync(

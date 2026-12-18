@@ -171,7 +171,7 @@ La motivación está en `proposal.md`; los requisitos, en `specs/becas/spec.md`.
 | Ruta | Respuesta | Uso |
 |---|---|---|
 | `GET /api/v1/lineas-tiempo/becas?programaId=&pagina=&tamanoPagina=` | `BecasConsultablesResponse { actualizadoEnUtc, items[{ becaId, programaId, otorgadaEn, estadoActual, cantidadEventos }], total }` | Elegir la beca (Escenarios 7 y 8). `estadoActual` es el último `EstadoNuevo` conocido. |
-| `GET /api/v1/lineas-tiempo/becas/{becaId}?pagina=&tamanoPagina=` | `LineaTiempoBecaResponse { actualizadoEnUtc, becaId, programaId, eventos[{ eventoId, ocurridoEn, tipo, categoria, resumen, detalle }], total, pagina, tamanoPagina }` | Línea de tiempo (Escenarios 1, 2, 4, 5 y 9). |
+| `GET /api/v1/lineas-tiempo/becas/{becaId}?pagina=&tamanoPagina=` | `LineaTiempoBecaResponse { actualizadoEnUtc, becaId, programaId, eventos[{ eventoId, ocurridoEn, tipo, etiqueta, categoria, estadoAnterior, estadoNuevo, justificacion, actorRol, detalle }], total, pagina, tamanoPagina }` | Línea de tiempo (Escenarios 1, 2, 4, 5 y 9). |
 | `GET /api/v1/lineas-tiempo/becas/{becaId}/eventos/{eventoId}` | `EventoLineaTiempoResponse` con el detalle completo según la audiencia | Abrir un evento (pasos 4 y 7 del flujo). |
 
 - **Paginación:** `pagina ≥ 1`, `tamanoPagina` entre 1 y 200, 50 por defecto. Es el mismo criterio técnico que `/api/v1/registro-decisiones`.
@@ -204,7 +204,7 @@ La motivación está en `proposal.md`; los requisitos, en `specs/becas/spec.md`.
 - **[Cabecera sin titular por eventos de S4 sin `PropietarioUsuarioId`]** → El otorgamiento siempre lo trae y completa la cabecera. Mientras falte, aplica *fail closed* para el becario. Se avisa en `INTEGRACION_EQUIPO.md` de S4 que conviene completarlo en `SUSPENSION`, `REANUDACION` y `REVOCACION`, porque HU-35.2 sí filtra el caso propio por registro.
 - **[Primer uso de MongoDB en el repositorio, compartido con RF-34]** Si los dos cambios agregan los paquetes y la conexión por su cuenta, habrá conflictos de *merge* o registros duplicados en DI. → Rige la regla «el primero que se aplique agrega, el otro reutiliza» (decisión 3), que figura como acuerdo en `INTEGRACION_EQUIPO.md` de S6. Las pruebas del adaptador usan `Testcontainers.MongoDb`, que necesita Docker; los *runners* de GitHub lo tienen.
 - **[Sin transacción entre el efecto y el Inbox en MongoDB]** → Los efectos son idempotentes por construcción y la marca de Inbox se escribe después (decisión 3). Un reproceso no duplica eventos, y `cantidadEventos` y `estadoActual` se calculan al leer.
-- **[Consistencia eventual]** Un evento recién registrado puede tardar segundos en verse. → Las respuestas traen `actualizadoEnUtc` (v1.3 §7.2), y DDD §18 acepta atrasos de segundos en las consultas.
+- **[Consistencia eventual]** Un evento recién registrado puede tardar segundos en verse. → Las respuestas traen `actualizadoEnUtc` (v1.3 §7.2), y DDD §18 acepta atrasos de segundos en las consultas. En las tres rutas, `actualizadoEnUtc` es la hora de la última proyección: la de la beca en la línea de tiempo y en el detalle de un evento, y la más reciente entre las becas visibles en la lista (la hora de la consulta solo si no hay ninguna). Corregido tras la prueba manual 6.2, que mostró que la lista y el detalle devolvían la hora de la consulta.
 - **[Los nombres de programa no están en S6]** → La lista devuelve `programaId` y el cliente obtiene el nombre de S2. Si el equipo prefiere que S6 lo proyecte, se hará en un cambio aparte, con un evento de S2.
 
 ## Migration Plan

@@ -147,7 +147,8 @@ public sealed class ListarBecasConsultablesHandler(IConsultaLineaTiempo consulta
                 b.CantidadEventos))
             .ToArray();
 
-        return new BecasConsultablesResponse(reloj.AhoraUtc, items, resultado.Total, pagina, tamano);
+        // actualizadoEnUtc = última proyección entre las becas visibles; sin ninguna, la hora de la consulta.
+        return new BecasConsultablesResponse(resultado.UltimaProyeccionUtc ?? reloj.AhoraUtc, items, resultado.Total, pagina, tamano);
     }
 }
 
@@ -177,19 +178,19 @@ public sealed class ObtenerLineaTiempoBecaHandler(IConsultaLineaTiempo consulta)
     }
 }
 
-public sealed class ObtenerEventoLineaTiempoHandler(IConsultaLineaTiempo consulta, IRelojNegocio reloj)
+public sealed class ObtenerEventoLineaTiempoHandler(IConsultaLineaTiempo consulta)
     : IRequestHandler<ObtenerEventoLineaTiempoQuery, EventoLineaTiempoResponse>
 {
     public async Task<EventoLineaTiempoResponse> Handle(ObtenerEventoLineaTiempoQuery request, CancellationToken cancellationToken)
     {
         var alcance = MapeoLineaTiempo.Alcance(request.Actor);
 
-        var evento = await consulta.ObtenerEventoAsync(alcance, request.BecaId, request.EventoId, cancellationToken)
+        var visible = await consulta.ObtenerEventoAsync(alcance, request.BecaId, request.EventoId, cancellationToken)
             ?? throw MapeoLineaTiempo.NoEncontrada(PoliticaAccesoLineaTiempo.MensajeEventoNoEncontrado);
 
         return new EventoLineaTiempoResponse(
-            reloj.AhoraUtc,
+            visible.ActualizadoEnUtc,
             request.BecaId,
-            MapeoLineaTiempo.Evento(evento, alcance.Audiencia));
+            MapeoLineaTiempo.Evento(visible.Evento, alcance.Audiencia));
     }
 }

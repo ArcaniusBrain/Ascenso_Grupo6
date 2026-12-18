@@ -4,7 +4,10 @@ using Ascenso.S6.ComunicacionesReporteria.Domain.Servicios;
 namespace Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 
 /// <summary>Página de resultados de una consulta de solo lectura de la línea de tiempo.</summary>
-public sealed record PaginaResultados<T>(IReadOnlyList<T> Items, int Total);
+public sealed record PaginaResultados<T>(IReadOnlyList<T> Items, int Total, DateTimeOffset? UltimaProyeccionUtc = null);
+
+/// <summary>Evento visible junto con la hora de la última proyección de su beca (actualizadoEnUtc, v1.3 §7.2).</summary>
+public sealed record EventoLineaTiempoVisible(EventoLineaTiempo Evento, DateTimeOffset ActualizadoEnUtc);
 
 /// <summary>Cabecera visible y página de eventos de la línea de tiempo de una beca.</summary>
 public sealed record PaginaLineaTiempoBeca(
@@ -58,7 +61,7 @@ public interface IConsultaLineaTiempo
         CancellationToken ct = default);
 
     /// <summary>Devuelve null si el evento no existe, no es de esa beca o la beca está fuera del alcance.</summary>
-    Task<EventoLineaTiempo?> ObtenerEventoAsync(
+    Task<EventoLineaTiempoVisible?> ObtenerEventoAsync(
         AlcanceLineaTiempo alcance,
         Guid becaId,
         Guid eventoId,
