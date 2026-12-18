@@ -119,6 +119,19 @@ public static class MensajesBeca
     public const string SolicitudRenovacionNoEncontrada = "La solicitud de renovación no existe.";
     public const string BecaNoActivaParaRenovar = "La beca ya no está activa; no se puede renovar.";
 
+    // RF-26 / HU-26.2: cierre de la ventana y excepción (literales de la HU y textos propuestos).
+    public const string NoSolicitoRenovacion = "No solicitó la renovación dentro de la ventana";
+    public const string JustificaLaExcepcion = "Justifica la excepción.";
+    public const string TodasSolicitaronRenovacion = "Todas las becas activas del programa solicitaron la renovación.";
+    public const string ExcepcionSoloBecaActivaSinSolicitud =
+        "Solo una beca activa sin solicitud de renovación admite la excepción.";
+
+    public static string RenovacionRechazadaPara(string periodo)
+        => $"Renovación rechazada para {periodo}";
+
+    public static string ExcepcionRenovacionDuplicada(string periodo)
+        => $"La beca ya tiene una solicitud o una excepción de renovación para {periodo}.";
+
     public static string SolicitudRenovacionDuplicada(string periodo)
         => $"Ya solicitaste la renovación para {periodo}.";
 
