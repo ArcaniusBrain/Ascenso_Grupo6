@@ -17,6 +17,8 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
     public DbSet<DatosPago> DatosPagos => Set<DatosPago>();
     public DbSet<ConsultaDatosPago> BitacoraConsultasDatosPago => Set<ConsultaDatosPago>();
     public DbSet<Oferta> Ofertas => Set<Oferta>();
+    public DbSet<VentanaRenovacion> VentanasRenovacion => Set<VentanaRenovacion>();
+    public DbSet<SolicitudRenovacion> SolicitudesRenovacion => Set<SolicitudRenovacion>();
     public DbSet<BeneficiosPersona> BeneficiosPersonas => Set<BeneficiosPersona>();
     public DbSet<BeneficioVigente> BeneficiosVigentes => Set<BeneficioVigente>();
     public DbSet<ReferenciaPersona> ReferenciasPersonas => Set<ReferenciaPersona>();
@@ -89,6 +91,14 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Navigation(x => x.ConsecuenciasPermanencia).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // RF-26: solicitudes de renovación dentro del agregado Beca (DDD_v3.3 §11b, §15.11).
+            builder.HasMany(x => x.SolicitudesRenovacion)
+                .WithOne()
+                .HasForeignKey("beca_id")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Navigation(x => x.SolicitudesRenovacion).UsePropertyAccessMode(PropertyAccessMode.Field);
 
             builder.Ignore(x => x.SuspensionVigente);
             builder.Ignore(x => x.DesembolsosEnPausa);
@@ -281,6 +291,74 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.CondicionesIncumplidas).HasColumnName("condiciones_incumplidas").ComoJson().IsRequired();
             builder.Property(x => x.DetectadoUtc).HasColumnName("detectado_utc").IsRequired();
             builder.HasIndex(x => x.BecaId).HasDatabaseName("ix_casos_incumplimiento_beca");
+        });
+
+        // RF-26 / HU-26.1: ventana de renovación por programa y periodo (DDD_v3.3 §11a).
+        modelBuilder.Entity<VentanaRenovacion>(builder =>
+        {
+            builder.ToTable("ventanas_renovacion");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+
+            builder.Property(x => x.Periodo)
+                .HasColumnName("codigo_periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.OwnsOne(x => x.Fechas, fechas =>
+            {
+                fechas.Property(f => f.Apertura).HasColumnName("apertura").IsRequired();
+                fechas.Property(f => f.Cierre).HasColumnName("cierre").IsRequired();
+            });
+            builder.Navigation(x => x.Fechas).IsRequired();
+
+            builder.Property(x => x.DefinidaPor).HasColumnName("definida_por").IsRequired();
+            builder.Property(x => x.DefinidaUtc).HasColumnName("definida_utc").IsRequired();
+            builder.ConfigurarVersionExplicita<VentanaRenovacion, Guid>();
+
+            builder.HasIndex(x => new { x.ProgramaId, x.Periodo })
+                .IsUnique()
+                .HasDatabaseName("ux_ventanas_renovacion_programa_periodo");
+        });
+
+        // RF-26 / HU-26.1: solicitud de renovación (entidad de Beca). La reserva solo existe si excede la duración original.
+        modelBuilder.Entity<SolicitudRenovacion>(builder =>
+        {
+            builder.ToTable("solicitudes_renovacion");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property<Guid>("beca_id").HasColumnName("beca_id").IsRequired();
+            builder.Property(x => x.VentanaRenovacionId).HasColumnName("ventana_renovacion_id").IsRequired();
+
+            builder.Property(x => x.Periodo)
+                .HasColumnName("codigo_periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.OwnsOne(x => x.MontoComprometido, dinero =>
+            {
+                dinero.Property(d => d.Cantidad).HasColumnName("monto").HasPrecision(18, 2).IsRequired();
+                dinero.Property(d => d.Moneda).HasColumnName("moneda").HasMaxLength(3).IsRequired();
+            });
+            builder.Navigation(x => x.MontoComprometido).IsRequired();
+
+            builder.Property(x => x.ExcedeDuracionOriginal).HasColumnName("excede_duracion_original").IsRequired();
+            builder.Property(x => x.ReservaId).HasColumnName("reserva_id");
+            builder.Property(x => x.OperationId).HasColumnName("operation_id").IsRequired();
+            builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.Property(x => x.SolicitadaPor).HasColumnName("solicitada_por").IsRequired();
+            builder.Property(x => x.SolicitadaUtc).HasColumnName("solicitada_utc").IsRequired();
+
+            builder.HasIndex("beca_id", nameof(SolicitudRenovacion.Periodo))
+                .IsUnique()
+                .HasDatabaseName("ux_solicitudes_renovacion_beca_periodo");
+            builder.HasIndex(x => x.ReservaId)
+                .IsUnique()
+                .HasFilter("reserva_id IS NOT NULL")
+                .HasDatabaseName("ux_solicitudes_renovacion_reserva");
         });
 
         modelBuilder.Entity<TramoBeca>(builder =>
