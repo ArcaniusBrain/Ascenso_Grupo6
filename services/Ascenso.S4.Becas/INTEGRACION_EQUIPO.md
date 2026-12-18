@@ -375,3 +375,43 @@ Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `H
 | 3 | Desembolsos del periodo siguiente de una beca *Inactiva*: `ExigirActivaParaCalendario` y `ExigirDesembolsosPermitidos` ya los bloquean; confirmar que los ya programados no se ejecutan | Leonel (S4, RF-19/RF-20) | La beca no renovada no recibe dinero en ese periodo (C3). | **Pendiente** |
 | 4 | Aviso al becario de la inactivación (`HU-29.1`) con `BecaInactivada.v1` | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
 | 5 | Proyección de `BecaInactivada.v1` en S3, sin cambios de contrato | Daniel y Diego (S3) | S3 ya lo consume; ahora se publica de verdad. | **Pendiente** |
+
+---
+
+## `RF-27` · Pausar y reactivar una beca (`pausar-y-reactivar-beca`, `HU-27.1`, `HU-27.2`, Sebas)
+
+- **Estado:** Implementado en S4. Rama `feat/pausar-y-reactivar-beca`, rebasada sobre `feat/renovar-beca` (RF-26), que a su vez parte de `feat/evaluar-cumplimiento-permanencia` (RF-25), de la que depende para el contrato `CondicionesPermanenciaConfiguradasV1`.
+- **Dominio:** `Beca` pasa a `partial` y la pausa vive en `Domain/Agregados/BecaPausa.cs`, para no chocar con otros RF en `Beca.cs`. Entidad nueva `SolicitudPausa` (motivo `LicenciaMedica`/`RetiroTemporal`, duración en meses, explicación, estado *Pendiente*/*Aprobada*/*Rechazada*). Métodos `SolicitarPausa`, `AprobarPausa`, `RechazarPausa`, `ReactivarTrasPausa`, `MarcarAvisoVencimientoPausaEnviado` y `VencerPausa`. La pausa aprobada es una `Suspension` de tipo `Pausa` con motivo "Pausa" y fecha de revisión = vencimiento (aprobación + meses, UTC-4). No se agregan transiciones a `TransicionesBeca` ni parámetros al constructor de `Beca`. Mensajes en `MensajesPausa.cs`.
+- **Desembolsos (`Anexo B #12` abierto):** al aprobar, los `Programado` dentro de la pausa pasan a `Aplazado`; al reactivar, solo vuelven a `Programado` los de fecha igual o posterior a la reactivación (`Desembolso.ReprogramarSiVenceDesde`). Los que vencieron durante la pausa siguen `Aplazado` hasta que el cliente responda. Al vencer la pausa no se tocan: la beca *Inactiva* ya no puede pagarlos.
+- **Endpoints públicos (`contracts/openapi.yaml`, `PausasBecaController.cs`):**
+  - `POST /api/v1/becas/{becaId}/pausas` (becario titular; otro becario recibe `404`) y `GET /api/v1/becas/{becaId}/pausas` (titular o coordinador).
+  - `POST /api/v1/becas/{becaId}/pausas/{solicitudId}/resolver` (`APROBAR`/`RECHAZAR`), `POST /api/v1/becas/{becaId}/reactivar-tras-pausa` (`FAVORABLE`/`NO_FAVORABLE`), `GET /api/v1/becas/pausas/pendientes` y `GET /api/v1/becas/pausas/vigentes` (coordinador del programa).
+  - `GET /api/v1/becas/{becaId}/acciones` ahora incluye `ReactivarTrasPausa`.
+- **Trazabilidad (sin tocar el Shared Kernel, decisión D-6):** `RegistroDecision` `PAUSA` con `datosJson.fase` = `SOLICITADA`/`APROBADA`/`RECHAZADA`; `REACTIVACION` con `datosJson.resultado` = `FAVORABLE`/`NO_FAVORABLE`; `INACTIVACION` automática (actor Sistema) al vencer. La explicación del becario no va al registro ni a los eventos.
+- **Eventos:** `BecaSuspendida.v1` al aprobar (`TipoSuspension = PAUSA`, `Motivo = "Pausa"`), `BecaActivada.v1` al reactivar, `RevisionSuspensionAlcanzada.v1` con el campo opcional nuevo `TipoSuspension = PAUSA` el día del vencimiento (HU-21.3 ahora envía `SUSPENSION`) y `BecaInactivada.v1` con `Motivo = "PAUSA_VENCIDA"` al vencer. El evento de dominio `BecaInactivada` es el mismo de RF-26, con `CodigoPeriodo` vacío; el `RegistroDecision` `INACTIVACION` de la pausa no lleva `codigoPeriodo`, así que el listado de becas sin solicitud de RF-26 no la confunde con una inactivación por cierre de ventana.
+- **Mensajería entrante:** `ProcesadorCondicionesPrograma` (Inbox `s4.referencia-pausa-programas`) proyecta `DuracionMaxPausaMeses` de `CondicionesPermanenciaConfiguradas.v1` en `s4_becas.referencia_pausa_programas`; llega por la cola existente de `ConsumidorEventosBecaRabbitMqWorker`. `ProcesadorEventosBeneficios` ya consume `BecaInactivada.v1` desde RF-26; la pausa vencida reutiliza ese camino para excluir la beca del doble beneficio (C3).
+- **Tarea programada:** `VigilarPausasJob` (Hangfire `s4-vencimiento-pausas`, `Hangfire:CronVencimientoPausas`, cada hora): avisa el día del vencimiento y, terminado ese día (23:59 UTC-4, R20), deja la beca *Inactiva*.
+- **Persistencia:** migración `AgregarPausasBeca` (tablas `solicitudes_pausa_beca` y `referencia_pausa_programas`).
+- **Pendiente:** un programa sin `CondicionesPermanenciaConfiguradas.v1` proyectado responde `503` al pedir la pausa (decisión D-5). Los programas configurados antes de RF-25 deben volver a guardar sus condiciones en S2.
+
+### Conexiones por compañero
+
+| Compañero | Qué conecta / comparte | Punto exacto en código | Qué queda pendiente |
+|---|---|---|---|
+| **Leonel** (S4 — `Beca` y desembolsos) | `Beca` ahora es `partial`; pausa en `BecaPausa.cs`; reprogramación parcial de los desembolsos `Aplazado` al reactivar. | `Domain/Agregados/BecaPausa.cs`, `SolicitudPausa.cs`, `Desembolso.ReprogramarSiVenceDesde`, `BecaRepositoryEfCore` (incluye `SolicitudesPausa`). | Si otro repositorio carga `Beca`, incluir `SolicitudesPausa`. Cuando el cliente responda el Anexo B #12, ajustar `ReactivarTrasPausa` (pagar o cancelar los `Aplazado` de la pausa). |
+| **Jesús** (S2 — condiciones de permanencia) | S4 usa solo `DuracionMaxPausaMeses` del evento de RF-25. | `ProcesadorCondicionesPrograma`, `ReferenciaPausaPrograma`, `ConsultaDuracionMaxPausaEfCore`. | Nada en S2. Cierra el acuerdo #4 de RF-25 en `services/Ascenso.S2.CatalogoFondos/INTEGRACION_EQUIPO.md`. |
+| **Daniel** (S6 — notificaciones y línea de tiempo) | Aviso al becario de la decisión, aviso al coordinador del vencimiento y línea de tiempo. | `BecaSuspendida.v1` (`TipoSuspension = PAUSA`), `RevisionSuspensionAlcanzada.v1` (`TipoSuspension`), `BecaInactivada.v1` (`PAUSA_VENCIDA`) y `DecisionRegistrada.v1` (`PAUSA` con `fase`, `REACTIVACION` con `resultado`). | Consumirlos en `RF-29`/`RF-28`. El rechazo y la solicitud se notifican a partir de `DecisionRegistrada.v1` (`PropietarioUsuarioId` = becario). |
+| **Daniel y Diego** (S3) | `BecaInactivada.v1` ya lo consumen. | `EventosBecasV1.cs` | Ninguno: el contrato no cambia. |
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Campo opcional `TipoSuspension` en `RevisionSuspensionAlcanzadaV1` (`building-blocks/Ascenso.Contracts/Eventos/EventosBecasV1.cs`) | Todo el equipo | `Ascenso.Contracts` es compartido y cualquier cambio exige acuerdo de todos (`openspec/config.yaml`); el cambio es compatible con v1. | **Pendiente** |
+| 2 | Vocabulario del `Motivo` de `BecaInactivada.v1`: RF-26 publica la justificación en texto ("No solicitó la renovación…") y RF-27 el código `PAUSA_VENCIDA` | Leonel y Daniel | Los consumidores de S3 y S6 deben distinguir el motivo sin depender de dos formatos; unificar (códigos o textos) antes de fusionar. | **Pendiente** |
+| 3 | S4 consume `CondicionesPermanenciaConfiguradas.v1` usando solo `DuracionMaxPausaMeses`, y esta rama depende de la de RF-25 | Jesús (S2) | Cierra el acuerdo #4 de RF-25 y fija el orden de fusión de los PR. | **Pendiente** |
+| 4 | `Beca` como `partial`, entidad `SolicitudPausa`, métodos de pausa y reprogramación parcial de desembolsos `Aplazado` (Anexo B #12 abierto) | Leonel | El agregado `Beca` y el calendario de desembolsos son compartidos. | **Pendiente** |
+| 5 | Reutilizar `TipoDecision.PAUSA` con `fase` y `REACTIVACION` con `resultado` (sin tipos nuevos en el Shared Kernel) | Daniel (S6) | S6 filtra la línea de tiempo y la auditoría por esos campos de `DecisionRegistrada.v1`. | **Pendiente** |
+| 6 | Aviso al becario de la decisión sobre la pausa y aviso al coordinador del vencimiento desde S6 (`RF-29`) | Daniel (S6) | La HU pide avisar y la notificación le corresponde a S6. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
