@@ -82,7 +82,7 @@ public sealed class InicializadorConsolidadoMongo : IHostedService
 public sealed class ConsolidadoInstitucionalNoDisponible : IProyeccionConsolidadoInstitucional, IRepositorioSolicitudesInstitucionales
 {
     public const string Codigo = "LECTURA_NO_DISPONIBLE";
-    public const string Mensaje = "El reporte institucional no está disponible en este momento. Intenta más tarde.";
+    public const string Mensaje = "La información no está disponible en este momento. Intenta más tarde.";
 
     private static ExcepcionDeDominio Error() => new(Mensaje, Codigo);
 

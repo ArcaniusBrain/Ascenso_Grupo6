@@ -148,7 +148,7 @@ public sealed class ReporteInstitucionalApiTests
         {
             Assert.Equal(HttpStatusCode.ServiceUnavailable, respuesta.StatusCode);
             var problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(Web);
-            Assert.Equal(ConsolidadoInstitucionalNoDisponible.Mensaje, problema!.Detail);
+            Assert.Equal("La información no está disponible en este momento. Intenta más tarde.", problema!.Detail);
             Assert.Equal("LECTURA_NO_DISPONIBLE", ((JsonElement)problema.Extensions["code"]!).GetString());
         }
 
