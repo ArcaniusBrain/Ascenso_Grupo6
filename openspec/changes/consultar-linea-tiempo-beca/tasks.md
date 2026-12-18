@@ -38,12 +38,12 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
 
 ## 2. Application
 
-- [ ] 2.1 Agregar en `Ascenso.S6.ComunicacionesReporteria.Application/Puertos/` dos puertos (decisión 3):
+- [x] 2.1 Agregar en `Ascenso.S6.ComunicacionesReporteria.Application/Puertos/` dos puertos (decisión 3):
   - `IProyeccionLineaTiempo`, que inserta el evento de forma idempotente, completa la cabecera y registra y consulta el Inbox;
   - `IConsultaLineaTiempo`, que lista las becas consultables según el alcance y pagina, obtiene la cabecera y la página de eventos con el alcance aplicado, y obtiene un evento con el alcance aplicado.
 
   Ninguno expone operaciones de modificación o borrado de eventos. Verificación: en `tests/Ascenso.S6.ComunicacionesReporteria.ArchitectureTests/ArquitecturaComunicacionesTests.cs`, una prueba de que los puertos y los casos de uso de `LineaTiempo` no dependen de EF Core, RabbitMQ ni MongoDB.
-- [ ] 2.2 Crear `Application/CasosDeUso/LineaTiempo/` con:
+- [x] 2.2 Crear `Application/CasosDeUso/LineaTiempo/` con:
   - `ListarBecasConsultablesQuery`, `ObtenerLineaTiempoBecaQuery` y `ObtenerEventoLineaTiempoQuery`, con handlers MediatR 12.5.0 delgados que resuelven el alcance, llaman al puerto y aplican el detalle;
   - la validación de paginación (`pagina ≥ 1`, `tamanoPagina` entre 1 y 200, 50 por defecto);
   - el resultado «no encontrado» uniforme de la decisión 6.
