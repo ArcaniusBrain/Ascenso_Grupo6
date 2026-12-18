@@ -19,6 +19,7 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
     public DbSet<Oferta> Ofertas => Set<Oferta>();
     public DbSet<VentanaRenovacion> VentanasRenovacion => Set<VentanaRenovacion>();
     public DbSet<SolicitudRenovacion> SolicitudesRenovacion => Set<SolicitudRenovacion>();
+    public DbSet<ExcepcionRenovacion> ExcepcionesRenovacion => Set<ExcepcionRenovacion>();
     public DbSet<BeneficiosPersona> BeneficiosPersonas => Set<BeneficiosPersona>();
     public DbSet<BeneficioVigente> BeneficiosVigentes => Set<BeneficioVigente>();
     public DbSet<ReferenciaPersona> ReferenciasPersonas => Set<ReferenciaPersona>();
@@ -100,6 +101,14 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Navigation(x => x.SolicitudesRenovacion).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // RF-26 / HU-26.2: excepciones del programa a la inactivación por no renovar (DDD-22).
+            builder.HasMany(x => x.ExcepcionesRenovacion)
+                .WithOne()
+                .HasForeignKey("beca_id")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Navigation(x => x.ExcepcionesRenovacion).UsePropertyAccessMode(PropertyAccessMode.Field);
 
             builder.Ignore(x => x.SuspensionVigente);
             builder.Ignore(x => x.DesembolsosEnPausa);
@@ -281,6 +290,34 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
         });
 
+        // RF-26 / HU-26.2: excepción del programa registrada por el coordinador (entidad de Beca).
+        modelBuilder.Entity<ExcepcionRenovacion>(builder =>
+        {
+            builder.ToTable("excepciones_renovacion");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property<Guid>("beca_id").HasColumnName("beca_id").IsRequired();
+
+            builder.Property(x => x.Periodo)
+                .HasColumnName("codigo_periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.Property(x => x.Justificacion)
+                .HasColumnName("justificacion")
+                .HasConversion(j => j.Texto, v => new Justificacion(v))
+                .HasMaxLength(2000)
+                .IsRequired();
+
+            builder.Property(x => x.RegistradaPor).HasColumnName("registrada_por").IsRequired();
+            builder.Property(x => x.RegistradaUtc).HasColumnName("registrada_utc").IsRequired();
+
+            builder.HasIndex("beca_id", nameof(ExcepcionRenovacion.Periodo))
+                .IsUnique()
+                .HasDatabaseName("ux_excepciones_renovacion_beca_periodo");
+        });
+
         // RF-26 / HU-26.2: última evaluación de cumplimiento por beca (proyección de CumplimientoEvaluado.v1 de S5).
         modelBuilder.Entity<ReferenciaCumplimientoBeca>(builder =>
         {
@@ -329,6 +366,10 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
 
             builder.Property(x => x.DefinidaPor).HasColumnName("definida_por").IsRequired();
             builder.Property(x => x.DefinidaUtc).HasColumnName("definida_utc").IsRequired();
+
+            // RF-26 / HU-26.2: el proceso de cierre marca la ventana cuando no quedan becas por resolver.
+            builder.Property(x => x.CierreCompletadoUtc).HasColumnName("cierre_completado_utc");
+            builder.HasIndex(x => x.CierreCompletadoUtc).HasDatabaseName("ix_ventanas_renovacion_cierre_completado");
             builder.ConfigurarVersionExplicita<VentanaRenovacion, Guid>();
 
             builder.HasIndex(x => new { x.ProgramaId, x.Periodo })
