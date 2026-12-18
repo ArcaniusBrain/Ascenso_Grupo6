@@ -126,3 +126,17 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 8 | Entradas **DDD-18** y **DDD-19** (`R41` = orden de gravedad) en `docs/dominio/DDD_v3.3.md` | Todo el equipo | El DDD es compartido. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+---
+
+## `RF-26` · Resultado de cada evaluación para la renovación (`resolver-solicitud-renovacion`, `HU-26.2`)
+
+- **Estado:** `RegistrarEvaluacionCumplimientoHandler` publica `CumplimientoEvaluado.v1` (`EvaluacionCumplimientoId`, `ReporteId`, `BecaId`, `CodigoPeriodo`, `Resultado` = `CUMPLE`/`NO_CUMPLE`, `EvaluadoUtc`) en **toda** evaluación, en la misma transacción. `IncumplimientoDetectado.v1` no cambia y se sigue publicando solo con "No cumple".
+- **Por qué:** S4 necesita distinguir una evaluación favorable de una inexistente para aprobar la renovación (HU-26.2 FA-1) y no puede consultar a S5 de forma síncrona (ADR-02).
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 9 | Contrato nuevo `CumplimientoEvaluadoV1` (S5 → S4) en `building-blocks/Ascenso.Contracts/Eventos/EventosSeguimientoV1.cs` | Todo el equipo | `Ascenso.Contracts` es compartido. Es el mismo acuerdo 1 de la sección `resolver-solicitud-renovacion` de S4. | **Pendiente** |
+| 10 | Consumo opcional de `CumplimientoEvaluado.v1` para el panel de becarios en riesgo (`HU-40.1`) | Diego y Daniel (S6) | Evita que S6 infiera "Cumple" por ausencia de `IncumplimientoDetectado.v1`. | **Pendiente** |

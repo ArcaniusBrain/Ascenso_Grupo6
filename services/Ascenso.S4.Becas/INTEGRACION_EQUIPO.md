@@ -331,3 +331,25 @@ Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `H
 | 5 | Aviso al coordinador con `RenovacionSolicitada.v1` (RF-29) | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
 | 6 | La ruta de YARP `/api/v1/renovaciones/**` apunta a S5, aunque la renovación es de S4 (ADR-02); este cambio no la usa | Jesús (gateway) | Evitar que alguien publique rutas de renovación en el servicio equivocado. | **Pendiente** |
 | 7 | Entrada **DDD-20** en `docs/dominio/DDD_v3.3.md` (monto del último tramo, reserva solo del exceso, `SolicitudRenovacion` con `ReservaId` opcional) | Todo el equipo | El DDD es un documento compartido. RF-25 usa DDD-16 a DDD-19 en otra rama; a RF-26 le corresponden DDD-20 a DDD-24. La posición de la fila se reordena al fusionar. | **Pendiente** |
+
+---
+
+## `RF-26` · Aprobar o rechazar la renovación (`resolver-solicitud-renovacion`, `HU-26.2`)
+
+- **Estado:** Implementado en S4 (Sebas): Escenarios 1, 2, 7, 8, 9 y 13 de HU-26.2. El Escenario 15 (monto asignado al aprobar) queda fuera por la decisión del usuario del 17-dic-2026 (monto del último tramo, fijado al solicitar); sigue abierto para el cliente.
+- **Dominio:** `Beca.AprobarRenovacion` (beca Activa y última evaluación "Cumple"; agrega el tramo `Renovacion` con el monto fijado al solicitar y pasa a *Renovada*) y `Beca.RechazarRenovacion` (la beca no cambia de estado). `SolicitudRenovacion` guarda quién resolvió, cuándo, la justificación y el `operationId`.
+- **Cumplimiento:** S5 publica `CumplimientoEvaluado.v1` en **toda** evaluación; S4 lo proyecta en `referencia_cumplimiento_becas` (`ProyectorCumplimientoBecas`, Inbox `s4.cumplimiento-becas`, se queda con la evaluación más reciente).
+- **Presupuesto:** aprobar no llama a S2. Rechazar libera en S2 (`RECHAZO`, `operationId` determinista) **solo** si la solicitud tuvo reserva propia (renovación que excede la duración original).
+- **Endpoints públicos (coordinador del programa):** `GET /api/v1/becas/renovaciones/solicitudes`, `GET /api/v1/becas/{becaId}/renovaciones/{solicitudId}`, `POST .../aprobar` y `POST .../rechazar`, en `RenovacionesController.cs` y documentados en `contracts/openapi.yaml`.
+- **Trazabilidad:** `RegistroDecision` `RENOVACION_APROBADA` / `RENOVACION_RECHAZADA` con la justificación + `RenovacionAprobada.v1` / `RenovacionRechazada.v1` (sin la justificación) en la misma transacción.
+- **Persistencia:** migración `ResolverSolicitudesRenovacion` (columnas de resolución en `solicitudes_renovacion` y tabla `referencia_cumplimiento_becas`).
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Contratos nuevos `CumplimientoEvaluadoV1`, `RenovacionAprobadaV1` y `RenovacionRechazadaV1` en `Ascenso.Contracts` | Todo el equipo | `Ascenso.Contracts` es compartido. | **Pendiente** |
+| 2 | Consumidores en S2 de `RenovacionAprobada.v1` (`ConfirmarReservaCommand`) y `RenovacionRechazada.v1` (liberación de respaldo), que solo actúan si el evento trae `ReservaId` (contrato de reserva "solo exceso sobre la duración original") | Jesús (S2) | Sin el consumidor, el monto aprobado sigue en `RenovacionesPendientes` y no en `Otorgado` (el disponible es correcto, el desglose no). | **Pendiente** |
+| 3 | Aviso al becario de la decisión de renovación (`HU-29.1`) con los dos eventos | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
+| 4 | Relación Seguimiento ↔ Becas ampliada con `CumplimientoEvaluado` y entrada **DDD-21** en `docs/dominio/DDD_v3.3.md` | Todo el equipo | El DDD es compartido. | **Pendiente** |
+| 5 | El tramo de renovación queda disponible para el calendario de desembolsos del periodo renovado (`RF-19`), que hoy exige beca *Activa*; la transición *Renovada* → *Activa* la hace `HU-38.2` al marcar el periodo actual | Leonel (S4) y Jesús (RF-38) | Sin esa transición, una beca *Renovada* no programa desembolsos del nuevo periodo. | **Pendiente** |
