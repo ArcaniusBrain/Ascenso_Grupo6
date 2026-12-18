@@ -191,7 +191,11 @@ export function ReporteInstitucionalVista({
                   {tarjetas.map((t) => (
                     <div key={t.id} className="rounded-[var(--radius-md)] border border-[var(--color-border-default)] p-4">
                       <p className="text-[12px] text-[var(--color-text-muted)]">{t.etiqueta}</p>
-                      <p className="font-display text-[28px] font-bold text-[var(--color-text-primary)]">{t.valor}</p>
+                      {t.noAplica ? (
+                        <p className="pt-2 text-[14px] text-[var(--color-text-muted)]">{t.valor}</p>
+                      ) : (
+                        <p className="font-display text-[28px] font-bold text-[var(--color-text-primary)]">{t.valor}</p>
+                      )}
                     </div>
                   ))}
                 </div>

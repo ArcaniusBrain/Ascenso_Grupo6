@@ -108,6 +108,10 @@ describe("Reporte consolidado institucional (RF-34 · HU-34.1)", () => {
       })
     );
     expect(tarjetas.find((t) => t.id === "gestionado")?.valor).toBe(MENSAJE_SIN_DESGLOSE_MONETARIO);
+    // Se muestra como nota atenuada, no con el estilo de una cifra.
+    expect(tarjetas.find((t) => t.id === "gestionado")?.noAplica).toBe(true);
+    expect(tarjetas.find((t) => t.id === "desembolsado")?.noAplica).toBe(true);
+    expect(tarjetas.find((t) => t.id === "postulantes")?.noAplica).toBe(false);
   });
 
   it("Escenarios 6 y 8: los mensajes de S6 se muestran tal cual y sin cifras de otro valor", () => {
