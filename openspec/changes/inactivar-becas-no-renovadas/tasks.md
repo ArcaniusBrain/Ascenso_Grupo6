@@ -11,7 +11,7 @@
 
 ## 2. Shared Kernel (revisión de todo el equipo)
 
-- [ ] 2.1 Agregar `EXCEPCION_RENOVACION = 39` al final de `TipoDecision` (fuera de `AmbitoFinanciero`) y actualizar el catálogo de tipos de decisión de `docs/dominio/DDD_v3.3.md` §14 (38 → 39). Verificación: `dotnet test building-blocks/tests/Ascenso.BuildingBlocks.Tests` en verde, con una prueba de que los valores existentes no cambian.
+- [x] 2.1 Agregar `EXCEPCION_RENOVACION = 39` al final de `TipoDecision` (fuera de `AmbitoFinanciero`) y actualizar el catálogo de tipos de decisión de `docs/dominio/DDD_v3.3.md` §14 (38 → 39). Verificación: `dotnet test building-blocks/tests/Ascenso.BuildingBlocks.Tests` en verde, con una prueba de que los valores existentes no cambian.
 
 ## 3. Application
 

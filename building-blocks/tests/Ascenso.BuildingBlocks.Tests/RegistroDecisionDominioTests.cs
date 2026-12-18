@@ -15,8 +15,15 @@ public sealed class RegistroDecisionDominioTests
     public void Catalogo_TipoSujeto_Y_TipoDecision_Coinciden_Con_DDD_v3_3()
     {
         Assert.Equal(5, Enum.GetValues<TipoSujeto>().Length);
-        Assert.Equal(38, Enum.GetValues<TipoDecision>().Length);
+        Assert.Equal(39, Enum.GetValues<TipoDecision>().Length);
         Assert.Equal(6, TipoDecisionExtensions.AmbitoFinanciero.Count);
+
+        // DDD-22 (RF-26): valor agregado al final; los existentes conservan su número.
+        Assert.Equal(38, (int)TipoDecision.APORTE_REGISTRADO);
+        Assert.Equal(37, (int)TipoDecision.CONSECUENCIA_APLICADA);
+        Assert.Equal(1, (int)TipoDecision.POSTULACION_RECIBIDA);
+        Assert.Equal(39, (int)TipoDecision.EXCEPCION_RENOVACION);
+        Assert.False(TipoDecision.EXCEPCION_RENOVACION.EsAmbitoFinanciero());
 
         Assert.True(TipoDecision.PAGO_CONFIRMADO.EsAmbitoFinanciero());
         Assert.True(TipoDecision.PAGO_FALLIDO.EsAmbitoFinanciero());
