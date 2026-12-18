@@ -1822,16 +1822,17 @@ components:
         estadoBeca:
           type: string
         ventana:
-          nullable: true
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/VentanaRenovacionDto'
+          - type: 'null'
         solicitud:
-          nullable: true
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/SolicitudRenovacionDto'
+          - type: 'null'
         mensaje:
-          type: string
-          nullable: true
+          type:
+          - string
+          - 'null'
           description: Presente cuando el programa aún no tiene una ventana de renovación definida.
     RegistrarConsultaCommand:
       type: object
