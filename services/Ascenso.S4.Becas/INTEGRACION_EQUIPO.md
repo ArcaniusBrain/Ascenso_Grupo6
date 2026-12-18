@@ -201,3 +201,51 @@ Este documento registra cómo se conectan los RF implementados en `S4` por **Leo
 | **Jesús** (`S2` — `PresupuestoPrograma`) | **Proyección local + Outbox:** S4 valida el tope de presupuesto del programa (`HU-20.1` E5) sumando `pagos_beca` confirmados + `desembolsado_base` contra `s4_becas.referencia_programas.presupuesto_aprobado`, y publica `PagoConfirmado.v1` por Outbox. | `ConsultaPresupuestoProgramaDesembolsoEfCore.cs`, `ReferenciasLocales.cs`, `ConfirmarPago.cs`, `ResolverDesembolso.cs` | 1) Consumidor Inbox en `S4` debe acumular `presupuesto_aprobado` al recibir `AporteRegistrado.v1` desde `S2`.<br>2) Consumidor Inbox en `S2` debe invocar `PresupuestoPrograma.RegistrarDesembolso(...)` al recibir `PagoConfirmado.v1`. |
 | **Daniel** (`S6` — notificaciones, línea de tiempo y reporte financiero) | **Outbox listo (`Ascenso.Contracts`):** S4 ya emite `PagoConfirmado.v1`, `PagoFallido.v1`, `PagoDevuelto.v1` y `DecisionRegistrada.v1` (`PAGO_REGISTRADO`, `PAGO_CONFIRMADO`, `PAGO_FALLIDO`, `PAGO_DEVUELTO`, `DATOS_PAGO_MODIFICADOS` con cuenta siempre enmascarada). | `ConfirmarPago.cs`, `MarcarIncidenciaDesembolso.cs`, `ResolverDesembolso.cs`, `GuardarDatosPago.cs`, `EventosBecasV1.cs` | Consumir `PagoConfirmado.v1` para notificar al becario (`HU-29.1`), proyectar trazabilidad financiera (`RF-35`/`RF-36`) y alimentar el futuro reporte financiero (`RF-23`). |
 | **Infraestructura** (`D5`, `ADR-18`) | Cifrado AES-256-GCM encapsulado detrás de `ICifradorDatosPago`. | `ICifradorDatosPago` (`PuertosPagosYDatosPago.cs`), `CifradorDatosPagoAesGcm.cs` | Configurar `Seguridad:DatosPagoClaveBase64` vía gestor de secretos/KMS en producción. |
+
+---
+
+## `RF-25` · Aplicar la consecuencia por incumplimiento de permanencia (`aplicar-consecuencia-incumplimiento`, `HU-25.2`, Sebas)
+
+- **Estado:** `HU-25.2` implementada del lado de S4 (Escenarios 1, 2, 3, 7, 8, 10, 11 y 12). Los Escenarios 4, 5, 6 y 9 (lo que ve el becario) viven en S5.
+- **Depende de:** `definir-politica-consecuencias` (S2). Sin una política guardada para el programa, S4 no ofrece ninguna consecuencia. Los programas que la configuraron antes de este cambio tienen que volver a guardarla para que llegue `PoliticaConsecuenciasConfigurada.v1`.
+- **Decisión sobre `R41` (17-dic-2026):** el orden es de **gravedad**, no una secuencia obligatoria. El coordinador elige cualquier consecuencia de la política vigente; la revocación directa de una beca *Activa* está permitida porque incumplir la permanencia es incumplimiento grave (`R19`, E11). DDD-19.
+- **Dominio (`DDD-18`):**
+  - Entidad interna `ConsecuenciaPermanencia` en `Beca` (`Domain/Agregados/ConsecuenciaPermanencia.cs`), enumeración local `Consecuencia` (`LLAMADO_ATENCION`, `SUSPENSION`, `REVOCACION`) y registro de entrada `CasoIncumplimiento`.
+  - `Beca.ValidarConsecuenciaPermanencia` (sin cambios, antes del código) y `Beca.AplicarConsecuenciaPermanencia`. Validan en orden: caso de la beca, siguiente paso ("Indica el siguiente paso para el becario."), consecuencia contemplada por la política vigente y una sola consecuencia por evaluación.
+  - El llamado de atención no cambia el estado. La suspensión reutiliza `Suspender` (motivo = justificación, acción requerida = siguiente paso). La revocación reutiliza `Revocar` como incumplimiento grave.
+  - `Suspender` y `Revocar` se partieron en `EjecutarSuspension`/`EjecutarRevocacion` (privados, sin subir `Version`) para que la consecuencia suba `Version` **una sola vez**. Su comportamiento público no cambia: las pruebas de `HU-21.x` y `HU-22.x` siguen en verde.
+- **Persistencia (migración `AgregarConsecuenciasPermanencia`):** tabla `consecuencias_permanencia` (hija de `becas`, índice único `(beca_id, evaluacion_cumplimiento_id)`) y dos proyecciones locales (ACL, no son agregados): `referencia_politicas_consecuencias` y `casos_incumplimiento`.
+- **Consumidor:** `ConsumidorEventosBecaRabbitMqWorker` suma las *routing keys* `PoliticaConsecuenciasConfigurada.v1` (S2) e `IncumplimientoDetectado.v1` (S5) en la misma cola `s4.beneficios-persona`. Las procesa `ProcesadorReferenciasConsecuencias` con Inbox (consumidor `s4.referencias-consecuencias`): upsert de la política con descarte de fotos más viejas e inserción idempotente del caso.
+- **Endpoints públicos** (coordinador del programa, `PoliticaAutorizacionGestionBeca.ExigirCoordinadorDePrograma`; en `contracts/openapi.yaml`):
+  - `GET /api/v1/becas/consecuencias/pendientes?programaId=`: casos "No cumple" sin consecuencia (*anti join* en SQL).
+  - `GET /api/v1/becas/{becaId}/consecuencias/opciones?evaluacionCumplimientoId=`: condición, periodo y consecuencias disponibles (política vigente ∩ estado de la beca).
+  - `POST /api/v1/becas/{becaId}/consecuencias/validar`: validación previa **sin código** (`204`). La interfaz pide el desafío `APLICAR_CONSECUENCIA_REVOCATORIA` a S1 solo si la revocación procede.
+  - `POST /api/v1/becas/{becaId}/consecuencias` (`AplicarConsecuenciaCommand`): `200 { becaId, estado, consecuencia, operationId, version }`. El código solo se exige para `REVOCACION`; idempotente por `operationId`. Si la confirmación falla después de consumir el código, responde `REVOCACION_NO_CONFIRMADA` (R42).
+- **Trazabilidad y eventos:** en la misma transacción, un solo `RegistroDecision` `CONSECUENCIA_APLICADA` (justificación en el registro, `datosJson` sin ella), `BecaSuspendida.v1` o `BecaRevocada.v1` si cambia el estado, y el evento nuevo `ConsecuenciaPermanenciaAplicada.v1` (sin la justificación interna).
+
+### Conexiones por compañero
+
+| Compañero | Qué conecta / comparte | Punto exacto en código | Qué queda pendiente |
+|---|---|---|---|
+| **Leonel** (S4 — `Beca` compartido) | Entidad nueva en `Beca` y refactor interno de `Suspender`/`Revocar` sin cambio de comportamiento. | `Domain/Agregados/Beca.cs` (`AplicarConsecuenciaPermanencia`, `EjecutarSuspension`, `EjecutarRevocacion`), `BecaDbContext` y `BecaRepositoryEfCore` (incluye `ConsecuenciasPermanencia`). | Revisar el cambio. Si otra operación de RF-26/RF-27 carga `Beca` con otro repositorio, incluir la colección `ConsecuenciasPermanencia`. |
+| **Jesús** (S2 — política; S1 — código) | Política vigente y código de un solo uso de la revocación. | `PoliticaConsecuenciasConfigurada.v1` (cambio 2) y `ValidadorOtpS1Http` con `TipoOperacionSensible.APLICAR_CONSECUENCIA_REVOCATORIA`. | S1 no cambia: `POST /api/v1/otp/challenges` ya acepta esa operación. Confirmar en integración que el valor numérico de la enumeración coincide (mismo punto pendiente de `RF-22`). |
+| **Sebas** (S5) | Casos "No cumple" y registro de la consecuencia. | `IncumplimientoDetectado.v1` (entra) y `ConsecuenciaPermanenciaAplicada.v1` (sale). | Ninguno: S5 consume el evento nuevo en este mismo cambio. |
+| **Daniel** (S6 — notificaciones) | Aviso al becario de la consecuencia y de su motivo (`HU-29.1`). | `ConsecuenciaPermanenciaAplicada.v1` y `BecaSuspendida.v1` (`Motivo`, `AccionRequerida`). | Consumir el evento nuevo y notificar. El aviso de la fecha de revisión ya sale de `HU-21.3`. |
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Entidad nueva `ConsecuenciaPermanencia` en `Beca`, método `AplicarConsecuenciaPermanencia` y separación interna de `Suspender`/`Revocar` en `EjecutarSuspension`/`EjecutarRevocacion` (una sola subida de `Version`) | Leonel (`Beca` compartido) | El agregado `Beca` es compartido; el cambio es aditivo y no cambia el comportamiento de `HU-21.x` ni `HU-22.x`. | **Pendiente** |
+| 2 | Contrato nuevo `ConsecuenciaPermanenciaAplicadaV1` en `building-blocks/Ascenso.Contracts/Eventos/EventosBecasV1.cs` | Todo el equipo | `Ascenso.Contracts` es compartido y cualquier cambio exige acuerdo de todos (`openspec/config.yaml`). | **Pendiente** |
+| 3 | Notificación al becario de la consecuencia aplicada (`HU-29.1`) desde S6, a partir de `ConsecuenciaPermanenciaAplicada.v1` y `BecaSuspendida.v1` | Daniel (S6) | La HU pide avisar al becario y la notificación le corresponde a S6. | **Pendiente** |
+| 4 | Entradas **DDD-18** (entidad en `Beca`) y **DDD-19** (`R41` = orden de gravedad) en `docs/dominio/DDD_v3.3.md` | Todo el equipo | El DDD es compartido. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+### Decisiones provisionales (`aplicar-consecuencia-incumplimiento/design.md`, preguntas abiertas)
+
+- **Una consecuencia por evaluación** (Anexo B `HU-25.2` #1): una segunda responde `409` `CONSECUENCIA_YA_APLICADA`.
+- **Justificación interna** (Anexo B `HU-25.2` #2): el becario no la ve; solo viaja en `RegistroDecision`.
+- **Llamado de atención sobre una beca *Revocada* o *Concluida*:** `409` `BECA_EN_ESTADO_FINAL`, con texto técnico.
+- **Casos anteriores a la cola de S4:** no llegan a la proyección. En desarrollo se republican o se siembran en `casos_incumplimiento`.

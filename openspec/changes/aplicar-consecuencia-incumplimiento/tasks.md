@@ -35,14 +35,14 @@
 
 ## 7. Contratos, DDD y acuerdos (design §6, §8)
 
-- [ ] 7.1 Documentar las rutas nuevas de S4 y S5 en `contracts/openapi.yaml` (la ruta `POST /api/v1/becas/{becaId}/consecuencias` ya existe: ajustar su respuesta) y agregar `ConsecuenciaPermanenciaAplicada.v1` y los nuevos consumidores en `EVENTOS_E_INTERFACES.md` y `CATALOGO_EVENTOS_INTEGRACION.csv`. Verificación: `npx @redocly/cli lint contracts/openapi.yaml` sin errores nuevos.
-- [ ] 7.2 DDD: entrada DDD-18 (entidad `ConsecuenciaPermanencia` en `Beca` y `RegistrarConsecuencia` alimentado por el evento) y DDD-19 (`R41` = orden de gravedad; se corrigen las notas "consecuencias progresivas" de `Programa`, `EvaluacionCumplimiento` y §17). Verificación: `grep -n "progresiv" docs/dominio/DDD_v3.3.md` solo devuelve el texto corregido y el registro de cambios.
-- [ ] 7.3 Agregar a las tablas de acuerdos de `INTEGRACION_EQUIPO.md` de S4 (Leonel: entidad nueva en `Beca`; todo el equipo: contrato nuevo; Daniel: notificación `HU-29.1` desde S6) y de S5, y documentar los endpoints y la dependencia de la política (cambio 2). Verificación: revisión del diff.
+- [x] 7.1 Documentar las rutas nuevas de S4 y S5 en `contracts/openapi.yaml` (la ruta `POST /api/v1/becas/{becaId}/consecuencias` ya existe: ajustar su respuesta) y agregar `ConsecuenciaPermanenciaAplicada.v1` y los nuevos consumidores en `EVENTOS_E_INTERFACES.md` y `CATALOGO_EVENTOS_INTEGRACION.csv`. Verificación: `npx @redocly/cli lint contracts/openapi.yaml` sin errores nuevos.
+- [x] 7.2 DDD: entrada DDD-18 (entidad `ConsecuenciaPermanencia` en `Beca` y `RegistrarConsecuencia` alimentado por el evento) y DDD-19 (`R41` = orden de gravedad; se corrigen las notas "consecuencias progresivas" de `Programa`, `EvaluacionCumplimiento` y §17). Verificación: `grep -n "progresiv" docs/dominio/DDD_v3.3.md` solo devuelve el texto corregido y el registro de cambios.
+- [x] 7.3 Agregar a las tablas de acuerdos de `INTEGRACION_EQUIPO.md` de S4 (Leonel: entidad nueva en `Beca`; todo el equipo: contrato nuevo; Daniel: notificación `HU-29.1` desde S6) y de S5, y documentar los endpoints y la dependencia de la política (cambio 2). Verificación: revisión del diff.
 
 ## 8. Verificación integral
 
-- [ ] 8.1 Ejecutar `dotnet build Ascenso.sln --configuration Release` y `dotnet test` de S4, S5, S2 y `building-blocks/tests`. Verificación: 0 advertencias y todo en verde.
-- [ ] 8.2 Ejecutar `openspec validate --all --strict`. Verificación: sin errores.
+- [x] 8.1 Ejecutar `dotnet build Ascenso.sln --configuration Release` y `dotnet test` de S4, S5, S2 y `building-blocks/tests`. Verificación: 0 advertencias y todo en verde.
+- [x] 8.2 Ejecutar `openspec validate --all --strict`. Verificación: sin errores.
 
 ## Workflow follow-up
 

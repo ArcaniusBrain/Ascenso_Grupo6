@@ -1761,6 +1761,181 @@ components:
         then:
           required:
           - otp
+    ConsecuenciaPermanenciaAplicada:
+      type: object
+      additionalProperties: false
+      description: HU-25.2. Resultado de aplicar la consecuencia sobre la beca; operationId es el de la solicitud
+        (idempotencia).
+      required:
+      - becaId
+      - estado
+      - consecuencia
+      - operationId
+      - version
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+          description: Estado de la beca tras aplicar la consecuencia (Activa con llamado de atención).
+        consecuencia:
+          type: string
+          enum:
+          - LLAMADO_ATENCION
+          - SUSPENSION
+          - REVOCACION
+        operationId:
+          $ref: '#/components/schemas/Id'
+        version:
+          type: integer
+          format: int32
+    ValidarConsecuenciaRequest:
+      type: object
+      additionalProperties: false
+      description: HU-25.2. Validación previa sin código; mismos campos que AplicarConsecuenciaCommand sin otp ni
+        operationId.
+      required:
+      - evaluacionCumplimientoId
+      - consecuencia
+      - siguientePaso
+      - justificacion
+      properties:
+        evaluacionCumplimientoId:
+          $ref: '#/components/schemas/Id'
+        consecuencia:
+          type: string
+          enum:
+          - LLAMADO_ATENCION
+          - SUSPENSION
+          - REVOCACION
+        siguientePaso:
+          type: string
+        justificacion:
+          type: string
+        fechaRevision:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Solo para SUSPENSION. Nula significa suspensión indefinida (HU-21.1).
+    CasoPendienteConsecuencia:
+      type: object
+      additionalProperties: false
+      description: HU-25.2 paso 1. Evaluación "No cumple" de S5 proyectada en S4 que todavía no tiene consecuencia.
+      required:
+      - evaluacionCumplimientoId
+      - becaId
+      - programaId
+      - postulanteId
+      - estadoBeca
+      - codigoPeriodo
+      - condicionesIncumplidas
+      - detectadoUtc
+      properties:
+        evaluacionCumplimientoId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        postulanteId:
+          $ref: '#/components/schemas/Id'
+        nombreBecario:
+          type:
+          - string
+          - 'null'
+        estadoBeca:
+          type: string
+        codigoPeriodo:
+          type: string
+        condicionesIncumplidas:
+          type: array
+          items:
+            type: string
+        detectadoUtc:
+          type: string
+          format: date-time
+    OpcionesConsecuencia:
+      type: object
+      additionalProperties: false
+      description: HU-25.2 pasos 2–3. Solo las consecuencias que contempla la política vigente del programa y que el
+        estado actual de la beca admite (E8). Un programa sin política no ofrece ninguna.
+      required:
+      - becaId
+      - evaluacionCumplimientoId
+      - estadoBeca
+      - codigoPeriodo
+      - condicionesIncumplidas
+      - consecuenciasDisponibles
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        evaluacionCumplimientoId:
+          $ref: '#/components/schemas/Id'
+        estadoBeca:
+          type: string
+        codigoPeriodo:
+          type: string
+        condicionesIncumplidas:
+          type: array
+          items:
+            type: string
+        consecuenciasDisponibles:
+          type: array
+          items:
+            type: string
+            enum:
+            - LLAMADO_ATENCION
+            - SUSPENSION
+            - REVOCACION
+        consecuenciaAplicada:
+          type:
+          - string
+          - 'null'
+          description: Consecuencia ya aplicada a este caso; con valor, consecuenciasDisponibles va vacía.
+    EvaluacionPermanenciaBecario:
+      type: object
+      additionalProperties: false
+      description: HU-25.2 E4, E5 y E9. Lo que ve el becario de su evaluación de permanencia; no incluye la
+        justificación interna del coordinador.
+      required:
+      - evaluacionId
+      - codigoPeriodo
+      - resultado
+      - condicionesIncumplidas
+      - evaluadoUtc
+      properties:
+        evaluacionId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          type: string
+        resultado:
+          type: string
+          enum:
+          - CUMPLE
+          - NO_CUMPLE
+        condicionesIncumplidas:
+          type: array
+          items:
+            type: string
+        consecuencia:
+          type:
+          - string
+          - 'null'
+          description: LLAMADO_ATENCION, SUSPENSION o REVOCACION; nula mientras no se aplique.
+        siguientePaso:
+          type:
+          - string
+          - 'null'
+        mensaje:
+          type:
+          - string
+          - 'null'
+          description: Con CUMPLE, que cumple las condiciones del periodo (E5); con REVOCACION, que la beca no puede
+            reactivarse y debe postular de nuevo (E9).
+        evaluadoUtc:
+          type: string
+          format: date-time
     MarcarPeriodoCommand:
       type: object
       additionalProperties: false
@@ -7298,6 +7473,45 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/seguimiento/mis-evaluaciones-permanencia:
+    get:
+      tags:
+      - S5
+      summary: Resultado de las evaluaciones de permanencia del becario (HU-25.2)
+      operationId: ListarMisEvaluacionesPermanencia
+      description: Solo el becario dueño de la beca; para cualquier otro actor la beca no existe (404, E6). Muestra
+        el resultado, la condición incumplida con su periodo, la consecuencia y el siguiente paso, sin la
+        justificación interna (E4, E5, E9).
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Evaluaciones de permanencia de la beca
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EvaluacionPermanenciaBecario'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/seguimiento/evaluaciones-cumplimiento/pendientes:
     get:
       tags:
@@ -8277,11 +8491,164 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/consecuencias/pendientes:
+    get:
+      tags:
+      - S4
+      summary: Casos "No cumple" pendientes de consecuencia (HU-25.2)
+      operationId: ListarCasosPendientesConsecuencia
+      description: Evaluaciones "No cumple" de S5 sin consecuencia, de los programas asignados al coordinador. Con
+        programaId de un programa no asignado responde 403.
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Casos pendientes de consecuencia
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CasoPendienteConsecuencia'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/consecuencias/opciones:
+    get:
+      tags:
+      - S4
+      summary: Condición incumplida y consecuencias disponibles para un caso (HU-25.2)
+      operationId: ConsultarOpcionesConsecuencia
+      description: Solo el coordinador del programa. Ofrece únicamente las consecuencias que contempla la política
+        vigente y que el estado de la beca admite (E8). Un caso de otra beca responde 404.
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: evaluacionCumplimientoId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Opciones del caso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpcionesConsecuencia'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/consecuencias/validar:
+    post:
+      tags:
+      - S4
+      summary: Validar la consecuencia antes de pedir el código de un solo uso (HU-25.2)
+      description: Comprueba siguiente paso, política vigente, consecuencia previa y transición de la beca sin consumir
+        ningún código. Para REVOCACION la interfaz solo pide el desafío a S1 (POST /api/v1/otp/challenges, operación
+        APLICAR_CONSECUENCIA_REVOCATORIA) cuando responde 204.
+      operationId: ValidarConsecuencia
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidarConsecuenciaRequest'
+      responses:
+        '204':
+          description: La consecuencia procede
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/becas/{becaId}/consecuencias:
     post:
       tags:
       - S4
       summary: Aplicar consecuencia por incumplimiento (HU-25.2); OTP solo al revocar
+      description: Solo el coordinador del programa. Acepta solo las consecuencias de la política vigente (E8). Valida
+        el dominio antes de consumir el código APLICAR_CONSECUENCIA_REVOCATORIA, que solo se exige al revocar. Registra
+        la decisión CONSECUENCIA_APLICADA y publica ConsecuenciaPermanenciaAplicada.v1 y, si cambia el estado,
+        BecaSuspendida.v1 o BecaRevocada.v1. Idempotente por operationId; una sola consecuencia por evaluación (409).
       operationId: AplicarConsecuencia
       security:
       - BearerAuth: []
@@ -8299,11 +8666,11 @@ paths:
               $ref: '#/components/schemas/AplicarConsecuenciaCommand'
       responses:
         '200':
-          description: Operación aceptada
+          description: Consecuencia aplicada
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OperacionConfirmada'
+                $ref: '#/components/schemas/ConsecuenciaPermanenciaAplicada'
         '400':
           description: Error estructurado
           content:

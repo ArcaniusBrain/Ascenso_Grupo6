@@ -36,7 +36,7 @@
 3. Context Map
 4. **Event Storming**: línea de tiempo del negocio
 5. Shared Kernel y tipos base: `Entidad`, `RaizDeAgregado`, `IEventoDeDominio`, `IManejador` y objetos de valor comunes
-6. **Vista general, agregados y entidades**: raíces, contenido de cada agregado, las 43 entidades y los 35 value objects, y los totales del modelo
+6. **Vista general, agregados y entidades**: raíces, contenido de cada agregado, las 44 entidades y los 35 value objects, y los totales del modelo
 7. Catálogo Institucional
 8. Programas y Fondos
 9. Postulación: 9a ciclo y postulante, 9b la postulación
@@ -108,6 +108,8 @@ Cada cambio corrige una inconsistencia con las HU o cubre una regla de las HU qu
 | Reparto §2.2 | Tabla §2.2 sugerida con `RF-33, 34, 36, 40` en otros bloques | Actualizada al reparto oficial adoptado por el equipo (Jesús, Daniel, Diego, Leonel, Sebas; 8 RF c/u con reportería asignada al productor). | División de requerimientos (21-nov-2026) |
 | DDD-16 | El Context Map no indicaba cómo recibe Seguimiento las `CondicionesPermanencia` del `Programa` que necesita `EvaluacionCumplimiento.Evaluar` | Nueva relación **Fondos → Seguimiento** (*Customer / Supplier*): Fondos publica la foto completa de las condiciones al configurarlas (`CondicionesPermanenciaConfiguradas`) y Seguimiento la proyecta como referencia local. No cambia agregados, invariantes ni eventos de dominio. | HU-11.2, HU-25.1; ADR-02; cambio `evaluar-cumplimiento-permanencia` |
 | DDD-17 | El Context Map no indicaba cómo conoce Becas la `PoliticaConsecuencias` vigente del `Programa` que necesita para aplicar la consecuencia (HU-25.2) | La relación **Becas ↔ Fondos** suma la publicación de la foto completa de la política (`PoliticaConsecuenciasConfigurada`), que Becas proyecta localmente. `PoliticaConsecuencias` ya existía en `Programa`: no cambian agregados ni invariantes. | HU-25.1, HU-25.2; ADR-02; cambio `definir-politica-consecuencias` |
+| DDD-18 | `Beca` no guardaba la consecuencia por incumplimiento de permanencia y `EvaluacionCumplimiento.RegistrarConsecuencia` no indicaba de dónde recibe la consecuencia, que cambia una `Beca` de otro contexto | `Beca` gana la entidad interna `ConsecuenciaPermanencia` (evaluación de origen, periodo, condiciones incumplidas, tipo, siguiente paso, justificación, autor y fecha; una por evaluación) y el método `AplicarConsecuenciaPermanencia`, que reutiliza `Suspender` y `Revocar` (incumplimiento grave, R19) con una sola subida de `Version` (los totales de 6.3 pasan a 19 entidades internas y 44 en total). Becas publica `ConsecuenciaPermanenciaAplicada` y Seguimiento lo consume en `EvaluacionCumplimiento.RegistrarConsecuencia(tipo, siguientePaso, aplicada)`, que no recibe la justificación interna (queda en Becas y en `RegistroDecision`). | HU-25.2; ADR-02; cambio `aplicar-consecuencia-incumplimiento` |
+| DDD-19 | Las notas de `Programa`, `EvaluacionCumplimiento` y la invariante de §17 decían "consecuencias progresivas" (R41) | R41 fija el **orden de gravedad** de las consecuencias (llamado de atención, suspensión y revocación), no una secuencia obligatoria: el coordinador elige cualquiera que contemple la política, incluida la revocación directa por incumplimiento grave (R19, HU-25.2 E11). Corrige la lectura de la fila Ronda 5. | R41, R19; decisión del usuario del 17-dic-2026; cambio `aplicar-consecuencia-incumplimiento` |
 
 ### Cambios de la versión 3.1: modelo completo
 
@@ -981,13 +983,13 @@ Como en la lámina 30, **la raíz es la única puerta de entrada**: desde afuera
 | Evaluación y Selección | `Evaluacion` | — | `Puntuacion`, `RubricaAplicada` | Puntuaciones en rango; no se envía incompleta | `PostulacionId`, `UsuarioId` |
 | Evaluación y Selección | `ConflictoInteres` | — | — | Inmutable una vez declarado | `UsuarioId`, `PostulanteId` |
 | Gestión de Becas | `Oferta` | — | `Dinero`, `CondicionesPermanencia`, `FechaLimite`, `ReferenciaArchivo` | Se acepta una sola vez y antes de la fecha límite | `PostulacionId`, `PostulanteId`, `ProgramaId`, `CicloId` |
-| Gestión de Becas | `Beca` | `TramoBeca`, `Suspension`, `SolicitudPausa`, `SolicitudRenovacion`, `Desembolso`, `Pago` | `Compromiso`, `Dinero`, `Justificacion`, `FechaLimite` | Solo transiciones permitidas; lo pagado por periodo no supera su tramo; sin pagos sin compromiso exigido ni en estados que lo impiden | `PostulanteId`, `ProgramaId`, `OfertaId` |
+| Gestión de Becas | `Beca` | `TramoBeca`, `Suspension`, `ConsecuenciaPermanencia`, `SolicitudPausa`, `SolicitudRenovacion`, `Desembolso`, `Pago` | `Compromiso`, `Dinero`, `Justificacion`, `FechaLimite` | Solo transiciones permitidas; lo pagado por periodo no supera su tramo; sin pagos sin compromiso exigido ni en estados que lo impiden | `PostulanteId`, `ProgramaId`, `OfertaId` |
 | Gestión de Becas | `BeneficiosPersona` | `BeneficioVigente` | `Cedula`, `Dinero` | No dos becas COMPLETO activas; suma por periodo ≤ costo de matrícula (C2) | `PostulanteId`, `BecaId`, `ProgramaId` |
 | Gestión de Becas | `DatosPago` | — | `CuentaBancaria`, `NumeroCuentaCifrado` | Solo el becario registra o modifica; número de cuenta cifrado; toda lectura completa deja bitácora | `PostulanteId` |
 | Gestión de Becas | `VentanaRenovacion` | — | `VentanaFechas` | Solo se solicita la renovación dentro de la ventana | `ProgramaId`, `CodigoPeriodo` |
 | Seguimiento Académico | `ReporteAcademico` | — | `Promedio`, `EstadoMatriculaClasificado` | Append-only; la entrega tardía la calcula el propio reporte; conserva texto original y clasificación interna de matrícula (R37) | `BecaId`, `UsuarioId` |
 | Seguimiento Académico | `PlazoReporte` | — | `FechaLimite` | Un plazo por programa y periodo | `ProgramaId`, `CodigoPeriodo` |
-| Seguimiento Académico | `EvaluacionCumplimiento` | — | `ResultadoCondicion` | Una evaluación por reporte; consecuencias progresivas (R41) | `ReporteAcademicoId`, `BecaId` |
+| Seguimiento Académico | `EvaluacionCumplimiento` | — | `ResultadoCondicion` | Una evaluación por reporte; consecuencias ordenadas por gravedad, sin secuencia obligatoria (R41, DDD-19) | `ReporteAcademicoId`, `BecaId` |
 | Identidad y Acceso | `Usuario` | — | `Cedula`, `Contacto` | Cédula única (fuente de verdad S1); se desactiva, nunca se borra | `TipoUsuarioId`, `ProgramaId`, `UniversidadId` |
 | Identidad y Acceso | `TipoUsuario` | — | — | Acceso financiero o de decisión exige 2FA | — |
 | Identidad y Acceso | `ClienteApiUniversidad` | — | — | Solo envía reportes de su universidad | `UniversidadId` |
@@ -1042,7 +1044,7 @@ classDiagram
   style EstadoPago fill:#eeeeee,stroke:#757575,color:#000000
 ```
 
-#### Las 43 entidades y los 35 value objects del modelo
+#### Las 44 entidades y los 35 value objects del modelo
 
 Cada paquete `Agregado_…` es un agregado: su raíz (azul oscuro), sus entidades internas (azul claro) y sus value objects (verde), unidos por composición ◆. Esta vista muestra la **identidad y el estado** de cada uno; su comportamiento (métodos), sus eventos y sus repositorios están en el diagrama de clases de su contexto (secciones 7 a 14).
 
@@ -1534,6 +1536,13 @@ classDiagram
       -inicio: datetime
       -fin: datetime
     }
+    class ConsecuenciaPermanencia {
+      <<Entidad>>
+      +Id: ConsecuenciaPermanenciaId
+      -evaluacionCumplimientoId: EvaluacionCumplimientoId
+      -tipo: Consecuencia
+      -siguientePaso: string
+    }
     class SolicitudPausa {
       <<Entidad>>
       +Id: SolicitudPausaId
@@ -1579,6 +1588,7 @@ classDiagram
   Beca "1" *-- "1..*" TramoBeca : tramos por periodo
   Beca "1" *-- "0..1" Compromiso : compromiso
   Beca "1" *-- "*" Suspension : suspensiones y pausas
+  Beca "1" *-- "*" ConsecuenciaPermanencia : consecuencias por incumplimiento
   Beca "1" *-- "*" SolicitudPausa : pausas
   Beca "1" *-- "*" SolicitudRenovacion : renovaciones
   Beca "1" *-- "*" Desembolso : calendario
@@ -1594,6 +1604,7 @@ classDiagram
   style Beca fill:#0d47a1,stroke:#0d47a1,color:#ffffff
   style TramoBeca fill:#bbdefb,stroke:#1565c0,color:#000000
   style Suspension fill:#bbdefb,stroke:#1565c0,color:#000000
+  style ConsecuenciaPermanencia fill:#bbdefb,stroke:#1565c0,color:#000000
   style SolicitudPausa fill:#bbdefb,stroke:#1565c0,color:#000000
   style SolicitudRenovacion fill:#bbdefb,stroke:#1565c0,color:#000000
   style Desembolso fill:#bbdefb,stroke:#1565c0,color:#000000
@@ -1878,6 +1889,7 @@ Solo se alcanzan a través de su raíz. Su identidad es local al agregado.
 | `AsignacionEvaluador` | `Postulacion` | `AsignacionId` | Estados de 15.9; el reemplazo apunta a la asignación anterior |
 | `TramoBeca` | `Beca` | `periodo` (natural: uno por periodo) | Los desembolsos y pagos se imputan a un tramo concreto |
 | `Suspension` | `Beca` | `SuspensionId` | Se cierra al reanudar (`fin`); una beca acumula varias |
+| `ConsecuenciaPermanencia` | `Beca` | `ConsecuenciaPermanenciaId` (una por evaluación de cumplimiento) | Cada consecuencia aplicada es un hecho distinto que el becario y la línea de tiempo consultan después (HU-25.2, DDD-18) |
 | `SolicitudPausa` | `Beca` | `SolicitudPausaId` | Estados de 15.12 |
 | `SolicitudRenovacion` | `Beca` | `SolicitudRenovacionId` | Estados de 15.11 |
 | `Desembolso` | `Beca` | `DesembolsoId` | Estados de 15.4; sus pagos lo referencian |
@@ -1926,8 +1938,8 @@ Contados sobre los diagramas de esta versión.
 | Bounded Contexts | 12 (2 Core, 7 Soporte, 3 Genéricos) |
 | Agregados | 25 |
 | Raíces de agregado | 25 (cada agregado tiene exactamente una) |
-| Entidades internas | 18 |
-| **Entidades en total** (raíces + internas) | **43** |
+| Entidades internas | 19 |
+| **Entidades en total** (raíces + internas) | **44** |
 | **Value Objects** | **35** (9 del Shared Kernel + 26 de los contextos) |
 | Enumeraciones | 35 |
 | Eventos de dominio | 35 |
@@ -1947,16 +1959,16 @@ Contados sobre los diagramas de esta versión.
 | Programas y Fondos | 3 | 4 | 5 | 5 | 3 | 3 |
 | Postulación | 3 | 2 | 11 | 8 | 7 | 3 |
 | Evaluación y Selección | 3 | 0 | 2 | 1 | 2 | 3 |
-| Gestión de Becas | 5 | 7 | 3 | 9 | 18 | 5 |
+| Gestión de Becas | 5 | 8 | 3 | 9 | 18 | 5 |
 | Seguimiento Académico | 3 | 0 | 2 | 3 | 2 | 3 |
 | Identidad y Acceso | 3 | 0 | 0 | 3 | 1 | 3 |
 | Comunicaciones | 2 | 1 | 0 | 2 | 0 | 2 |
 | Reportería e Impacto | 1 | 0 | 0 | 0 | 0 | 1 |
 | Trazabilidad | 0 | 0 | 2 | 2 | 0 | 0 |
 | Shared Kernel | — | — | 9 | — | — | — |
-| **Total** | **25** | **18** | **35** | **35** | **35** | **25** |
+| **Total** | **25** | **19** | **35** | **35** | **35** | **25** |
 
-De los 25 agregados, 9 tienen entidades internas (`Beca` tiene 7) y 16 son solo la raíz con sus value objects. Un mismo value object copiado en dos agregados se cuenta una vez: `CondicionesPermanencia` (en `Programa` y en `Oferta`) y `RubricaAplicada` (en el ciclo y en `Evaluacion`).
+De los 25 agregados, 9 tienen entidades internas (`Beca` tiene 8, con `ConsecuenciaPermanencia` de DDD-18) y 16 son solo la raíz con sus value objects. Un mismo value object copiado en dos agregados se cuenta una vez: `CondicionesPermanencia` (en `Programa` y en `Oferta`) y `RubricaAplicada` (en el ciclo y en `Evaluacion`).
 
 ---
 
@@ -2289,7 +2301,7 @@ classDiagram
   IDonanteRepository ..> Donante : guarda
   IPresupuestoProgramaRepository ..> PresupuestoPrograma : guarda
   note for PresupuestoPrograma "Único guardián en S2 (D-1). Protege: disponible = aportes - otorgado - ofertas pendientes - renovaciones pendientes, nunca negativo; cupos del programa y de cada ciclo. La reserva de oferta cubre toda la duración de la beca (R32) y la de renovación se hace al enviar la solicitud (R31)."
-  note for Programa "Protege: pesos de la rúbrica suman 100 por ciento; rúbrica bloqueada tras abrir la evaluación; cada donante una vez. Consecuencias progresivas: llamado de atención, suspensión, revocación (R41)."
+  note for Programa "Protege: pesos de la rúbrica suman 100 por ciento; rúbrica bloqueada tras abrir la evaluación; cada donante una vez. Consecuencias ordenadas por gravedad: llamado de atención, suspensión, revocación (R41); el coordinador elige cualquiera que contemple la política, incluida la revocación directa por incumplimiento grave (R19, DDD-19)."
   style Programa fill:#0d47a1,stroke:#0d47a1,color:#ffffff
   style Rubrica fill:#bbdefb,stroke:#1565c0,color:#000000
   style Criterio fill:#c8e6c9,stroke:#2e7d32,color:#000000
@@ -3080,6 +3092,7 @@ classDiagram
       +ConfirmarPago(pagoId: PagoId) void
       +MarcarPagoFallido(pagoId: PagoId, j: Justificacion) void
       +MarcarPagoDevuelto(pagoId: PagoId, j: Justificacion) void
+      +AplicarConsecuenciaPermanencia(caso: CasoIncumplimiento, tipo: Consecuencia, siguientePaso: string, j: Justificacion) void
     }
     class TramoBeca {
       <<Entidad>>
@@ -3096,6 +3109,18 @@ classDiagram
       -fechaRevision: FechaLimite
       -inicio: datetime
       -fin: datetime
+    }
+    class ConsecuenciaPermanencia {
+      <<Entidad>>
+      +Id: ConsecuenciaPermanenciaId
+      -evaluacionCumplimientoId: EvaluacionCumplimientoId
+      -periodo: CodigoPeriodo
+      -condicionesIncumplidas: List~string~
+      -tipo: Consecuencia
+      -siguientePaso: string
+      -justificacion: Justificacion
+      -autor: UsuarioId
+      -aplicada: datetime
     }
     class SolicitudPausa {
       <<Entidad>>
@@ -3287,6 +3312,7 @@ classDiagram
   Beca "1" *-- "1..*" TramoBeca : tramos por periodo
   Beca "1" *-- "0..1" Compromiso : compromiso
   Beca "1" *-- "*" Suspension : suspensiones y pausas
+  Beca "1" *-- "*" ConsecuenciaPermanencia : consecuencias por incumplimiento
   Beca "1" *-- "*" SolicitudPausa : pausas
   Beca "1" *-- "*" SolicitudRenovacion : renovaciones
   Beca "1" *-- "*" Desembolso : calendario
@@ -3320,9 +3346,11 @@ classDiagram
   IBecaRepository ..> Beca : guarda
   note for Beca "Protege: solo las transiciones de 15.2 (Stateless / patrón State); lo pagado por periodo no supera su tramo; sin pagos sin compromiso exigido ni en Suspendida, Revocada, Concluida o Inactiva para el periodo siguiente. Al suspender, los desembolsos en ese rango pasan a APLAZADO y vuelven a PROGRAMADO al reanudar (DDD-09, R12). El monto de renovación se fija al solicitar (R31); la inactivación por no renovar la dispara el cierre de ventana (DDD-08, R38)."
   note for TramoBeca "Identidad natural: su periodo dentro de la beca (C1)."
+  note for ConsecuenciaPermanencia "Una por evaluación de cumplimiento (Anexo B HU-25.2 #1, provisional). Solo consecuencias de la política vigente; la suspensión y la revocación reutilizan Suspender y Revocar (DDD-18)."
   style Beca fill:#0d47a1,stroke:#0d47a1,color:#ffffff
   style TramoBeca fill:#bbdefb,stroke:#1565c0,color:#000000
   style Suspension fill:#bbdefb,stroke:#1565c0,color:#000000
+  style ConsecuenciaPermanencia fill:#bbdefb,stroke:#1565c0,color:#000000
   style SolicitudPausa fill:#bbdefb,stroke:#1565c0,color:#000000
   style SolicitudRenovacion fill:#bbdefb,stroke:#1565c0,color:#000000
   style Desembolso fill:#bbdefb,stroke:#1565c0,color:#000000
@@ -3420,7 +3448,7 @@ classDiagram
       -consecuencia: Consecuencia
       -siguientePaso: string
       +Evaluar(condiciones: CondicionesPermanencia, reporte: ReporteAcademico) void
-      +RegistrarConsecuencia(tipo: Consecuencia, siguientePaso: string, j: Justificacion) void
+      +RegistrarConsecuencia(tipo: Consecuencia, siguientePaso: string, aplicada: datetime) bool
     }
     class ResultadoCondicion {
       <<Value Object>>
@@ -3480,7 +3508,7 @@ classDiagram
   IPlazoReporteRepository ..> PlazoReporte : guarda
   IEvaluacionCumplimientoRepository ..> EvaluacionCumplimiento : guarda
   note for ReporteAcademico "Protege: append-only; Registrar calcula si es tardío con el PlazoReporte (lámina 44). Prevalece la API si la universidad la tiene; el registro manual es el canal normal para el resto (R35). La ACL de S5 traduce codigoEstudiante a BecaId (v1.3, R40)."
-  note for EvaluacionCumplimiento "Protege: una por reporte. Consecuencias progresivas en orden: llamado de atención, suspensión y revocación (R41). Incumplir la permanencia es incumplimiento grave (R19)."
+  note for EvaluacionCumplimiento "Protege: una por reporte. Consecuencias ordenadas por gravedad: llamado de atención, suspensión y revocación (R41); el coordinador elige cualquiera que contemple la política, incluida la revocación directa, porque incumplir la permanencia es incumplimiento grave (R19, DDD-19). La consecuencia la aplica Becas y aquí se registra al consumir ConsecuenciaPermanenciaAplicada (DDD-18)."
   note for EstadoMatricula "R37 (A7) y C10: la universidad envía texto libre; S5 conserva TextoOriginal y asigna su clasificación interna."
   style ReporteAcademico fill:#0d47a1,stroke:#0d47a1,color:#ffffff
   style EstadoMatriculaClasificado fill:#c8e6c9,stroke:#2e7d32,color:#000000
@@ -4054,7 +4082,7 @@ stateDiagram-v2
 | `BeneficiosPersona` | Nunca dos becas activas de programas COMPLETO; la suma por periodo no supera el costo de matrícula vigente. | C2, S6, HU-01.2, HU-16.1 |
 | `Beca` | Solo transiciones de 15.2 (no se revoca desde Otorgada ni Renovada, R33); lo programado y lo pagado de un periodo no superan su tramo; sin desembolsos sin compromiso exigido, ni en Suspendida, Revocada, Concluida o Inactiva para el periodo siguiente; un desembolso con fecha dentro de una suspensión queda Aplazado y se paga al reanudar (R12, DDD-09); un desembolso se paga una sola vez. | HU-17.1, HU-19.1, HU-20.1, HU-20.2, R12, R33, DDD-15 |
 | `DatosPago` | Solo el becario los registra o modifica (con OTP); el número de cuenta se guarda cifrado (`NumeroCuentaCifrado`, DDD-13) y toda consulta de los datos completos deja registro en bitácora de lectura en S4 (DDD-12). | R5, R6, HU-20.3, v1.3 §8.3 |
-| `EvaluacionCumplimiento` | Una evaluación por reporte; las consecuencias se aplican en orden progresivo: llamado de atención, suspensión y revocación (R41). | Anexo A HU-25.1, R41 |
+| `EvaluacionCumplimiento` | Una evaluación por reporte; una consecuencia por evaluación; las consecuencias ordenadas por gravedad (R41); el coordinador elige cualquiera que contemple la política, incluida la revocación directa por incumplimiento grave (R19). | Anexo A HU-25.1, HU-25.2, R41, R19, DDD-19 |
 | `ConsentimientoDonante` | Uno por becario y donante; lo otorga el propio becario y es irrevocable (R36). | HU-33.2, R36 |
 | `RegistroDecision` | Sin edición ni borrado; toda decisión humana tiene justificación. | HU-35.1 |
 

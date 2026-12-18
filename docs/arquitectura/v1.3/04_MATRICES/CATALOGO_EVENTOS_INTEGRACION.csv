@@ -16,7 +16,8 @@ BecaRevocada,S4,"S2, S3, S4, S6","Liberación eventual segura en S2, proyección
 BecaInactivada,S4,"S3, S6","Proyección de estado en S3 e indicadores en S6",R27 cupo/presupuesto se conservan; no cuenta como activa (S6)
 PagoConfirmado / PagoFallido / PagoDevuelto,S4,"S2, S6",Registrar desembolso y estado,No duplicar ni reescribir pago previo
 ReporteAcademicoRegistrado,S5,"S5, S6","Evaluar cumplimiento, indicador",Proveniencia API/manual
-IncumplimientoDetectado,S5,"S4, S6","Coordinador decide consecuencia; S5 lo publica al registrar una evaluación ""No cumple"" (RF-25 / HU-25.1), junto con el RegistroDecision CUMPLIMIENTO_EVALUADO",No revocar sin decisión autorizada; no cambia por sí solo el estado de la beca
+IncumplimientoDetectado,S5,"S4, S6","Coordinador decide consecuencia; S5 lo publica al registrar una evaluación ""No cumple"" (RF-25 / HU-25.1), junto con el RegistroDecision CUMPLIMIENTO_EVALUADO; S4 lo proyecta como caso pendiente de consecuencia (HU-25.2)",No revocar sin decisión autorizada; no cambia por sí solo el estado de la beca
+ConsecuenciaPermanenciaAplicada,S4,"S5, S6","S5 registra la consecuencia en EvaluacionCumplimiento y la muestra al becario; S6 notifica al becario (HU-29.1, pendiente). S4 lo publica con el RegistroDecision CONSECUENCIA_APLICADA y, si cambia el estado, BecaSuspendida o BecaRevocada (RF-25 / HU-25.2)","Sin la justificación interna del coordinador; una consecuencia por evaluación; el consumidor es idempotente"
 PeriodoMarcadoActual,S2,"S4, S5, S6","Iniciar periodo en becas en background; S5 lo registra como periodo disponible (HU-24.1)",Idempotente por códigoPeriodo
 PostulacionSeleccionada,S3,"S4, S6","Habilita emisión por S4, clave idempotente postulacionId+cicloId",Sin datos personales sensibles; versión y eventId
 CostoMatriculaVigente,S2,S4,Proyectar en S4 el costo vigente por universidad y periodo (C2),No confirmar un segundo beneficio sin dato vigente; versión por universidad y periodo
