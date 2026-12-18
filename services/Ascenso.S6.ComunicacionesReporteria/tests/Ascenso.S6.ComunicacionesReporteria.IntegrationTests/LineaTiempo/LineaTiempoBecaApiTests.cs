@@ -346,6 +346,8 @@ public sealed class LineaTiempoBecaApiTests(MongoLecturaFixture mongo)
 
         Assert.Equal(HttpStatusCode.OK, salud.StatusCode);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, linea.StatusCode);
+        // Mensaje genérico, el mismo para todas las proyecciones de lectura de S6 (RF-28 y RF-34).
+        Assert.Equal("La información no está disponible en este momento. Intenta más tarde.", await MensajeAsync(linea));
     }
 
     private sealed record Actor(Guid UsuarioId, string Rol, Guid[]? Programas);

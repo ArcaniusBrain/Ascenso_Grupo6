@@ -63,7 +63,7 @@ public sealed class InicializadorIndicesLineaTiempo(
 public sealed class LineaTiempoNoDisponible : IConsultaLineaTiempo, IProyeccionLineaTiempo
 {
     public const string Codigo = "LECTURA_NO_DISPONIBLE";
-    public const string Mensaje = "La línea de tiempo no está disponible en este momento. Intenta más tarde.";
+    public const string Mensaje = "La información no está disponible en este momento. Intenta más tarde.";
 
     private static ExcepcionDeDominio Error() => new(Mensaje, Codigo);
 

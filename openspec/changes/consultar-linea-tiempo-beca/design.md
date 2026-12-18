@@ -179,7 +179,8 @@ La motivación está en `proposal.md`; los requisitos, en `specs/becas/spec.md`.
   - `400` si la paginación no es válida;
   - `401` sin actor;
   - `403` si el rol no está habilitado;
-  - `404` según la decisión 6.
+  - `404` según la decisión 6;
+  - `503` (`LECTURA_NO_DISPONIBLE`) si la base de lectura MongoDB no está configurada, con el mensaje genérico «La información no está disponible en este momento. Intenta más tarde.». Es el mismo código, título y mensaje que usan las demás proyecciones de lectura de S6 (RF-34).
 - **Sin `PUT`, `PATCH`, `POST` ni `DELETE`** bajo `/api/v1/lineas-tiempo`. La ruta existe solo para GET, y el *routing* responde `405` a cualquier otro verbo (Escenario 3 y «Intento de modificar un evento por otra vía»).
 - **Gateway:** se agrega `"s6-lineas-tiempo": { "ClusterId": "cluster-s6", "Match": { "Path": "/api/v1/lineas-tiempo/{**catch-all}" } }`. Se eligió un prefijo propio en vez de `/api/v1/becas/{becaId}/linea-tiempo` para no mezclar rutas de S6 bajo el prefijo que el gateway ya envía a S4.
 - **Handlers MediatR 12.5.0** (ADR-27): `ListarBecasConsultablesQuery`, `ObtenerLineaTiempoBecaQuery` y `ObtenerEventoLineaTiempoQuery`. Son delgados: resuelven el alcance con la política, llaman al puerto y aplican la política de detalle. No crean `RegistroDecision`, porque consultar no es una decisión.

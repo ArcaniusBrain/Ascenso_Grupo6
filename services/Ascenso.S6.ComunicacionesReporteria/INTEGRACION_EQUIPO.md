@@ -35,7 +35,7 @@ Al cerrar el acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
   - `BECARIO`: sus becas, por `propietarioUsuarioId`.
   - `COORDINADOR`: las becas de sus programas, por `X-Actor-Programas`.
   - Otros roles: `403`.
-  - Una beca ajena o inexistente responde `404` con el mismo mensaje. Sin MongoDB configurado, responde `503`.
+  - Una beca ajena o inexistente responde `404` con el mismo mensaje. Sin MongoDB configurado, responde `503` (`LECTURA_NO_DISPONIBLE`) con el mensaje genérico «La información no está disponible en este momento. Intenta más tarde.», el mismo que usa RF-34.
 - **Detalle por audiencia:** lista blanca de campos por tipo. El becario no ve las justificaciones internas, salvo el motivo de la suspensión. Es provisional (Anexo B HU-28.1 #1 y #2); el usuario lo aceptó provisionalmente el 17-dic-2026.
 
 ### Acuerdos pendientes con el equipo (antes de fusionar el PR)
