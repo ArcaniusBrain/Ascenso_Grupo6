@@ -1,11 +1,12 @@
 namespace Ascenso.S4.Becas.Domain.Agregados;
 
-/// <summary>Acciones de ciclo de vida que el coordinador puede ofrecer sobre una beca (RF-21, RF-22).</summary>
+/// <summary>Acciones de ciclo de vida que el coordinador puede ofrecer sobre una beca (RF-21, RF-22, RF-27).</summary>
 public enum AccionBeca
 {
     Suspender,
     Reanudar,
-    Revocar
+    Revocar,
+    ReactivarTrasPausa
 }
 
 /// <summary>
