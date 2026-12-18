@@ -87,6 +87,21 @@ public sealed record BecaRevocadaV1(
     decimal MontoNoDesembolsado,
     string Moneda);
 
+/// <summary>
+/// Consecuencia aplicada por incumplimiento de las condiciones de permanencia (RF-25, HU-25.2). S5 la registra en
+/// <c>EvaluacionCumplimiento</c> y la muestra al becario; S6 la usa para notificarlo (HU-29.1). <c>Consecuencia</c>
+/// usa los códigos <c>LLAMADO_ATENCION</c>, <c>SUSPENSION</c> y <c>REVOCACION</c>. No incluye la justificación
+/// interna del coordinador (Anexo B HU-25.2 #2).
+/// </summary>
+public sealed record ConsecuenciaPermanenciaAplicadaV1(
+    Guid EvaluacionCumplimientoId,
+    Guid BecaId,
+    string CodigoPeriodo,
+    IReadOnlyList<string> CondicionesIncumplidas,
+    string Consecuencia,
+    string SiguientePaso,
+    DateTimeOffset AplicadaUtc);
+
 public sealed record BecaInactivadaV1(
     Guid BecaId,
     Guid PostulanteId,

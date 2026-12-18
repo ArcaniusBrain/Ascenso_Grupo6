@@ -40,6 +40,14 @@ public static class MensajesBeca
     public const string BecaYaNoSuspendida = "La beca ya no está suspendida.";
     public const string BecaNoSuspendida = "La beca no está suspendida.";
 
+    // RF-25 / HU-25.2: consecuencia por incumplimiento de permanencia. El primero es literal de la HU (FA-1, E3);
+    // los demás son técnicos porque la HU describe la conducta, pero no fija el texto (design.md §2).
+    public const string SiguientePasoObligatorio = "Indica el siguiente paso para el becario.";
+    public const string ConsecuenciaNoContemplada = "La política vigente del programa no contempla esta consecuencia.";
+    public const string ConsecuenciaYaAplicada = "Ya se aplicó una consecuencia por esta evaluación de permanencia.";
+    public const string CasoNoCorresponde = "La evaluación de permanencia no corresponde a esta beca.";
+    public const string BecaEstadoFinalSinConsecuencias = "Una beca revocada o concluida no admite consecuencias.";
+
     // RF-17 / HU-17.2: compromiso del becario.
     public const string ProgramaNoExigeCompromiso = "Este programa no exige firmar un compromiso para activar la beca.";
     public const string CompromisoYaFirmado = "El compromiso de esta beca ya fue firmado.";

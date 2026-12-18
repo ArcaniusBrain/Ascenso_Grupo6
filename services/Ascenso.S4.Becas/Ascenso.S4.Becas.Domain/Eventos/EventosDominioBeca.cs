@@ -39,6 +39,17 @@ public sealed record BecaRevocada(
     string Moneda,
     DateTimeOffset Fecha) : IEventoDeDominio;
 
+/// <summary>
+/// Se aplicó una consecuencia por incumplimiento de permanencia (HU-25.2, DDD-18). Acompaña a
+/// <see cref="BecaSuspendida"/> o <see cref="BecaRevocada"/> cuando la consecuencia cambia el estado.
+/// </summary>
+public sealed record ConsecuenciaPermanenciaAplicada(
+    Guid BecaId,
+    Guid ConsecuenciaId,
+    Guid EvaluacionCumplimientoId,
+    string Tipo,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
 /// <summary>Llegó la fecha de revisión de una suspensión vigente (HU-21.3). No cambia el estado de la beca.</summary>
 public sealed record RevisionSuspensionAlcanzada(
     Guid BecaId,

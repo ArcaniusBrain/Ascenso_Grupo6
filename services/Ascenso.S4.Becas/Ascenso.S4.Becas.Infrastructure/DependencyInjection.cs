@@ -86,6 +86,12 @@ public static class DependencyInjection
         // excluir-beca-revocada-del-doble-beneficio: S4 consume su propio BecaRevocada.v1 para actualizar
         // BeneficiosPersona en una transacción aparte, con Inbox idempotente (DDD_v3.3, tabla de eventos; ADR-13).
         services.AddScoped<ProcesadorEventosBeneficios>();
+
+        // aplicar-consecuencia-incumplimiento (RF-25, HU-25.2): proyecciones locales de la política de consecuencias
+        // (S2) y de los casos "No cumple" (S5), con Inbox, en la misma cola del consumidor de S4.
+        services.AddScoped<IConsultaPoliticasConsecuencias, ConsultaPoliticasConsecuenciasEfCore>();
+        services.AddScoped<IConsultaCasosIncumplimiento, ConsultaCasosIncumplimientoEfCore>();
+        services.AddScoped<ProcesadorReferenciasConsecuencias>();
         services.AddHostedService<ConsumidorEventosBecaRabbitMqWorker>();
 
         services.AddS4TareasProgramadas(configuration);

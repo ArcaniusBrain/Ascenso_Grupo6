@@ -184,6 +184,37 @@ public sealed class ContractsTests
         Assert.Equal(evento.ActualizadoEnUtc, recuperado.ActualizadoEnUtc);
     }
 
+    [Theory]
+    [InlineData("LLAMADO_ATENCION")]
+    [InlineData("SUSPENSION")]
+    [InlineData("REVOCACION")]
+    public void ConsecuenciaPermanenciaAplicadaV1_SerializaYDeserializa_SinJustificacionInterna(string consecuencia)
+    {
+        var evento = new ConsecuenciaPermanenciaAplicadaV1(
+            EvaluacionCumplimientoId: Guid.NewGuid(),
+            BecaId: Guid.NewGuid(),
+            CodigoPeriodo: "2026-2",
+            CondicionesIncumplidas: ["Promedio mínimo 14"],
+            Consecuencia: consecuencia,
+            SiguientePaso: "Presentar plan de recuperación académica",
+            AplicadaUtc: new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero));
+
+        var json = JsonSerializer.Serialize(evento);
+        var recuperado = JsonSerializer.Deserialize<ConsecuenciaPermanenciaAplicadaV1>(json);
+
+        Assert.NotNull(recuperado);
+        Assert.Equal(evento.EvaluacionCumplimientoId, recuperado!.EvaluacionCumplimientoId);
+        Assert.Equal(evento.BecaId, recuperado.BecaId);
+        Assert.Equal("2026-2", recuperado.CodigoPeriodo);
+        Assert.Equal(evento.CondicionesIncumplidas, recuperado.CondicionesIncumplidas);
+        Assert.Equal(consecuencia, recuperado.Consecuencia);
+        Assert.Equal(evento.SiguientePaso, recuperado.SiguientePaso);
+        Assert.Equal(evento.AplicadaUtc, recuperado.AplicadaUtc);
+        Assert.DoesNotContain(
+            typeof(ConsecuenciaPermanenciaAplicadaV1).GetProperties(),
+            p => p.Name.Contains("Justificacion", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public void ContratosDeIntegracion_NoExponenEntidadesDeDominioNiDatosProhibidos()
     {
