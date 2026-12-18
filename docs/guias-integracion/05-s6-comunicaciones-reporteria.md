@@ -38,3 +38,23 @@ Toda salida dirigida a donantes (y futuras exportaciones anonimizadas como `RF-3
   - `Ascenso.Messaging.Outbox` provee `AddOutboxRabbitMqDispatcher<TDbContext>(configuration, producerName)` (ya conectado en `S1`, `S2` y `S6`, y reutilizable por `S3`, `S4` y `S5` en una sola línea).
   - `S6` incluye `ProyectorEventosImpacto` (idempotente mediante `inbox_messages`, consumidor `s6.proyeccion-impacto`) y `ConsumidorEventosImpactoRabbitMqWorker`, suscrito al exchange topic durable `ascenso.eventos` para `PeriodoMarcadoActual.v1`, `AporteRegistrado.v1` y `PagoConfirmado.v1`.
   - Para activarlo en local con Docker (`deploy/docker-compose.yml`), define `RabbitMq__Host`, `RabbitMq__UserName` y `RabbitMq__Password` en variables de entorno; si `RabbitMq:Host` queda vacío, los workers permanecen inactivos sin afectar pruebas locales.
+
+## 4. Lectura en MongoDB y reporte consolidado institucional (`RF-34`, `HU-34.1`)
+
+- **Conexión compartida (`ADR-07`, `D-14`):** `LecturaMongo:ConnectionString` y `LecturaMongo:Database` (por defecto `ascenso_lectura`). En variables de entorno son `LecturaMongo__ConnectionString` y `LecturaMongo__Database`; el ejemplo está en `deploy/.env.example`. `AddLecturaMongo` registra `IMongoClient` e `IMongoDatabase` solo si hay cadena de conexión. Las proyecciones nuevas de S6 (por ejemplo `RF-28`) reutilizan esa conexión.
+- **Colecciones:**
+  - `ci_periodos`, `ci_postulaciones`, `ci_becas` (con transiciones por periodo), `ci_pagos`, `ci_aportes` e `ci_inbox`: hechos proyectados.
+  - `consolidado_institucional`: solicitudes y resultados.
+  - Los índices se crean al arrancar (`InicializadorConsolidadoMongo`).
+- **Proyector:**
+  - `ProyectorConsolidadoInstitucional` consume desde la cola `s6.consolidado-institucional` (`ConsumidorConsolidadoInstitucionalRabbitMqWorker`): `PeriodoAbierto.v1`, `PeriodoMarcadoActual.v1`, `PostulacionRecibida.v1`, `BecaActivada.v1`, `BecaSuspendida.v1`, `BecaRevocada.v1`, `BecaInactivada.v1`, `PagoConfirmado.v1`, `PagoFallido.v1`, `PagoDevuelto.v1` y `AporteRegistrado.v1`.
+  - Cada efecto es idempotente por clave natural; `ci_inbox` se escribe después del efecto.
+  - Un mensaje sin `codigoPeriodo` se ubica en el periodo que S6 tenía como actual en ese instante.
+- **Rutas (solo `DIRECCION`):**
+  - `POST /api/v1/reportes/institucional` con `{ "desglose": "NINGUNO|PERIODO|UNIVERSIDAD|CARRERA", "valor": "..." }`. Responde `202` con «El reporte se está preparando.». Un periodo que no existe responde `404` con `PERIODO_INEXISTENTE`.
+  - `GET /api/v1/reportes/institucional/{solicitudId}` devuelve `PREPARANDO`, `LISTO` (cifras y `actualizadoEnUtc`) o `FALLIDO`.
+- **Reglas:**
+  - Las definiciones abiertas del Anexo B (`HU-34.1` #1 a #5) viven en `PoliticaConteoConsolidado.Provisional`: solo *Activa* cuenta, y se cuentan personas distintas. Son valores aceptados provisionalmente por el usuario el 17-dic-2026.
+  - El cálculo es el servicio de dominio puro `CalculadoraConsolidadoInstitucional`.
+- **Sin MongoDB:** S6 usa el adaptador en memoria `ConsolidadoInstitucionalEnMemoria`. La API funciona, pero el reporte sale vacío porque el proyector solo existe con MongoDB.
+- **Panel `RF-40`:** reutilizar las colecciones `ci_*` en vez de crear otro mecanismo de agregados (acuerdo 6 en `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`).
