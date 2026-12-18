@@ -40,15 +40,15 @@
 
 ## 3. Application (S6)
 
-- [ ] 3.1 Puertos `IProyeccionConsolidadoInstitucional` (lectura de hechos para el cálculo), `IRepositorioSolicitudesInstitucionales`, `IConsultaInstitucional` y `IColaReportesInstitucionales`. Verificación: compilación; la prueba de arquitectura confirma que `Application` no referencia `Infrastructure` ni `MongoDB.Driver`.
-- [ ] 3.2 `SolicitarReporteInstitucionalCommand` + handler:
+- [x] 3.1 Puertos `IProyeccionConsolidadoInstitucional` (lectura de hechos para el cálculo), `IRepositorioSolicitudesInstitucionales`, `IConsultaInstitucional` y `IColaReportesInstitucionales`. Verificación: compilación; la prueba de arquitectura confirma que `Application` no referencia `Infrastructure` ni `MongoDB.Driver`.
+- [x] 3.2 `SolicitarReporteInstitucionalCommand` + handler:
   - Valida el rol `DIRECCION` (`403` en otro caso).
   - Valida que el periodo exista (`PERIODO_INEXISTENTE` con «El periodo 2028-1 no existe en el calendario académico.»).
   - Crea la solicitud `PREPARANDO`, la encola y devuelve «El reporte se está preparando.».
 
   Verificación: pruebas unitarias con dobles, nombradas por los Escenarios 7, 8 y 10.
-- [ ] 3.3 `GenerarReporteInstitucionalCommand` (lo usa el worker): carga los hechos, invoca la calculadora, guarda `LISTO` con las cifras, `mensajeSinDatos` y `actualizadoEnUtc`, o `FALLIDO` si hay error. El handler no contiene reglas. Verificación: pruebas unitarias del flujo `LISTO`, `FALLIDO` y sin datos (Escenario 6).
-- [ ] 3.4 `ObtenerReporteInstitucionalQuery`: devuelve el estado y las cifras; solo `DIRECCION`. Verificación: prueba unitaria `PREPARANDO` → mensaje literal, y `LISTO` → cifras.
+- [x] 3.3 `GenerarReporteInstitucionalCommand` (lo usa el worker): carga los hechos, invoca la calculadora, guarda `LISTO` con las cifras, `mensajeSinDatos` y `actualizadoEnUtc`, o `FALLIDO` si hay error. El handler no contiene reglas. Verificación: pruebas unitarias del flujo `LISTO`, `FALLIDO` y sin datos (Escenario 6).
+- [x] 3.4 `ObtenerReporteInstitucionalQuery`: devuelve el estado y las cifras; solo `DIRECCION`. Verificación: prueba unitaria `PREPARANDO` → mensaje literal, y `LISTO` → cifras.
 
 ## 4. Infrastructure (S6)
 
