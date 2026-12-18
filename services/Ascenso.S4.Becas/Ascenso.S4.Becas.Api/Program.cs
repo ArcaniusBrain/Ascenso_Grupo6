@@ -95,7 +95,7 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         "BECA_NO_ENCONTRADA" or "SUSPENSION_NO_VIGENTE" or "OFERTA_NO_ENCONTRADA" or "PROGRAMA_NO_ENCONTRADO"
             or "POSTULACION_NO_ENCONTRADA" or "DESEMBOLSO_NO_ENCONTRADO" or "PAGO_NO_ENCONTRADO" or "DATOS_PAGO_NO_ENCONTRADOS"
             or "CASO_INCUMPLIMIENTO_NO_ENCONTRADO"
-            or "VENTANA_RENOVACION_NO_ENCONTRADA"
+            or "VENTANA_RENOVACION_NO_ENCONTRADA" or "SOLICITUD_RENOVACION_NO_ENCONTRADA"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
         "BECA_YA_SUSPENDIDA" or "BECA_NO_ACTIVA" or "BECA_NO_SUSPENDIDA" or "BECA_EN_PAUSA" or "BECA_ESTADO_FINAL"
             or "BECA_SUSPENDIDA" or "BECA_REVOCADA" or "BECA_CONCLUIDA" or "BECA_INACTIVA"
@@ -110,6 +110,7 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             or "PAGO_NO_CONFIRMADO" or "DESEMBOLSO_SIN_INCIDENCIA" or "DESEMBOLSO_ESTADO_INVALIDO"
             or "EXCEDE_PRESUPUESTO_PROGRAMA" or "CONSECUENCIA_YA_APLICADA" or "BECA_EN_ESTADO_FINAL"
             or "VENTANA_YA_DEFINIDA" or "SOLICITUD_RENOVACION_DUPLICADA" or "PRESUPUESTO_RENOVACION_INSUFICIENTE"
+            or "SOLICITUD_YA_RESUELTA" or "BECA_NO_ACTIVA_PARA_RENOVAR"
             => (StatusCodes.Status409Conflict, "Conflicto con el estado de la beca", ex.Codigo, ex.Message),
         "OTP_BLOQUEADO"
             => (StatusCodes.Status429TooManyRequests, "Demasiados intentos fallidos", ex.Codigo, ex.Message),
