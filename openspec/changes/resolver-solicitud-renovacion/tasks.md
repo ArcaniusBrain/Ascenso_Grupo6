@@ -28,9 +28,9 @@
 
 ## 5. Api
 
-- [ ] 5.1 Agregar a `RenovacionesController` las cuatro rutas de `design.md` §10. Verificación: S4 arranca y las rutas responden.
-- [ ] 5.2 Documentarlas en `contracts/openapi.yaml` (`ResolverRenovacionCommand`, `SolicitudRenovacionDetalleDto`, `ListaSolicitudesRenovacionDto`). Verificación: revisión de rutas y códigos.
-- [ ] 5.3 Crear `tests/Integration/ResolucionRenovacionApiTests.cs` con una prueba por escenario de `specs/renovaciones/spec.md`: revisión con evaluación, HU-26.2 E1, E2, "Sin evaluación de cumplimiento", E7 (la beca queda *Renovada*, un tramo nuevo y ninguna llamada de reserva a S2), "Aprobación dentro de la duración original", E8, E9, E13 (el doble de S2 recibe la liberación `RECHAZO` con el `reservaId`) y "Rechazo dentro de la duración original" (el doble de S2 no recibe ninguna llamada). Verificación: `dotnet test services/Ascenso.S4.Becas/tests/Integration` en verde.
+- [x] 5.1 Agregar a `RenovacionesController` las cuatro rutas de `design.md` §10. Verificación: S4 arranca y las rutas responden.
+- [x] 5.2 Documentarlas en `contracts/openapi.yaml` (`ResolverRenovacionCommand`, `SolicitudRenovacionDetalleDto`, `ListaSolicitudesRenovacionDto`). Verificación: revisión de rutas y códigos.
+- [x] 5.3 Crear `tests/Integration/ResolucionRenovacionApiTests.cs` con una prueba por escenario de `specs/renovaciones/spec.md`: revisión con evaluación, HU-26.2 E1, E2, "Sin evaluación de cumplimiento", E7 (la beca queda *Renovada*, un tramo nuevo y ninguna llamada de reserva a S2), "Aprobación dentro de la duración original", E8, E9, E13 (el doble de S2 recibe la liberación `RECHAZO` con el `reservaId`) y "Rechazo dentro de la duración original" (el doble de S2 no recibe ninguna llamada). Verificación: `dotnet test services/Ascenso.S4.Becas/tests/Integration` en verde.
 
 ## 6. Integración del equipo y cierre
 
