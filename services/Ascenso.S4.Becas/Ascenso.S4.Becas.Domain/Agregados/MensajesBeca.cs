@@ -113,6 +113,12 @@ public static class MensajesBeca
     public const string SinVentanaRenovacionDefinida = "Aún no hay una ventana de renovación definida para tu programa.";
     public const string BecaSinTramo = "La beca no tiene un monto aprobado del que partir para la renovación.";
 
+    // RF-26 / HU-26.2: literal de FA-1 y textos propuestos (la HU no los fija).
+    public const string SinCumplimientoFavorable = "El becario no tiene una evaluación de cumplimiento favorable.";
+    public const string SolicitudRenovacionYaResuelta = "La solicitud de renovación ya fue resuelta.";
+    public const string SolicitudRenovacionNoEncontrada = "La solicitud de renovación no existe.";
+    public const string BecaNoActivaParaRenovar = "La beca ya no está activa; no se puede renovar.";
+
     public static string SolicitudRenovacionDuplicada(string periodo)
         => $"Ya solicitaste la renovación para {periodo}.";
 

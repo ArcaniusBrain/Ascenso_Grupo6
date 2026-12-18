@@ -130,3 +130,29 @@ public sealed record RenovacionSolicitada(
     bool ExcedeDuracionOriginal,
     Guid? ReservaId,
     DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Evento de dominio RenovacionAprobada (DDD_v3.3 §16.2, HU-26.2).</summary>
+public sealed record RenovacionAprobada(
+    Guid BecaId,
+    Guid SolicitudRenovacionId,
+    string CodigoPeriodo,
+    decimal Monto,
+    string Moneda,
+    Guid? ReservaId,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Evento de dominio RenovacionRechazada (DDD_v3.3 §16.2, HU-26.2).</summary>
+public sealed record RenovacionRechazada(
+    Guid BecaId,
+    Guid SolicitudRenovacionId,
+    string CodigoPeriodo,
+    decimal Monto,
+    string Moneda,
+    Guid? ReservaId,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Evento de dominio BecaRenovada: la beca pasa de Activa a Renovada para el periodo (DDD_v3.3 §16.2, HU-26.2).</summary>
+public sealed record BecaRenovada(
+    Guid BecaId,
+    string CodigoPeriodo,
+    DateTimeOffset Fecha) : IEventoDeDominio;

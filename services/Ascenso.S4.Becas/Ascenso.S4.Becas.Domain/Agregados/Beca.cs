@@ -632,6 +632,95 @@ public sealed class Beca : RaizDeAgregado<Guid>
     }
 
     /// <summary>
+    /// Aprueba una solicitud de renovación pendiente (HU-26.2 E1, E2, E7, E8; DDD_v3.3 §15.2, §15.11): exige la beca
+    /// Activa y una última evaluación de cumplimiento "Cumple". Agrega el tramo del periodo renovado con el monto
+    /// fijado al solicitar (R31; el coordinador no lo cambia) y pasa la beca a Renovada.
+    /// </summary>
+    public SolicitudRenovacion AprobarRenovacion(
+        Guid solicitudId,
+        ResultadoCumplimiento? ultimaEvaluacion,
+        string? justificacion,
+        Guid autor,
+        Guid operationId,
+        DateTimeOffset ahoraUtc)
+    {
+        var solicitud = ObtenerSolicitudPendiente(solicitudId);
+
+        // HU-26.2 FA-6 / E8: la transición a Renovada solo parte de Activa (se evalúa antes que la evaluación).
+        if (Estado != EstadoBeca.Activa)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.BecaNoActivaParaRenovar, "BECA_NO_ACTIVA_PARA_RENOVAR");
+        }
+
+        // HU-26.2 FA-1 / E2: "No cumple" o sin evaluación.
+        if (ultimaEvaluacion != ResultadoCumplimiento.Cumple)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.SinCumplimientoFavorable, "SIN_CUMPLIMIENTO_FAVORABLE");
+        }
+
+        var motivo = new Justificacion(justificacion ?? string.Empty);
+
+        solicitud.Aprobar(motivo, autor, operationId, ahoraUtc);
+        _tramos.Add(new TramoBeca(Guid.NewGuid(), solicitud.Periodo, solicitud.MontoComprometido, OrigenTramo.Renovacion));
+        CambiarEstado(EstadoBeca.Renovada);
+        IncrementarVersion();
+
+        Registrar(new RenovacionAprobada(
+            Id,
+            solicitud.Id,
+            solicitud.Periodo.Valor,
+            solicitud.MontoComprometido.Cantidad,
+            solicitud.MontoComprometido.Moneda,
+            solicitud.ReservaId,
+            ahoraUtc));
+        Registrar(new BecaRenovada(Id, solicitud.Periodo.Valor, ahoraUtc));
+
+        return solicitud;
+    }
+
+    /// <summary>
+    /// Rechaza una solicitud de renovación pendiente con justificación (HU-26.2 FA-3, E13). La beca no cambia de
+    /// estado en ningún caso: si ya está Suspendida o Revocada, rechazar es la forma de liberar la reserva.
+    /// </summary>
+    public SolicitudRenovacion RechazarRenovacion(
+        Guid solicitudId,
+        string? justificacion,
+        Guid autor,
+        Guid operationId,
+        DateTimeOffset ahoraUtc)
+    {
+        var solicitud = ObtenerSolicitudPendiente(solicitudId);
+        var motivo = new Justificacion(justificacion ?? string.Empty);
+
+        solicitud.Rechazar(motivo, autor, operationId, ahoraUtc);
+        IncrementarVersion();
+
+        Registrar(new RenovacionRechazada(
+            Id,
+            solicitud.Id,
+            solicitud.Periodo.Valor,
+            solicitud.MontoComprometido.Cantidad,
+            solicitud.MontoComprometido.Moneda,
+            solicitud.ReservaId,
+            ahoraUtc));
+
+        return solicitud;
+    }
+
+    private SolicitudRenovacion ObtenerSolicitudPendiente(Guid solicitudId)
+    {
+        var solicitud = _solicitudesRenovacion.SingleOrDefault(s => s.Id == solicitudId)
+            ?? throw new ExcepcionDeDominio(MensajesBeca.SolicitudRenovacionNoEncontrada, "SOLICITUD_RENOVACION_NO_ENCONTRADA");
+
+        if (!solicitud.EstaPendiente)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.SolicitudRenovacionYaResuelta, "SOLICITUD_YA_RESUELTA");
+        }
+
+        return solicitud;
+    }
+
+    /// <summary>
     /// Parte aún no desembolsada de lo aprobado en la beca: suma de los tramos aprobados menos lo desembolsado, nunca
     /// negativa (HU-22.2; decisión del usuario frente a R32, design.md §1). Sin tramos vale 0 USD.
     /// </summary>
