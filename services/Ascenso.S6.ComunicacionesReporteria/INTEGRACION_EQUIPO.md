@@ -14,7 +14,7 @@ Este documento registra cómo se conectan los RF que viven en `S6` con el trabaj
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Cambio en la prueba `HU33_1_CapaAnonimizacion_Oculta_Sensibles_Filtra_Desembolsos_Y_Aplica_Consentimiento` (solo datos y aserciones) | Jesús (dueño de `RF-33`) | Es una prueba de otro integrante; el cambio evita fallos aleatorios en la CI de todos los PR. | **Pendiente** |
+| 1 | Cambio en la prueba `HU33_1_CapaAnonimizacion_Oculta_Sensibles_Filtra_Desembolsos_Y_Aplica_Consentimiento` (solo datos y aserciones) | Jesús (dueño de `RF-33`) | Es una prueba de otro integrante; el cambio evita fallos aleatorios en la CI de todos los PR. | **Acordado (18-dic-2026, Jesús)** — fusionado en #26 |
 
 Al cerrar el acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
 
@@ -42,11 +42,11 @@ Al cerrar el acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Proyección `linea_tiempo_beca` en MongoDB, sus rutas `/api/v1/lineas-tiempo/*` y su consumidor en S6 | Daniel y Diego (base de S6) y Jesús (patrón de proyector de RF-33) | Es un servicio de otros integrantes. | **Pendiente** |
-| 2 | Primer uso de MongoDB en S6, compartido con RF-34: los paquetes `MongoDB.Driver` y `Testcontainers.MongoDb` y la conexión `LecturaMongo` (`Infrastructure/Lectura/`). Se trajo el commit de RF-34 sin duplicarlo; el cambio que se fusione primero los aporta y el otro los reutiliza (ADR-07, D-14). Sigue abierto el pendiente B7 con el profesor. | Todo el equipo | `Directory.Packages.props` y la configuración de S6 son compartidos. | **Pendiente** |
-| 3 | Ruta YARP `s6-lineas-tiempo` (`/api/v1/lineas-tiempo/{**catch-all}` → `cluster-s6`) | Todo el equipo | El gateway es compartido. | **Pendiente** |
-| 4 | Cola propia `s6.linea-tiempo-beca`, independiente del futuro consumidor de `registro_decisiones` (HU-35.2) | Jesús (RF-35) | Los dos consumen `DecisionRegistradaV1` y no deben pisarse. | **Pendiente** |
-| 5 | Reproyección de las decisiones publicadas antes de desplegar los consumidores de S6: hoy se pierden, porque la cola aún no existe | Jesús y Leonel | Afecta también a HU-35.2 y a RF-36. | **Pendiente** |
+| 1 | Proyección `linea_tiempo_beca` en MongoDB, sus rutas `/api/v1/lineas-tiempo/*` y su consumidor en S6 | Daniel y Diego (base de S6) y Jesús (patrón de proyector de RF-33) | Es un servicio de otros integrantes. | **Acordado por Jesús (18-dic-2026)**; falta el OK de Daniel y Diego |
+| 2 | Primer uso de MongoDB en S6, compartido con RF-34: los paquetes `MongoDB.Driver` y `Testcontainers.MongoDb` y la conexión `LecturaMongo` (`Infrastructure/Lectura/`). Se trajo el commit de RF-34 sin duplicarlo; el cambio que se fusione primero los aporta y el otro los reutiliza (ADR-07, D-14). Sigue abierto el pendiente B7 con el profesor. | Todo el equipo | `Directory.Packages.props` y la configuración de S6 son compartidos. | **Acordado (18-dic-2026, Jesús)** |
+| 3 | Ruta YARP `s6-lineas-tiempo` (`/api/v1/lineas-tiempo/{**catch-all}` → `cluster-s6`) | Todo el equipo | El gateway es compartido. | **Acordado (18-dic-2026, Jesús)** |
+| 4 | Cola propia `s6.linea-tiempo-beca`, independiente del futuro consumidor de `registro_decisiones` (HU-35.2) | Jesús (RF-35) | Los dos consumen `DecisionRegistradaV1` y no deben pisarse. | **Acordado (18-dic-2026, Jesús)** |
+| 5 | Reproyección de las decisiones publicadas antes de desplegar los consumidores de S6: hoy se pierden, porque la cola aún no existe | Jesús y Leonel | Afecta también a HU-35.2 y a RF-36. | **Acordado por Jesús (18-dic-2026)**; falta el OK de Leonel |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
 
