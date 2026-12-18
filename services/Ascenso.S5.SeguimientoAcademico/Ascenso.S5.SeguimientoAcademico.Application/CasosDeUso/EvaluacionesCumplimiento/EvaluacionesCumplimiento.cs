@@ -148,7 +148,7 @@ public sealed class ConsultarReporteParaEvaluarHandler(
 /// El coordinador del programa registra la evaluación del reporte (HU-25.1 pasos 6–8). Handler delgado
 /// (design.md §8): autoriza, comprueba que no exista otra evaluación, lee las condiciones, invoca el dominio y
 /// confirma en una transacción la evaluación, el <see cref="RegistroDecision"/> CUMPLIMIENTO_EVALUADO,
-/// <c>DecisionRegistrada.v1</c> y, si no cumple, <c>IncumplimientoDetectado.v1</c>. No cambia el estado de la beca.
+/// <c>DecisionRegistrada.v1</c>, <c>CumplimientoEvaluado.v1</c> (siempre, RF-26) y, si no cumple, <c>IncumplimientoDetectado.v1</c>. No cambia el estado de la beca.
 /// </summary>
 public sealed record RegistrarEvaluacionCumplimientoCommand(
     ActorActual? Actor,
@@ -165,6 +165,7 @@ public sealed class RegistrarEvaluacionCumplimientoHandler(
     IRelojNegocio reloj) : IRequestHandler<RegistrarEvaluacionCumplimientoCommand, EvaluacionCumplimientoDto>
 {
     public const string NombreEventoIncumplimiento = "IncumplimientoDetectado.v1";
+    public const string NombreEventoCumplimientoEvaluado = "CumplimientoEvaluado.v1";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -218,7 +219,24 @@ public sealed class RegistrarEvaluacionCumplimientoHandler(
                 },
                 JsonOptions));
 
-        var eventos = new List<EventoIntegracionSaliente>();
+        // RF-26 / HU-26.2: toda evaluación, favorable o no, para que S4 conozca la última de cada beca.
+        var eventos = new List<EventoIntegracionSaliente>
+        {
+            new(
+                NombreEventoCumplimientoEvaluado,
+                SchemaVersion: 1,
+                AggregateId: evaluacion.Id,
+                Payload: new CumplimientoEvaluadoV1(
+                    evaluacion.Id,
+                    reporte.Id,
+                    beca.BecaId,
+                    evaluacion.Periodo.Valor,
+                    evaluacion.Resultado.ToString(),
+                    evaluacion.EvaluadoUtc),
+                correlationId,
+                ahoraUtc)
+        };
+
         if (evaluacion.Resultado == ResultadoGlobal.NO_CUMPLE)
         {
             eventos.Add(new EventoIntegracionSaliente(

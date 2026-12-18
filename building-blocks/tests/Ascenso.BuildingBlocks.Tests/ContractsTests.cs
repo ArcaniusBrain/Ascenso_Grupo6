@@ -231,6 +231,33 @@ public sealed class ContractsTests
     }
 
     [Fact]
+    public void RenovacionAprobadaYRechazadaV1_SerializanYNoLlevanLaJustificacion()
+    {
+        var aprobada = new RenovacionAprobadaV1(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "2027-1", Guid.NewGuid(), true, 1200m, "USD");
+        var rechazada = new RenovacionRechazadaV1(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "2027-1", null, false, 1200m, "USD");
+
+        Assert.Equal(aprobada, JsonSerializer.Deserialize<RenovacionAprobadaV1>(JsonSerializer.Serialize(aprobada)));
+        Assert.Equal(rechazada, JsonSerializer.Deserialize<RenovacionRechazadaV1>(JsonSerializer.Serialize(rechazada)));
+        Assert.DoesNotContain(typeof(RenovacionAprobadaV1).GetProperties(), p => p.Name.Contains("Justificacion", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(typeof(RenovacionRechazadaV1).GetProperties(), p => p.Name.Contains("Justificacion", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("CUMPLE")]
+    [InlineData("NO_CUMPLE")]
+    public void CumplimientoEvaluadoV1_SerializaYDeserializa(string resultado)
+    {
+        var payload = new CumplimientoEvaluadoV1(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "2026-2", resultado, DateTimeOffset.UtcNow);
+
+        var recuperado = JsonSerializer.Deserialize<CumplimientoEvaluadoV1>(JsonSerializer.Serialize(payload));
+
+        Assert.Equal(payload, recuperado);
+    }
+
+    [Fact]
     public void ContratosDeIntegracion_NoExponenEntidadesDeDominioNiDatosProhibidos()
     {
         var assembly = typeof(IntegrationEventEnvelope<>).Assembly;
