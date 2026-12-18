@@ -298,3 +298,36 @@ Cuando S4 publique `BecaInactivada.v1` (beca no renovada o pausa vencida), la re
 - `PostulacionId`: en la reactivación.
 
 Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `HU-34.1`. Hoy esos escenarios se prueban en S6 con eventos simulados.
+
+---
+
+## `RF-26` · Solicitar la renovación de la beca (`solicitar-renovacion-beca`, `HU-26.1`)
+
+- **Estado:** Implementado en S4 (Sebas). Es el primero de los tres cambios de RF-26; `resolver-solicitud-renovacion` (HU-26.2, depende de RF-25 fusionado) e `inactivar-becas-no-renovadas` vienen después en la misma rama.
+- **Dominio:** agregado nuevo `VentanaRenovacion` (una por programa y periodo, `VentanaFechas` en UTC-4 con el cierre hasta las 23:59) y entidad `SolicitudRenovacion` dentro de `Beca` (`Beca.ValidarSolicitudRenovacion`, `Beca.SolicitarRenovacion`, `Beca.MontoRenovacion`, `Beca.CalcularCompromisoRenovacion`). El constructor de `Beca` solo ganó el parámetro opcional final `solicitudesRenovacion`.
+- **Monto y reserva (decisiones del usuario del 17-dic-2026):** el monto es el del **último tramo** de la beca y se fija al enviar la solicitud (R31). Dentro de la duración original de la oferta (`Tramos.Count < Oferta.DuracionPeriodos`) **no** se reserva nada en S2, porque la oferta ya reservó toda la duración (R32); solo la renovación que **excede** esa duración reserva con `POST /internal/v1/fondos/reservas/renovaciones` antes de registrar, con compensación `COMPENSACION` si el registro falla.
+- **Endpoints públicos:** `POST` y `GET /api/v1/becas/renovaciones/ventanas` (coordinador del programa), `GET /api/v1/becas/{becaId}/renovacion` (becario dueño o coordinador) y `POST /api/v1/becas/{becaId}/renovaciones` (becario dueño, `{codigoPeriodo, operationId}`), en `RenovacionesController.cs` y documentados en `contracts/openapi.yaml`.
+- **Vínculo ADR-26:** `GET /internal/v1/reservas/{reservaId}/vinculo` ahora responde `SOLICITUD_RENOVACION` para las reservas de renovación por exceso.
+- **Trazabilidad:** `RegistroDecision` `RENOVACION_SOLICITADA` + `RenovacionSolicitada.v1` + `DecisionRegistrada.v1` en la misma transacción que la beca.
+- **Persistencia:** migración `AgregarSolicitudesRenovacion` (tablas `ventanas_renovacion` y `solicitudes_renovacion`, índices únicos `(programa_id, codigo_periodo)`, `(beca_id, codigo_periodo)` y `reserva_id` filtrado).
+
+### Conexiones por compañero
+
+| Compañero | Qué comparte / conecta | Punto exacto en código | Qué quedó pendiente / simulado |
+|---|---|---|---|
+| **Jesús** (S2 — presupuesto y cupos) | Reserva de la renovación que excede la duración original y su vínculo. | `IClienteReservasS2.ReservarRenovacionAsync` → `ClienteReservasS2Http` (`/internal/v1/fondos/reservas/renovaciones`, scope `fondos.reservar`); `ConsultarVinculoReservaHandler`. | El esquema de la ruta no cambia; cambia su significado (solo el exceso). Consumir `RenovacionSolicitada.v1` para vincular la reserva es opcional y solo aplica si trae `ReservaId`. |
+| **Leonel** (S4 — oferta y desembolsos) | Duración original de la oferta y tramos de la beca. | `Oferta.DuracionPeriodos` (leído por `SolicitarRenovacionHandler`), `Beca.CalcularCompromisoRenovacion`. | Si `BecaFactory` llegara a crear todos los tramos de la duración al otorgar, la regla debe contar solo los tramos de origen `Renovacion`. |
+| **Daniel** (S6 — notificaciones, RF-29) | Aviso al coordinador de una solicitud recibida (HU-26.1 paso 8). | `RenovacionSolicitadaV1` en `building-blocks/Ascenso.Contracts/Eventos/EventosBecasV1.cs`. | S6 todavía no lo consume. |
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Contrato nuevo `RenovacionSolicitadaV1` (con `ReservaId` opcional y `ExcedeDuracionOriginal`) en `Ascenso.Contracts` | Todo el equipo | `Ascenso.Contracts` es compartido y cualquier cambio exige acuerdo de todos (`openspec/config.yaml`). | **Pendiente** |
+| 2 | Consumo opcional de `RenovacionSolicitada.v1` en S2 para vincular la reserva, y aviso de que el conciliador de reservas huérfanas ya recibe `SOLICITUD_RENOVACION` del vínculo de S4 | Jesús (S2) | El cambio toca el flujo de reservas del servicio de otro integrante (ADR-26). | **Pendiente** |
+| 3 | Cambio del contrato de reserva de renovación a "solo exceso sobre la duración original": S4 solo llama a `/internal/v1/fondos/reservas/renovaciones` cuando el periodo excede la duración reservada por la oferta, y los consumidores de S2 de `RenovacionAprobada`/`RenovacionRechazada` solo actúan si traen `ReservaId` | Jesús (S2) | Decisión del usuario del 17-dic-2026 para no contar dos veces el presupuesto (R32 + R31); cambia el significado de un contrato de S2. | **Pendiente** |
+| 3b | La duración consumida se cuenta con los tramos de la beca, que hoy `BecaFactory` crea solo para el primer periodo | Leonel (S4) | La regla de exceso depende de cómo se crean los tramos de la oferta. | **Pendiente** |
+| 4 | Colección `SolicitudesRenovacion` y parámetro opcional nuevo `solicitudesRenovacion` en el constructor de `Beca` | Leonel (S4) | `Beca` es un agregado compartido (DDD_v3.3 §2.2). | **Pendiente** |
+| 5 | Aviso al coordinador con `RenovacionSolicitada.v1` (RF-29) | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
+| 6 | La ruta de YARP `/api/v1/renovaciones/**` apunta a S5, aunque la renovación es de S4 (ADR-02); este cambio no la usa | Jesús (gateway) | Evitar que alguien publique rutas de renovación en el servicio equivocado. | **Pendiente** |
+| 7 | Entrada **DDD-17** en `docs/dominio/DDD_v3.3.md` (monto del último tramo, reserva solo del exceso, `SolicitudRenovacion` con `ReservaId` opcional) | Todo el equipo | El DDD es un documento compartido. La DDD-16 de RF-25 va en otra rama y se reordena al fusionar. | **Pendiente** |
