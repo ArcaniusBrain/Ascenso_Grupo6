@@ -271,6 +271,7 @@ components:
           - Suspender
           - Reanudar
           - Revocar
+          - ReactivarTrasPausa
         disponible:
           type: boolean
         motivoNoDisponible:
@@ -326,6 +327,250 @@ components:
         inicioUtc:
           type: string
           format: date-time
+    SolicitudPausaRequest:
+      type: object
+      required:
+      - motivo
+      - duracionMeses
+      properties:
+        motivo:
+          type:
+          - string
+          - 'null'
+          enum:
+          - LICENCIA_MEDICA
+          - RETIRO_TEMPORAL
+          - null
+          description: Sin motivo, el sistema responde "Selecciona el motivo de la pausa." (HU-27.1 FA-5).
+        duracionMeses:
+          type: integer
+          description: Meses solicitados; al menos 1 y no más que la duración máxima de pausa del programa.
+        explicacion:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+          description: Visible solo para el becario y el coordinador; no viaja en eventos ni en el registro de decisiones.
+    SolicitudPausaResponse:
+      type: object
+      required:
+      - solicitudId
+      - becaId
+      - estado
+      - motivo
+      - duracionMeses
+      - solicitadaUtc
+      - estadoBeca
+      - version
+      properties:
+        solicitudId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+          enum:
+          - PENDIENTE
+          - APROBADA
+          - RECHAZADA
+        motivo:
+          type: string
+          enum:
+          - LICENCIA_MEDICA
+          - RETIRO_TEMPORAL
+        duracionMeses:
+          type: integer
+        solicitadaUtc:
+          type: string
+          format: date-time
+        estadoBeca:
+          type: string
+        version:
+          type: integer
+    SolicitudPausa:
+      type: object
+      required:
+      - solicitudId
+      - motivo
+      - duracionMeses
+      - explicacion
+      - estado
+      - solicitadaUtc
+      properties:
+        solicitudId:
+          $ref: '#/components/schemas/Id'
+        motivo:
+          type: string
+          enum:
+          - LICENCIA_MEDICA
+          - RETIRO_TEMPORAL
+        duracionMeses:
+          type: integer
+        explicacion:
+          type: string
+        estado:
+          type: string
+          enum:
+          - PENDIENTE
+          - APROBADA
+          - RECHAZADA
+        solicitadaUtc:
+          type: string
+          format: date-time
+        resueltaUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        justificacionResolucion:
+          type:
+          - string
+          - 'null'
+        suspensionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    PausasBecaResponse:
+      type: object
+      required:
+      - becaId
+      - estado
+      - solicitudes
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+        pausaVigente:
+          type:
+          - object
+          - 'null'
+          required:
+          - suspensionId
+          - inicioUtc
+          - fechaVencimiento
+          properties:
+            suspensionId:
+              $ref: '#/components/schemas/Id'
+            inicioUtc:
+              type: string
+              format: date-time
+            fechaVencimiento:
+              type: string
+              format: date
+              description: Último día de la pausa en UTC-4, incluido hasta las 23:59 (R20).
+        solicitudes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SolicitudPausa'
+    SolicitudPausaPendiente:
+      type: object
+      required:
+      - solicitudId
+      - becaId
+      - programaId
+      - postulanteId
+      - motivo
+      - duracionMeses
+      - explicacion
+      - solicitadaUtc
+      properties:
+        solicitudId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        postulanteId:
+          $ref: '#/components/schemas/Id'
+        nombreBecario:
+          type:
+          - string
+          - 'null'
+        cedula:
+          type:
+          - string
+          - 'null'
+        motivo:
+          type: string
+          enum:
+          - LICENCIA_MEDICA
+          - RETIRO_TEMPORAL
+        duracionMeses:
+          type: integer
+        explicacion:
+          type: string
+        solicitadaUtc:
+          type: string
+          format: date-time
+    ResolverSolicitudPausaRequest:
+      type: object
+      required:
+      - decision
+      - justificacion
+      properties:
+        decision:
+          type: string
+          enum:
+          - APROBAR
+          - RECHAZAR
+        justificacion:
+          type:
+          - string
+          - 'null'
+          description: Sin justificación, el sistema responde "Justifica la decisión sobre la pausa." (HU-27.1 FA-4).
+    BecaEnPausa:
+      type: object
+      required:
+      - becaId
+      - programaId
+      - postulanteId
+      - suspensionId
+      - inicioUtc
+      - fechaVencimiento
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        postulanteId:
+          $ref: '#/components/schemas/Id'
+        nombreBecario:
+          type:
+          - string
+          - 'null'
+        cedula:
+          type:
+          - string
+          - 'null'
+        suspensionId:
+          $ref: '#/components/schemas/Id'
+        inicioUtc:
+          type: string
+          format: date-time
+        fechaVencimiento:
+          type: string
+          format: date
+    ReactivarTrasPausaRequest:
+      type: object
+      required:
+      - verificacion
+      - justificacion
+      properties:
+        verificacion:
+          type:
+          - string
+          - 'null'
+          enum:
+          - FAVORABLE
+          - NO_FAVORABLE
+          - null
+          description: Sin verificación, el sistema responde "Debes verificar el estatus académico antes de reactivar." (HU-27.2 FA-1).
+        justificacion:
+          type:
+          - string
+          - 'null'
     EstadoCompromisoBecaResponse:
       type: object
       additionalProperties: false
@@ -7980,21 +8225,31 @@ paths:
     post:
       tags:
       - S4
-      summary: Solicitar pausa con motivos permitidos
-      operationId: S4postapiv1becasbecaIdpausas
+      summary: Solicitar una pausa de la beca por licencia médica o retiro temporal autorizado (HU-27.1)
+      description: Solo el becario titular (otro becario recibe 404). Valida, en orden, motivo, beca Activa, duración de al menos 1 mes y que no supere la duración máxima de pausa del programa proyectada desde S2 (CondicionesPermanenciaConfiguradas.v1; 0 = el programa no permite pausas). Sin esa proyección responde 503 sin asumir un valor. Registra la decisión PAUSA (fase SOLICITADA); la beca sigue Activa. El detail de los errores es el mensaje literal de la HU.
+      operationId: S4SolicitarPausaBeca
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudPausaRequest'
       responses:
-        '200':
-          description: Resultado tipado de la operación
+        '201':
+          description: Solicitud de pausa registrada como pendiente
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OperacionConfirmada'
-        '400':
-          description: Error estructurado RFC 9457
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetails'
+                $ref: '#/components/schemas/SolicitudPausaResponse'
         '401':
           description: Error estructurado RFC 9457
           content:
@@ -8031,6 +8286,118 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+    get:
+      tags:
+      - S4
+      summary: Consultar las solicitudes de pausa y la pausa vigente de una beca (HU-27.1, HU-27.2)
+      description: Becario titular o coordinador del programa de la beca. Otro becario recibe 404.
+      operationId: S4ConsultarPausasBeca
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Solicitudes de pausa de la beca y pausa vigente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PausasBecaResponse'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/pausas/{solicitudId}/resolver:
+    post:
+      tags:
+      - S4
+      summary: Aprobar o rechazar una solicitud de pausa con justificación (HU-27.1)
+      description: Solo el coordinador del programa de la beca. Al aprobar, la beca pasa de Activa a Suspendida con el motivo "Pausa" y la fecha de vencimiento (aprobación + duración en meses, UTC-4), se aplazan sus desembolsos programados dentro de la pausa y se publica BecaSuspendida.v1 con TipoSuspension PAUSA. Si la beca ya no está Activa responde 409 y no aplica la pausa (FA-6). Registra la decisión PAUSA (fase APROBADA o RECHAZADA).
+      operationId: S4ResolverSolicitudPausa
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: solicitudId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolverSolicitudPausaRequest'
+      responses:
+        '200':
+          description: Decisión registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperacionConfirmada'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/reactivar-tras-pausa:
+    post:
+      tags:
+      - S4
+      summary: Registrar la verificación del estatus académico y reactivar la beca en pausa (HU-27.2)
+      description: Solo el coordinador del programa, sobre una beca Suspendida por una pausa vigente (otra beca responde 409). La información académica la muestra la interfaz desde S5 (GET /api/v1/reportes-academicos); S4 no llama a S5. Con verificación FAVORABLE la beca vuelve a Activa, sus desembolsos con fecha desde la reactivación vuelven a poder registrarse y se publica BecaActivada.v1; con NO_FAVORABLE sigue Suspendida. Registra la decisión REACTIVACION con su resultado. El día de vencimiento de la pausa todavía admite la reactivación (R20).
+      operationId: S4ReactivarTrasPausa
       security:
       - BearerAuth: []
       parameters:
@@ -8045,7 +8412,103 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/JustificarCommand'
+              $ref: '#/components/schemas/ReactivarTrasPausaRequest'
+      responses:
+        '200':
+          description: Verificación registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperacionConfirmada'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/pausas/pendientes:
+    get:
+      tags:
+      - S4
+      summary: Listar las solicitudes de pausa pendientes de los programas del coordinador (HU-27.1)
+      operationId: S4ListarSolicitudesPausaPendientes
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Solicitudes pendientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SolicitudPausaPendiente'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/pausas/vigentes:
+    get:
+      tags:
+      - S4
+      summary: Listar las becas en pausa de los programas del coordinador para reactivarlas (HU-27.2)
+      description: Solo becas Suspendida por una pausa vigente; no incluye las suspendidas por otro motivo, las que no están suspendidas ni las que quedaron Inactiva por pausa vencida (FA-3, FA-4, FA-5).
+      operationId: S4ListarBecasEnPausa
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Becas en pausa
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BecaEnPausa'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/seguimiento/plazos-reporte:
     post:
       tags:
