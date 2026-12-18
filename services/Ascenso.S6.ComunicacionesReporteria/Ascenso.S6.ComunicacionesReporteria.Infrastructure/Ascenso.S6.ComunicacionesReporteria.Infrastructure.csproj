@@ -12,6 +12,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="MongoDB.Driver" />
   </ItemGroup>
   <PropertyGroup Condition="'$(DesignTimeMigrations)' == 'true'">
     <NuGetAudit>false</NuGetAudit>
