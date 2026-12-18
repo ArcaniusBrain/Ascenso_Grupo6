@@ -298,3 +298,25 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 3 | Aviso al becario de la decisión de renovación (`HU-29.1`) con los dos eventos | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
 | 4 | Relación Seguimiento ↔ Becas ampliada con `CumplimientoEvaluado` y entrada **DDD-21** en `docs/dominio/DDD_v3.3.md` | Todo el equipo | El DDD es compartido. | **Pendiente** |
 | 5 | El tramo de renovación queda disponible para el calendario de desembolsos del periodo renovado (`RF-19`), que hoy exige beca *Activa*; la transición *Renovada* → *Activa* la hace `HU-38.2` al marcar el periodo actual | Leonel (S4) y Jesús (RF-38) | Sin esa transición, una beca *Renovada* no programa desembolsos del nuevo periodo. | **Pendiente** |
+
+---
+
+## `RF-26` · Inactivar las becas no renovadas al cerrar la ventana (`inactivar-becas-no-renovadas`, `HU-26.2`)
+
+- **Estado:** Implementado en S4 (Sebas): Escenarios 4, 5, 6, 11, 12 y 14 de HU-26.2, con el disparador automático de R38/DDD-08 (aceptado provisionalmente por el usuario el 17-dic-2026) en lugar de la confirmación manual del coordinador de la HU.
+- **Dominio:** `Beca.InactivarPorNoRenovacion(periodo)` (beca Activa sin solicitud o con la renovación rechazada; no toca la exceptuada, la de solicitud pendiente ni la que ya tiene un tramo del periodo; idempotente; no libera presupuesto ni cupo, R27) y `Beca.RegistrarExcepcionRenovacion` (entidad `ExcepcionRenovacion`, "Justifica la excepción."). `VentanaRenovacion.CierreCompletadoUtc`.
+- **Proceso programado:** `ProcesarCierreVentanasRenovacionJob` (Hangfire `s4-cierre-ventanas-renovacion`, cron `Hangfire:CronCierreVentanasRenovacion`, por defecto cada 5 minutos). Páginas de 100, una transacción por beca con `RegistroDecision` `INACTIVACION` automático y `BecaInactivada.v1`. Completa la ventana solo cuando no quedan solicitudes pendientes, así inactiva en una corrida posterior la beca rechazada después del cierre.
+- **Doble beneficio:** S4 consume su propio `BecaInactivada.v1` en `s4.beneficios-persona` (`ProcesadorEventosBeneficios`), igual que `BecaRevocada.v1`.
+- **Endpoints públicos (coordinador del programa):** `GET /api/v1/becas/renovaciones/ventanas/{ventanaId}/becas-sin-solicitud` y `POST /api/v1/becas/{becaId}/renovaciones/excepciones`.
+- **Shared Kernel:** `TipoDecision.EXCEPCION_RENOVACION = 39`.
+- **Persistencia:** migración `AgregarExcepcionesYCierreRenovacion` (tabla `excepciones_renovacion` y columna `ventanas_renovacion.cierre_completado_utc`).
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Valor nuevo `EXCEPCION_RENOVACION = 39` en `TipoDecision` (Shared Kernel) y catálogo §14 del DDD (entrada **DDD-22**) | Todo el equipo | El Shared Kernel y el DDD son compartidos; el valor va al final y no cambia los existentes. | **Pendiente** |
+| 2 | Inactivación automática al cierre de la ventana (R38/DDD-08) en lugar de la confirmación manual de HU-26.2, también para la beca con la renovación rechazada (aceptado provisionalmente por el usuario el 17-dic-2026) | Todo el equipo | Cambia el flujo que describe la HU; sigue abierto para el cliente (preguntas 15 y 11). | **Pendiente** |
+| 3 | Desembolsos del periodo siguiente de una beca *Inactiva*: `ExigirActivaParaCalendario` y `ExigirDesembolsosPermitidos` ya los bloquean; confirmar que los ya programados no se ejecutan | Leonel (S4, RF-19/RF-20) | La beca no renovada no recibe dinero en ese periodo (C3). | **Pendiente** |
+| 4 | Aviso al becario de la inactivación (`HU-29.1`) con `BecaInactivada.v1` | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
+| 5 | Proyección de `BecaInactivada.v1` en S3, sin cambios de contrato | Daniel y Diego (S3) | S3 ya lo consume; ahora se publica de verdad. | **Pendiente** |
