@@ -201,3 +201,18 @@ Este documento registra cómo se conectan los RF implementados en `S4` por **Leo
 | **Jesús** (`S2` — `PresupuestoPrograma`) | **Proyección local + Outbox:** S4 valida el tope de presupuesto del programa (`HU-20.1` E5) sumando `pagos_beca` confirmados + `desembolsado_base` contra `s4_becas.referencia_programas.presupuesto_aprobado`, y publica `PagoConfirmado.v1` por Outbox. | `ConsultaPresupuestoProgramaDesembolsoEfCore.cs`, `ReferenciasLocales.cs`, `ConfirmarPago.cs`, `ResolverDesembolso.cs` | 1) Consumidor Inbox en `S4` debe acumular `presupuesto_aprobado` al recibir `AporteRegistrado.v1` desde `S2`.<br>2) Consumidor Inbox en `S2` debe invocar `PresupuestoPrograma.RegistrarDesembolso(...)` al recibir `PagoConfirmado.v1`. |
 | **Daniel** (`S6` — notificaciones, línea de tiempo y reporte financiero) | **Outbox listo (`Ascenso.Contracts`):** S4 ya emite `PagoConfirmado.v1`, `PagoFallido.v1`, `PagoDevuelto.v1` y `DecisionRegistrada.v1` (`PAGO_REGISTRADO`, `PAGO_CONFIRMADO`, `PAGO_FALLIDO`, `PAGO_DEVUELTO`, `DATOS_PAGO_MODIFICADOS` con cuenta siempre enmascarada). | `ConfirmarPago.cs`, `MarcarIncidenciaDesembolso.cs`, `ResolverDesembolso.cs`, `GuardarDatosPago.cs`, `EventosBecasV1.cs` | Consumir `PagoConfirmado.v1` para notificar al becario (`HU-29.1`), proyectar trazabilidad financiera (`RF-35`/`RF-36`) y alimentar el futuro reporte financiero (`RF-23`). |
 | **Infraestructura** (`D5`, `ADR-18`) | Cifrado AES-256-GCM encapsulado detrás de `ICifradorDatosPago`. | `ICifradorDatosPago` (`PuertosPagosYDatosPago.cs`), `CifradorDatosPagoAesGcm.cs` | Configurar `Seguridad:DatosPagoClaveBase64` vía gestor de secretos/KMS en producción. |
+
+---
+
+## `RF-34` (S6) · Datos de beca y pago para el reporte institucional (`generar-reporte-institucional`)
+
+S6 ubica cada hecho de beca y pago en su periodo y enlaza la beca con la copia de su postulación (`HU-34.1`). Por eso S4 llena dos propiedades opcionales, compatibles con v1: `PostulacionId` en `BecaActivada.v1` y `CodigoPeriodo` en `BecaSuspendida.v1`, `BecaRevocada.v1`, `BecaInactivada.v1`, `PagoConfirmado.v1`, `PagoFallido.v1` y `PagoDevuelto.v1`. No cambia el dominio, las rutas ni las migraciones. Ver `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Propiedades opcionales nuevas en los eventos de beca y pago de `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Pendiente** |
+| 2 | Llenar `PostulacionId` en `AceptarOferta` y `FirmarCompromisoBeca`, y `CodigoPeriodo` en `ConfirmarPago`, `ResolverDesembolso` y `MarcarIncidenciaDesembolso` (fila 4 de S6) | Leonel | Son handlers de otro integrante; los de Sebas (`ReanudarBeca`, `SuspenderBeca`, `RevocarBeca`) se cambian en el mismo PR. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de S6.
