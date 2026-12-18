@@ -17,9 +17,9 @@
 
 ## 3. S5 y contratos de eventos (revisión de todo el equipo)
 
-- [ ] 3.1 Crear `CumplimientoEvaluadoV1` en `EventosSeguimientoV1.cs` y `RenovacionAprobadaV1` y `RenovacionRechazadaV1` en `EventosBecasV1.cs` (con `Guid? ReservaId` y `bool ExcedeDuracionOriginal`). Verificación: `dotnet test building-blocks/tests/Ascenso.BuildingBlocks.Tests` con pruebas de serialización de los tres.
-- [ ] 3.2 En S5, agregar `CumplimientoEvaluado.v1` a los eventos de `RegistrarEvaluacionCumplimientoHandler` para `CUMPLE` y `NO_CUMPLE`, sin tocar `IncumplimientoDetectado.v1`. Verificación: en `services/Ascenso.S5.SeguimientoAcademico/tests`, una prueba unitaria y una de integración encuentran el evento en `outbox_messages` en los dos resultados, y `IncumplimientoDetectado.v1` solo con `NO_CUMPLE`.
-- [ ] 3.3 Documentar los tres eventos en `contracts/EVENTOS_E_INTERFACES.md` y `CATALOGO_EVENTOS_INTEGRACION.csv`, y en `docs/dominio/DDD_v3.3.md` la relación Seguimiento → Gestión de Becas (§3), el evento en §16.2 y la entrada **DDD-21** en el registro de cambios, después de la fila "Reparto §2.2". Verificación: revisión del diff.
+- [x] 3.1 Crear `CumplimientoEvaluadoV1` en `EventosSeguimientoV1.cs` y `RenovacionAprobadaV1` y `RenovacionRechazadaV1` en `EventosBecasV1.cs` (con `Guid? ReservaId` y `bool ExcedeDuracionOriginal`). Verificación: `dotnet test building-blocks/tests/Ascenso.BuildingBlocks.Tests` con pruebas de serialización de los tres.
+- [x] 3.2 En S5, agregar `CumplimientoEvaluado.v1` a los eventos de `RegistrarEvaluacionCumplimientoHandler` para `CUMPLE` y `NO_CUMPLE`, sin tocar `IncumplimientoDetectado.v1`. Verificación: en `services/Ascenso.S5.SeguimientoAcademico/tests`, una prueba unitaria y una de integración encuentran el evento en `outbox_messages` en los dos resultados, y `IncumplimientoDetectado.v1` solo con `NO_CUMPLE`.
+- [x] 3.3 Documentar los tres eventos en `contracts/EVENTOS_E_INTERFACES.md` y `CATALOGO_EVENTOS_INTEGRACION.csv`, y en `docs/dominio/DDD_v3.3.md` la relación Seguimiento → Gestión de Becas (§3), el evento en §16.2 y la entrada **DDD-21** en el registro de cambios, después de la fila "Reparto §2.2". Verificación: revisión del diff.
 
 ## 4. Infrastructure
 
