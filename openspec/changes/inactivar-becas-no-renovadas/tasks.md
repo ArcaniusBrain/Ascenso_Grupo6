@@ -15,8 +15,8 @@
 
 ## 3. Application
 
-- [ ] 3.1 Implementar `ProcesarCierreVentanasRenovacionJob` según `design.md` §3 (paginado, una transacción por beca con `RegistroDecision` `INACTIVACION` automático y `BecaInactivada.v1`, conflictos omitidos, cierre completado solo sin pendientes). Verificación: pruebas unitarias con reloj falso: 15/12/2026 23:59 UTC-4 no inactiva nada; 16/12/2026 00:00 inactiva a Ana; una segunda corrida no publica nada; con una solicitud pendiente la ventana no se completa y, tras rechazarla, la siguiente corrida inactiva esa beca.
-- [ ] 3.2 Implementar `RegistrarExcepcionRenovacionHandler` (coordinador del programa, ventana existente, `RegistroDecision` `EXCEPCION_RENOVACION`, idempotente por `operationId`) y `ListarBecasSinSolicitudQuery` con el literal de E6. Verificación: pruebas unitarias que nombran HU-26.2 E5, E6, E12 y E14.
+- [x] 3.1 Implementar `ProcesarCierreVentanasRenovacionJob` según `design.md` §3 (paginado, una transacción por beca con `RegistroDecision` `INACTIVACION` automático y `BecaInactivada.v1`, conflictos omitidos, cierre completado solo sin pendientes). Verificación: pruebas unitarias con reloj falso: 15/12/2026 23:59 UTC-4 no inactiva nada; 16/12/2026 00:00 inactiva a Ana; una segunda corrida no publica nada; con una solicitud pendiente la ventana no se completa y, tras rechazarla, la siguiente corrida inactiva esa beca.
+- [x] 3.2 Implementar `RegistrarExcepcionRenovacionHandler` (coordinador del programa, ventana existente, `RegistroDecision` `EXCEPCION_RENOVACION`, idempotente por `operationId`) y `ListarBecasSinSolicitudQuery` con el literal de E6. Verificación: pruebas unitarias que nombran HU-26.2 E5, E6, E12 y E14.
 
 ## 4. Infrastructure
 
