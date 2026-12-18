@@ -1834,6 +1834,141 @@ components:
           - string
           - 'null'
           description: Presente cuando el programa aún no tiene una ventana de renovación definida.
+    ResolverRenovacionCommand:
+      type: object
+      required:
+      - justificacion
+      - operationId
+      properties:
+        justificacion:
+          type: string
+          minLength: 3
+        operationId:
+          $ref: '#/components/schemas/Id'
+    ResolucionRenovacionDto:
+      type: object
+      required:
+      - solicitudId
+      - becaId
+      - estadoSolicitud
+      - estadoBeca
+      - operationId
+      - version
+      properties:
+        solicitudId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        estadoSolicitud:
+          type: string
+          enum:
+          - APROBADA
+          - RECHAZADA
+        estadoBeca:
+          type: string
+        operationId:
+          $ref: '#/components/schemas/Id'
+        version:
+          type: integer
+    UltimaEvaluacionDto:
+      type: object
+      required:
+      - resultado
+      - codigoPeriodo
+      - evaluadoUtc
+      properties:
+        resultado:
+          type: string
+          enum:
+          - CUMPLE
+          - NO_CUMPLE
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        evaluadoUtc:
+          type: string
+          format: date-time
+    SolicitudRenovacionDetalleDto:
+      type: object
+      required:
+      - solicitud
+      - estadoBeca
+      properties:
+        solicitud:
+          $ref: '#/components/schemas/SolicitudRenovacionDto'
+        estadoBeca:
+          type: string
+        ultimaEvaluacion:
+          oneOf:
+          - $ref: '#/components/schemas/UltimaEvaluacionDto'
+          - type: 'null'
+        justificacionResolucion:
+          type:
+          - string
+          - 'null'
+        resueltaUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    SolicitudRenovacionResumenDto:
+      type: object
+      required:
+      - solicitudId
+      - becaId
+      - programaId
+      - nombreBecario
+      - codigoPeriodo
+      - estado
+      - montoComprometido
+      - moneda
+      - excedeDuracionOriginal
+      - solicitadaUtc
+      properties:
+        solicitudId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        nombreBecario:
+          type: string
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        estado:
+          type: string
+          enum:
+          - PENDIENTE
+          - APROBADA
+          - RECHAZADA
+        montoComprometido:
+          type: number
+          minimum: 0
+        moneda:
+          type: string
+          minLength: 3
+          maxLength: 3
+        excedeDuracionOriginal:
+          type: boolean
+        solicitadaUtc:
+          type: string
+          format: date-time
+        resultadoCumplimiento:
+          type:
+          - string
+          - 'null'
+        periodoCumplimiento:
+          type:
+          - string
+          - 'null'
+    ListaSolicitudesRenovacionDto:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SolicitudRenovacionResumenDto'
     RegistrarConsultaCommand:
       type: object
       required:
@@ -6876,6 +7011,57 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/renovaciones/solicitudes:
+    get:
+      tags:
+      - S4
+      summary: Solicitudes de renovación de los programas del coordinador (HU-26.2)
+      description: Por defecto devuelve las pendientes. Con `programaId`, el programa debe estar asignado al coordinador (403 si no). Incluye el nombre del becario y la última evaluación de cumplimiento conocida. El filtro por programa se aplica en la consulta de datos.
+      operationId: S4getapiv1becasrenovacionessolicitudes
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: estado
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDIENTE
+          - APROBADA
+          - RECHAZADA
+          - TODAS
+      responses:
+        '200':
+          description: Solicitudes de renovación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaSolicitudesRenovacionDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/becas/{becaId}/renovacion:
     get:
       tags:
@@ -7669,6 +7855,189 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
           description: S2 no disponible al reservar (falla cerrada)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/renovaciones/{solicitudId}:
+    get:
+      tags:
+      - S4
+      summary: Solicitud de renovación con la última evaluación de cumplimiento del becario (HU-26.2)
+      description: Solo el coordinador del programa de la beca; para cualquier otro usuario la beca no existe (404).
+      operationId: S4getapiv1becasbecaIdrenovacionessolicitudId
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: solicitudId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Solicitud de renovación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudRenovacionDetalleDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/renovaciones/{solicitudId}/aprobar:
+    post:
+      tags:
+      - S4
+      summary: Aprobar la renovación (HU-26.2)
+      description: Exige la beca Activa (409 si no) y una última evaluación de cumplimiento favorable (422 "El becario no tiene una evaluación de cumplimiento favorable."). La beca pasa a Renovada con el monto fijado al solicitar; no se vuelve a descontar presupuesto. Idempotente por `operationId`. Publica `RenovacionAprobada.v1`.
+      operationId: S4postapiv1becasbecaIdrenovacionessolicitudIdaprobar
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: solicitudId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolverRenovacionCommand'
+      responses:
+        '200':
+          description: Renovación aprobada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolucionRenovacionDto'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}/renovaciones/{solicitudId}/rechazar:
+    post:
+      tags:
+      - S4
+      summary: Rechazar la renovación (HU-26.2)
+      description: La beca no cambia de estado. Si la solicitud tuvo reserva propia (renovación que excede la duración original), S4 la libera en S2 con motivo RECHAZO; si S2 falla, el rechazo queda firme y S2 libera con `RenovacionRechazada.v1`. Idempotente por `operationId`.
+      operationId: S4postapiv1becasbecaIdrenovacionessolicitudIdrechazar
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: solicitudId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolverRenovacionCommand'
+      responses:
+        '200':
+          description: Renovación rechazada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolucionRenovacionDto'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
           content:
             application/problem+json:
               schema:

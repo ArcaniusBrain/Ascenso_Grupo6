@@ -95,7 +95,54 @@ public sealed class RenovacionesController(ISender sender) : ControllerBase
 
         return StatusCode(StatusCodes.Status201Created, solicitud);
     }
+
+    /// <summary>Solicitudes de renovación de los programas del coordinador; por defecto, las pendientes (HU-26.2 paso 1).</summary>
+    [HttpGet("renovaciones/solicitudes")]
+    [ProducesResponseType(typeof(ListaSolicitudesRenovacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ListarSolicitudes([FromQuery] Guid? programaId, [FromQuery] string? estado, CancellationToken ct) =>
+        Ok(await sender.Send(new ListarSolicitudesRenovacionQuery(ActorHttpHelper.Resolver(Request, User), programaId, estado), ct));
+
+    /// <summary>Una solicitud con la última evaluación de cumplimiento del becario (HU-26.2 pasos 1–2).</summary>
+    [HttpGet("{becaId:guid}/renovaciones/{solicitudId:guid}")]
+    [ProducesResponseType(typeof(SolicitudRenovacionDetalleDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ConsultarSolicitud(Guid becaId, Guid solicitudId, CancellationToken ct) =>
+        Ok(await sender.Send(new ConsultarSolicitudRenovacionQuery(ActorHttpHelper.Resolver(Request, User), becaId, solicitudId), ct));
+
+    /// <summary>Aprueba la renovación: la beca pasa de Activa a Renovada (HU-26.2 E1, E2, E7, E8).</summary>
+    [HttpPost("{becaId:guid}/renovaciones/{solicitudId:guid}/aprobar")]
+    [ProducesResponseType(typeof(ResolucionRenovacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Aprobar(Guid becaId, Guid solicitudId, [FromBody] ResolverRenovacionRequest body, CancellationToken ct) =>
+        Ok(await sender.Send(
+            new AprobarRenovacionCommand(ActorHttpHelper.Resolver(Request, User), becaId, solicitudId, body.Justificacion, body.OperationId),
+            ct));
+
+    /// <summary>Rechaza la renovación: la beca sigue en su estado y se libera la reserva propia, si la hubo (HU-26.2 E13).</summary>
+    [HttpPost("{becaId:guid}/renovaciones/{solicitudId:guid}/rechazar")]
+    [ProducesResponseType(typeof(ResolucionRenovacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Rechazar(Guid becaId, Guid solicitudId, [FromBody] ResolverRenovacionRequest body, CancellationToken ct) =>
+        Ok(await sender.Send(
+            new RechazarRenovacionCommand(ActorHttpHelper.Resolver(Request, User), becaId, solicitudId, body.Justificacion, body.OperationId),
+            ct));
 }
+
+/// <summary>Cuerpo de <c>POST .../renovaciones/{solicitudId}/aprobar</c> y <c>/rechazar</c> (HU-26.2).</summary>
+public sealed record ResolverRenovacionRequest(string? Justificacion, Guid OperationId);
 
 /// <summary>Cuerpo de <c>POST /api/v1/becas/renovaciones/ventanas</c> (HU-26.1).</summary>
 public sealed record DefinirVentanaRenovacionRequest(Guid ProgramaId, string? CodigoPeriodo, DateOnly Apertura, DateOnly Cierre);
