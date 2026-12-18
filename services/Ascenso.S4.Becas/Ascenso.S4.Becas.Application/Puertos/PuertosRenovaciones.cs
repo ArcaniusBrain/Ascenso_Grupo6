@@ -44,3 +44,39 @@ public interface IConsultaSolicitudesRenovacion
         EstadoSolicitudRenovacion? estado,
         CancellationToken ct = default);
 }
+
+/// <summary>Beca del programa sin solicitud de renovación para el periodo de la ventana (HU-26.2 paso 6, E6).</summary>
+public sealed record BecaSinSolicitudDto(
+    Guid BecaId,
+    string NombreBecario,
+    string Estado,
+    bool TieneExcepcion);
+
+/// <summary>
+/// Consultas del cierre de ventanas de renovación (RF-26, HU-26.2; design.md §3 de inactivar-becas-no-renovadas).
+/// Paginadas y filtradas en SQL; el dominio repite las reglas antes de escribir (Anexo A HU-26.2).
+/// </summary>
+public interface IConsultaCierreRenovacion
+{
+    /// <summary>Ventanas cuyo día de cierre ya pasó (UTC-4) y que aún no completaron el cierre.</summary>
+    Task<IReadOnlyList<Guid>> ListarVentanasPorCompletarAsync(DateTimeOffset ahoraUtc, CancellationToken ct = default);
+
+    /// <summary>
+    /// Becas Activa del programa sin solicitud Pendiente o Aprobada, sin excepción y sin tramo para el periodo,
+    /// ordenadas por Id y posteriores a <paramref name="despuesDe"/>.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListarIdsCandidatasInactivacionAsync(
+        Guid programaId,
+        string codigoPeriodo,
+        Guid? despuesDe,
+        int tamano,
+        CancellationToken ct = default);
+
+    Task<bool> ExisteSolicitudPendienteAsync(Guid programaId, string codigoPeriodo, CancellationToken ct = default);
+
+    /// <summary>Becas del programa sin solicitud para el periodo: Activa (con o sin excepción) o inactivadas por el cierre.</summary>
+    Task<IReadOnlyList<BecaSinSolicitudDto>> ListarBecasSinSolicitudAsync(
+        Guid programaId,
+        string codigoPeriodo,
+        CancellationToken ct = default);
+}

@@ -16,6 +16,12 @@ public sealed class VentanaRenovacion : RaizDeAgregado<Guid>
     public Guid DefinidaPor { get; private set; }
     public DateTimeOffset DefinidaUtc { get; private set; }
 
+    /// <summary>
+    /// Momento en que el proceso de cierre terminó de resolver las becas del programa para el periodo (RF-26, HU-26.2).
+    /// Nulo mientras la ventana esté abierta o queden solicitudes pendientes.
+    /// </summary>
+    public DateTimeOffset? CierreCompletadoUtc { get; private set; }
+
     private VentanaRenovacion()
     {
     }
@@ -89,6 +95,28 @@ public sealed class VentanaRenovacion : RaizDeAgregado<Guid>
         return lista.Where(v => v.EstaAbierta(ahoraUtc)).OrderBy(v => v.Fechas.Cierre).FirstOrDefault()
             ?? lista.Where(v => !v.EstaAbierta(ahoraUtc) && !v.EstaCerrada(ahoraUtc)).OrderBy(v => v.Fechas.Apertura).FirstOrDefault()
             ?? lista.Where(v => v.EstaCerrada(ahoraUtc)).OrderByDescending(v => v.Fechas.Cierre).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Marca la ventana como resuelta por el proceso de cierre (HU-26.2). Exige que ya haya pasado el día de cierre
+    /// completo en UTC-4; si ya estaba marcada, no hace nada.
+    /// </summary>
+    public void MarcarCierreCompletado(DateTimeOffset ahoraUtc)
+    {
+        if (!EstaCerrada(ahoraUtc))
+        {
+            throw new ExcepcionDeDominio(
+                "La ventana de renovación aún no ha cerrado.",
+                "VENTANA_RENOVACION_NO_CERRADA");
+        }
+
+        if (CierreCompletadoUtc is not null)
+        {
+            return;
+        }
+
+        CierreCompletadoUtc = ahoraUtc;
+        IncrementarVersion();
     }
 
     /// <summary>Ya pasó el día de cierre completo en UTC-4.</summary>
