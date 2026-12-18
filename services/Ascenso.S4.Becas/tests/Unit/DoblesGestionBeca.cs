@@ -24,6 +24,9 @@ internal sealed class BecaRepositoryEnMemoria : IBecaRepository
     public Task<Beca?> ObtenerPorDesembolsoIdAsync(Guid desembolsoId, CancellationToken ct = default) =>
         Task.FromResult(_becas.Values.FirstOrDefault(b => b.Desembolsos.Any(d => d.Id == desembolsoId)));
 
+    public Task<Beca?> ObtenerPorReservaRenovacionAsync(Guid reservaId, CancellationToken ct = default) =>
+        Task.FromResult(_becas.Values.FirstOrDefault(b => b.SolicitudesRenovacion.Any(s => s.ReservaId == reservaId)));
+
     public Task<IReadOnlyList<Guid>> ListarIdsConRevisionAlcanzadaAsync(DateOnly hoyCaracas, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Guid>>(_becas.Values
             .Where(b => b.Estado == EstadoBeca.Suspendida &&

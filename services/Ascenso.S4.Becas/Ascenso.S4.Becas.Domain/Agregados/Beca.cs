@@ -17,6 +17,7 @@ public sealed class Beca : RaizDeAgregado<Guid>
     private readonly List<Suspension> _suspensiones = [];
     private readonly List<Desembolso> _desembolsos = [];
     private readonly List<ConsecuenciaPermanencia> _consecuenciasPermanencia = [];
+    private readonly List<SolicitudRenovacion> _solicitudesRenovacion = [];
 
     public Guid PostulanteId { get; private set; }
     public Guid ProgramaId { get; private set; }
@@ -44,6 +45,9 @@ public sealed class Beca : RaizDeAgregado<Guid>
 
     /// <summary>Consecuencias aplicadas por incumplimiento de permanencia (RF-25, HU-25.2, DDD-18).</summary>
     public IReadOnlyCollection<ConsecuenciaPermanencia> ConsecuenciasPermanencia => _consecuenciasPermanencia.AsReadOnly();
+
+    /// <summary>Solicitudes de renovación de la beca, una por periodo (RF-26, DDD_v3.3 §11b, §15.11).</summary>
+    public IReadOnlyCollection<SolicitudRenovacion> SolicitudesRenovacion => _solicitudesRenovacion.AsReadOnly();
 
     /// <summary>Suspensión o pausa vigente (sin fin registrado), si la hay.</summary>
     public Suspension? SuspensionVigente => _suspensiones.SingleOrDefault(s => s.EstaVigente);
@@ -78,7 +82,8 @@ public sealed class Beca : RaizDeAgregado<Guid>
         bool exigeCompromiso = false,
         Compromiso? compromiso = null,
         IEnumerable<Desembolso>? desembolsos = null,
-        IEnumerable<ConsecuenciaPermanencia>? consecuencias = null)
+        IEnumerable<ConsecuenciaPermanencia>? consecuencias = null,
+        IEnumerable<SolicitudRenovacion>? solicitudesRenovacion = null)
         : base(id)
     {
         if (id == Guid.Empty)
@@ -135,6 +140,11 @@ public sealed class Beca : RaizDeAgregado<Guid>
         if (consecuencias is not null)
         {
             _consecuenciasPermanencia.AddRange(consecuencias);
+        }
+
+        if (solicitudesRenovacion is not null)
+        {
+            _solicitudesRenovacion.AddRange(solicitudesRenovacion);
         }
 
         if (_suspensiones.Count(s => s.EstaVigente) > 1)
@@ -510,6 +520,115 @@ public sealed class Beca : RaizDeAgregado<Guid>
             ahoraUtc));
 
         return new ResultadoConsecuenciaPermanencia(consecuencia, suspension, noDesembolsado);
+    }
+
+    /// <summary>
+    /// Valida, sin cambiar el estado, que la beca puede solicitar la renovación con esa ventana (HU-26.1). Se usa antes
+    /// de reservar en S2, para no reservar algo que el dominio va a rechazar, y de nuevo al solicitar.
+    /// </summary>
+    public void ValidarSolicitudRenovacion(VentanaRenovacion ventana, DateTimeOffset ahoraUtc)
+    {
+        ArgumentNullException.ThrowIfNull(ventana);
+
+        // HU-26.1 FA-5: solo la ventana del programa de la propia beca.
+        if (ventana.ProgramaId != ProgramaId)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.VentanaDeOtroPrograma, "VENTANA_DE_OTRO_PROGRAMA");
+        }
+
+        // HU-26.1 FA-4 / E6: se evalúa antes que la ventana, porque E6 ocurre con la ventana abierta.
+        if (Estado != EstadoBeca.Activa)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.SoloBecaActivaSolicitaRenovacion, "BECA_NO_ACTIVA");
+        }
+
+        // HU-26.1 FA-3 / E5, E8, E11 (UTC-4, cierre incluido hasta las 23:59).
+        if (!ventana.EstaAbierta(ahoraUtc))
+        {
+            throw new ExcepcionDeDominio(
+                MensajesBeca.VentanaRenovacionNoAbierta(ventana.Periodo.Valor),
+                "VENTANA_NO_ABIERTA");
+        }
+
+        // Una sola solicitud por beca y periodo, en cualquier estado (pregunta 5, aceptada provisionalmente).
+        if (_solicitudesRenovacion.Any(s => s.Periodo == ventana.Periodo))
+        {
+            throw new ExcepcionDeDominio(
+                MensajesBeca.SolicitudRenovacionDuplicada(ventana.Periodo.Valor),
+                "SOLICITUD_RENOVACION_DUPLICADA");
+        }
+    }
+
+    /// <summary>
+    /// Monto de la renovación: el aprobado en el tramo más reciente de la beca (decisión del usuario del 17-dic-2026,
+    /// R31, C1). Se fija al enviar la solicitud y el coordinador no lo cambia al aprobar.
+    /// </summary>
+    public Dinero MontoRenovacion()
+    {
+        var ultimo = _tramos
+            .OrderByDescending(t => t.Periodo.Valor, StringComparer.Ordinal)
+            .FirstOrDefault()
+            ?? throw new ExcepcionDeDominio(MensajesBeca.BecaSinTramo, "BECA_SIN_TRAMO");
+
+        return ultimo.MontoAprobado;
+    }
+
+    /// <summary>
+    /// Calcula lo que compromete la renovación (decisión del usuario del 17-dic-2026, R31 + R32): los periodos ya
+    /// otorgados son los tramos de la beca; si ya alcanzan la duración original de la oferta, el periodo renovado la
+    /// excede y debe reservarse en S2. Dentro de esa duración la oferta ya reservó el presupuesto.
+    /// </summary>
+    public CompromisoRenovacion CalcularCompromisoRenovacion(int duracionOriginalPeriodos)
+    {
+        if (duracionOriginalPeriodos <= 0)
+        {
+            throw new ExcepcionDeDominio(
+                "La duración original de la beca debe ser mayor que cero.",
+                "DURACION_ORIGINAL_INVALIDA");
+        }
+
+        return new CompromisoRenovacion(MontoRenovacion(), _tramos.Count >= duracionOriginalPeriodos);
+    }
+
+    /// <summary>
+    /// Registra la solicitud de renovación como pendiente con el monto fijado al enviarla (HU-26.1, R31). La reserva
+    /// de S2 se exige si y solo si la renovación excede la duración original de la beca.
+    /// </summary>
+    public SolicitudRenovacion SolicitarRenovacion(
+        Guid solicitudId,
+        VentanaRenovacion ventana,
+        CompromisoRenovacion compromiso,
+        Guid? reservaId,
+        Guid operationId,
+        Guid solicitadaPor,
+        DateTimeOffset ahoraUtc)
+    {
+        ValidarSolicitudRenovacion(ventana, ahoraUtc);
+
+        var solicitud = new SolicitudRenovacion(
+            solicitudId,
+            ventana.Periodo,
+            ventana.Id,
+            compromiso,
+            reservaId,
+            operationId,
+            solicitadaPor,
+            ahoraUtc);
+
+        _solicitudesRenovacion.Add(solicitud);
+        IncrementarVersion();
+
+        Registrar(new RenovacionSolicitada(
+            Id,
+            solicitud.Id,
+            solicitud.Periodo.Valor,
+            solicitud.MontoComprometido.Cantidad,
+            solicitud.MontoComprometido.Moneda,
+            solicitud.ExcedeDuracionOriginal,
+            solicitud.ReservaId,
+            ahoraUtc));
+
+        return solicitud;
     }
 
     /// <summary>

@@ -116,3 +116,17 @@ public sealed record DatosPagoModificados(
     Guid BecarioId,
     string UltimosDigitos,
     DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>
+/// Evento de dominio RenovacionSolicitada (DDD_v3.3 §16.2, HU-26.1). <c>ReservaId</c> solo existe si la renovación
+/// excede la duración original de la beca (R31 + R32).
+/// </summary>
+public sealed record RenovacionSolicitada(
+    Guid BecaId,
+    Guid SolicitudRenovacionId,
+    string CodigoPeriodo,
+    decimal Monto,
+    string Moneda,
+    bool ExcedeDuracionOriginal,
+    Guid? ReservaId,
+    DateTimeOffset Fecha) : IEventoDeDominio;

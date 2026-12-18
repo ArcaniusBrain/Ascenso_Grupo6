@@ -16,6 +16,7 @@ public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
         db.Becas
             .Include(b => b.Tramos)
             .Include(b => b.Suspensiones)
+            .Include(b => b.SolicitudesRenovacion)
             .Include(b => b.Desembolsos)
                 .ThenInclude(d => d.Pagos)
             .Include(b => b.ConsecuenciasPermanencia)
@@ -26,11 +27,23 @@ public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
         db.Becas
             .Include(b => b.Tramos)
             .Include(b => b.Suspensiones)
+            .Include(b => b.SolicitudesRenovacion)
             .Include(b => b.Desembolsos)
                 .ThenInclude(d => d.Pagos)
             .Include(b => b.ConsecuenciasPermanencia)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Desembolsos.Any(d => d.Id == desembolsoId), ct);
+
+    public Task<Beca?> ObtenerPorReservaRenovacionAsync(Guid reservaId, CancellationToken ct = default) =>
+        db.Becas
+            .Include(b => b.Tramos)
+            .Include(b => b.Suspensiones)
+            .Include(b => b.SolicitudesRenovacion)
+            .Include(b => b.Desembolsos)
+                .ThenInclude(d => d.Pagos)
+            .Include(b => b.ConsecuenciasPermanencia)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(b => b.SolicitudesRenovacion.Any(s => s.ReservaId == reservaId), ct);
 
     public async Task<IReadOnlyList<Guid>> ListarIdsConRevisionAlcanzadaAsync(DateOnly hoyCaracas, CancellationToken ct = default)
     {
