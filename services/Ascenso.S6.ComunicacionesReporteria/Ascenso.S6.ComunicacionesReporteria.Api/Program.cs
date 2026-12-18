@@ -281,7 +281,7 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         "PAGINACION_INVALIDA"
             => (StatusCodes.Status400BadRequest, "Solicitud inválida", ex.Codigo, ex.Message),
         "LECTURA_NO_DISPONIBLE"
-            => (StatusCodes.Status503ServiceUnavailable, "Servicio no disponible", ex.Codigo, "La información no está disponible en este momento. Intenta más tarde."),
+            => (StatusCodes.Status503ServiceUnavailable, "Servicio no disponible", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };
 
