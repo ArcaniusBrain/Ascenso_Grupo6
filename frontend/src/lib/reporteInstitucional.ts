@@ -87,6 +87,8 @@ export interface TarjetaCifra {
   id: "postulantes" | "becarios" | "gestionado" | "desembolsado";
   etiqueta: string;
   valor: string;
+  /** El dato no aplica en este desglose (dinero por universidad o carrera): se muestra como nota, no como cifra. */
+  noAplica: boolean;
 }
 
 function textoMontos(montos: MontoPorMoneda[] | null): string {
@@ -107,10 +109,20 @@ export function tarjetasCifras(reporte: ReporteInstitucionalDto): TarjetaCifra[]
 
   const c = reporte.cifras;
   return [
-    { id: "postulantes", etiqueta: "Postulantes", valor: c.totalPostulantes.toLocaleString("es-VE") },
-    { id: "becarios", etiqueta: "Becarios activos", valor: c.becariosActivos.toLocaleString("es-VE") },
-    { id: "gestionado", etiqueta: "Presupuesto gestionado", valor: textoMontos(c.presupuestoGestionado) },
-    { id: "desembolsado", etiqueta: "Presupuesto desembolsado", valor: textoMontos(c.presupuestoDesembolsado) },
+    { id: "postulantes", etiqueta: "Postulantes", valor: c.totalPostulantes.toLocaleString("es-VE"), noAplica: false },
+    { id: "becarios", etiqueta: "Becarios activos", valor: c.becariosActivos.toLocaleString("es-VE"), noAplica: false },
+    {
+      id: "gestionado",
+      etiqueta: "Presupuesto gestionado",
+      valor: textoMontos(c.presupuestoGestionado),
+      noAplica: c.presupuestoGestionado === null,
+    },
+    {
+      id: "desembolsado",
+      etiqueta: "Presupuesto desembolsado",
+      valor: textoMontos(c.presupuestoDesembolsado),
+      noAplica: c.presupuestoDesembolsado === null,
+    },
   ];
 }
 
