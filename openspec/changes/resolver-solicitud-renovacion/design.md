@@ -44,7 +44,7 @@ public sealed record CumplimientoEvaluadoV1(
 
 *Alternativas descartadas:* (a) leer `DecisionRegistrada.v1` de tipo `CUMPLIMIENTO_EVALUADO` y su `datosJson`: es un evento para S6 (D-14) y su `datosJson` no es un contrato; (b) inferir "Cumple" por ausencia de `IncumplimientoDetectado.v1`: confunde "Cumple" con "sin evaluar" (FA-1); (c) consulta síncrona S4 → S5: no está en la lista cerrada de ADR-02.
 
-**DDD.** Se agrega la relación **Seguimiento → Gestión de Becas** (*Customer / Supplier*) en el Context Map (§3) y el evento en §16.2, con una entrada nueva en el registro de cambios.
+**DDD.** Se agrega la relación **Seguimiento → Gestión de Becas** (*Customer / Supplier*) en el Context Map (§3) y el evento en §16.2, con la entrada **DDD-21** en el registro de cambios (RF-26 tiene reservadas DDD-20 a DDD-24).
 
 ### 2. `Beca.AprobarRenovacion` (DDD §11b, §15.2, §15.11)
 
