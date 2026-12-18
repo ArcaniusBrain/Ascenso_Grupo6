@@ -57,6 +57,25 @@ Este documento registra cómo se conectan los RF implementados en `S4` por **Leo
 
 ---
 
+## `RF-22` / `HU-16.1` · Excluir la beca revocada del doble beneficio (`excluir-beca-revocada-del-doble-beneficio`)
+
+- **Estado:** Implementado en S4 (Sebas). Una beca *Revocada* deja de contar en `BeneficiosPersona`: ya no bloquea la aceptación de otro programa «completo» ni suma para el tope de matrícula del periodo (HU-16.1, S6).
+- **Dominio:** `BeneficiosPersona.ReflejarEstadoBeca(becaId, nuevoEstado)` decide con `PoliticaEstadoBeca.CuentaComoActiva` (única fuente de verdad de S6). Si la beca no figura o el valor no cambia, no hace nada.
+- **Aplicación:** `CasosDeUso/DobleBeneficio/ExcluirBecaDelDobleBeneficio.cs` (handler delgado; sin `RegistroDecision`, porque la decisión es la `REVOCACION` ya registrada).
+- **Mensajería (`Infrastructure/Mensajeria/`):** `ConsumidorEventosBecaRabbitMqWorker` escucha la cola `s4.beneficios-persona` (enlazada a `BecaRevocada.v1` en `ascenso.eventos`) y `ProcesadorEventosBeneficios` registra el `InboxMessage` en la misma transacción que el agregado. Se aplica una transacción por agregado (lámina 34); la única excepción sigue siendo D-3.
+- **Condición de broker:** si `RabbitMq:Host` está vacío (desarrollo y pruebas), el consumidor queda inactivo y la revocación **no** apaga el beneficio. Con broker funciona solo. Las pruebas invocan `ProcesadorEventosBeneficios` directamente.
+- **Datos anteriores:** la migración `ExcluirBecasRevocadasDelDobleBeneficio` (solo datos) apaga los beneficios de las becas que ya estaban *Revocada* y sube la `version` de su `BeneficiosPersona`.
+
+### Conexiones por compañero
+
+| Compañero | Qué comparte / conecta | Punto exacto en código | Qué queda pendiente / cómo actuar |
+|---|---|---|---|
+| **Leonel** (S4 — `AceptarOferta`, RF-16) | `BeneficiosPersona` ahora también lo escribe el consumidor `s4.beneficios-persona`, además de `ServicioAceptacionOferta` (D-3). | `Domain/Agregados/BeneficiosPersona.cs`, `Infrastructure/Mensajeria/ProcesadorEventosBeneficios.cs` | Nada que cambiar: la `Version` explícita serializa ambos caminos. Si una aceptación y el consumidor chocan, la aceptación responde con el conflicto habitual y el consumidor reencola y reintenta. |
+| **Daniel** (S3 — doble beneficio en la postulación, HU-01.2) | La consulta `S3 → S4` de beneficios vigentes. | `contracts/openapi-interno.yaml` (`GET /internal/v1/beneficios-persona/{personaId}/vigentes`, scope `beneficios.consultar`) | **Pendiente:** S4 aún no expone esa ruta interna. Al implementarla, debe responder con los beneficios cuyo `cuenta_como_activa` sea verdadero, de modo que una beca revocada ya no figure. |
+| **Equipo** (contratos) | S4 pasa a ser consumidor de su propio `BecaRevocada.v1`. | `contracts/EVENTOS_E_INTERFACES.md`, `CATALOGO_EVENTOS_INTEGRACION.csv` | El esquema del evento no cambia. |
+
+---
+
 ## `RF-16` · Aceptar y rechazar oferta de beca (`aceptar-y-rechazar-oferta`)
 
 - **Estado:** Implementado en S4 (`HU-16.1` y `HU-16.2`, sin OTP ni 2FA).
@@ -69,7 +88,7 @@ Este documento registra cómo se conectan los RF implementados en `S4` por **Leo
 
 | Compañero | Qué conecta directo vs qué queda simulado / esqueleto | Punto exacto en código | Qué debe conectar el compañero |
 |---|---|---|---|
-| **Sebas** (`S4` — `Beca`, `TransicionesBeca`) | **Conectado directo:** `Beca.Activar` usa `TransicionesBeca.Permite(Otorgada, Activa)` y reutiliza `UnidadTrabajoBecasEfCore` + `ActorActual`. **Pendiente en `Revocar`:** aún no actualiza `BeneficiosPersona`. | `Ascenso.S4.Becas.Domain/Becas/Beca.cs`, `BecaFactory.cs`, `Ascenso.S4.Becas.Domain/Ofertas/BeneficiosPersona.cs` (`ActualizarEstado`) | En `RevocarBecaHandler` (y futuros `Inactivar`/`Concluir`), cargar `IBeneficiosPersonaRepository` y llamar `beneficios.ActualizarEstado(beca.Id, false)` para excluir esa beca del doble beneficio. |
+| **Sebas** (`S4` — `Beca`, `TransicionesBeca`) | **Conectado directo:** `Beca.Activar` usa `TransicionesBeca.Permite(Otorgada, Activa)` y reutiliza `UnidadTrabajoBecasEfCore` + `ActorActual`. ~~**Pendiente en `Revocar`:** aún no actualiza `BeneficiosPersona`.~~ **Resuelto** en `excluir-beca-revocada-del-doble-beneficio` (ver la sección siguiente a RF-22): no se hace dentro de `RevocarBecaHandler`, sino con un consumidor de `BecaRevocada.v1` en transacción aparte. | `Ascenso.S4.Becas.Domain/Agregados/Beca.cs`, `BecaFactory.cs`, `Ascenso.S4.Becas.Domain/Agregados/BeneficiosPersona.cs` (`ReflejarEstadoBeca`) | Futuros `Inactivar`/`Concluir` (RF-26, RF-27): publicar `BecaInactivada.v1` / `BecaConcluida.v1` y sumarlos al consumidor `s4.beneficios-persona`. |
 | **Diego y Daniel** (`S3` — `Postulacion` y lista de espera) | **Simulado / puerto desacoplado:** `S3` todavía solo tiene `CicloPostulacion` (`RF-02`) sin `Postulacion`. | `IConsultaEstadoPostulacion` en `Ascenso.S4.Becas.Application/Ofertas/PuertosOfertas.cs` (`ConsultaEstadoPostulacionPorDefecto` devuelve `true`) y `OfertaAceptadaV1` / `OfertaRechazadaV1` | 1) Reemplazar `ConsultaEstadoPostulacionPorDefecto` cuando S3 sincronice el estado de `Postulacion` (para bloquear ofertas cuya postulación pasó a *Retirada*, `FA-6`). 2) Consumir `OfertaAceptadaV1` (`Otorgada`) y `OfertaRechazadaV1` (`Retirada` + `SugerenciaListaEspera.v1`). |
 | **Jesús** (`S2` — `PresupuestoPrograma`, `CostoMatricula`, `Programa`) | **Proyección local + Outbox:** S4 consulta `s4_becas.costos_matricula_vigentes` y `s4_becas.referencia_programas` (ampliada con `Modalidad`). | `IConsultaCostoMatricula` (`ConsultaCostoMatriculaEfCore`), `IReferenciaProgramaOferta` (`ReferenciaProgramaOfertaEfCore`), `ReferenciaCostoMatricula` en `ReferenciasLocales.cs` | 1) Consumir `OfertaAceptadaV1` (`ConfirmarOtorgamiento`) y `OfertaRechazadaV1` (liberar reserva/cupo en `PresupuestoPrograma`). 2) Publicar `CostoMatriculaVigente.v1` y eventos de `Programa` hacia consumidores Inbox en `s4_becas`. |
 | **Daniel** (`S6` — notificaciones y auditoría) | **Outbox listo (`Ascenso.Contracts`):** `OfertaAceptadaV1`, `OfertaRechazadaV1`, `BecaActivadaV1` y `DecisionRegistradaV1`. | `AceptarOferta.cs`, `RechazarOferta.cs`, `building-blocks/Ascenso.Contracts/Eventos/EventosBecasV1.cs` | Consumir los eventos para notificar otorgamiento/activación/rechazo (`RF-29`) y alimentar la línea de tiempo / auditoría (`HU-35.2`). |

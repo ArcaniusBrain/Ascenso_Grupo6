@@ -47,7 +47,7 @@ El sistema SHALL permitir únicamente al postulante titular aceptar formalmente 
 
 ### Requirement: Regla simultánea de no doble beneficio y consistencia bajo concurrencia (HU-16.1)
 
-Al aceptar una oferta, el sistema MUST verificar simultáneamente que el postulante no tenga otra beca activa (*Otorgada*, *Activa*, *Suspendida* o *Renovada*; *Inactiva* no cuenta) de un programa distinto "completo" si la oferta también lo es, y que la suma de sus becas del periodo no supere el costo de matrícula vigente, manteniendo consistencia bajo concurrencia (HU-16.1).
+Al aceptar una oferta, el sistema MUST verificar simultáneamente que el postulante no tenga otra beca activa (*Otorgada*, *Activa*, *Suspendida* o *Renovada*; *Inactiva* y *Revocada* no cuentan) de un programa distinto "completo" si la oferta también lo es, y que la suma de sus becas del periodo no supere el costo de matrícula vigente, manteniendo consistencia bajo concurrencia (HU-16.1, S6, HU-22.1).
 
 #### Scenario: Bloqueo cuando ya tiene una beca Activa de otro programa completo
 - **GIVEN** que María tiene una beca *Activa* en "Becas Salud", programa marcado como "completo", y recibe una oferta de "Becas Ingeniería", programa distinto también marcado como "completo"
@@ -78,6 +78,16 @@ Al aceptar una oferta, el sistema MUST verificar simultáneamente que el postula
 - **GIVEN** que la beca previa de María en "Becas Salud", programa marcado como "completo", quedó en estado *Inactiva* porque no se renovó, y la nueva oferta de "Becas Ingeniería" es también de un programa marcado como "completo"
 - **WHEN** María elige aceptar la oferta de "Becas Ingeniería"
 - **THEN** el sistema acepta la oferta y otorga la beca de "Becas Ingeniería", porque la beca *Inactiva* no cuenta como beca activa para la regla de no doble beneficio (HU-16.1)
+
+#### Scenario: Una beca Revocada no bloquea la aceptación de otro programa completo
+- **GIVEN** que el coordinador revocó la beca de María en "Becas Salud", programa marcado como "completo", y la nueva oferta de "Becas Ingeniería" es también de un programa marcado como "completo"
+- **WHEN** María elige aceptar la oferta de "Becas Ingeniería" después de la revocación
+- **THEN** el sistema acepta la oferta y otorga la beca de "Becas Ingeniería", porque la beca *Revocada* no cuenta como beca activa para la regla de no doble beneficio (HU-16.1, S6)
+
+#### Scenario: El monto de una beca Revocada no suma para el tope de matrícula del periodo
+- **GIVEN** que la beca de María en "Becas Arte" (programa marcado como "parcial") fue revocada, y sumar su monto en `2026-2` al de la oferta de "Becas Ingeniería" superaría el costo de matrícula vigente del periodo, pero la oferta sola no lo supera
+- **WHEN** María elige aceptar la oferta de "Becas Ingeniería" después de la revocación
+- **THEN** el sistema acepta la oferta sin contar el monto de la beca *Revocada* en la suma del periodo (HU-16.1, S6)
 
 ### Requirement: Rechazo formal de una oferta vigente por su titular (HU-16.2)
 

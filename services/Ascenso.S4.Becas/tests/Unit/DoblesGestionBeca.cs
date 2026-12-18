@@ -99,6 +99,8 @@ internal sealed class UnidadTrabajoEnMemoria : IUnidadTrabajoBecas
         return Task.CompletedTask;
     }
 
+    public int ConfirmacionesSinDecision { get; private set; }
+
     public Task ConfirmarAsync(IReadOnlyCollection<EventoIntegracionSaliente> eventos, CancellationToken ct = default)
     {
         if (SimularConflicto)
@@ -106,9 +108,21 @@ internal sealed class UnidadTrabajoEnMemoria : IUnidadTrabajoBecas
             throw new ExcepcionConflictoConcurrencia();
         }
 
+        ConfirmacionesSinDecision++;
         Eventos.AddRange(eventos);
         return Task.CompletedTask;
     }
+}
+
+internal sealed class BeneficiosPersonaRepositoryEnMemoria(params BeneficiosPersona[] personas)
+    : IBeneficiosPersonaRepository
+{
+    private readonly List<BeneficiosPersona> _personas = [.. personas];
+
+    public Task<BeneficiosPersona?> ObtenerPorPostulanteAsync(Guid postulanteId, CancellationToken ct = default) =>
+        Task.FromResult(_personas.FirstOrDefault(p => p.PostulanteId == postulanteId));
+
+    public void Agregar(BeneficiosPersona beneficios) => _personas.Add(beneficios);
 }
 
 internal sealed class ReferenciaPersonasEnMemoria(Dictionary<Guid, string> cedulas) : IReferenciaPersonasBeca

@@ -5,6 +5,7 @@ using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
 using Ascenso.S4.Becas.Application.Puertos;
 using Ascenso.S4.Becas.Domain.Repositorios;
 using Ascenso.S4.Becas.Infrastructure.Integracion;
+using Ascenso.S4.Becas.Infrastructure.Mensajeria;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Ascenso.S4.Becas.Infrastructure.Seguridad;
 using Ascenso.S4.Becas.Infrastructure.TareasProgramadas;
@@ -81,6 +82,12 @@ public static class DependencyInjection
         services.AddHttpClient<IValidadorOtp, ValidadorOtpS1Http>();
 
         services.AddOutboxRabbitMqDispatcher<BecaDbContext>(configuration, NombreProductor);
+
+        // excluir-beca-revocada-del-doble-beneficio: S4 consume su propio BecaRevocada.v1 para actualizar
+        // BeneficiosPersona en una transacción aparte, con Inbox idempotente (DDD_v3.3, tabla de eventos; ADR-13).
+        services.AddScoped<ProcesadorEventosBeneficios>();
+        services.AddHostedService<ConsumidorEventosBecaRabbitMqWorker>();
+
         services.AddS4TareasProgramadas(configuration);
 
         return services;

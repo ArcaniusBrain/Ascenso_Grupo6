@@ -1,3 +1,4 @@
+using Ascenso.S4.Becas.Domain.Servicios;
 using Ascenso.SharedKernel.TiposBase;
 using Ascenso.SharedKernel.ValueObjects;
 
@@ -166,4 +167,12 @@ public sealed class BeneficiosPersona : RaizDeAgregado<Guid>
         beneficio.MarcarActiva(cuentaComoActiva);
         IncrementarVersion();
     }
+
+    /// <summary>
+    /// Refleja el nuevo estado de una de las becas de la persona en la regla de no doble beneficio (DDD_v3.3, tabla de
+    /// eventos de dominio: <c>BecaRevocada</c> → <c>BeneficiosPersona</c>). Qué estados cuentan como activos lo decide
+    /// <see cref="PoliticaEstadoBeca"/> (S6). Si la beca no figura o el valor no cambia, no hace nada.
+    /// </summary>
+    public void ReflejarEstadoBeca(Guid becaId, EstadoBeca nuevoEstado) =>
+        ActualizarEstado(becaId, PoliticaEstadoBeca.CuentaComoActiva(nuevoEstado));
 }
