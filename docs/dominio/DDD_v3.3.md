@@ -3721,6 +3721,7 @@ classDiagram
       CUMPLIMIENTO_EVALUADO
       CONSECUENCIA_APLICADA
       APORTE_REGISTRADO
+      EXCEPCION_RENOVACION
     }
   }
   namespace Agregado_Consulta {
