@@ -39,8 +39,8 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
 ## 2. Application
 
 - [ ] 2.1 Agregar en `Ascenso.S6.ComunicacionesReporteria.Application/Puertos/` dos puertos (decisión 3):
-  - `IRepositorioLineaTiempoBeca`, que obtiene o crea la cabecera, comprueba si el evento existe y lo agrega;
-  - `IConsultaLineaTiempoBeca`, que lista las becas consultables según el alcance y pagina, obtiene la cabecera y la página de eventos con el alcance aplicado, y obtiene un evento con el alcance aplicado.
+  - `IProyeccionLineaTiempo`, que inserta el evento de forma idempotente, completa la cabecera y registra y consulta el Inbox;
+  - `IConsultaLineaTiempo`, que lista las becas consultables según el alcance y pagina, obtiene la cabecera y la página de eventos con el alcance aplicado, y obtiene un evento con el alcance aplicado.
 
   Ninguno expone operaciones de modificación o borrado de eventos. Verificación: en `tests/Ascenso.S6.ComunicacionesReporteria.ArchitectureTests/ArquitecturaComunicacionesTests.cs`, una prueba de que los puertos y los casos de uso de `LineaTiempo` no dependen de EF Core, RabbitMQ ni MongoDB.
 - [ ] 2.2 Crear `Application/CasosDeUso/LineaTiempo/` con:
@@ -57,35 +57,44 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
 
 ## 3. Infrastructure
 
-- [ ] 3.1 En `Infrastructure/Persistencia/`, mapear `proyeccion_linea_tiempo_becas` y `proyeccion_linea_tiempo_eventos` en `ComunicacionesDbContext`, con los índices de la decisión 3 y la columna `rango_categoria`, y generar la migración EF Core `AgregarLineaTiempoBeca`. Verificación:
-  - la migración solo crea esas tablas e índices;
-  - el *snapshot* se actualiza;
-  - `deploy/migrar-bd.ps1` la aplica contra el Postgres de `docker compose` sin errores.
-- [ ] 3.2 Implementar `RepositorioLineaTiempoBecaEfCore` y `ConsultaLineaTiempoBecaEfCore`:
-  - `AsNoTracking`;
-  - filtro de alcance traducido a SQL, sin cargar y filtrar en memoria;
-  - `ORDER BY ocurrido_en_utc, rango_categoria, registro_decision_id` con `Skip`/`Take`.
+- [ ] 3.1 Infraestructura MongoDB compartida con RF-34 (decisión 3). Si `generar-reporte-institucional` ya se aplicó en `main` o en esta rama, **reutilizar** sus paquetes, opciones y registro sin duplicarlos. Si este cambio se aplica primero, hacer aquí la tarea 4.1 de RF-34:
+  - agregar `MongoDB.Driver` y `Testcontainers.MongoDb` a `Directory.Packages.props`, referenciados solo por `S6.Infrastructure` y las pruebas de integración de S6;
+  - agregar las opciones `LecturaMongo` (`ConnectionString`, `Database`) en `appsettings.json`, sin secretos;
+  - agregar `S6_MONGO_CONNECTION_STRING` en `deploy/.env.example`;
+  - registrar `IMongoClient` e `IMongoDatabase` en `DependencyInjection.cs`;
+  - extender `ArquitecturaComunicacionesTests`: `Domain` y `Application` sin `MongoDB.*`.
 
-  Registrarlos en `DependencyInjection.cs`. Verificación: en `tests/.../IntegrationTests/ConsultaLineaTiempoBecaTests.cs` (SQLite, mismo arreglo que `ProyectorEventosImpactoTests.cs`):
-  - la página 2 de 60 eventos con tamaño 50 trae 10;
+  Verificación: `dotnet build Ascenso.sln --configuration Release` en verde, sin entradas duplicadas en `Directory.Packages.props` ni en DI, y `git grep` sin credenciales reales.
+- [ ] 3.2 Crear `Infrastructure/LecturaMongo/ProyeccionLineaTiempoMongo.cs` y `ConsultaLineaTiempoMongo.cs`, que implementan `IProyeccionLineaTiempo` e `IConsultaLineaTiempo` sobre las colecciones `linea_tiempo_beca`, `linea_tiempo_beca_cabeceras` y `lt_inbox`, con los índices de la decisión 3 creados al arrancar. Detalles:
+  - *upsert* del evento por `_id = registroDecisionId`;
+  - la cabecera se completa con `$ifNull`;
+  - `cantidadEventos` y `estadoActual` solo cambian cuando el evento es nuevo o posterior;
+  - el filtro de alcance va en la consulta a MongoDB;
+  - el orden es `{ ocurridoEnUtc: 1, rangoCategoria: 1, _id: 1 }` con `skip`/`limit`.
+
+  Registrarlos en `DependencyInjection.cs`. Verificación: en `tests/.../IntegrationTests/LineaTiempoMongoTests.cs`, con `Testcontainers.MongoDb` (el mismo *fixture* que RF-34, si ya existe):
+  - los índices existen;
+  - la página 2 de 60 eventos con tamaño 50 trae 10, en orden;
   - el coordinador sin el programa asignado obtiene una lista vacía;
-  - el becario solo ve sus becas.
-- [ ] 3.3 Crear `Infrastructure/Mensajeria/ProyectorLineaTiempoBeca.cs` (consumidor `s6.linea-tiempo-beca`) según la decisión 4:
-  - Inbox `(consumidor, eventId)`;
+  - el becario solo ve sus becas;
+  - insertar dos veces el mismo `registroDecisionId` deja un documento y `cantidadEventos = 1`.
+- [ ] 3.3 Crear `Infrastructure/Mensajeria/ProyectorLineaTiempoBeca.cs` (consumidor `s6.linea-tiempo-beca`) según las decisiones 2 a 4:
+  - consulta previa a `lt_inbox`;
   - sobre o *payload*;
   - filtro de la decisión 2;
   - cabecera parcial;
-  - un solo `SaveChanges` con la marca Inbox;
-  - `PROCESADO`, `DUPLICADO_OMITIDO` y `EVENTO_NO_RELEVANTE`.
+  - efecto idempotente y, **después**, la marca en `lt_inbox`;
+  - resultados `PROCESADO`, `DUPLICADO_OMITIDO` y `EVENTO_NO_RELEVANTE`.
 
-  Verificación: en `tests/.../IntegrationTests/ProyectorLineaTiempoBecaTests.cs`:
+  Verificación: en `tests/.../IntegrationTests/ProyectorLineaTiempoBecaTests.cs` (Testcontainers MongoDB):
   - un `OFERTA_ACEPTADA` con `becaId` (JSON igual al que genera `UnidadAtomicaDecisiones.CrearOutboxParaDecision`) crea la cabecera y el otorgamiento;
-  - repetir el mismo `eventId` devuelve `DUPLICADO_OMITIDO` sin duplicar filas;
+  - repetir el mismo `eventId` devuelve `DUPLICADO_OMITIDO` sin duplicar documentos;
+  - reprocesar un evento cuyo efecto se aplicó pero sin marca Inbox no duplica nada;
   - una `SUSPENSION` sin titular, llegada antes del otorgamiento, queda invisible para el becario hasta que llega el otorgamiento;
   - un `REPORTE_ACADEMICO` de S5 y un `CUMPLIMIENTO_EVALUADO` se proyectan;
   - un `DATOS_PAGO_MODIFICADOS` y un `RETIRO` de postulación devuelven `EVENTO_NO_RELEVANTE` sin marca Inbox.
 - [ ] 3.4 Crear `Infrastructure/Mensajeria/ConsumidorLineaTiempoBecaRabbitMqWorker.cs`: cola durable `s6.linea-tiempo-beca` enlazada a la *routing key* `DecisionRegistradaV1` en `ascenso.eventos`, con el mismo patrón de *ack*/*nack* que `ConsumidorEventosImpactoRabbitMqWorker` y desactivado si `RabbitMq:Host` está vacío. Registrar el proyector y el *worker*. Verificación:
-  - S6 arranca sin *broker* (la prueba de `/health` existente sigue en verde);
+  - S6 arranca sin *broker* y sin MongoDB configurado (la prueba de `/health` existente sigue en verde);
   - `dotnet build Ascenso.sln --configuration Release` sin advertencias nuevas.
 
 ## 4. Api
@@ -111,10 +120,10 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
   - la cola `s6.linea-tiempo-beca` con su *routing key* `DecisionRegistradaV1`;
   - el campo `becaId` en `DatosResumenJson` de `OFERTA_ACEPTADA`.
 
-  Agregar la fila `IConsultaLineaTiempoBeca` a `CATALOGO_PUERTOS_ADAPTADORES.csv`. Verificación: los CSV conservan el mismo número de columnas en cada fila.
-- [ ] 5.3 Crear `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md` con la sección RF-28 (cola, consumidor, rutas y condición de *broker*) y la tabla «Acuerdos pendientes con el equipo (antes de fusionar el PR)». La tabla tiene las columnas # · qué se acuerda · con quién · por qué · estado, y todos los estados en **Pendiente**:
-  1. Proyección `linea_tiempo_beca`, rutas `/api/v1/lineas-tiempo/*` y migración en S6. Con Daniel y Diego (base de S6) y Jesús (autor del patrón de proyector de RF-33). Por qué: es un servicio de otros integrantes.
-  2. Persistencia en tablas de `s6_comunicaciones` detrás de un puerto, en lugar de MongoDB (v1.3 §7.2, D-14, pendiente B7). Con todo el equipo. Por qué: se aparta de la letra del documento rector, con el mismo criterio que RF-33.
+  Agregar las filas `IConsultaLineaTiempo` e `IProyeccionLineaTiempo` (adaptador MongoDB) a `CATALOGO_PUERTOS_ADAPTADORES.csv`. Verificación: los CSV conservan el mismo número de columnas en cada fila.
+- [ ] 5.3 Crear `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md` (o, si RF-34 ya lo creó, agregar ahí) la sección RF-28 (cola, consumidor, rutas y condición de *broker*) y la tabla «Acuerdos pendientes con el equipo (antes de fusionar el PR)». La tabla tiene las columnas # · qué se acuerda · con quién · por qué · estado, y todos los estados en **Pendiente**:
+  1. Proyección `linea_tiempo_beca` en MongoDB y rutas `/api/v1/lineas-tiempo/*` en S6. Con Daniel y Diego (base de S6) y Jesús (autor del patrón de proyector de RF-33). Por qué: es un servicio de otros integrantes.
+  2. Primer uso de MongoDB en S6, compartido con RF-34: los paquetes `MongoDB.Driver` y `Testcontainers.MongoDb` y la conexión `LecturaMongo`. El cambio que se aplique primero los agrega y el otro los reutiliza (ADR-07, D-14; el pendiente B7 con el profesor sigue abierto). Con todo el equipo. Por qué: `Directory.Packages.props` y la configuración de S6 son compartidos.
   3. Ruta YARP `s6-lineas-tiempo`. Con todo el equipo. Por qué: el gateway es compartido.
   4. Cola propia `s6.linea-tiempo-beca`, independiente del futuro consumidor de `registro_decisiones` (HU-35.2). Con Jesús (RF-35). Por qué: los dos consumen `DecisionRegistradaV1` y no deben pisarse.
   5. Reproyección de decisiones publicadas antes de desplegar los consumidores de S6. Con Jesús y Leonel. Por qué: afecta también a HU-35.2 y a RF-36.
@@ -131,9 +140,9 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
 ## 6. Verificación integral
 
 - [ ] 6.1 Ejecutar `dotnet build Ascenso.sln --configuration Release`, `dotnet test Ascenso.sln --configuration Release --no-build` y `openspec validate --all --strict`. Verificación: compilación y pruebas en verde, y validación sin errores.
-- [ ] 6.2 Prueba manual con `docker compose` (Postgres y RabbitMQ), S4, S5 y S6 levantados. Pasos: aceptar una oferta, suspender la beca y registrar un reporte académico; después, consultar `GET /api/v1/lineas-tiempo/becas/{becaId}` por el gateway como coordinador y como becario. Verificación: se ven los eventos en orden, y se anotan en el PR la respuesta y el `actualizadoEnUtc`.
+- [ ] 6.2 Prueba manual con `docker compose` (Postgres, RabbitMQ y MongoDB), S4, S5 y S6 levantados. Pasos: aceptar una oferta, suspender la beca y registrar un reporte académico; después, consultar `GET /api/v1/lineas-tiempo/becas/{becaId}` por el gateway como coordinador y como becario. Verificación: se ven los eventos en orden, y se anotan en el PR la respuesta y el `actualizadoEnUtc`.
 
 ## Workflow follow-up
 
-- Antes de implementar, tener las respuestas o el visto bueno de las preguntas abiertas 1 a 5 de `design.md` y de los acuerdos de las tareas 5.3 y 5.4.
+- Las preguntas abiertas 1, 2, 4 y 5 de `design.md` quedaron aceptadas provisionalmente por el usuario el 17-dic-2026 y siguen abiertas para el cliente. La 3 (MongoDB) está resuelta. Antes de fusionar, cerrar los acuerdos de las tareas 5.3 y 5.4.
 - Archivar con `openspec archive consultar-linea-tiempo-beca` dentro del mismo PR, antes de fusionarlo, con los acuerdos marcados como **Acordado (fecha, quién)**.

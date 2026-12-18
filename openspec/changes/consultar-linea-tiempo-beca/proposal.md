@@ -17,7 +17,7 @@ Ya existen todos los productores. Ahora falta el consumidor y la consulta. Convi
 - **S6, proyección:** un proyector idempotente nuevo de `DecisionRegistrada.v1`:
   - consume las decisiones cuyo sujeto es una beca, y la aceptación de la oferta, que S4 registra sobre la postulación con el `becaId` en sus datos y que la línea de tiempo muestra como otorgamiento;
   - alimenta `linea_tiempo_beca`: una cabecera por beca, con su programa y su titular, y sus eventos;
-  - usa una cola propia y su propia marca Inbox.
+  - usa una cola propia y un Inbox idempotente en MongoDB.
 - **S6, consulta:** tres rutas públicas de solo lectura, publicadas por YARP:
   - listar las becas que el usuario puede consultar;
   - ver la línea de tiempo paginada de una beca, en orden cronológico;
@@ -57,7 +57,7 @@ No hay cambios **BREAKING**. No cambia ningún esquema de evento ni ninguna ruta
   - **S6** (`services/Ascenso.S6.ComunicacionesReporteria`), donde se implementa todo:
     - Domain: modelo de lectura y políticas;
     - Application: consultas MediatR y puerto de lectura;
-    - Infrastructure: proyector, *worker* RabbitMQ, tablas de proyección y migración EF Core;
+    - Infrastructure: proyector, *worker* RabbitMQ y adaptador MongoDB (colecciones `linea_tiempo_beca`, sus cabeceras y `lt_inbox`), sin migración EF Core;
     - Api: tres rutas GET.
 
     Es la base de Daniel y Diego (DDD v3.3 §2.2), así que hace falta su acuerdo.
@@ -66,6 +66,6 @@ No hay cambios **BREAKING**. No cambia ningún esquema de evento ni ninguna ruta
   - **S1, S2 y S3:** sin cambios.
 - **Gateway YARP** (compartido): una ruta nueva `/api/v1/lineas-tiempo/{**catch-all}` hacia S6.
 - **`Ascenso.Contracts`:** el código no cambia. Solo se documenta el campo `becaId` en `DatosResumenJson` de `OFERTA_ACEPTADA`. Por ser un contrato compartido, necesita el acuerdo del equipo.
-- **`Ascenso.SharedKernel` y `Ascenso.Messaging.Outbox`:** no se modifican. Se reutilizan `TipoDecision`, `InboxMessage`, `RabbitMqOptions` e `IRelojNegocio`.
-- **Persistencia de la proyección:** tablas en `s6_comunicaciones`, detrás de un puerto que también admite un adaptador MongoDB. Es el mismo criterio que ya usa RF-33 en S6. Se anota como decisión que debe confirmar el equipo (ver `design.md`).
+- **`Ascenso.SharedKernel` y `Ascenso.Messaging.Outbox`:** no se modifican. Se reutilizan `TipoDecision`, `RabbitMqOptions` e `IRelojNegocio`.
+- **Persistencia de la proyección:** MongoDB, decidido por el usuario el 17-dic-2026 (ADR-07, D-14, v1.3 §7.2), detrás del puerto `IConsultaLineaTiempo`. Es el primer uso de MongoDB en S6, compartido con RF-34 (`generar-reporte-institucional`): el cambio que se aplique primero agrega `MongoDB.Driver`, `Testcontainers.MongoDb` y la conexión `LecturaMongo`, y el otro los reutiliza.
 - **Frontend:** fuera de este cambio, igual que en los RF anteriores de S4. Las pantallas de HU-28.1 se planifican aparte.
