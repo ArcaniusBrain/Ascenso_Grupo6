@@ -24,7 +24,7 @@ Ver `proposal.md` (Why) para la motivación. Estado actual de S4 que condiciona 
 **Non-Goals:**
 - La salida de *Inactiva* hacia *Activa* o *Concluida* (`Beca.SalirDeInactiva`, C3, R28): la HU-27.2 la excluye y pertenece a HU-26.2.
 - Reactivar becas *Suspendida* por un motivo distinto a "Pausa" (Anexo B HU-27.2, pregunta 2).
-- El envío real de correos y avisos (RF-29, HU-29.1, Daniel) y la línea de tiempo (RF-28).
+- El envío real de correos y avisos (RF-29, HU-29.1, Daniel) y la línea de tiempo (RF-28). Las proyecciones de lectura de S6 se quedan en MongoDB (decisión del usuario del 17-dic-2026, ADR-07); este cambio no las toca: S6 solo consume los eventos de la decisión 6.
 - Consultar o proyectar en S4 la información académica de S5.
 - Actualizar en `referencia_programas` las otras condiciones de permanencia (promedio, horas, reportes) que trae el evento de S2: son de RF-15 (Leonel).
 - Pantallas del frontend (se planifican con el diseño de Figma en el cambio de frontend de S4).
@@ -158,11 +158,11 @@ Preguntas abiertas del Anexo B que este cambio **no** especifica:
 - **Anexo B HU-27.2 pregunta 2:** reactivación de becas *Suspendida* por un motivo distinto a "Pausa" (fuera de alcance).
 - **Anexo B HU-21.2 #3 / HU-26.2:** mecanismo de salida de *Inactiva* (fuera de alcance; la beca inactivada por pausa vencida lo usará).
 
-Decisiones que necesitan al usuario (cada una tiene un valor provisional en este diseño y cambiaría un escenario o un mensaje):
-- **D-1 · Inicio y duración aprobada:** la pausa empieza el día de la aprobación y la duración aprobada es la solicitada (decisión 1). ¿Confirmas, o el becario indica una fecha de inicio / el coordinador puede aprobar menos meses?
-- **D-2 · Varias solicitudes pendientes:** la HU no limita cuántas solicitudes pendientes puede tener una beca. Provisional: no se limita; al aprobar una, las demás fallan por FA-6 y el coordinador las rechaza. ¿Prefieres rechazar una segunda solicitud mientras haya una pendiente (y con qué mensaje)?
-- **D-3 · Duración no positiva:** la HU no fija mensaje para `duracionMeses <= 0`. Provisional: `422` con "La duración de la pausa debe ser de al menos 1 mes." ¿Lo apruebas?
-- **D-4 · Programa que no permite pausas (`0`, C17):** provisional, el mensaje de FA-1 con "(0 meses)". ¿Prefieres un mensaje propio, por ejemplo "Este programa no permite pausas."?
-- **D-5 · Programa sin duración máxima recibida en S4:** provisional, `503` con "No se pudo verificar la duración máxima de pausa del programa. Intenta más tarde." ¿Lo apruebas?
-- **D-6 · Tipos de decisión:** provisional, reutilizar `PAUSA` con `fase` (sin tocar el Shared Kernel). La alternativa son tipos nuevos (`PAUSA_SOLICITADA`, `PAUSA_RECHAZADA`, `VERIFICACION_NO_FAVORABLE`), que exigen acuerdo de todo el equipo.
-- **D-7 · Mensajes sin literal en la HU:** reactivar sin justificación (provisional: "Justifica la decisión sobre la pausa.", el de HU-27.1 FA-4) y aprobar una solicitud cuya beca ya no está *Activa* (FA-6; provisional: "La beca ya no está activa. No se puede aplicar la pausa.").
+Decisiones de diseño cerradas con el usuario (cambiaban un escenario o un mensaje; se aplican tal cual en specs y tasks):
+- **D-1 · Inicio y duración aprobada:** la pausa empieza el día de la aprobación y la duración aprobada es la solicitada (decisión 1). **Aceptado por el usuario (17-dic-2026).**
+- **D-2 · Varias solicitudes pendientes:** no se limita cuántas solicitudes pendientes puede tener una beca; al aprobar una, las demás fallan por FA-6 y el coordinador las rechaza. **Aceptado por el usuario (17-dic-2026).**
+- **D-3 · Duración no positiva:** `422` con "La duración de la pausa debe ser de al menos 1 mes." **Aceptado por el usuario (17-dic-2026).**
+- **D-4 · Programa que no permite pausas (`0`, C17):** se muestra el mensaje de FA-1 con "(0 meses)", sin mensaje propio. **Aceptado por el usuario (17-dic-2026).**
+- **D-5 · Programa sin duración máxima recibida en S4:** `503` con "No se pudo verificar la duración máxima de pausa del programa. Intenta más tarde." **Aceptado por el usuario (17-dic-2026).**
+- **D-6 · Tipos de decisión:** se reutiliza `TipoDecision.PAUSA` con `fase` (y `REACTIVACION` con `resultado`); no se toca el Shared Kernel. **Aceptado por el usuario (17-dic-2026).**
+- **D-7 · Mensajes sin literal en la HU:** reactivar sin justificación muestra "Justifica la decisión sobre la pausa." (el de HU-27.1 FA-4) y aprobar una solicitud cuya beca ya no está *Activa* (FA-6) muestra "La beca ya no está activa. No se puede aplicar la pausa." **Aceptado por el usuario (17-dic-2026).**

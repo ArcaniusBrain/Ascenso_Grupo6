@@ -2,7 +2,7 @@
 
 ## 0. Prerrequisitos
 
-- [ ] 0.1 Registrar en `design.md` (sección Open Questions) la respuesta del usuario a las decisiones D-1 a D-7 y ajustar `specs/becas/spec.md` si alguna cambia un mensaje o un escenario. Verificación: ninguna D-x queda como "provisional" y `openspec validate pausar-y-reactivar-beca --strict` pasa.
+- [x] 0.1 (Decisiones aceptadas el 17-dic-2026.) Registrar en `design.md` (sección Open Questions) la respuesta del usuario a las decisiones D-1 a D-7 y ajustar `specs/becas/spec.md` si alguna cambia un mensaje o un escenario. Verificación: ninguna D-x queda como "provisional" y `openspec validate pausar-y-reactivar-beca --strict` pasa.
 - [ ] 0.2 Rebasar `feat/pausar-y-reactivar-beca` sobre `main` cuando se fusione `feat/evaluar-cumplimiento-permanencia` (RF-25), para disponer de `CondicionesPermanenciaConfiguradasV1` en `building-blocks/Ascenso.Contracts/Eventos/EventosCatalogoFondosV1.cs`. Verificación: `git log main..HEAD` solo muestra commits de este cambio y `dotnet build Ascenso.sln --configuration Release` compila.
 
 ## 1. Domain
