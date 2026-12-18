@@ -3,6 +3,8 @@ using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Consentimientos;
 using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Repositorios;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.ConsolidadoInstitucional;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Mensajeria;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Procesamiento;
@@ -44,6 +46,9 @@ public static class DependencyInjection
                 });
             }
         });
+
+        services.AddLecturaMongo(configuration);
+        services.AddConsolidadoInstitucional(configuration);
 
         services.AddScoped<IConsentimientoDonanteRepository, ConsentimientoDonanteRepositoryEfCore>();
         services.AddScoped<ISolicitudReporteImpactoRepository, SolicitudReporteImpactoRepositoryEfCore>();

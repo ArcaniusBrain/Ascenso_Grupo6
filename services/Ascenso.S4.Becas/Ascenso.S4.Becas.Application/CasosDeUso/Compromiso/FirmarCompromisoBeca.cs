@@ -27,7 +27,8 @@ public sealed class FirmarCompromisoBecaHandler(
     IBecaRepository repositorio,
     IConsultaCompromisoPrograma consultaPrograma,
     IUnidadTrabajoBecas unidadTrabajo,
-    IRelojNegocio reloj)
+    IRelojNegocio reloj,
+    IOfertaRepository? ofertas = null)
     : IRequestHandler<FirmarCompromisoBecaCommand, CompromisoFirmadoDto>
 {
     public const string NombreEventoIntegracion = CrearBecaAlAceptar.EventoBecaActivada;
@@ -83,6 +84,11 @@ public sealed class FirmarCompromisoBecaHandler(
                 },
                 JsonOptions));
 
+        // RF-34: S6 enlaza la beca con la copia de su postulación (HU-34.1).
+        var postulacionId = ofertas is null
+            ? null
+            : (await ofertas.ObtenerPorIdAsync(beca.OfertaId, cancellationToken))?.PostulacionId;
+
         var evento = new EventoIntegracionSaliente(
             NombreEventoIntegracion,
             SchemaVersion: 1,
@@ -92,7 +98,8 @@ public sealed class FirmarCompromisoBecaHandler(
                 beca.PostulanteId,
                 beca.ProgramaId,
                 codigoPeriodo,
-                beca.UniversidadId),
+                beca.UniversidadId,
+                postulacionId),
             correlationId,
             ahoraUtc);
 

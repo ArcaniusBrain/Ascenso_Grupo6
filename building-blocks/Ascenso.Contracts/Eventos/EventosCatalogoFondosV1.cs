@@ -42,3 +42,12 @@ public sealed record CompromisoRequeridoV1(
     bool ExigeCompromiso,
     string? CondicionesCompromiso,
     DateTimeOffset ActualizadoEnUtc);
+
+/// <summary>
+/// Periodo registrado en el calendario académico (HU-38.1). S6 lo proyecta para saber qué periodos existen,
+/// incluidos los anteriores al actual, en el reporte institucional (HU-34.1 FA-4).
+/// </summary>
+public sealed record PeriodoAbiertoV1(
+    Guid CalendarioId,
+    string CodigoPeriodo,
+    DateTimeOffset AbiertoEnUtc);

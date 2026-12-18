@@ -223,9 +223,8 @@ public sealed class CalendarioAcademicoApiTests
         // Verificar Outbox en SQLite real: exactamente 2 eventos PeriodoMarcadoActual.v1
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CatalogoFondosDbContext>();
-        var mensajes = await db.OutboxMessages.ToListAsync();
+        var mensajes = await db.OutboxMessages.Where(m => m.EventType == "PeriodoMarcadoActual.v1").ToListAsync();
         Assert.Equal(2, mensajes.Count);
-        Assert.All(mensajes, m => Assert.Equal("PeriodoMarcadoActual.v1", m.EventType));
 
         var ultimoPayload = JsonSerializer.Deserialize<PeriodoMarcadoActualV1>(
             mensajes.Single(m => m.CorrelationId == op2).PayloadJson,
@@ -350,5 +349,22 @@ public sealed class CalendarioAcademicoApiTests
                 _conexion.Dispose();
             }
         }
+    }
+
+    [Fact]
+    public async Task RF34_AbrirPeriodo_PublicaPeriodoAbierto_EnElOutbox()
+    {
+        await using var factory = new CatalogoFondosApiFactory();
+        using var client = factory.CreateClient();
+
+        var resp = await client.SendAsync(CrearSolicitud(HttpMethod.Post, "/api/v1/periodos", "DIRECCION", new AbrirPeriodoRequest("2026-1")));
+        Assert.True(resp.IsSuccessStatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CatalogoFondosDbContext>();
+        var mensaje = Assert.Single(await db.OutboxMessages.Where(m => m.EventType == "PeriodoAbierto.v1").ToListAsync());
+        var payload = JsonSerializer.Deserialize<PeriodoAbiertoV1>(mensaje.PayloadJson, JsonOptions);
+        Assert.Equal("2026-1", payload!.CodigoPeriodo);
+        Assert.NotEqual(Guid.Empty, payload.CalendarioId);
     }
 }

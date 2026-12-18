@@ -1,0 +1,19 @@
+# Integración del Equipo — S3 · Postulación y Evaluación (`Ascenso.S3.PostulacionEvaluacion`)
+
+Este documento registra cómo se conecta el trabajo de otros integrantes con S3 (dueños: Daniel y Diego, `DDD_v3.3.md` §2.2).
+
+---
+
+## `RF-34` · Reporte consolidado institucional (S6, Sebas)
+
+S3 publica `PostulacionRecibida.v1` al crear la postulación, con la universidad y la carrera de la copia del perfil (`CopiaPerfil`). Con eso, S6 cuenta los postulantes por periodo, universidad y carrera (`HU-34.1`). El evento no lleva cédula ni datos socioeconómicos. Ver `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Evento nuevo `PostulacionRecibidaV1` en `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Pendiente** |
+| 2 | Publicar `PostulacionRecibida.v1` por Outbox desde `CrearPostulacionHandler`, en la misma transacción, sin cambios de dominio ni migración (fila 3 de S6) | Daniel y Diego | El cambio vive en S3. | **Pendiente** |
+| 3 | Alinear el texto de `CopiaPerfil.Carrera` con el nombre de `CarreraElegible` de los convenios de S2, o agregar su identificador a la copia (fila 3 de S6) | Daniel y Diego | S6 compara la carrera por nombre normalizado; un texto distinto al del convenio no aparece en el desglose por carrera. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.

@@ -37,6 +37,8 @@ Una nueva propiedad opcional mantiene compatibilidad; cambiar el significado o e
 | `CostoMatriculaVigente.v1` | S2 | S4 | Proyectar el costo vigente por universidad y periodo (C2) |
 | `CompromisoRequerido.v1` | S2 | S4 | Proyectar en `s4_becas.referencia_programas` si el programa exige compromiso y sus condiciones vigentes (RF-17, HU-17.1 → HU-17.2), separado de las condiciones de permanencia |
 | `SugerenciaListaEspera.v1` | S3 | S6 | Notificar al coordinador el siguiente elegible sugerido; S6 no decide |
+| `PostulacionRecibida.v1` | S3 | S6 | Proyectar en `ci_postulaciones` (MongoDB) la postulación con la universidad y la carrera de la copia del perfil, para el reporte institucional (HU-34.1). Sin cédula ni datos socioeconómicos |
+| `PeriodoAbierto.v1` | S2 | S6 | Proyectar en `ci_periodos` todos los periodos del calendario, no solo el actual (HU-34.1 FA-4) |
 | `DecisionRegistrada.v1` | S1, S2, S3, S4, S5 | S6 | Proyectar de forma idempotente `registro_decisiones` (HU-35.2) y `linea_tiempo_beca` (HU-28.1) sin cruzar schemas (ADR-05, ADR-12) |
 
 Consulte `04_MATRICES/MAPEO_34_EVENTOS_DOMINIO.csv` para los 34 eventos del DDD. **No todos se exponen en RabbitMQ**; el dominio registra y el módulo decide si existe un hecho externo relevante.
@@ -88,3 +90,10 @@ Consulte `04_MATRICES/MAPEO_34_EVENTOS_DOMINIO.csv` para los 34 eventos del DDD.
 - HU-32.1: `POST /api/v1/consultas` usa `RegistrarConsultaCommand`, que antes no tenía ruta.
 - Se retira `ReservaResponse` del contrato público porque pertenece al contrato interno.
 - Eventos catalogados en `04_MATRICES/CATALOGO_EVENTOS_INTEGRACION.csv`: `CostoMatriculaVigente`, `SugerenciaListaEspera` y `LoteAcademicoRecibido`. Este último es interno de S5 y no sale por RabbitMQ hacia otros servicios.
+
+
+## Coherencia RF-34 (HU-34.1, reporte institucional)
+
+- Nuevos `PostulacionRecibida.v1` (S3 → S6: `postulacionId`, `postulanteId`, `programaId`, `cicloId`, `codigoPeriodo`, `universidadId`, `carrera`, `recibidaEnUtc`) y `PeriodoAbierto.v1` (S2 → S6: `calendarioId`, `codigoPeriodo`, `abiertoEnUtc`).
+- Propiedades opcionales nuevas, compatibles con v1 (los mensajes anteriores se leen con `null`): `postulacionId` en `BecaActivada.v1`, y `codigoPeriodo` en `BecaSuspendida.v1`, `BecaRevocada.v1`, `BecaInactivada.v1`, `PagoConfirmado.v1`, `PagoFallido.v1` y `PagoDevuelto.v1`.
+- S6 los consume en la cola `s6.consolidado-institucional` (Inbox `ci_inbox`) junto con `PeriodoMarcadoActual.v1` y `AporteRegistrado.v1`, y escribe solo las colecciones `ci_*` de MongoDB. Cuando falta `codigoPeriodo`, ubica el hecho en el periodo que tenía como actual en `occurredAtUtc`.

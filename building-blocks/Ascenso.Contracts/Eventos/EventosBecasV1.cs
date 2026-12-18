@@ -45,19 +45,23 @@ public sealed record OfertaExpiradaV1(
 /// <summary>
 /// Beca activada o reanudada (HU-16.1, HU-21.2). <c>UniversidadId</c> es opcional (compatible con v1):
 /// S5 lo usa para autorizar al enlace de universidad sobre los becarios de su universidad (HU-24.2).
-/// Los mensajes publicados antes de agregarlo lo deserializan como <c>null</c>.
+/// <c>PostulacionId</c> es opcional (compatible con v1): S6 enlaza la beca con la copia de su postulación
+/// para desglosar el reporte institucional por universidad y carrera (HU-34.1).
+/// Los mensajes publicados antes de agregarlos los deserializan como <c>null</c>.
 /// </summary>
 public sealed record BecaActivadaV1(
     Guid BecaId,
     Guid PostulanteId,
     Guid ProgramaId,
     string CodigoPeriodo,
-    Guid? UniversidadId = null);
+    Guid? UniversidadId = null,
+    Guid? PostulacionId = null);
 
 /// <summary>
 /// Beca suspendida (HU-21.1). <c>FechaRevision</c> nula significa suspensión indefinida.
 /// <c>Motivo</c> y <c>AccionRequerida</c> son opcionales (compatibles con v1) y permiten a S6 incluir
 /// el motivo en el correo al becario, como confirmó el cliente.
+/// <c>CodigoPeriodo</c> es opcional (compatible con v1): periodo en que ocurre, para el reporte institucional (HU-34.1).
 /// </summary>
 public sealed record BecaSuspendidaV1(
     Guid BecaId,
@@ -66,7 +70,8 @@ public sealed record BecaSuspendidaV1(
     string TipoSuspension,
     DateOnly? FechaRevision,
     string? Motivo = null,
-    string? AccionRequerida = null);
+    string? AccionRequerida = null,
+    string? CodigoPeriodo = null);
 
 /// <summary>
 /// Llegó la fecha de revisión (UTC-4) de una suspensión que sigue vigente (HU-21.3). S6 avisa al
@@ -80,19 +85,33 @@ public sealed record RevisionSuspensionAlcanzadaV1(
     string Motivo,
     DateOnly FechaRevision);
 
+/// <summary>
+/// Beca revocada (HU-22.1). <c>CodigoPeriodo</c> es opcional (compatible con v1): periodo en que ocurre,
+/// para el reporte institucional (HU-34.1).
+/// </summary>
 public sealed record BecaRevocadaV1(
     Guid BecaId,
     Guid PostulanteId,
     Guid ProgramaId,
     decimal MontoNoDesembolsado,
-    string Moneda);
+    string Moneda,
+    string? CodigoPeriodo = null);
 
+/// <summary>
+/// Beca inactiva (C3). <c>CodigoPeriodo</c> es opcional (compatible con v1): periodo para el que queda
+/// inactiva, para el reporte institucional (HU-34.1).
+/// </summary>
 public sealed record BecaInactivadaV1(
     Guid BecaId,
     Guid PostulanteId,
     Guid ProgramaId,
-    string Motivo);
+    string Motivo,
+    string? CodigoPeriodo = null);
 
+/// <summary>
+/// Pago confirmado de un desembolso (HU-20.1). <c>CodigoPeriodo</c> es opcional (compatible con v1):
+/// periodo del desembolso, para el reporte institucional (HU-34.1).
+/// </summary>
 public sealed record PagoConfirmadoV1(
     Guid BecaId,
     Guid ProgramaId,
@@ -101,16 +120,25 @@ public sealed record PagoConfirmadoV1(
     decimal Monto,
     string Moneda,
     string Destinatario,
-    DateOnly FechaPago);
+    DateOnly FechaPago,
+    string? CodigoPeriodo = null);
 
+/// <summary>
+/// Pago confirmado que se marca como fallido (HU-20.2). <c>CodigoPeriodo</c> es opcional (compatible con v1).
+/// </summary>
 public sealed record PagoFallidoV1(
     Guid BecaId,
     Guid DesembolsoId,
     Guid PagoId,
-    string Motivo);
+    string Motivo,
+    string? CodigoPeriodo = null);
 
+/// <summary>
+/// Pago confirmado que se marca como devuelto (HU-20.2). <c>CodigoPeriodo</c> es opcional (compatible con v1).
+/// </summary>
 public sealed record PagoDevueltoV1(
     Guid BecaId,
     Guid DesembolsoId,
     Guid PagoId,
-    string Motivo);
+    string Motivo,
+    string? CodigoPeriodo = null);

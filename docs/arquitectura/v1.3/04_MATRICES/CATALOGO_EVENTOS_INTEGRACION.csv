@@ -4,7 +4,7 @@ ProgramaCreado,S2,S2,"Crear presupuesto, auditado",Interno/Integración versiona
 AporteRegistrado,S2,"S2, S6","Registrar aporte en presupuesto, reportería",Idempotente
 CicloPublicado,S3,"S2, S6",Registrar cupo de ciclo y visibilidad,Idempotente
 PeriodoEvaluacionAbierto,S3,"S2, S6","Congelar rúbrica, enviar aviso",Evitar duplicidad
-PostulacionRecibida,S3,S6,Notificación y panel,Sin PII excesiva
+PostulacionRecibida,S3,S6,"Notificación, panel y ci_postulaciones del reporte institucional con universidad y carrera de la copia del perfil (HU-34.1)",Sin PII excesiva: sin cédula ni datos socioeconómicos
 DocumentosCompletados,S3,S3,Verificación en segundo plano,Interno
 PostulacionConsolidada,S3,S6,Proyección ranking,No decidir selección desde read DB
 OfertaEmitida,S4,"S2, S3, S6","Vincular reserva, postulación y correo",Clave ofertaId
@@ -24,3 +24,4 @@ CompromisoRequerido,S2,S4,Proyectar en S4 si el programa exige compromiso del be
 SugerenciaListaEspera,S3,S6,Notificar al coordinador el siguiente elegible sugerido tras una oferta expirada o rechazada,S6 solo notifica; la sugerencia se calcula en S3 y no decide la selección
 LoteAcademicoRecibido,S5,S5,Procesar en segundo plano las filas del lote universitario (HU-24.3),Interno; idempotente por loteId
 DecisionRegistrada,"S1, S2, S3, S4, S5",S6,"Proyectar registro_decisiones (HU-35.2) y linea_tiempo_beca (HU-28.1) de forma idempotente vía Inbox","Emitido en la misma transacción que Agregado + RegistroDecision (D-6, ADR-12); UUIDs opacos sin cuentas bancarias ni PII prohibida"
+PeriodoAbierto,S2,S6,Proyectar en ci_periodos todos los periodos del calendario para el reporte institucional (HU-34.1 FA-4),Idempotente por códigoPeriodo

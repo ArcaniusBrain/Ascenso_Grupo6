@@ -3080,6 +3080,116 @@ components:
         mensaje:
           type: string
           example: Reporte académico de Pedro Gómez entregado tarde (2026-2)
+    TipoDesgloseInstitucional:
+      type: string
+      description: Dimensión del desglose del reporte consolidado institucional (HU-34.1).
+      enum:
+      - NINGUNO
+      - PERIODO
+      - UNIVERSIDAD
+      - CARRERA
+    SolicitarReporteInstitucionalRequest:
+      type: object
+      description: >-
+        Solicitud del reporte consolidado institucional (RF-34, HU-34.1). `valor` es el código de periodo, el
+        identificador de la universidad o el nombre de la carrera, según `desglose`; se omite con NINGUNO.
+      properties:
+        desglose:
+          $ref: '#/components/schemas/TipoDesgloseInstitucional'
+        valor:
+          type:
+          - string
+          - 'null'
+          example: 2026-1
+    MontoPorMoneda:
+      type: object
+      required:
+      - moneda
+      - monto
+      properties:
+        moneda:
+          type: string
+          example: USD
+        monto:
+          type: number
+          example: 12000
+    CifrasConsolidadoInstitucional:
+      type: object
+      description: >-
+        Cifras del consolidado. En el desglose por universidad o carrera, los presupuestos son nulos y
+        `motivoSinDesgloseMonetario` explica por qué (Anexo B HU-34.1 #3, valor provisional).
+      required:
+      - totalPostulantes
+      - becariosActivos
+      - actualizadoEnUtc
+      properties:
+        totalPostulantes:
+          type: integer
+        becariosActivos:
+          type: integer
+        presupuestoGestionado:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/MontoPorMoneda'
+        presupuestoDesembolsado:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/MontoPorMoneda'
+        mensajeSinDatos:
+          type:
+          - string
+          - 'null'
+          example: No hay datos para la carrera Arquitectura.
+        motivoSinDesgloseMonetario:
+          type:
+          - string
+          - 'null'
+        actualizadoEnUtc:
+          type: string
+          format: date-time
+    ReporteInstitucionalDto:
+      type: object
+      required:
+      - solicitudId
+      - estado
+      - desglose
+      - solicitadoEnUtc
+      properties:
+        solicitudId:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+          enum:
+          - PREPARANDO
+          - LISTO
+          - FALLIDO
+        mensaje:
+          type:
+          - string
+          - 'null'
+          example: El reporte se está preparando.
+        desglose:
+          $ref: '#/components/schemas/TipoDesgloseInstitucional'
+        valorDesglose:
+          type:
+          - string
+          - 'null'
+        solicitadoEnUtc:
+          type: string
+          format: date-time
+        completadoEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cifras:
+          oneOf:
+          - $ref: '#/components/schemas/CifrasConsolidadoInstitucional'
+          - type: 'null'
 paths:
   /api/v1/tipos-usuario:
     get:
@@ -7400,6 +7510,108 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '404':
           description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes/institucional:
+    post:
+      tags:
+      - S6
+      summary: Solicitar el reporte consolidado institucional por periodo, universidad o carrera (HU-34.1)
+      description: >-
+        Solo DIRECCION. Responde de inmediato con "El reporte se está preparando." y lo calcula en segundo plano
+        sobre las proyecciones de lectura de S6 (MongoDB), sin bloquear la operación diaria. Un periodo que no
+        está en el calendario académico responde 404 con código PERIODO_INEXISTENTE. Sin la base de lectura
+        configurada responde 503 con código LECTURA_NO_DISPONIBLE.
+      operationId: SolicitarReporteInstitucional
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitarReporteInstitucionalRequest'
+      responses:
+        '202':
+          description: Reporte en preparación en segundo plano
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteInstitucionalDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Lectura MongoDB no configurada (LECTURA_NO_DISPONIBLE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes/institucional/{solicitudId}:
+    get:
+      tags:
+      - S6
+      summary: Consultar el estado o las cifras del reporte consolidado institucional (HU-34.1)
+      description: Solo DIRECCION. PREPARANDO, LISTO (con cifras y actualizadoEnUtc) o FALLIDO.
+      operationId: ConsultarReporteInstitucional
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: solicitudId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Estado y cifras del reporte
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteInstitucionalDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Lectura MongoDB no configurada (LECTURA_NO_DISPONIBLE)
           content:
             application/problem+json:
               schema:

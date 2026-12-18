@@ -1,3 +1,4 @@
+using Ascenso.Contracts.Eventos;
 using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Postulantes;
 using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
 using Ascenso.S3.PostulacionEvaluacion.Domain.Agregados;
@@ -25,6 +26,9 @@ public sealed class CrearPostulacionHandler : IRequestHandler<CrearPostulacionCo
     public const string ServicioOrigen = "Ascenso.S3.PostulacionEvaluacion";
     public const string CodigoServicioBeneficiosNoDisponible = "SERVICIO_BENEFICIOS_NO_DISPONIBLE";
 
+    /// <summary>Evento para el reporte institucional de S6 (RF-34, HU-34.1).</summary>
+    public const string NombreEventoIntegracion = "PostulacionRecibida.v1";
+
     private readonly IPostulanteRepository _postulanteRepo;
     private readonly ICicloPostulacionRepository _cicloRepo;
     private readonly IPostulacionRepository _postulacionRepo;
@@ -32,6 +36,7 @@ public sealed class CrearPostulacionHandler : IRequestHandler<CrearPostulacionCo
     private readonly IConsultaBeneficiosPersona _consultaBeneficios;
     private readonly IUnidadAtomicaPostulacionEvaluacion _unidadAtomica;
     private readonly IRelojNegocio _reloj;
+    private readonly IEscritorOutboxPostulacionEvaluacion? _outbox;
 
     public CrearPostulacionHandler(
         IPostulanteRepository postulanteRepo,
@@ -40,7 +45,8 @@ public sealed class CrearPostulacionHandler : IRequestHandler<CrearPostulacionCo
         IConsultorCatalogoS2 catalogoS2,
         IConsultaBeneficiosPersona consultaBeneficios,
         IUnidadAtomicaPostulacionEvaluacion unidadAtomica,
-        IRelojNegocio reloj)
+        IRelojNegocio reloj,
+        IEscritorOutboxPostulacionEvaluacion? outbox = null)
     {
         _postulanteRepo = postulanteRepo;
         _cicloRepo = cicloRepo;
@@ -49,6 +55,7 @@ public sealed class CrearPostulacionHandler : IRequestHandler<CrearPostulacionCo
         _consultaBeneficios = consultaBeneficios;
         _unidadAtomica = unidadAtomica;
         _reloj = reloj;
+        _outbox = outbox;
     }
 
     public async Task<PostulacionDto> Handle(CrearPostulacionCommand request, CancellationToken cancellationToken)
@@ -164,6 +171,29 @@ public sealed class CrearPostulacionHandler : IRequestHandler<CrearPostulacionCo
         await _unidadAtomica.ConfirmarConDecisionAsync(async ct =>
         {
             await _postulacionRepo.AgregarAsync(postulacion, ct);
+
+            // RF-34: universidad y carrera de la copia del perfil, sin cédula ni datos socioeconómicos.
+            // Va en la misma transacción que la postulación y su RegistroDecision (ADR-12, ADR-13).
+            if (_outbox is not null)
+            {
+                await _outbox.RegistrarEventoAsync(
+                    Guid.NewGuid(),
+                    NombreEventoIntegracion,
+                    schemaVersion: 1,
+                    new PostulacionRecibidaV1(
+                        postulacion.Id,
+                        postulacion.PostulanteId,
+                        postulacion.ProgramaId,
+                        ciclo.Id,
+                        ciclo.CodigoPeriodo.Valor,
+                        postulacion.CopiaPerfil.UniversidadId,
+                        postulacion.CopiaPerfil.Carrera,
+                        ahoraUtc),
+                    correlationId,
+                    causationId: correlationId,
+                    occurredAtUtc: ahoraUtc,
+                    ct: ct);
+            }
 
             return RegistroDecision.Crear(
                 tipo: TipoDecision.POSTULACION_RECIBIDA,

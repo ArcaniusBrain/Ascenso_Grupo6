@@ -1,7 +1,7 @@
 ﻿Evento del DDD,Servicio de origen,Interesados,Visibilidad propuesta,Fuente
-PeriodoAbierto,S2,S6,integracion,DDD_V3.2.md §16.2
+PeriodoAbierto,S2,S6,integracion (PeriodoAbierto.v1; RF-34),DDD_V3.2.md §16.2
 ProgramaCreado,S2,S2;S3;S6,interno + integracion resumida,DDD_V3.2.md §16.2
-PostulacionRecibida,S3,S6,integracion,DDD_V3.2.md §16.2
+PostulacionRecibida,S3,S6,integracion (PostulacionRecibida.v1; RF-34),DDD_V3.2.md §16.2
 DocumentosCompletados,S3,S3,interno,DDD_V3.2.md §16.2
 PostulacionVerificada,S3,S6,integracion,DDD_V3.2.md §16.2
 CicloPublicado,S3,S2;S6,integracion,DDD_V3.2.md §16.2

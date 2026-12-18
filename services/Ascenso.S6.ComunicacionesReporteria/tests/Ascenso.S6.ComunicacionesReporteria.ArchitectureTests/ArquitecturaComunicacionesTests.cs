@@ -34,7 +34,9 @@ public sealed class ArquitecturaComunicacionesTests
         "Ascenso.Messaging.Outbox",
         "Microsoft.EntityFrameworkCore",
         "Microsoft.AspNetCore",
-        "Npgsql"
+        "Npgsql",
+        "MongoDB",
+        "RabbitMQ"
     ];
 
     [Fact]
