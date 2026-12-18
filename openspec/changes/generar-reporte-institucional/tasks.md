@@ -52,16 +52,16 @@
 
 ## 4. Infrastructure (S6)
 
-- [ ] 4.1 Si `consultar-linea-tiempo-beca` (RF-28) no los agregó antes, agregar `MongoDB.Driver` y `Testcontainers.MongoDb` a `Directory.Packages.props` y referenciarlos solo en `S6.Infrastructure` y en las pruebas de integración de S6. Si ya están, reutilizar sus referencias y la conexión sin duplicarlas (design D2). Agregar las opciones `LecturaMongo` (`ConnectionString`, `Database`) en `appsettings.json` sin secretos y las variables en `deploy/.env.example` (`S6_MONGO_CONNECTION_STRING`). Verificación: `dotnet build` en verde y `git grep` sin credenciales reales.
-- [ ] 4.2 Adaptador `ProyeccionConsolidadoMongo`: colecciones `ci_*` y `consolidado_institucional`, con índices creados al arrancar (design D2). Verificación: prueba de integración con `Testcontainers.MongoDb` que crea y consulta los índices.
-- [ ] 4.3 `ProyectorConsolidadoInstitucional`: upserts idempotentes por clave natural, transiciones con `$addToSet` por `eventId`, incidencia irreversible del pago, respaldo del periodo por `marcadoActualDesdeUtc` y `ci_inbox` escrito después del efecto (design D3/D4). Verificación: pruebas de integración contra Mongo:
+- [x] 4.1 Si `consultar-linea-tiempo-beca` (RF-28) no los agregó antes, agregar `MongoDB.Driver` y `Testcontainers.MongoDb` a `Directory.Packages.props` y referenciarlos solo en `S6.Infrastructure` y en las pruebas de integración de S6. Si ya están, reutilizar sus referencias y la conexión sin duplicarlas (design D2). Agregar las opciones `LecturaMongo` (`ConnectionString`, `Database`) en `appsettings.json` sin secretos y las variables en `deploy/.env.example` (`S6_MONGO_CONNECTION_STRING`). Verificación: `dotnet build` en verde y `git grep` sin credenciales reales.
+- [x] 4.2 Adaptador `ProyeccionConsolidadoMongo`: colecciones `ci_*` y `consolidado_institucional`, con índices creados al arrancar (design D2). Verificación: prueba de integración con `Testcontainers.MongoDb` que crea y consulta los índices.
+- [x] 4.3 `ProyectorConsolidadoInstitucional`: upserts idempotentes por clave natural, transiciones con `$addToSet` por `eventId`, incidencia irreversible del pago, respaldo del periodo por `marcadoActualDesdeUtc` y `ci_inbox` escrito después del efecto (design D3/D4). Verificación: pruebas de integración contra Mongo:
   - Duplicado omitido.
   - Reproceso tras caída simulada entre el efecto y el Inbox sin doble conteo.
   - `PagoFallido` antes y después de `PagoConfirmado`.
   - Mensaje sin `CodigoPeriodo`.
-- [ ] 4.4 Consumidor RabbitMQ `ConsumidorConsolidadoInstitucionalRabbitMqWorker` (cola `s6.consolidado-institucional`, routing keys de los 11 eventos de design D2), inactivo si `RabbitMq:Host` está vacío, como el de `RF-33`. Verificación: prueba de arranque sin broker y prueba del despacho por `eventType`.
-- [ ] 4.5 Cola `Channel<Guid>` y `ProcesadorReportesInstitucionalesWorker`, que vuelve a encolar las solicitudes `PREPARANDO` al arrancar. Verificación: prueba de integración en la que una solicitud pasa a `LISTO`, y otra en la que se reencola tras reiniciar.
-- [ ] 4.6 Registrar todo en `DependencyInjection.cs` y extender `ArquitecturaComunicacionesTests` (`Domain`/`Application` sin `MongoDB.*`). Verificación: `dotnet test` de S6 en verde.
+- [x] 4.4 Consumidor RabbitMQ `ConsumidorConsolidadoInstitucionalRabbitMqWorker` (cola `s6.consolidado-institucional`, routing keys de los 11 eventos de design D2), inactivo si `RabbitMq:Host` está vacío, como el de `RF-33`. Verificación: prueba de arranque sin broker y prueba del despacho por `eventType`.
+- [x] 4.5 Cola `Channel<Guid>` y `ProcesadorReportesInstitucionalesWorker`, que vuelve a encolar las solicitudes `PREPARANDO` al arrancar. Verificación: prueba de integración en la que una solicitud pasa a `LISTO`, y otra en la que se reencola tras reiniciar.
+- [x] 4.6 Registrar todo en `DependencyInjection.cs` y extender `ArquitecturaComunicacionesTests` (`Domain`/`Application` sin `MongoDB.*`). Verificación: `dotnet test` de S6 en verde.
 
 ## 5. Api (S6)
 
