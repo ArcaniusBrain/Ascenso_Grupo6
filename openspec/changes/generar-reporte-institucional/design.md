@@ -49,7 +49,9 @@ Base `ascenso_lectura` (la de `docker-compose`), con estas colecciones con prefi
 | `consolidado_institucional` | `solicitudId` | Solicitud, estado (`PREPARANDO`/`LISTO`/`FALLIDO`), criterio de desglose, cifras, `actualizadoEnUtc` | Caso de uso y worker |
 
 - **Por qué hechos y no contadores incrementales:** el Anexo A pide que «activo» sea derivado y no una marca que pueda desincronizarse. Con hechos, el reporte se recalcula completo desde datos idempotentes, el desorden de llegada no corrompe nada y los desgloses se combinan sin multiplicar contadores. Alternativa descartada: contadores atómicos por (periodo, universidad, carrera). Un reenvío fuera de orden los descuadra y la HU no exige tiempo real (eso es `RF-40`).
-- **Alternativa descartada: PostgreSQL como en `RF-33`.** Contradice `ADR-07`/`D-14` y `CLAUDE.md`. La v1.3 §7.2 descarta expresamente la lectura en PostgreSQL.
+- **Alternativa descartada: PostgreSQL como en `RF-33`.** Contradice `ADR-07`/`D-14` y `CLAUDE.md`. La v1.3 §7.2 descarta expresamente la lectura en PostgreSQL. **El usuario confirmó MongoDB para las proyecciones nuevas de S6 (17-dic-2026).**
+- **Adaptador compartido con `RF-28`:** `consultar-linea-tiempo-beca` (rama `feat/consultar-linea-tiempo-beca`) también proyecta en MongoDB. El cambio que se aplique primero (RF-28 o RF-34) agrega a S6 `MongoDB.Driver`, `Testcontainers.MongoDb`, las opciones `LecturaMongo` y el registro de la conexión, y el otro los reutiliza sin duplicarlos.
+- **Fuera de este cambio:** migrar a MongoDB las proyecciones de `RF-33` (hoy en PostgreSQL). Queda solo como acuerdo pendiente con Jesús; ninguna tarea de este cambio la implementa.
 
 ### D3. Idempotencia sin transacción distribuida
 MongoDB standalone (`docker-compose`) no ofrece transacciones de varios documentos. Por eso cada efecto es idempotente por construcción:
@@ -135,12 +137,12 @@ Todas son propiedades opcionales al final del `record`, con valor por defecto `n
 
 ## Open Questions
 
-Preguntas del Anexo B (`HU-34.1`) que **no** se especifican en `specs/`. Mientras no se respondan, la implementación usa los valores provisionales de D5/D6, tomados de los escenarios de la HU:
+Preguntas del Anexo B (`HU-34.1`) que **no** se especifican en `specs/`. Los valores provisionales de D5/D6, tomados de los escenarios de la HU, están **aceptados provisionalmente por el usuario (17-dic-2026)** y son los que usa la implementación. Siguen abiertas como preguntas para el cliente: si responde otra cosa, se cambia `PoliticaConteoConsolidado` y sus pruebas.
 
-1. **Anexo B HU-34.1 #1:** ¿«becario activo» usa la definición amplia de S6 (*Otorgada*, *Activa*, *Suspendida*, *Renovada*) o la estricta (solo *Activa*)? Provisional: estricta.
-2. **Anexo B HU-34.1 #2:** ¿«total de postulantes» cuenta personas (deduplicadas por cédula) o postulaciones? Provisional: personas.
-3. **Anexo B HU-34.1 #3:** ¿cómo se desglosa por universidad y carrera el presupuesto, que se asigna por programa? Provisional: no se desglosa (solo conteos).
-4. **Anexo B HU-34.1 #4:** ¿tamaño mínimo de grupo para no identificar a una persona? Provisional: sin supresión.
-5. **Anexo B HU-34.1 #5:** ¿«becarios activos» cuenta personas o becas? Provisional: personas.
-6. **Anexo B HU-34.1 #6 / R22 (por confirmar):** ¿una actualización del perfil cambia la postulación ya enviada y su desglose? Provisional: se usa la copia al enviar; si S3 llegara a publicar una corrección de la copia, se proyectaría en otro cambio.
-7. **Interpretación del equipo, por confirmar:** una postulación retirada o rechazada sigue contando como postulante de su periodo (la HU no la excluye).
+1. **Anexo B HU-34.1 #1:** ¿«becario activo» usa la definición amplia de S6 (*Otorgada*, *Activa*, *Suspendida*, *Renovada*) o la estricta (solo *Activa*)? Valor: estricta. Aceptado provisionalmente por el usuario (17-dic-2026).
+2. **Anexo B HU-34.1 #2:** ¿«total de postulantes» cuenta personas (deduplicadas por cédula) o postulaciones? Valor: personas. Aceptado provisionalmente por el usuario (17-dic-2026).
+3. **Anexo B HU-34.1 #3:** ¿cómo se desglosa por universidad y carrera el presupuesto, que se asigna por programa? Valor: no se desglosa (solo conteos). Aceptado provisionalmente por el usuario (17-dic-2026).
+4. **Anexo B HU-34.1 #4:** ¿tamaño mínimo de grupo para no identificar a una persona? Valor: sin supresión. Aceptado provisionalmente por el usuario (17-dic-2026).
+5. **Anexo B HU-34.1 #5:** ¿«becarios activos» cuenta personas o becas? Valor: personas. Aceptado provisionalmente por el usuario (17-dic-2026).
+6. **Anexo B HU-34.1 #6 / R22 (por confirmar):** ¿una actualización del perfil cambia la postulación ya enviada y su desglose? Valor: se usa la copia al enviar; si S3 llegara a publicar una corrección de la copia, se proyectaría en otro cambio. Aceptado provisionalmente por el usuario (17-dic-2026).
+7. **Interpretación del equipo, por confirmar con el cliente:** una postulación retirada o rechazada sigue contando como postulante de su periodo (la HU no la excluye). Aceptado provisionalmente por el usuario (17-dic-2026).

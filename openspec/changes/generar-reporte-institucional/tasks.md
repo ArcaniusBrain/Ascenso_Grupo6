@@ -52,7 +52,7 @@
 
 ## 4. Infrastructure (S6)
 
-- [ ] 4.1 Agregar `MongoDB.Driver` y `Testcontainers.MongoDb` a `Directory.Packages.props` y referenciarlos solo en `S6.Infrastructure` y en las pruebas de integración de S6. Agregar las opciones `LecturaMongo` (`ConnectionString`, `Database`) en `appsettings.json` sin secretos y las variables en `deploy/.env.example` (`S6_MONGO_CONNECTION_STRING`). Verificación: `dotnet build` en verde y `git grep` sin credenciales reales.
+- [ ] 4.1 Si `consultar-linea-tiempo-beca` (RF-28) no los agregó antes, agregar `MongoDB.Driver` y `Testcontainers.MongoDb` a `Directory.Packages.props` y referenciarlos solo en `S6.Infrastructure` y en las pruebas de integración de S6. Si ya están, reutilizar sus referencias y la conexión sin duplicarlas (design D2). Agregar las opciones `LecturaMongo` (`ConnectionString`, `Database`) en `appsettings.json` sin secretos y las variables en `deploy/.env.example` (`S6_MONGO_CONNECTION_STRING`). Verificación: `dotnet build` en verde y `git grep` sin credenciales reales.
 - [ ] 4.2 Adaptador `ProyeccionConsolidadoMongo`: colecciones `ci_*` y `consolidado_institucional`, con índices creados al arrancar (design D2). Verificación: prueba de integración con `Testcontainers.MongoDb` que crea y consulta los índices.
 - [ ] 4.3 `ProyectorConsolidadoInstitucional`: upserts idempotentes por clave natural, transiciones con `$addToSet` por `eventId`, incidencia irreversible del pago, respaldo del periodo por `marcadoActualDesdeUtc` y `ci_inbox` escrito después del efecto (design D3/D4). Verificación: pruebas de integración contra Mongo:
   - Duplicado omitido.
