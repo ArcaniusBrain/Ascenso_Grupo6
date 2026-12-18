@@ -4,29 +4,29 @@ Todas las rutas de código son relativas a `services/Ascenso.S6.ComunicacionesRe
 
 ## 1. Domain
 
-- [ ] 1.1 Crear `Ascenso.S6.ComunicacionesReporteria.Domain/Modelos/LineaTiempoBeca.cs` con:
+- [x] 1.1 Crear `Ascenso.S6.ComunicacionesReporteria.Domain/Modelos/LineaTiempoBeca.cs` con:
   - `CabeceraLineaTiempoBeca` y su método `Completar`, que solo llena valores nulos y nunca sobrescribe uno conocido;
   - `EventoLineaTiempo`;
   - los enums `CategoriaEventoLineaTiempo` y `AudienciaLineaTiempo`.
 
   Ver la decisión 3 del diseño. Verificación: en `tests/Ascenso.S6.ComunicacionesReporteria.UnitTests/LineaTiempoBecaDominioTests.cs`, pruebas de que `Completar` llena el titular que faltaba, no cambia un `ProgramaId` ya conocido e informa cuando hay un conflicto.
-- [ ] 1.2 Crear `Domain/Servicios/CatalogoEventosLineaTiempo.cs` con la tabla de la decisión 2:
+- [x] 1.2 Crear `Domain/Servicios/CatalogoEventosLineaTiempo.cs` con la tabla de la decisión 2:
   - `OFERTA_ACEPTADA` con `becaId` se trata como `OTORGAMIENTO`;
   - cualquier tipo con sujeto `BECA` que no esté en el catálogo va a `OTRO` con su texto original;
   - `DATOS_PAGO_*` y las decisiones de postulación no son relevantes.
 
   Verificación: pruebas unitarias por categoría. Una de ellas usa un tipo futuro desconocido y comprueba que se conserva.
-- [ ] 1.3 Crear `Domain/Servicios/OrdenLineaTiempo.cs`: orden por `OcurridoEnUtc` ascendente, desempate por rango de categoría (el otorgamiento primero) y después por `RegistroDecisionId`. Conversión a `-04:00` con `RelojSistemaCaracas.ConvertirACaracas`. Verificación: pruebas unitarias:
+- [x] 1.3 Crear `Domain/Servicios/OrdenLineaTiempo.cs`: orden por `OcurridoEnUtc` ascendente, desempate por rango de categoría (el otorgamiento primero) y después por `RegistroDecisionId`. Conversión a `-04:00` con `RelojSistemaCaracas.ConvertirACaracas`. Verificación: pruebas unitarias:
   - «Línea de tiempo con varios eventos»: siete eventos sembrados desordenados quedan en orden cronológico;
   - un otorgamiento y una activación con el mismo instante quedan con el otorgamiento primero.
-- [ ] 1.4 Crear `Domain/Servicios/PoliticaAccesoLineaTiempo.cs` según la decisión 6:
+- [x] 1.4 Crear `Domain/Servicios/PoliticaAccesoLineaTiempo.cs` según la decisión 6:
   - BECARIO, solo becas con su titular;
   - COORDINADOR, solo becas de sus programas asignados;
   - cualquier otro rol, acceso denegado;
   - una cabecera incompleta se trata como no visible.
 
   Verificación: pruebas unitarias con los nombres «Beca de otra persona», «Coordinador de un programa ajeno» y «Becario con más de una beca» (solo aparecen sus dos becas), más DIRECCION, FINANZAS y ENLACE_UNIVERSIDAD denegados.
-- [ ] 1.5 Crear `Domain/Servicios/PoliticaDetalleEventoLineaTiempo.cs` con la lista blanca por tipo y audiencia de la decisión 7. Nunca devuelve claves fuera de la lista ni el JSON crudo, y para el becario oculta la `justificacion` salvo en `SUSPENSION`. Verificación: pruebas unitarias:
+- [x] 1.5 Crear `Domain/Servicios/PoliticaDetalleEventoLineaTiempo.cs` con la lista blanca por tipo y audiencia de la decisión 7. Nunca devuelve claves fuera de la lista ni el JSON crudo, y para el becario oculta la `justificacion` salvo en `SUSPENSION`. Verificación: pruebas unitarias:
   - «Detalle de un evento de desembolso» muestra el monto;
   - «Detalle de un evento de reporte académico» muestra el periodo;
   - «Beca que quedó Inactiva» muestra el motivo;
