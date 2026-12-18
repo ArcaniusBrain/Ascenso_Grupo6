@@ -91,6 +91,7 @@ public sealed class MarcarIncidenciaDesembolsoHandler(
             ahoraUtc);
 
         var estadoTexto = tipoIncidencia.Value.ToString().ToUpperInvariant();
+        var periodoDesembolso = beca.Desembolsos.FirstOrDefault(d => d.Id == request.DesembolsoId)?.Periodo.Valor;
         var registro = RegistroDecision.Crear(
             tipoDecision,
             SujetoRef.DesdeGuid(TipoSujeto.BECA, beca.Id),
@@ -119,14 +120,14 @@ public sealed class MarcarIncidenciaDesembolsoHandler(
                 NombreEventoFallido,
                 SchemaVersion: 1,
                 AggregateId: beca.Id,
-                Payload: new PagoFallidoV1(beca.Id, request.DesembolsoId, pagoMarcado.Id, "Marcado como fallido"),
+                Payload: new PagoFallidoV1(beca.Id, request.DesembolsoId, pagoMarcado.Id, "Marcado como fallido", periodoDesembolso),
                 request.OperationId,
                 ahoraUtc)
             : new EventoIntegracionSaliente(
                 NombreEventoDevuelto,
                 SchemaVersion: 1,
                 AggregateId: beca.Id,
-                Payload: new PagoDevueltoV1(beca.Id, request.DesembolsoId, pagoMarcado.Id, "Marcado como devuelto"),
+                Payload: new PagoDevueltoV1(beca.Id, request.DesembolsoId, pagoMarcado.Id, "Marcado como devuelto", periodoDesembolso),
                 request.OperationId,
                 ahoraUtc);
 

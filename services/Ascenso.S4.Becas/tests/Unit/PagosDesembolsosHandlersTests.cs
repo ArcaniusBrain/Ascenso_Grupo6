@@ -186,6 +186,8 @@ public sealed class PagosDesembolsosHandlersTests
         Assert.Equal("PagoConfirmado.v1", evento.EventType);
         var payload = Assert.IsType<PagoConfirmadoV1>(evento.Payload);
         Assert.Equal("Universidad", payload.Destinatario);
+        // RF-34: periodo del desembolso para el reporte institucional (HU-34.1).
+        Assert.Equal(desembolso.Periodo.Valor, payload.CodigoPeriodo);
     }
 
     [Fact]
@@ -551,6 +553,9 @@ public sealed class PagosDesembolsosHandlersTests
         Assert.Equal(EstadoDesembolso.Pagado, desembolso.Estado);
         Assert.Equal(300m, beca.TotalDesembolsado);
         Assert.Contains(uow.Eventos, e => e.EventType == "PagoConfirmado.v1");
+        // RF-34: el pago nuevo lleva el periodo del desembolso (HU-34.1).
+        var resuelto = Assert.IsType<PagoConfirmadoV1>(uow.Eventos.Last(e => e.EventType == "PagoConfirmado.v1").Payload);
+        Assert.Equal(desembolso.Periodo.Valor, resuelto.CodigoPeriodo);
     }
 
     [Fact]
@@ -654,6 +659,7 @@ public sealed class PagosDesembolsosHandlersTests
         Assert.Equal("PagoDevuelto.v1", evento.EventType);
         var payload = Assert.IsType<PagoDevueltoV1>(evento.Payload);
         Assert.Equal(pagoConfirmado.Id, payload.PagoId);
+        Assert.Equal(desembolso.Periodo.Valor, payload.CodigoPeriodo);
     }
 
     [Theory]

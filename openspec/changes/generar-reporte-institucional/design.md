@@ -64,7 +64,8 @@ El registro en `ci_inbox` se escribe **después** del efecto. Si el proceso cae 
 ### D4. «Becario activo» derivado y ubicado en el periodo
 - `EstadoBecaEnPeriodo(P)` = última transición con `codigoPeriodo ≤ P`, ordenada por `(codigoPeriodo, ocurridoEnUtc)` y no por orden de llegada (`EVENTOS_E_INTERFACES.md`, garantía 4). La comparación de códigos `AAAA-N` vive en un value object del dominio de S6.
 - Vista general (sin periodo) = estado en el periodo actual proyectado. Si no hay periodo actual, se toma la última transición.
-- Las transiciones sin `CodigoPeriodo` (mensajes publicados antes de este cambio) se ubican en el periodo que S6 tenía como actual en su `occurredAtUtc`, según `ci_periodos.marcadoActualDesdeUtc`. Es un respaldo degradado y documentado.
+- Las transiciones sin `CodigoPeriodo` (mensajes publicados antes de este cambio, y las suspensiones y revocaciones, porque S4 no conoce el periodo actual) se ubican en el periodo que S6 tenía como actual en su `occurredAtUtc`, según `ci_periodos.marcadoActualDesdeUtc`.
+- **Ajuste al implementar (17-dic-2026):** un cambio de estado rige desde que ocurre. Si el evento trae un periodo posterior al que S6 tenía como actual en ese instante, la transición se ubica en ese periodo actual. Caso real: `ReanudarBeca` publica `BecaActivada.v1` con el **último** tramo de la beca; sin este ajuste, una beca reanudada seguiría contando como *Suspendida* en el periodo en curso. Los pagos conservan siempre el periodo de su desembolso.
 - Mapeo: `BecaActivada` → *Activa* (también al reanudar y, con `RF-27`, al reactivar), `BecaSuspendida` → *Suspendida*, `BecaRevocada` → *Revocada*, `BecaInactivada` → *Inactiva*.
 
 ### D5. Política de conteo única, con valores provisionales tomados de los escenarios
@@ -107,7 +108,7 @@ Solo `DIRECCION`; cualquier otro rol (incluido `COORDINADOR`) recibe `403` sin c
 | `PostulacionRecibida.v1` | S3 (`CrearPostulacionHandler`, misma transacción con Outbox) | S6 | 1 (nuevo) | `PostulacionId`, `PostulanteId`, `ProgramaId`, `CicloId`, `CodigoPeriodo`, `UniversidadId`, `Carrera`, `RecibidaEnUtc`. Sin cédula ni datos socioeconómicos (`EVENTOS_E_INTERFACES.md`: «Sin PII excesiva») |
 | `PeriodoAbierto.v1` | S2 (`AbrirPeriodoHandler`) | S6 | 1 (nuevo) | `CalendarioId`, `CodigoPeriodo`, `AbiertoEnUtc` |
 | `BecaActivada.v1` | S4 | S3, S5, S6 | 1 (propiedad opcional) | `+ PostulacionId?` |
-| `BecaSuspendida.v1`, `BecaRevocada.v1`, `BecaInactivada.v1` | S4 | S2, S3, S4, S6 (según el evento) | 1 (propiedad opcional) | `+ CodigoPeriodo?` |
+| `BecaSuspendida.v1`, `BecaRevocada.v1`, `BecaInactivada.v1` | S4 | S2, S3, S4, S6 (según el evento) | 1 (propiedad opcional) | `+ CodigoPeriodo?`. S4 no lo llena hoy al suspender o revocar, porque no proyecta el periodo actual; S6 usa el respaldo de D4. `BecaInactivada.v1` lo llenará `RF-26`/`RF-27` con el periodo para el que la beca queda inactiva |
 | `PagoConfirmado.v1`, `PagoFallido.v1`, `PagoDevuelto.v1` | S4 | S2, S6 | 1 (propiedad opcional) | `+ CodigoPeriodo?` (el periodo del desembolso) |
 
 Todas son propiedades opcionales al final del `record`, con valor por defecto `null`: los consumidores actuales no cambian (regla de compatibilidad de `EVENTOS_E_INTERFACES.md`). Se actualizan `contracts/EVENTOS_E_INTERFACES.md`, `CATALOGO_EVENTOS_INTEGRACION.csv` y `MAPEO_34_EVENTOS_DOMINIO.csv` (`PeriodoAbierto` y `PostulacionRecibida` pasan a integración con S6).

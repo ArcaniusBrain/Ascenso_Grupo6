@@ -302,6 +302,8 @@ public sealed class OfertasApplicationTests
         var payload = Assert.IsType<BecaActivadaV1>(activada.Payload);
         Assert.Equal(oferta.UniversidadId, payload.UniversidadId);
         Assert.NotNull(payload.UniversidadId);
+        // RF-34: S6 enlaza la beca con la copia de su postulación (HU-34.1).
+        Assert.Equal(oferta.PostulacionId, payload.PostulacionId);
     }
 
     [Fact]
