@@ -2,6 +2,7 @@ using Ascenso.Messaging.Outbox;
 using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
 using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
+using Ascenso.S4.Becas.Application.CasosDeUso.Pausas;
 using Ascenso.S4.Becas.Application.CasosDeUso.Renovaciones;
 using Ascenso.S4.Becas.Application.Puertos;
 using Ascenso.S4.Becas.Domain.Repositorios;
@@ -99,6 +100,13 @@ public static class DependencyInjection
         services.AddScoped<IConsultaPoliticasConsecuencias, ConsultaPoliticasConsecuenciasEfCore>();
         services.AddScoped<IConsultaCasosIncumplimiento, ConsultaCasosIncumplimientoEfCore>();
         services.AddScoped<ProcesadorReferenciasConsecuencias>();
+
+        // pausar-y-reactivar-beca (RF-27): duración máxima de pausa proyectada desde S2, lecturas de la pausa y
+        // proceso programado de aviso y vencimiento (HU-27.1, HU-27.2).
+        services.AddScoped<IConsultaDuracionMaxPausa, ConsultaDuracionMaxPausaEfCore>();
+        services.AddScoped<IConsultaPausasBeca, ConsultaPausasBecaEfCore>();
+        services.AddScoped<ProcesadorCondicionesPrograma>();
+        services.AddScoped<VigilarPausasJob>();
         services.AddHostedService<ConsumidorEventosBecaRabbitMqWorker>();
 
         services.AddS4TareasProgramadas(configuration);

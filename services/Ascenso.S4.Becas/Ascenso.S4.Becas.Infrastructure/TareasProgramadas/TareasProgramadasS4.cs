@@ -1,5 +1,6 @@
 using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
 using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
+using Ascenso.S4.Becas.Application.CasosDeUso.Pausas;
 using Ascenso.S4.Becas.Application.CasosDeUso.Renovaciones;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Hangfire;
@@ -24,6 +25,9 @@ public sealed class OpcionesTareasProgramadasS4
     /// <summary>Cron de la vigilancia de fechas de revisión (HU-21.3). Por defecto, cada hora.</summary>
     public string CronRevisionSuspensiones { get; set; } = "0 * * * *";
 
+    /// <summary>Cron del aviso y el vencimiento de las pausas (HU-27.2). Por defecto, cada hora.</summary>
+    public string CronVencimientoPausas { get; set; } = "0 * * * *";
+
     /// <summary>Cron de expiración automática de ofertas vencidas tras las 23:59 UTC-4 (HU-15.2). Por defecto, cada 5 minutos.</summary>
     public string CronExpiracionOfertas { get; set; } = "*/5 * * * *";
 
@@ -44,6 +48,7 @@ public static class TareasProgramadasS4
     public const string IdRevisionSuspensiones = "s4-revision-suspensiones";
     public const string IdExpiracionOfertas = "s4-expiracion-ofertas";
     public const string IdCierreVentanasRenovacion = "s4-cierre-ventanas-renovacion";
+    public const string IdVencimientoPausas = "s4-vencimiento-pausas";
 
     public static IServiceCollection AddS4TareasProgramadas(this IServiceCollection services, IConfiguration configuration)
     {
@@ -127,6 +132,16 @@ internal sealed class RegistroTareasRecurrentesS4(
             "Tarea recurrente {Tarea} registrada con cron {Cron} (HU-26.2).",
             TareasProgramadasS4.IdCierreVentanasRenovacion,
             opciones.Value.CronCierreVentanasRenovacion);
+        tareasRecurrentes.AddOrUpdate<VigilarPausasJob>(
+            TareasProgramadasS4.IdVencimientoPausas,
+            job => job.EjecutarAsync(CancellationToken.None),
+            opciones.Value.CronVencimientoPausas,
+            new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+
+        logger.LogInformation(
+            "Tarea recurrente {Tarea} registrada con cron {Cron} (HU-27.2).",
+            TareasProgramadasS4.IdVencimientoPausas,
+            opciones.Value.CronVencimientoPausas);
 
         return Task.CompletedTask;
     }

@@ -176,6 +176,48 @@ public sealed class ExclusionDobleBeneficioTests : IAsyncLifetime
         Assert.Empty(await db.InboxMessages.ToListAsync());
     }
 
+    private static string PayloadInactivada(Guid becaId, Guid postulanteId) =>
+        JsonSerializer.Serialize(
+            new BecaInactivadaV1(becaId, postulanteId, Guid.NewGuid(), "PAUSA_VENCIDA"), JsonOptions);
+
+    [Fact]
+    public async Task HU27_2_BecaInactivaExcluidaDelDobleBeneficio_PuedeAceptarOtroProgramaCompleto()
+    {
+        // Pausa vencida sin reactivar (RF-27): S4 consume su propio BecaInactivada.v1 (C3, S6).
+        var (becaId, postulanteId) = await SembrarPersonaConBecaAsync();
+
+        var resultado = await ProcesarAsync(Guid.NewGuid(), "BecaInactivada.v1", PayloadInactivada(becaId, postulanteId));
+
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, resultado);
+        await using var db = CrearContexto();
+        var persona = await db.BeneficiosPersonas.Include(p => p.Beneficios).SingleAsync(p => p.PostulanteId == postulanteId);
+        Assert.False(Assert.Single(persona.Beneficios).CuentaComoActiva);
+
+        // La beca Inactiva ya no bloquea aceptar la oferta de otro programa «completo» (HU-16.1, C2).
+        persona.RegistrarAceptacion(
+            new BeneficioVigente(
+                Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+                Alcance.Completo, new CodigoPeriodo("2026-2"), new Dinero(2000m, "USD"), true),
+            new Dinero(3000m, "USD"));
+        Assert.Equal(2, persona.Beneficios.Count);
+        Assert.Single(persona.Beneficios, b => b.CuentaComoActiva);
+    }
+
+    [Fact]
+    public async Task BecaInactivadaConElMismoEventId_SegundaVezEsDuplicado()
+    {
+        var (becaId, postulanteId) = await SembrarPersonaConBecaAsync();
+        var eventId = Guid.NewGuid();
+
+        await ProcesarAsync(eventId, "BecaInactivada.v1", PayloadInactivada(becaId, postulanteId));
+        var segunda = await ProcesarAsync(eventId, "BecaInactivada.v1", PayloadInactivada(becaId, postulanteId));
+
+        Assert.Equal(ResultadoConsumoEvento.DUPLICADO_OMITIDO, segunda);
+        await using var db = CrearContexto();
+        var persona = await db.BeneficiosPersonas.SingleAsync(p => p.PostulanteId == postulanteId);
+        Assert.Equal(1, persona.Version);
+    }
+
     [Fact]
     public async Task PostulanteSinBeneficiosRegistrados_DejaSoloLaMarcaDeInbox()
     {

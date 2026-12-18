@@ -50,7 +50,7 @@ Métodos de `Beca` (las reglas viven aquí; los handlers no deciden):
 
 ### 2. Duración máxima del programa: proyección local por evento de S2 (ADR-05, ADR-13)
 
-S4 consume `CondicionesPermanenciaConfiguradas.v1` (S2 → S4) en una cola nueva `s4.referencia-pausa-programas` con su `ProcesadorCondicionesPrograma` e Inbox, y guarda en una tabla nueva `s4_becas.referencia_pausa_programas (programa_id PK, duracion_max_pausa_meses int, actualizado_en_utc)`. Descarta la foto si `ActualizadoEnUtc` es anterior a la guardada (regla del contrato). El handler de `SolicitarPausa` lee la máxima con el puerto `IConsultaDuracionMaxPausa` y se la pasa al dominio.
+S4 consume `CondicionesPermanenciaConfiguradas.v1` (S2 → S4) con un `ProcesadorCondicionesPrograma` propio e Inbox (consumidor `s4.referencia-pausa-programas`). El evento llega por la cola existente de `ConsumidorEventosBecaRabbitMqWorker`, que ya despacha los eventos de S2 y S5 de RF-25 a `ProcesadorReferenciasConsecuencias`; no se crea otra cola ni otro worker, y guarda en una tabla nueva `s4_becas.referencia_pausa_programas (programa_id PK, duracion_max_pausa_meses int, actualizado_en_utc)`. Descarta la foto si `ActualizadoEnUtc` es anterior a la guardada (regla del contrato). El handler de `SolicitarPausa` lee la máxima con el puerto `IConsultaDuracionMaxPausa` y se la pasa al dominio.
 
 - **Tabla propia y no columna en `referencia_programas`:** esa tabla se siembra con nombre, alcance y montos que el evento no trae; una fila parcial rompería RF-15/RF-19. La tabla propia permite el *upsert* solo con `ProgramaId`.
 - **Programa sin condiciones recibidas** (`null`): el dominio rechaza la solicitud (*fail closed*) con `PAUSA_SIN_DURACION_MAXIMA`; no se asume ni `0` ni "sin límite". El texto exacto es la decisión D-5.
@@ -145,9 +145,9 @@ Toda operación pasa por la `Version` de `Beca`: aprobar la pausa frente a confi
 ## Migration Plan
 
 1. Rebasar la rama sobre `main` después de fusionar `feat/evaluar-cumplimiento-permanencia`.
-2. Migración EF Core `AgregarPausasBeca` en `s4_becas`: tablas `solicitudes_pausa_beca` (FK `beca_id` en cascada, índice por `estado`) y `referencia_pausa_programas`. Solo agrega tablas; no hay datos que migrar.
-3. Despliegue: `--migrar` con el rol de migración; la cola `s4.referencia-pausa-programas` y la *routing key* nueva se declaran solas al arrancar.
-4. Reversión: la migración se revierte con `dotnet ef database update ExcluirBecasRevocadasDelDobleBeneficio` (la última previa) si no hay solicitudes registradas; con datos, se deja la tabla y se desactiva el job con `Hangfire:CronVencimientoPausas`.
+2. Migración EF Core `AgregarPausasBeca` (`20261218025749`) en `s4_becas`: tablas `solicitudes_pausa_beca` (FK `beca_id` en cascada, índice por `estado`) y `referencia_pausa_programas`. Solo agrega tablas; no hay datos que migrar.
+3. Despliegue: `--migrar` con el rol de migración; las *routing keys* nuevas (`BecaInactivada.v1`, `CondicionesPermanenciaConfiguradas.v1`) se enlazan solas a la cola de S4 al arrancar.
+4. Reversión: la migración se revierte con `dotnet ef database update AgregarConsecuenciasPermanencia` (la última previa, de RF-25) si no hay solicitudes registradas; con datos, se deja la tabla y se desactiva el job con `Hangfire:CronVencimientoPausas`.
 
 ## Open Questions
 
