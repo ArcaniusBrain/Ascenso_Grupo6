@@ -24,11 +24,11 @@
 
 ## 2. Domain (S6)
 
-- [ ] 2.1 Value object `CodigoPeriodoComparable` (formato `AAAA-N`, orden cronológico). Verificación: pruebas unitarias de orden y de formato inválido.
-- [ ] 2.2 Modelos de hechos del dominio de lectura (`HechoPostulacion`, `HechoBeca` con `Transiciones`, `HechoPago`, `HechoAporte`) y `EstadoBecaProyectado` (*Otorgada*, *Activa*, *Suspendida*, *Renovada*, *Inactiva*, *Concluida*, *Revocada*). Verificación: compila sin referencias externas; la prueba de arquitectura de S6 sigue en verde.
-- [ ] 2.3 `HechoBeca.EstadoEn(periodo)`: última transición con periodo ≤ P, ordenada por `(periodo, ocurridoEnUtc)` (design D4). Verificación: pruebas unitarias que nombran los Escenarios 11 y 12 y una prueba de transiciones que llegan en desorden.
-- [ ] 2.4 `PoliticaConteoConsolidado` con los valores provisionales de design D5. *Inactiva*, *Revocada* y *Concluida* nunca cuentan. Verificación: pruebas unitarias de cada regla, una de ellas que comprueba que *Inactiva* no cuenta aunque se amplíe la definición.
-- [ ] 2.5 Servicio de dominio `CalculadoraConsolidadoInstitucional`: postulantes, becarios activos, gestionado y desembolsado, para la vista general y los desgloses por periodo, universidad y carrera (con universidad y carrera de la copia, enlazadas por `PostulacionId`; dinero nulo en el desglose por universidad o carrera, design D6/D7). Verificación: pruebas unitarias nombradas por escenario:
+- [x] 2.1 Value object `CodigoPeriodoComparable` (formato `AAAA-N`, orden cronológico). Verificación: pruebas unitarias de orden y de formato inválido.
+- [x] 2.2 Modelos de hechos del dominio de lectura (`HechoPostulacion`, `HechoBeca` con `Transiciones`, `HechoPago`, `HechoAporte`) y `EstadoBecaProyectado` (*Otorgada*, *Activa*, *Suspendida*, *Renovada*, *Inactiva*, *Concluida*, *Revocada*). Verificación: compila sin referencias externas; la prueba de arquitectura de S6 sigue en verde.
+- [x] 2.3 `HechoBeca.EstadoEn(periodo)`: última transición con periodo ≤ P, ordenada por `(periodo, ocurridoEnUtc)` (design D4). Verificación: pruebas unitarias que nombran los Escenarios 11 y 12 y una prueba de transiciones que llegan en desorden.
+- [x] 2.4 `PoliticaConteoConsolidado` con los valores provisionales de design D5. *Inactiva*, *Revocada* y *Concluida* nunca cuentan. Verificación: pruebas unitarias de cada regla, una de ellas que comprueba que *Inactiva* no cuenta aunque se amplíe la definición.
+- [x] 2.5 Servicio de dominio `CalculadoraConsolidadoInstitucional`: postulantes, becarios activos, gestionado y desembolsado, para la vista general y los desgloses por periodo, universidad y carrera (con universidad y carrera de la copia, enlazadas por `PostulacionId`; dinero nulo en el desglose por universidad o carrera, design D6/D7). Verificación: pruebas unitarias nombradas por escenario:
   - Escenario 1: 120/30/50.000/12.000.
   - Escenario 2: el pago fallido no suma.
   - Escenario 4: 80 postulantes en 2026-1.
@@ -36,7 +36,7 @@
   - Escenario 6: sin datos para la carrera Arquitectura.
   - Escenario 9: todo en 0.
   - Escenarios 11 y 12.
-- [ ] 2.6 Normalización de carrera (sin espacios extremos, en minúsculas, sin diacríticos). Verificación: prueba unitaria («Ingeniería Civil » = «ingenieria civil»).
+- [x] 2.6 Normalización de carrera (sin espacios extremos, en minúsculas, sin diacríticos). Verificación: prueba unitaria («Ingeniería Civil » = «ingenieria civil»).
 
 ## 3. Application (S6)
 
