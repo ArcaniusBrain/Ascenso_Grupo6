@@ -243,3 +243,42 @@ public sealed class CasoIncumplimientoLocal
         DetectadoUtc = detectadoUtc;
     }
 }
+
+/// <summary>
+/// Última evaluación de cumplimiento de cada beca, proyectada desde <c>CumplimientoEvaluado.v1</c> de S5 (RF-26,
+/// HU-26.2). Se descarta un evento con <c>EvaluadoUtc</c> anterior al guardado (los eventos pueden llegar desordenados).
+/// </summary>
+public sealed class ReferenciaCumplimientoBeca
+{
+    public Guid BecaId { get; private set; }
+    public Guid EvaluacionCumplimientoId { get; private set; }
+    public string CodigoPeriodo { get; private set; } = string.Empty;
+    public string Resultado { get; private set; } = string.Empty;
+    public DateTimeOffset EvaluadoUtc { get; private set; }
+
+    private ReferenciaCumplimientoBeca()
+    {
+    }
+
+    public ReferenciaCumplimientoBeca(Guid becaId, Guid evaluacionCumplimientoId, string codigoPeriodo, string resultado, DateTimeOffset evaluadoUtc)
+    {
+        BecaId = becaId;
+        Actualizar(evaluacionCumplimientoId, codigoPeriodo, resultado, evaluadoUtc);
+    }
+
+    /// <summary>Reemplaza la evaluación solo si la nueva es posterior a la guardada.</summary>
+    public bool Actualizar(Guid evaluacionCumplimientoId, string codigoPeriodo, string resultado, DateTimeOffset evaluadoUtc)
+    {
+        if (EvaluacionCumplimientoId != Guid.Empty && evaluadoUtc <= EvaluadoUtc)
+        {
+            return false;
+        }
+
+        EvaluacionCumplimientoId = evaluacionCumplimientoId;
+        CodigoPeriodo = codigoPeriodo;
+        Resultado = resultado;
+        EvaluadoUtc = evaluadoUtc;
+        return true;
+    }
+}
+
