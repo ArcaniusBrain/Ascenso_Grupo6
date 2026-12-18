@@ -1,5 +1,6 @@
 using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
 using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
+using Ascenso.S4.Becas.Application.CasosDeUso.Renovaciones;
 using Ascenso.S4.Becas.Infrastructure.Persistencia;
 using Hangfire;
 using Hangfire.PostgreSql;
@@ -25,6 +26,12 @@ public sealed class OpcionesTareasProgramadasS4
 
     /// <summary>Cron de expiración automática de ofertas vencidas tras las 23:59 UTC-4 (HU-15.2). Por defecto, cada 5 minutos.</summary>
     public string CronExpiracionOfertas { get; set; } = "*/5 * * * *";
+
+    /// <summary>
+    /// Cron del cierre de ventanas de renovación tras las 23:59 UTC-4 del día de cierre (HU-26.2, R38). Por defecto,
+    /// cada 5 minutos.
+    /// </summary>
+    public string CronCierreVentanasRenovacion { get; set; } = "*/5 * * * *";
 }
 
 /// <summary>
@@ -36,6 +43,7 @@ public static class TareasProgramadasS4
 {
     public const string IdRevisionSuspensiones = "s4-revision-suspensiones";
     public const string IdExpiracionOfertas = "s4-expiracion-ofertas";
+    public const string IdCierreVentanasRenovacion = "s4-cierre-ventanas-renovacion";
 
     public static IServiceCollection AddS4TareasProgramadas(this IServiceCollection services, IConfiguration configuration)
     {
@@ -108,6 +116,17 @@ internal sealed class RegistroTareasRecurrentesS4(
             "Tarea recurrente {Tarea} registrada con cron {Cron} (HU-15.2).",
             TareasProgramadasS4.IdExpiracionOfertas,
             opciones.Value.CronExpiracionOfertas);
+
+        tareasRecurrentes.AddOrUpdate<ProcesarCierreVentanasRenovacionJob>(
+            TareasProgramadasS4.IdCierreVentanasRenovacion,
+            job => job.EjecutarAsync(CancellationToken.None),
+            opciones.Value.CronCierreVentanasRenovacion,
+            new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+
+        logger.LogInformation(
+            "Tarea recurrente {Tarea} registrada con cron {Cron} (HU-26.2).",
+            TareasProgramadasS4.IdCierreVentanasRenovacion,
+            opciones.Value.CronCierreVentanasRenovacion);
 
         return Task.CompletedTask;
     }

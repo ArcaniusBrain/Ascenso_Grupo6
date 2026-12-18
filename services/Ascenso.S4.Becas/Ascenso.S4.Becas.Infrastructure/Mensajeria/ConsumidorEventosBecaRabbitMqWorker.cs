@@ -22,10 +22,11 @@ public sealed class ConsumidorEventosBecaRabbitMqWorker : BackgroundService
 {
     public const string NombreCola = ProcesadorEventosBeneficios.NombreConsumidor;
 
-    /// <summary>RF-26 y RF-27 agregarán aquí <c>BecaInactivada.v1</c> y <c>BecaConcluida.v1</c>.</summary>
+    /// <summary>RF-26 agregó <c>BecaInactivada.v1</c>; RF-27 agregará <c>BecaConcluida.v1</c>.</summary>
     private static readonly string[] RoutingKeys =
     [
         ProcesadorEventosBeneficios.EventoBecaRevocada,
+        ProcesadorEventosBeneficios.EventoBecaInactivada,
         ProcesadorReferenciasConsecuencias.EventoPoliticaConsecuencias,
         ProcesadorReferenciasConsecuencias.EventoIncumplimientoDetectado,
         ProyectorCumplimientoBecas.EventoCumplimientoEvaluado

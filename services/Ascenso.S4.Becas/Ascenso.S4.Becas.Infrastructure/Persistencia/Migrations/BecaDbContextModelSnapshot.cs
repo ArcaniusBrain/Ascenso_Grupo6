@@ -407,6 +407,45 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("desembolsos_beca", "s4_becas");
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.ExcepcionRenovacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Justificacion")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("justificacion");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_periodo");
+
+                    b.Property<Guid>("RegistradaPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registrada_por");
+
+                    b.Property<DateTimeOffset>("RegistradaUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registrada_utc");
+
+                    b.Property<Guid>("beca_id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("beca_id", "Periodo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_excepciones_renovacion_beca_periodo");
+
+                    b.ToTable("excepciones_renovacion", "s4_becas");
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Oferta", b =>
                 {
                     b.Property<Guid>("Id")
@@ -751,6 +790,10 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("CierreCompletadoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cierre_completado_utc");
+
                     b.Property<Guid>("DefinidaPor")
                         .HasColumnType("uuid")
                         .HasColumnName("definida_por");
@@ -775,6 +818,9 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnName("version");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CierreCompletadoUtc")
+                        .HasDatabaseName("ix_ventanas_renovacion_cierre_completado");
 
                     b.HasIndex("ProgramaId", "Periodo")
                         .IsUnique()
@@ -1340,6 +1386,15 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.ExcepcionRenovacion", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Beca", null)
+                        .WithMany("ExcepcionesRenovacion")
+                        .HasForeignKey("beca_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Oferta", b =>
                 {
                     b.OwnsOne("Ascenso.S4.Becas.Domain.Agregados.CondicionesPermanencia", "Condiciones", b1 =>
@@ -1614,6 +1669,8 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.Navigation("ConsecuenciasPermanencia");
 
                     b.Navigation("Desembolsos");
+
+                    b.Navigation("ExcepcionesRenovacion");
 
                     b.Navigation("SolicitudesRenovacion");
 
