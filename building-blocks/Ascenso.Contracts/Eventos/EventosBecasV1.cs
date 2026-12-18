@@ -102,6 +102,23 @@ public sealed record ConsecuenciaPermanenciaAplicadaV1(
     string SiguientePaso,
     DateTimeOffset AplicadaUtc);
 
+/// <summary>
+/// Solicitud de renovación registrada como pendiente (RF-26, HU-26.1). El monto es el del último tramo de la beca,
+/// fijado al enviar la solicitud (R31). <c>ReservaId</c> solo existe cuando el periodo renovado excede la duración
+/// original de la beca, porque dentro de esa duración la oferta ya reservó el presupuesto (R32); en ese caso S2 puede
+/// vincular la reserva. S6 avisa al coordinador (RF-29).
+/// </summary>
+public sealed record RenovacionSolicitadaV1(
+    Guid SolicitudRenovacionId,
+    Guid BecaId,
+    Guid PostulanteId,
+    Guid ProgramaId,
+    string CodigoPeriodo,
+    Guid? ReservaId,
+    bool ExcedeDuracionOriginal,
+    decimal Monto,
+    string Moneda);
+
 public sealed record BecaInactivadaV1(
     Guid BecaId,
     Guid PostulanteId,

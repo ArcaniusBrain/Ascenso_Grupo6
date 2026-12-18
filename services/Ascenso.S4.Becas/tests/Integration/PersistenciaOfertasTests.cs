@@ -305,6 +305,16 @@ public sealed class PersistenciaOfertasTests : IAsyncLifetime
             CancellationToken ct = default) =>
             Task.FromResult(new ResultadoReservaS2(reservaId, "RESERVADA", 9600m, 8, "USD"));
 
+        public Task<ResultadoReservaS2> ReservarRenovacionAsync(
+            Guid programaId,
+            Guid becaId,
+            string codigoPeriodo,
+            decimal monto,
+            string moneda,
+            Guid operationId,
+            CancellationToken ct = default) =>
+            throw new NotSupportedException("Las pruebas de ofertas no reservan renovaciones.");
+
         public Task<ResultadoReservaS2> LiberarReservaAsync(
             Guid idReserva,
             Guid operationId,

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Ascenso.S4.Becas.Application.Puertos;
+using Ascenso.S4.Becas.Domain.Agregados;
 using Ascenso.SharedKernel.TiposBase;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -12,6 +13,7 @@ namespace Ascenso.S4.Becas.Infrastructure.Integracion;
 /// <summary>
 /// Adaptador HTTP privado S4 -> S2 (ADR-02, contracts/openapi-interno.yaml):
 /// - <c>POST /internal/v1/fondos/reservas</c> (scope <c>fondos.reservar</c>)
+/// - <c>POST /internal/v1/fondos/reservas/renovaciones</c> (scope <c>fondos.reservar</c>, solo el exceso sobre la duración original, RF-26)
 /// - <c>POST /internal/v1/fondos/reservas/{reservaId}/liberar</c> (scope <c>fondos.liberar</c>)
 /// Timeout de 3 s y sin reintentos (la idempotencia la da <c>operationId</c> en S2). Política fail closed.
 /// </summary>
@@ -23,6 +25,7 @@ public sealed class ClienteReservasS2Http(
 {
     public const string ClaveBaseUrl = "ServiciosInternos:S2CatalogoBaseUrl";
     public const string RutaReservar = "/internal/v1/fondos/reservas";
+    public const string RutaReservarRenovacion = "/internal/v1/fondos/reservas/renovaciones";
     public const string ScopeReservar = "fondos.reservar";
     public const string ScopeLiberar = "fondos.liberar";
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
@@ -41,6 +44,41 @@ public sealed class ClienteReservasS2Http(
         return EnviarAsync(RutaReservar, ScopeReservar, cuerpo, operationId, "reservar presupuesto", ct);
     }
 
+    public Task<ResultadoReservaS2> ReservarRenovacionAsync(
+        Guid programaId,
+        Guid becaId,
+        string codigoPeriodo,
+        decimal monto,
+        string moneda,
+        Guid operationId,
+        CancellationToken ct = default)
+    {
+        var cuerpo = new SolicitudReservaRenovacionS2(programaId, becaId, codigoPeriodo, monto, moneda, operationId);
+        return EnviarAsync(
+            RutaReservarRenovacion,
+            ScopeReservar,
+            cuerpo,
+            operationId,
+            "reservar la renovación",
+            ct,
+            TraducirErrorRenovacion);
+    }
+
+    /// <summary>
+    /// Traduce el rechazo de S2 al reservar una renovación (RF-26): sin disponible → literal de HU-26.2 FA-2;
+    /// reserva duplicada para la beca y el periodo → solicitud duplicada.
+    /// </summary>
+    private static ExcepcionDeDominio? TraducirErrorRenovacion(HttpStatusCode estado, string? codigo, string? detalle) =>
+        (estado, codigo) switch
+        {
+            (HttpStatusCode.Conflict, "RESERVA_DUPLICADA") => new ExcepcionDeDominio(
+                detalle ?? "Ya existe una reserva de renovación para esta beca en este periodo.",
+                "SOLICITUD_RENOVACION_DUPLICADA"),
+            (HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity, _) when codigo is not "CONCURRENCIA_PRESUPUESTO" =>
+                new ExcepcionDeDominio(MensajesBeca.ProgramaSinPresupuestoParaRenovar, "PRESUPUESTO_RENOVACION_INSUFICIENTE"),
+            _ => null
+        };
+
     public Task<ResultadoReservaS2> LiberarReservaAsync(
         Guid reservaId,
         Guid operationId,
@@ -58,7 +96,8 @@ public sealed class ClienteReservasS2Http(
         TBody cuerpo,
         Guid operationId,
         string accion,
-        CancellationToken ct)
+        CancellationToken ct,
+        Func<HttpStatusCode, string?, string?, ExcepcionDeDominio?>? traducirError = null)
     {
         var baseUrl = configuration[ClaveBaseUrl]?.TrimEnd('/');
         if (string.IsNullOrWhiteSpace(baseUrl))
@@ -108,6 +147,11 @@ public sealed class ClienteReservasS2Http(
             }
 
             var problema = await LeerAsync<ProblemaS2>(respuesta, ct);
+            if (traducirError?.Invoke(respuesta.StatusCode, problema?.Code, problema?.Detail) is { } traducida)
+            {
+                throw traducida;
+            }
+
             var detalle = !string.IsNullOrWhiteSpace(problema?.Detail)
                 ? problema.Detail!
                 : "El presupuesto o cupo disponible del programa no es suficiente para emitir la oferta.";
@@ -154,9 +198,17 @@ public sealed class ClienteReservasS2Http(
         Guid OperationId,
         string? CodigoPeriodo);
 
+    private sealed record SolicitudReservaRenovacionS2(
+        Guid ProgramaId,
+        Guid BecaId,
+        string CodigoPeriodo,
+        decimal MontoSolicitado,
+        string Moneda,
+        Guid OperationId);
+
     private sealed record SolicitudLiberacionS2(
         Guid OperationId,
         string Motivo);
 
-    private sealed record ProblemaS2(string? Title, string? Detail);
+    private sealed record ProblemaS2(string? Title, string? Detail, string? Code);
 }
