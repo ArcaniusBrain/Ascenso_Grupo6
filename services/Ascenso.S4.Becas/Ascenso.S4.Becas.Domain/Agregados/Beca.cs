@@ -642,6 +642,13 @@ public sealed class Beca : RaizDeAgregado<Guid>
     }
 
     /// <summary>
+    /// Código de <c>Motivo</c> en <c>BecaInactivada.v1</c> cuando la beca queda Inactiva por no renovarse (RF-26).
+    /// Vocabulario de códigos acordado con el equipo, igual que <c>PAUSA_VENCIDA</c> (RF-27). El texto legible va en la
+    /// justificación del <c>RegistroDecision</c>.
+    /// </summary>
+    public const string MotivoInactivacionNoRenovada = "NO_RENOVADA";
+
+    /// <summary>
     /// Pasa la beca a Inactiva al cerrar la ventana de renovación del periodo (R38; DDD-08: único disparador). Aplica a
     /// una beca Activa sin solicitud ni excepción para el periodo, o con la solicitud rechazada. Devuelve <c>null</c> sin
     /// cambiar nada si no corresponde (idempotente): beca no Activa, solicitud Pendiente o Aprobada, excepción

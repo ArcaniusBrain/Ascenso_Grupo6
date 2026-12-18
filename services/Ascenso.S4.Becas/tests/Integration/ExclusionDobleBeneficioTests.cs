@@ -153,7 +153,7 @@ public sealed class ExclusionDobleBeneficioTests : IAsyncLifetime
         var (becaId, postulanteId) = await SembrarPersonaConBecaAsync();
         var eventId = Guid.NewGuid();
         var payload = JsonSerializer.Serialize(
-            new BecaInactivadaV1(becaId, postulanteId, Guid.NewGuid(), "No solicitó la renovación dentro de la ventana"), JsonOptions);
+            new BecaInactivadaV1(becaId, postulanteId, Guid.NewGuid(), "NO_RENOVADA"), JsonOptions);
 
         var primera = await ProcesarAsync(eventId, "BecaInactivada.v1", payload);
         var segunda = await ProcesarAsync(eventId, "BecaInactivada.v1", payload);

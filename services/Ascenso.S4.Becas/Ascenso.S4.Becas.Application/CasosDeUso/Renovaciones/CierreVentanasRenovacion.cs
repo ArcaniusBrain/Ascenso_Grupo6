@@ -139,7 +139,7 @@ public sealed class ProcesarCierreVentanasRenovacionJob(
             NombreEventoIntegracion,
             SchemaVersion: 1,
             AggregateId: beca.Id,
-            Payload: new BecaInactivadaV1(beca.Id, beca.PostulanteId, beca.ProgramaId, resultado.Justificacion),
+            Payload: new BecaInactivadaV1(beca.Id, beca.PostulanteId, beca.ProgramaId, Beca.MotivoInactivacionNoRenovada),
             correlationId,
             ahoraUtc);
 
