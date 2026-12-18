@@ -99,6 +99,23 @@ public static class MensajesBeca
     public const string SoloTitularModificaDatosPago =
         "Solo el becario titular puede registrar o modificar sus datos de pago.";
 
+    // RF-26 / HU-26.1: ventana y solicitud de renovación (literales de la HU).
+    public const string CierreVentanaAnteriorApertura = "La fecha de cierre debe ser posterior a la de apertura.";
+    public const string SoloBecaActivaSolicitaRenovacion = "Solo puedes solicitar la renovación con una beca activa.";
+    public const string ProgramaSinPresupuestoParaRenovar = "El programa no tiene presupuesto disponible para renovar.";
+
+    public static string VentanaRenovacionNoAbierta(string periodo)
+        => $"La ventana de renovación para {periodo} no está abierta.";
+
+    // RF-26: propuestos (la HU describe la conducta, pero no fija el texto; design.md de solicitar-renovacion-beca).
+    public const string VentanaRenovacionYaDefinida = "Ya existe una ventana de renovación para este programa y periodo.";
+    public const string VentanaDeOtroPrograma = "La ventana de renovación no corresponde al programa de la beca.";
+    public const string SinVentanaRenovacionDefinida = "Aún no hay una ventana de renovación definida para tu programa.";
+    public const string BecaSinTramo = "La beca no tiene un monto aprobado del que partir para la renovación.";
+
+    public static string SolicitudRenovacionDuplicada(string periodo)
+        => $"Ya solicitaste la renovación para {periodo}.";
+
     public static string PagoSuperaAprobado(string periodo, decimal montoAprobado)
         => $"Este desembolso supera lo aprobado en la oferta para {periodo} ({FormatearMonto(montoAprobado)}).";
 
