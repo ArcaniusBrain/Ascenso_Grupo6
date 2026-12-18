@@ -18,6 +18,7 @@ public sealed class Beca : RaizDeAgregado<Guid>
     private readonly List<Desembolso> _desembolsos = [];
     private readonly List<ConsecuenciaPermanencia> _consecuenciasPermanencia = [];
     private readonly List<SolicitudRenovacion> _solicitudesRenovacion = [];
+    private readonly List<ExcepcionRenovacion> _excepcionesRenovacion = [];
 
     public Guid PostulanteId { get; private set; }
     public Guid ProgramaId { get; private set; }
@@ -48,6 +49,9 @@ public sealed class Beca : RaizDeAgregado<Guid>
 
     /// <summary>Solicitudes de renovación de la beca, una por periodo (RF-26, DDD_v3.3 §11b, §15.11).</summary>
     public IReadOnlyCollection<SolicitudRenovacion> SolicitudesRenovacion => _solicitudesRenovacion.AsReadOnly();
+
+    /// <summary>Excepciones del programa registradas para no renovar sin inactivar (RF-26, HU-26.2 E5).</summary>
+    public IReadOnlyCollection<ExcepcionRenovacion> ExcepcionesRenovacion => _excepcionesRenovacion.AsReadOnly();
 
     /// <summary>Suspensión o pausa vigente (sin fin registrado), si la hay.</summary>
     public Suspension? SuspensionVigente => _suspensiones.SingleOrDefault(s => s.EstaVigente);
@@ -83,7 +87,8 @@ public sealed class Beca : RaizDeAgregado<Guid>
         Compromiso? compromiso = null,
         IEnumerable<Desembolso>? desembolsos = null,
         IEnumerable<ConsecuenciaPermanencia>? consecuencias = null,
-        IEnumerable<SolicitudRenovacion>? solicitudesRenovacion = null)
+        IEnumerable<SolicitudRenovacion>? solicitudesRenovacion = null,
+        IEnumerable<ExcepcionRenovacion>? excepcionesRenovacion = null)
         : base(id)
     {
         if (id == Guid.Empty)
@@ -145,6 +150,11 @@ public sealed class Beca : RaizDeAgregado<Guid>
         if (solicitudesRenovacion is not null)
         {
             _solicitudesRenovacion.AddRange(solicitudesRenovacion);
+        }
+
+        if (excepcionesRenovacion is not null)
+        {
+            _excepcionesRenovacion.AddRange(excepcionesRenovacion);
         }
 
         if (_suspensiones.Count(s => s.EstaVigente) > 1)
@@ -629,6 +639,81 @@ public sealed class Beca : RaizDeAgregado<Guid>
             ahoraUtc));
 
         return solicitud;
+    }
+
+    /// <summary>
+    /// Pasa la beca a Inactiva al cerrar la ventana de renovación del periodo (R38; DDD-08: único disparador). Aplica a
+    /// una beca Activa sin solicitud ni excepción para el periodo, o con la solicitud rechazada. Devuelve <c>null</c> sin
+    /// cambiar nada si no corresponde (idempotente): beca no Activa, solicitud Pendiente o Aprobada, excepción
+    /// registrada, o beca que ya tiene un tramo para ese periodo (por ejemplo, otorgada para él).
+    /// No libera presupuesto ni cupo (R27).
+    /// </summary>
+    public InactivacionPorNoRenovacion? InactivarPorNoRenovacion(CodigoPeriodo periodo, DateTimeOffset ahoraUtc)
+    {
+        ArgumentNullException.ThrowIfNull(periodo);
+
+        if (Estado != EstadoBeca.Activa ||
+            _tramos.Any(t => t.Periodo == periodo) ||
+            _excepcionesRenovacion.Any(e => e.Periodo == periodo))
+        {
+            return null;
+        }
+
+        var solicitud = _solicitudesRenovacion.FirstOrDefault(s => s.Periodo == periodo);
+        if (solicitud is not null && solicitud.Estado != EstadoSolicitudRenovacion.Rechazada)
+        {
+            // Pendiente: no se interrumpe hasta que el coordinador la resuelva. Aprobada: la beca ya no está Activa.
+            return null;
+        }
+
+        var resultado = solicitud is null
+            ? new InactivacionPorNoRenovacion(MotivoInactivacionRenovacion.SinSolicitud, MensajesBeca.NoSolicitoRenovacion)
+            : new InactivacionPorNoRenovacion(
+                MotivoInactivacionRenovacion.RenovacionRechazada,
+                MensajesBeca.RenovacionRechazadaPara(periodo.Valor));
+
+        CambiarEstado(EstadoBeca.Inactiva);
+        IncrementarVersion();
+        Registrar(new BecaInactivada(Id, periodo.Valor, resultado.Justificacion, ahoraUtc));
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Registra que aplica la excepción del programa a una beca Activa sin solicitud de renovación para el periodo
+    /// (HU-26.2 E5, E12). La justificación es obligatoria ("Justifica la excepción."). La beca sigue Activa.
+    /// </summary>
+    public ExcepcionRenovacion RegistrarExcepcionRenovacion(
+        CodigoPeriodo periodo,
+        string? justificacion,
+        Guid autor,
+        DateTimeOffset ahoraUtc)
+    {
+        ArgumentNullException.ThrowIfNull(periodo);
+
+        // Literal de HU-26.2 FA-4, validado antes de Justificacion, cuyo mensaje genérico no es el de la HU.
+        if (string.IsNullOrWhiteSpace(justificacion))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.JustificaLaExcepcion, "JUSTIFICACION_EXCEPCION_OBLIGATORIA");
+        }
+
+        if (Estado != EstadoBeca.Activa)
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.ExcepcionSoloBecaActivaSinSolicitud, "EXCEPCION_RENOVACION_NO_APLICA");
+        }
+
+        if (_solicitudesRenovacion.Any(s => s.Periodo == periodo) || _excepcionesRenovacion.Any(e => e.Periodo == periodo))
+        {
+            throw new ExcepcionDeDominio(
+                MensajesBeca.ExcepcionRenovacionDuplicada(periodo.Valor),
+                "EXCEPCION_RENOVACION_NO_APLICA");
+        }
+
+        var excepcion = new ExcepcionRenovacion(Guid.NewGuid(), periodo, new Justificacion(justificacion), autor, ahoraUtc);
+        _excepcionesRenovacion.Add(excepcion);
+        IncrementarVersion();
+
+        return excepcion;
     }
 
     /// <summary>

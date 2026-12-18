@@ -34,7 +34,7 @@ R38 responde justo la pregunta que la HU dejaba abierta ("en qué momento queda 
 ### 1. `Beca.InactivarPorNoRenovacion` (DDD §11b, §15.2)
 
 `InactivarPorNoRenovacion(CodigoPeriodo periodo, DateTimeOffset ahoraUtc)` devuelve el motivo aplicado o `null` si no corresponde (idempotente, sin excepción):
-- No corresponde si `Estado != Activa`, si hay solicitud *Pendiente* o *Aprobada* para `periodo`, o si hay excepción para `periodo`.
+- No corresponde si `Estado != Activa`, si hay solicitud *Pendiente* o *Aprobada* para `periodo`, si hay excepción para `periodo`, o si la beca ya tiene un tramo para `periodo` (por ejemplo, una beca otorgada para ese periodo: no tiene nada que renovar en él; ajuste hecho al implementar).
 - Sin solicitud → motivo `SIN_SOLICITUD`, justificación literal **"No solicitó la renovación dentro de la ventana"** (HU-26.2 paso 8).
 - Con solicitud *Rechazada* → motivo `RENOVACION_RECHAZADA`, justificación "Renovación rechazada para {periodo}" (técnica: la HU no fija un texto para este caso).
 - Aplica `CambiarEstado(Inactiva)`, `IncrementarVersion()` y el evento de dominio `BecaInactivada`.
@@ -61,8 +61,8 @@ El handler exige además que exista la ventana del programa para ese periodo (`4
 
 En `Application` (sin depender de Hangfire), registrado en `TareasProgramadasS4` con el id `s4-cierre-ventanas-renovacion` y el cron `Hangfire:CronCierreVentanasRenovacion` (por defecto `*/5 * * * *`, como la expiración de ofertas):
 
-1. `IVentanaRenovacionRepository.ListarCerradasSinCompletarAsync(ahoraUtc)`: ventanas con `Fechas.EstaVencida(ahoraUtc)` (después de las 23:59:59.999 UTC-4 del día de cierre) y `CierreCompletadoUtc` nulo.
-2. Por ventana, páginas de 100 IDs: `IBecaRepository.ListarIdsCandidatasInactivacionAsync(programaId, periodo, despuesDe, tamaño)` (becas *Activa* del programa sin solicitud *Pendiente*/*Aprobada* ni excepción para el periodo; el filtro se repite en el dominio).
+1. `IConsultaCierreRenovacion.ListarVentanasPorCompletarAsync(ahoraUtc)`: ventanas con `Fechas.EstaVencida(ahoraUtc)` (después de las 23:59:59.999 UTC-4 del día de cierre) y `CierreCompletadoUtc` nulo.
+2. Por ventana, páginas de 100 IDs: `IConsultaCierreRenovacion.ListarIdsCandidatasInactivacionAsync(programaId, periodo, despuesDe, tamaño)` (puerto de consulta de Application; al implementar se movió de los repositorios a un puerto propio para no tocar los dobles de `IBecaRepository`) (becas *Activa* del programa sin solicitud *Pendiente*/*Aprobada* ni excepción para el periodo; el filtro se repite en el dominio).
 3. Por beca, **una transacción**: recarga, `InactivarPorNoRenovacion`; si devuelve motivo, confirma `RegistroDecision` `INACTIVACION` automático (`RegistroDecision.CrearAutomatica`, actor sistema) + `BecaInactivada.v1` (`Motivo` = la justificación) con `UnidadAtomicaDecisiones`. Un conflicto de `Version` se omite y se reintenta en la siguiente corrida.
 4. Si al terminar la ventana no quedan solicitudes *Pendiente* ni candidatas, `VentanaRenovacion.MarcarCierreCompletado(ahoraUtc)` (en su propia transacción). Mientras haya solicitudes pendientes, la ventana sigue en la lista y las rechazadas después del cierre se inactivan en una corrida posterior.
 

@@ -156,3 +156,13 @@ public sealed record BecaRenovada(
     Guid BecaId,
     string CodigoPeriodo,
     DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>
+/// Evento de dominio BecaInactivada al cerrar la ventana de renovación sin renovar la beca (DDD_v3.3 §16.2, HU-26.2,
+/// R38). La beca conserva su presupuesto y su cupo (R27).
+/// </summary>
+public sealed record BecaInactivada(
+    Guid BecaId,
+    string CodigoPeriodo,
+    string Motivo,
+    DateTimeOffset Fecha) : IEventoDeDominio;
