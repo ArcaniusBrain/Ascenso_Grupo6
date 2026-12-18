@@ -132,6 +132,31 @@ public sealed class ReporteInstitucionalApiTests
         bloqueada.Liberar();
     }
 
+    [Fact]
+    public async Task SinMongoConfigurado_S6Arranca_YElReporteRespondeServicioNoDisponible()
+    {
+        await using var factory = new ReporteInstitucionalApiFactory(lecturaEnMemoria: false);
+        using var client = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health")).StatusCode);
+
+        var solicitar = await client.SendAsync(ReporteInstitucionalApiFactory.Solicitud(HttpMethod.Post, Ruta, "DIRECCION", new { desglose = "NINGUNO" }));
+        var solicitarPeriodo = await client.SendAsync(ReporteInstitucionalApiFactory.Solicitud(HttpMethod.Post, Ruta, "DIRECCION", new { desglose = "PERIODO", valor = "2026-1" }));
+        var consultar = await client.SendAsync(ReporteInstitucionalApiFactory.Solicitud(HttpMethod.Get, $"{Ruta}/{Guid.NewGuid()}", "DIRECCION"));
+
+        foreach (var respuesta in new[] { solicitar, solicitarPeriodo, consultar })
+        {
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, respuesta.StatusCode);
+            var problema = await respuesta.Content.ReadFromJsonAsync<ProblemDetails>(Web);
+            Assert.Equal(ConsolidadoInstitucionalNoDisponible.Mensaje, problema!.Detail);
+            Assert.Equal("LECTURA_NO_DISPONIBLE", ((JsonElement)problema.Extensions["code"]!).GetString());
+        }
+
+        // La autorización se sigue aplicando antes: otro rol recibe 403, no 503.
+        var coordinadora = await client.SendAsync(ReporteInstitucionalApiFactory.Solicitud(HttpMethod.Post, Ruta, "COORDINADOR"));
+        Assert.Equal(HttpStatusCode.Forbidden, coordinadora.StatusCode);
+    }
+
     /// <summary>Lectura que se queda calculando hasta que la prueba la libera (worker bloqueado).</summary>
     private sealed class ProyeccionBloqueada : IProyeccionConsolidadoInstitucional
     {

@@ -20,12 +20,19 @@ public sealed class ReporteInstitucionalApiFactory : WebApplicationFactory<Progr
     private readonly string? _mongoConnectionString;
     private readonly string? _mongoDatabase;
     private readonly IProyeccionConsolidadoInstitucional? _proyeccionOverride;
+    private readonly bool _lecturaEnMemoria;
 
+    /// <param name="lecturaEnMemoria">
+    /// Sin MongoDB, registra el doble <see cref="ConsolidadoInstitucionalEnMemoria"/>. Con <c>false</c> se prueba el
+    /// comportamiento real de S6 sin lectura configurada (503).
+    /// </param>
     public ReporteInstitucionalApiFactory(
         string? mongoConnectionString = null,
         string? mongoDatabase = null,
-        IProyeccionConsolidadoInstitucional? proyeccionOverride = null)
+        IProyeccionConsolidadoInstitucional? proyeccionOverride = null,
+        bool lecturaEnMemoria = true)
     {
+        _lecturaEnMemoria = lecturaEnMemoria;
         SQLitePCL.Batteries_V2.Init();
         _mongoConnectionString = mongoConnectionString;
         _mongoDatabase = mongoDatabase;
@@ -46,6 +53,17 @@ public sealed class ReporteInstitucionalApiFactory : WebApplicationFactory<Progr
             services.RemoveAll<DbContextOptions<ComunicacionesDbContext>>();
             services.RemoveAll<ComunicacionesDbContext>();
             services.AddDbContext<ComunicacionesDbContext>(options => options.UseSqlite(connectionString));
+
+            if (_mongoConnectionString is null && _lecturaEnMemoria)
+            {
+                services.RemoveAll<IProyeccionConsolidadoInstitucional>();
+                services.RemoveAll<IRepositorioSolicitudesInstitucionales>();
+                services.RemoveAll<IConsultaInstitucional>();
+                services.AddSingleton<ConsolidadoInstitucionalEnMemoria>();
+                services.AddSingleton<IProyeccionConsolidadoInstitucional>(sp => sp.GetRequiredService<ConsolidadoInstitucionalEnMemoria>());
+                services.AddSingleton<IRepositorioSolicitudesInstitucionales>(sp => sp.GetRequiredService<ConsolidadoInstitucionalEnMemoria>());
+                services.AddSingleton<IConsultaInstitucional>(sp => sp.GetRequiredService<ConsolidadoInstitucionalEnMemoria>());
+            }
 
             if (_proyeccionOverride is not null)
             {

@@ -2,6 +2,7 @@ using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Domain.ConsolidadoInstitucional;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Mensajeria;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Procesamiento;
+using Ascenso.SharedKernel.TiposBase;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -11,7 +12,8 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.Consolidado
 
 /// <summary>
 /// Registro del consolidado institucional (RF-34). Con <c>LecturaMongo</c> configurado usa MongoDB, el proyector
-/// y su consumidor; sin él usa el adaptador en memoria para que S6 arranque y la API se pueda probar.
+/// y su consumidor. Sin él, S6 arranca igual, pero las rutas del reporte responden 503 con
+/// <c>LECTURA_NO_DISPONIBLE</c> y no hay proyector ni consumidor (mismo criterio que RF-28).
 /// </summary>
 public static class ConsolidadoInstitucionalDependencyInjection
 {
@@ -35,10 +37,10 @@ public static class ConsolidadoInstitucionalDependencyInjection
         }
         else
         {
-            services.AddSingleton<ConsolidadoInstitucionalEnMemoria>();
-            services.AddSingleton<IProyeccionConsolidadoInstitucional>(sp => sp.GetRequiredService<ConsolidadoInstitucionalEnMemoria>());
-            services.AddSingleton<IRepositorioSolicitudesInstitucionales>(sp => sp.GetRequiredService<ConsolidadoInstitucionalEnMemoria>());
-            services.AddSingleton<IConsultaInstitucional>(sp => sp.GetRequiredService<ConsolidadoInstitucionalEnMemoria>());
+            services.AddSingleton<ConsolidadoInstitucionalNoDisponible>();
+            services.AddSingleton<IProyeccionConsolidadoInstitucional>(sp => sp.GetRequiredService<ConsolidadoInstitucionalNoDisponible>());
+            services.AddSingleton<IRepositorioSolicitudesInstitucionales>(sp => sp.GetRequiredService<ConsolidadoInstitucionalNoDisponible>());
+            services.AddSingleton<IConsultaInstitucional>(sp => sp.GetRequiredService<ConsolidadoInstitucionalNoDisponible>());
         }
 
         return services;
@@ -70,4 +72,28 @@ public sealed class InicializadorConsolidadoMongo : IHostedService
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// <summary>
+/// Puertos del consolidado cuando la base de lectura no está configurada: responden «no disponible» (503,
+/// <c>LECTURA_NO_DISPONIBLE</c>, mismo código que RF-28) en lugar de devolver un reporte vacío. No hay solicitudes
+/// pendientes, así que el worker queda inactivo.
+/// </summary>
+public sealed class ConsolidadoInstitucionalNoDisponible : IProyeccionConsolidadoInstitucional, IRepositorioSolicitudesInstitucionales
+{
+    public const string Codigo = "LECTURA_NO_DISPONIBLE";
+    public const string Mensaje = "El reporte institucional no está disponible en este momento. Intenta más tarde.";
+
+    private static ExcepcionDeDominio Error() => new(Mensaje, Codigo);
+
+    public Task<bool> ExistePeriodoAsync(string codigoPeriodo, CancellationToken ct = default) => throw Error();
+
+    public Task<DatosConsolidado> CargarHechosAsync(CriterioDesglose criterio, CancellationToken ct = default) => throw Error();
+
+    public Task<SolicitudReporteInstitucional?> ObtenerAsync(Guid solicitudId, CancellationToken ct = default) => throw Error();
+
+    public Task GuardarAsync(SolicitudReporteInstitucional solicitud, CancellationToken ct = default) => throw Error();
+
+    public Task<IReadOnlyList<Guid>> ListarPreparandoAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>([]);
 }
