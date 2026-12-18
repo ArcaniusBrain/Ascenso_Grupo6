@@ -40,21 +40,31 @@ El sistema SHALL impedir la aprobación cuando la última evaluación de cumplim
 
 ### Requirement: La aprobación no descuenta dos veces el presupuesto (HU-26.2, HU-12.2)
 
-El sistema SHALL aprobar la renovación con el monto que la solicitud ya comprometió al enviarse, sin descontarlo otra vez del presupuesto disponible del programa (HU-26.2, HU-12.2, R31).
+El sistema SHALL aprobar la renovación con el monto fijado al enviar la solicitud, sin descontarlo otra vez del presupuesto disponible del programa: ya quedó comprometido al otorgar la beca, si el periodo está dentro de su duración original, o al enviar la solicitud, si la excede (HU-26.2, HU-12.2, R31, R32).
 
 #### Scenario: Presupuesto exactamente suficiente
-- **GIVEN** que el presupuesto disponible de "Becas Ingeniería" era exactamente igual al monto de la renovación de Pedro, Pedro solicitó la renovación y su evaluación es "Cumple"
+- **GIVEN** que la beca de Pedro ya cursó su duración original, el presupuesto disponible de "Becas Ingeniería" era exactamente igual al monto de su renovación, Pedro solicitó la renovación y su evaluación es "Cumple"
 - **WHEN** el coordinador aprueba su renovación
 - **THEN** la beca pasa a *Renovada* y el presupuesto disponible del programa queda en cero
 
+#### Scenario: Aprobación dentro de la duración original
+- **GIVEN** que la beca de Pedro se otorgó por cuatro periodos, va por el segundo, Pedro solicitó la renovación y su evaluación es "Cumple"
+- **WHEN** el coordinador aprueba su renovación
+- **THEN** la beca pasa a *Renovada* y el presupuesto disponible del programa no cambia
+
 ### Requirement: Rechazo de la renovación con liberación del presupuesto (HU-26.2)
 
-El sistema SHALL permitir que el coordinador rechace, con justificación, una solicitud pendiente. La beca no pasa a *Renovada* y sigue en su estado; el rechazo queda registrado con autor, fecha y justificación, y el presupuesto comprometido por la solicitud vuelve a estar disponible en el programa (HU-26.2 FA-3).
+El sistema SHALL permitir que el coordinador rechace, con justificación, una solicitud pendiente. La beca no pasa a *Renovada* y sigue en su estado; el rechazo queda registrado con autor, fecha y justificación, y el presupuesto que la solicitud comprometió al enviarse vuelve a estar disponible en el programa (HU-26.2 FA-3, R31, R32).
 
 #### Scenario: Renovación rechazada
-- **GIVEN** que Lucía solicitó la renovación para 2027-1 y su beca está *Activa*
+- **GIVEN** que Lucía solicitó la renovación para 2027-1, su beca está *Activa* y ya cursó su duración original
 - **WHEN** el coordinador rechaza la solicitud con la justificación "El becario concluye su carrera en 2026-2"
 - **THEN** la beca de Lucía no pasa a *Renovada*, sigue *Activa*, el rechazo queda registrado con autor, fecha y justificación y el presupuesto comprometido por esa solicitud vuelve a estar disponible en el programa
+
+#### Scenario: Rechazo dentro de la duración original
+- **GIVEN** que la beca *Activa* de Lucía se otorgó por cuatro periodos, va por el segundo y Lucía solicitó la renovación para 2027-1
+- **WHEN** el coordinador rechaza la solicitud con justificación
+- **THEN** la beca de Lucía sigue *Activa*, el rechazo queda registrado y el presupuesto disponible del programa no cambia, porque esa solicitud no comprometió presupuesto adicional
 
 ### Requirement: Solo una beca activa se renueva (HU-26.2)
 

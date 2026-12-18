@@ -81,27 +81,42 @@ El sistema SHALL rechazar la solicitud de renovación de una beca que no está *
 - **WHEN** Lucía intenta solicitar la renovación
 - **THEN** el sistema no registra la solicitud y muestra "Solo puedes solicitar la renovación con una beca activa."
 
-### Requirement: La solicitud compromete el monto de la renovación al enviarse (HU-26.1, R31)
+### Requirement: El monto de la renovación se fija al enviar la solicitud (HU-26.1, R31)
 
-El sistema SHALL fijar el monto de la renovación al enviar la solicitud y comprometerlo en ese momento como presupuesto no disponible del programa, hasta que la solicitud se apruebe o se rechace definitivamente (HU-26.1, HU-12.2, R31, C1).
+El sistema SHALL fijar el monto de la renovación al enviar la solicitud, igual al monto del último periodo aprobado de la beca, y conservarlo sin recalcular mientras la solicitud esté pendiente (HU-26.1, R31, C1).
 
-#### Scenario: Monto comprometido al registrar la solicitud
-- **GIVEN** que la ventana de "Becas Ingeniería" para 2027-1 está abierta, la beca de Pedro está *Activa* y el programa tiene presupuesto disponible para su renovación
+#### Scenario: Monto fijado con el último periodo de la beca
+- **GIVEN** que la beca *Activa* de Pedro tuvo 2.000 $ aprobados para 2026-2 y la ventana de "Becas Ingeniería" para 2027-1 está abierta
 - **WHEN** Pedro solicita la renovación
-- **THEN** la solicitud queda registrada como pendiente con su monto fijado
-- **AND** ese monto deja de estar disponible en el presupuesto del programa
+- **THEN** la solicitud queda registrada como pendiente con un monto de 2.000 $ para 2027-1
+
+### Requirement: Compromiso de presupuesto de la renovación sin contarlo dos veces (HU-26.1, HU-12.2, R31, R32)
+
+El sistema SHALL comprometer el monto de la renovación al enviar la solicitud solo cuando el periodo renovado excede la duración original de la beca, cuyo presupuesto ya quedó comprometido al otorgarla. Dentro de esa duración, la solicitud no compromete presupuesto adicional (HU-12.2, R31, R32).
+
+#### Scenario: Renovación dentro de la duración original
+- **GIVEN** que la beca *Activa* de Pedro se otorgó por cuatro periodos, va por el segundo y la ventana de 2027-1 está abierta
+- **WHEN** Pedro solicita la renovación
+- **THEN** la solicitud queda registrada como pendiente
+- **AND** el presupuesto disponible del programa no cambia
+
+#### Scenario: Renovación que excede la duración original
+- **GIVEN** que la beca *Activa* de Pedro se otorgó por dos periodos, ya cursó los dos y el programa tiene presupuesto disponible para su renovación
+- **WHEN** Pedro solicita la renovación para 2027-1
+- **THEN** la solicitud queda registrada como pendiente
+- **AND** su monto deja de estar disponible en el presupuesto del programa hasta que la solicitud se apruebe o se rechace definitivamente
 
 ### Requirement: Solicitud sin presupuesto disponible (HU-26.2, R31)
 
-El sistema SHALL rechazar la solicitud de renovación cuando el programa no tiene presupuesto disponible para el monto que se fija al enviarla, sin registrar la solicitud y mostrando "El programa no tiene presupuesto disponible para renovar." (HU-26.2 FA-2 y FA-7, trasladados al envío por R31).
+El sistema SHALL rechazar la solicitud de una renovación que excede la duración original de la beca cuando el programa no tiene presupuesto disponible para su monto, sin registrarla y mostrando "El programa no tiene presupuesto disponible para renovar." (HU-26.2 FA-2 y FA-7, trasladados al envío por R31).
 
 #### Scenario: Programa sin presupuesto
-- **GIVEN** que Pedro tiene su beca *Activa*, la ventana está abierta y el presupuesto de "Becas Ingeniería" está comprometido por completo en otras becas y renovaciones
+- **GIVEN** que la beca *Activa* de Pedro ya cursó su duración original, la ventana está abierta y el presupuesto de "Becas Ingeniería" está comprometido por completo en otras becas y renovaciones
 - **WHEN** Pedro solicita la renovación
 - **THEN** el sistema no registra la solicitud y muestra "El programa no tiene presupuesto disponible para renovar."
 
 #### Scenario: Solicitudes concurrentes por el mismo saldo
-- **GIVEN** que el presupuesto disponible de "Becas Ingeniería" solo alcanza para una renovación y las becas de Pedro y de Lucía están *Activa*
+- **GIVEN** que las becas *Activa* de Pedro y de Lucía ya cursaron su duración original y el presupuesto disponible de "Becas Ingeniería" solo alcanza para una renovación
 - **WHEN** Pedro y Lucía envían su solicitud casi al mismo tiempo
 - **THEN** el sistema registra una sola solicitud y la otra no se registra, mostrando "El programa no tiene presupuesto disponible para renovar."
 
