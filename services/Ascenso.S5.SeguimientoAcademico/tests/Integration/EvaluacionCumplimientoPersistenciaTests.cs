@@ -229,6 +229,49 @@ public sealed class EvaluacionCumplimientoPersistenciaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task HU25_2_Consumidor_ConsecuenciaAplicada_DosVecesUnSoloRegistro()
+    {
+        var reporte = await GuardarReporteAsync(Datos.BecaLucia);
+        var evaluacion = Evaluar(reporte, Datos.BecasIngenieria, cumplePromedio: false);
+        await ConfirmarAsync(evaluacion);
+        var opciones = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        var payload = new ConsecuenciaPermanenciaAplicadaV1(
+            evaluacion.Id, Datos.BecaLucia, "2026-2", ["Promedio mínimo 14"], "SUSPENSION",
+            "Presentar plan de recuperación académica", Ahora.AddDays(1));
+
+        string Sobre(Guid eventId) =>
+            JsonSerializer.Serialize(
+                new IntegrationEventEnvelope<ConsecuenciaPermanenciaAplicadaV1>(
+                    eventId, ProyectorReferenciasSeguimiento.EventoConsecuenciaAplicada, 1, Datos.BecaLucia,
+                    Ahora.AddDays(1), "S4", Guid.NewGuid(), Guid.NewGuid(), payload),
+                opciones);
+
+        async Task<ResultadoConsumoEvento> ProcesarAsync(Guid eventId)
+        {
+            await using var db = _bd.CrearContexto();
+            return await new ProyectorReferenciasSeguimiento(db, new RelojFijo(Ahora))
+                .ProcesarEventoAsync(eventId, ProyectorReferenciasSeguimiento.EventoConsecuenciaAplicada, Sobre(eventId));
+        }
+
+        var eventId = Guid.NewGuid();
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, await ProcesarAsync(eventId));
+        Assert.Equal(ResultadoConsumoEvento.DUPLICADO_OMITIDO, await ProcesarAsync(eventId));
+        // Reentrega con otro eventId: el agregado es idempotente y no cambia ni sube la versión.
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, await ProcesarAsync(Guid.NewGuid()));
+
+        await using var verificacion = _bd.CrearContexto();
+        var guardada = await verificacion.EvaluacionesCumplimiento.SingleAsync(e => e.Id == evaluacion.Id);
+        Assert.Equal(Consecuencia.SUSPENSION, guardada.Consecuencia);
+        Assert.Equal("Presentar plan de recuperación académica", guardada.SiguientePaso);
+        Assert.Equal(Ahora.AddDays(1), guardada.ConsecuenciaAplicadaUtc);
+        Assert.Equal(1, guardada.Version);
+        Assert.Empty(await verificacion.RegistrosDecision
+            .Where(r => r.Tipo == TipoDecision.CONSECUENCIA_APLICADA)
+            .ToListAsync());
+    }
+
+    [Fact]
     public async Task Sembrador_AgregaCondicionesSinPisarLasRecibidasPorEvento()
     {
         var programaNuevo = Guid.NewGuid();

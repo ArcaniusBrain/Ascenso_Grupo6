@@ -142,7 +142,7 @@ public sealed class EvaluacionCumplimientoTests
     }
 
     [Fact]
-    public void EvaluacionCumplimiento_NoExponeSettersPublicosNiMetodosDeModificacion()
+    public void EvaluacionCumplimiento_NoExponeSettersPublicosYSoloModificaAlRegistrarLaConsecuencia()
     {
         foreach (var tipo in new[] { typeof(EvaluacionCumplimiento), typeof(ResultadoCondicion) })
         {
@@ -153,12 +153,72 @@ public sealed class EvaluacionCumplimientoTests
             Assert.Empty(settersPublicos);
         }
 
-        var metodosVoid = typeof(EvaluacionCumplimiento)
+        // HU-25.2 agrega el único método de modificación: RegistrarConsecuencia (DDD_v3.3 §12, design.md §7).
+        var metodosDeInstancia = typeof(EvaluacionCumplimiento)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(m => !m.IsSpecialName && m.ReturnType == typeof(void))
+            .Where(m => !m.IsSpecialName)
             .Select(m => m.Name)
             .ToArray();
-        Assert.Empty(metodosVoid);
+        Assert.Equal([nameof(EvaluacionCumplimiento.RegistrarConsecuencia)], metodosDeInstancia);
+    }
+
+    // ── HU-25.2: RegistrarConsecuencia ─────────────────────────────────────
+
+    [Fact]
+    public void HU25_2_RegistrarConsecuencia_SobreNoCumple_GuardaTipoSiguientePasoYFecha()
+    {
+        var evaluacion = Evaluar(Reporte(), Promedio14(), [new MarcaCondicion("Promedio mínimo 14", false)]);
+        var version = evaluacion.Version;
+
+        var registrada = evaluacion.RegistrarConsecuencia(
+            Consecuencia.SUSPENSION, " Presentar plan de recuperación académica ", Ahora.AddDays(2));
+
+        Assert.True(registrada);
+        Assert.Equal(Consecuencia.SUSPENSION, evaluacion.Consecuencia);
+        Assert.Equal("Presentar plan de recuperación académica", evaluacion.SiguientePaso);
+        Assert.Equal(Ahora.AddDays(2), evaluacion.ConsecuenciaAplicadaUtc);
+        Assert.Equal(version + 1, evaluacion.Version);
+    }
+
+    [Fact]
+    public void HU25_2_RegistrarConsecuencia_Duplicada_NoCambiaNada()
+    {
+        var evaluacion = Evaluar(Reporte(), Promedio14(), [new MarcaCondicion("Promedio mínimo 14", false)]);
+        evaluacion.RegistrarConsecuencia(Consecuencia.SUSPENSION, "Presentar plan de recuperación académica", Ahora);
+        var version = evaluacion.Version;
+
+        var registrada = evaluacion.RegistrarConsecuencia(Consecuencia.REVOCACION, "Otro paso", Ahora.AddDays(1));
+
+        Assert.False(registrada);
+        Assert.Equal(Consecuencia.SUSPENSION, evaluacion.Consecuencia);
+        Assert.Equal("Presentar plan de recuperación académica", evaluacion.SiguientePaso);
+        Assert.Equal(Ahora, evaluacion.ConsecuenciaAplicadaUtc);
+        Assert.Equal(version, evaluacion.Version);
+    }
+
+    [Fact]
+    public void HU25_2_RegistrarConsecuencia_SobreCumple_SeRechaza()
+    {
+        var evaluacion = Evaluar(Reporte(promedio: 16m), Promedio14(), [new MarcaCondicion("Promedio mínimo 14", true)]);
+
+        var ex = Assert.Throws<ExcepcionDeDominio>(() =>
+            evaluacion.RegistrarConsecuencia(Consecuencia.LLAMADO_ATENCION, "Paso", Ahora));
+
+        Assert.Equal("CONSECUENCIA_SIN_INCUMPLIMIENTO", ex.Codigo);
+        Assert.Null(evaluacion.Consecuencia);
+        Assert.Equal(0, evaluacion.Version);
+    }
+
+    [Fact]
+    public void HU25_2_RegistrarConsecuencia_SinSiguientePaso_SeRechaza()
+    {
+        var evaluacion = Evaluar(Reporte(), Promedio14(), [new MarcaCondicion("Promedio mínimo 14", false)]);
+
+        var ex = Assert.Throws<ExcepcionDeDominio>(() =>
+            evaluacion.RegistrarConsecuencia(Consecuencia.LLAMADO_ATENCION, " ", Ahora));
+
+        Assert.Equal("Indica el siguiente paso para el becario.", ex.Message);
+        Assert.Null(evaluacion.Consecuencia);
     }
 
     internal static CondicionesPermanenciaPrograma Promedio14() =>

@@ -11,6 +11,17 @@ public enum ResultadoGlobal
     NO_CUMPLE = 2
 }
 
+/// <summary>
+/// Consecuencia aplicada por incumplimiento (DDD_v3.3 §12, HU-25.2). Mismos nombres que en S2, S4 y
+/// <c>contracts/openapi.yaml</c>; el orden es de gravedad (R41), no una secuencia obligatoria (DDD-19).
+/// </summary>
+public enum Consecuencia
+{
+    LLAMADO_ATENCION = 1,
+    SUSPENSION = 2,
+    REVOCACION = 3
+}
+
 /// <summary>Marca del coordinador sobre una condición de permanencia (entrada de la evaluación, HU-25.1 paso 6).</summary>
 public sealed record MarcaCondicion(string? Condicion, bool? Cumple);
 
@@ -39,8 +50,8 @@ public sealed class ResultadoCondicion
 /// <summary>
 /// Agregado EvaluacionCumplimiento (DDD_v3.3 §12, RF-25, HU-25.1): evaluación de las condiciones de permanencia
 /// sobre un reporte académico. Protege: una evaluación por reporte (índice único y <c>ExisteParaReporte</c>),
-/// todas las condiciones marcadas y el resultado derivado de las marcas. No expone métodos de modificación;
-/// la consecuencia la agrega HU-25.2 en su propio cambio (design.md §1).
+/// todas las condiciones marcadas y el resultado derivado de las marcas. Su único método de modificación es
+/// <see cref="RegistrarConsecuencia"/>, que refleja la consecuencia que S4 aplicó sobre la beca (HU-25.2, DDD-18).
 /// </summary>
 public sealed class EvaluacionCumplimiento : RaizDeAgregado<Guid>
 {
@@ -53,6 +64,14 @@ public sealed class EvaluacionCumplimiento : RaizDeAgregado<Guid>
     public ResultadoGlobal Resultado { get; private set; }
     public Guid EvaluadorId { get; private set; }
     public DateTimeOffset EvaluadoUtc { get; private set; }
+
+    /// <summary>Consecuencia aplicada en S4 por este incumplimiento (HU-25.2); nula mientras no se aplique.</summary>
+    public Consecuencia? Consecuencia { get; private set; }
+
+    /// <summary>Siguiente paso que ve el becario (HU-25.2 E4). La justificación interna no llega a S5.</summary>
+    public string? SiguientePaso { get; private set; }
+
+    public DateTimeOffset? ConsecuenciaAplicadaUtc { get; private set; }
 
     public IReadOnlyList<ResultadoCondicion> Resultados => _resultados.OrderBy(r => r.Orden).ToList().AsReadOnly();
 
@@ -160,6 +179,40 @@ public sealed class EvaluacionCumplimiento : RaizDeAgregado<Guid>
         }
 
         return evaluacion;
+    }
+
+    /// <summary>
+    /// Registra la consecuencia que S4 aplicó al consumir <c>ConsecuenciaPermanenciaAplicada.v1</c> (DDD_v3.3 §12,
+    /// DDD-18; design.md §7). Solo se admite sobre un resultado <see cref="ResultadoGlobal.NO_CUMPLE"/>. Es idempotente:
+    /// si ya hay una consecuencia registrada no cambia nada y devuelve <c>false</c>. Sube la versión una vez.
+    /// </summary>
+    public bool RegistrarConsecuencia(Consecuencia tipo, string? siguientePaso, DateTimeOffset aplicadaUtc)
+    {
+        if (Resultado != ResultadoGlobal.NO_CUMPLE)
+        {
+            throw new ExcepcionDeDominio(MensajesSeguimiento.ConsecuenciaSinIncumplimiento, "CONSECUENCIA_SIN_INCUMPLIMIENTO");
+        }
+
+        if (Consecuencia is not null)
+        {
+            return false;
+        }
+
+        if (!Enum.IsDefined(tipo))
+        {
+            throw new ExcepcionDeDominio("La consecuencia no es válida.", "CONSECUENCIA_INVALIDA");
+        }
+
+        if (string.IsNullOrWhiteSpace(siguientePaso))
+        {
+            throw new ExcepcionDeDominio(MensajesSeguimiento.SiguientePasoObligatorio, "SIGUIENTE_PASO_OBLIGATORIO");
+        }
+
+        Consecuencia = tipo;
+        SiguientePaso = siguientePaso.Trim();
+        ConsecuenciaAplicadaUtc = aplicadaUtc;
+        IncrementarVersion();
+        return true;
     }
 
     private static Dictionary<string, bool?> IndexarMarcas(IReadOnlyCollection<MarcaCondicion> marcas)

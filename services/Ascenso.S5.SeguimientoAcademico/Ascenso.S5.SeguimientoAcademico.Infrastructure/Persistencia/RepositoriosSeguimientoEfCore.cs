@@ -150,6 +150,9 @@ public sealed class EvaluacionCumplimientoRepositoryEfCore(SeguimientoDbContext 
 
     public async Task AgregarAsync(EvaluacionCumplimiento evaluacion, CancellationToken ct = default) =>
         await db.EvaluacionesCumplimiento.AddAsync(evaluacion, ct);
+
+    public async Task<IReadOnlyList<EvaluacionCumplimiento>> ListarPorBecaAsync(Guid becaId, CancellationToken ct = default) =>
+        await db.EvaluacionesCumplimiento.AsNoTracking().Where(e => e.BecaId == becaId).ToListAsync(ct);
 }
 
 /// <summary>

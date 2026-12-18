@@ -190,6 +190,9 @@ internal sealed class EvaluacionesEnMemoria(ReferenciasEnMemoria referencias, Re
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<EvaluacionCumplimiento>> ListarPorBecaAsync(Guid becaId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<EvaluacionCumplimiento>>(Evaluaciones.Where(e => e.BecaId == becaId).ToList());
+
     public Task<IReadOnlyList<ReportePendienteEvaluacion>> ListarPendientesAsync(
         IReadOnlyCollection<Guid> programaIds,
         string? codigoPeriodo,

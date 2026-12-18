@@ -22,7 +22,8 @@ public sealed class ConsumidorReferenciasRabbitMqWorker : BackgroundService
     [
         ProyectorReferenciasSeguimiento.EventoBecaActivada,
         ProyectorReferenciasSeguimiento.EventoPeriodoMarcadoActual,
-        ProyectorReferenciasSeguimiento.EventoCondicionesPermanencia
+        ProyectorReferenciasSeguimiento.EventoCondicionesPermanencia,
+        ProyectorReferenciasSeguimiento.EventoConsecuenciaAplicada
     ];
 
     private readonly IServiceScopeFactory _scopeFactory;

@@ -76,6 +76,18 @@ public sealed class SeguimientoController(ISender sender) : ControllerBase
         [FromQuery] string? codigoPeriodo,
         CancellationToken ct) =>
         Ok(await sender.Send(new ListarPendientesEvaluacionQuery(ResolutorActor.Resolver(this), programaId, codigoPeriodo), ct));
+
+    /// <summary>
+    /// Resultado de las evaluaciones de permanencia de la beca del becario autenticado: cumple, o la condición
+    /// incumplida con su periodo, la consecuencia y el siguiente paso (RF-25, HU-25.2 E4, E5, E6 y E9). Una beca ajena
+    /// responde 404.
+    /// </summary>
+    [HttpGet("mis-evaluaciones-permanencia")]
+    [ProducesResponseType(typeof(IReadOnlyList<EvaluacionPermanenciaBecarioDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListarMisEvaluacionesPermanencia([FromQuery] Guid becaId, CancellationToken ct) =>
+        Ok(await sender.Send(new ListarMisEvaluacionesPermanenciaQuery(ResolutorActor.Resolver(this), becaId), ct));
 }
 
 /// <summary>Cuerpo de <c>POST /api/v1/seguimiento/plazos-reporte</c> (HU-24.1 E7).</summary>

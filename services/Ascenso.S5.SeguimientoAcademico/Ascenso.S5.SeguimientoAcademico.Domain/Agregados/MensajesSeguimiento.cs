@@ -40,6 +40,22 @@ public static class MensajesSeguimiento
 
     public const string ReporteNoEncontrado = "No se encontró el reporte académico indicado.";
 
+    /// <summary>HU-25.2 FA-1 / Escenario 3 (literal).</summary>
+    public const string SiguientePasoObligatorio = "Indica el siguiente paso para el becario.";
+
+    public const string ConsecuenciaSinIncumplimiento =
+        "Solo se registra una consecuencia sobre una evaluación con resultado \"No cumple\".";
+
+    /// <summary>
+    /// HU-25.2 Escenario 9 / FA-5: la beca revocada no se reactiva. Texto técnico; la HU describe qué se indica,
+    /// pero no fija el literal (design.md §7).
+    /// </summary>
+    public const string BecaRevocadaNoSeReactiva = "Tu beca no puede reactivarse. Para continuar, debes postular de nuevo.";
+
+    /// <summary>HU-25.2 Escenario 5: el becario cumple. Texto técnico (design.md §7).</summary>
+    public static string CumplePermanencia(string codigoPeriodo) =>
+        $"Cumples las condiciones de permanencia del periodo {codigoPeriodo}.";
+
     /// <summary>HU-24.1 Escenario 3: alerta de entrega tardía para el coordinador del programa.</summary>
     public static string AlertaEntregaTardia(string nombreBecario, string codigoPeriodo) =>
         $"Reporte académico de {nombreBecario} entregado tarde ({codigoPeriodo})";

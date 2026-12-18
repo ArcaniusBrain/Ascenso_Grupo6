@@ -13,4 +13,7 @@ public interface IEvaluacionCumplimientoRepository
     Task<bool> ExisteParaReporteAsync(Guid reporteId, CancellationToken ct = default);
 
     Task AgregarAsync(EvaluacionCumplimiento evaluacion, CancellationToken ct = default);
+
+    /// <summary>Evaluaciones de una beca, para la vista del becario dueño (HU-25.2).</summary>
+    Task<IReadOnlyList<EvaluacionCumplimiento>> ListarPorBecaAsync(Guid becaId, CancellationToken ct = default);
 }

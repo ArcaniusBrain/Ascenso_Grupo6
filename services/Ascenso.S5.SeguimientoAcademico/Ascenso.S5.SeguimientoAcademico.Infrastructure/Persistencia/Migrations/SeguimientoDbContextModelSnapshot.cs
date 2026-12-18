@@ -100,6 +100,15 @@ namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("beca_id");
 
+                    b.Property<string>("Consecuencia")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("consecuencia");
+
+                    b.Property<DateTimeOffset?>("ConsecuenciaAplicadaUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consecuencia_aplicada_utc");
+
                     b.Property<DateTimeOffset>("EvaluadoUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("evaluado_utc");
@@ -127,6 +136,11 @@ namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("resultado");
+
+                    b.Property<string>("SiguientePaso")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("siguiente_paso");
 
                     b.Property<int>("Version")
                         .IsConcurrencyToken()

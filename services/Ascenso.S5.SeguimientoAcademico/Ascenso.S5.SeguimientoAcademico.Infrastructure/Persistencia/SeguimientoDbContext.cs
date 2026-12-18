@@ -147,6 +147,10 @@ public sealed class SeguimientoDbContext(DbContextOptions<SeguimientoDbContext> 
             builder.Property(x => x.Resultado).HasColumnName("resultado").HasConversion<string>().HasMaxLength(20).IsRequired();
             builder.Property(x => x.EvaluadorId).HasColumnName("evaluador_id").IsRequired();
             builder.Property(x => x.EvaluadoUtc).HasColumnName("evaluado_utc").IsRequired();
+            // HU-25.2: consecuencia aplicada en S4, reflejada al consumir ConsecuenciaPermanenciaAplicada.v1 (design.md §7).
+            builder.Property(x => x.Consecuencia).HasColumnName("consecuencia").HasConversion<string>().HasMaxLength(30);
+            builder.Property(x => x.SiguientePaso).HasColumnName("siguiente_paso").HasMaxLength(2000);
+            builder.Property(x => x.ConsecuenciaAplicadaUtc).HasColumnName("consecuencia_aplicada_utc");
             builder.Ignore(x => x.CondicionesIncumplidas);
             builder.ConfigurarVersionExplicita<EvaluacionCumplimiento, Guid>();
 

@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Ascenso.Contracts.Eventos;
 using Ascenso.S5.SeguimientoAcademico.Domain.Agregados;
 using Ascenso.S5.SeguimientoAcademico.Domain.Servicios;
+using Ascenso.S5.SeguimientoAcademico.Infrastructure.Mensajeria;
 using Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia;
 using Ascenso.SharedKernel.Tiempo;
 using Ascenso.SharedKernel.Trazabilidad;
@@ -289,5 +291,89 @@ public sealed class EvaluacionCumplimientoApiTests : IAsyncLifetime
 
         var detallePedro = await LeerJson(await Coordinador().GetAsync(RutaEvaluacion(reportePedro)));
         Assert.Equal("CUMPLE", detallePedro.GetProperty("evaluacion").GetProperty("resultado").GetString());
+    }
+
+    // ── HU-25.2: lo que ve el becario ────────────────────────────────────────
+
+    private const string RutaMisEvaluaciones = "/api/v1/seguimiento/mis-evaluaciones-permanencia";
+
+    /// <summary>Evalúa un reporte por la API y devuelve el id de la evaluación (HU-25.1).</summary>
+    private async Task<Guid> EvaluarAsync(Guid usuario, Guid becaId, bool cumple)
+    {
+        var reporteId = await EntregarReporteAsync(usuario, becaId, cumple ? 16.5m : 12m);
+        var respuesta = await Coordinador().PostAsJsonAsync(RutaEvaluacion(reporteId), Marcas(("Promedio mínimo 14", cumple)));
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        return (await LeerJson(respuesta)).GetProperty("evaluacionId").GetGuid();
+    }
+
+    /// <summary>Simula la llegada de ConsecuenciaPermanenciaAplicada.v1 desde S4 (design.md §7).</summary>
+    private async Task AplicarConsecuenciaEnS4Async(Guid evaluacionId, Guid becaId, string consecuencia, string siguientePaso)
+    {
+        var payload = new ConsecuenciaPermanenciaAplicadaV1(
+            evaluacionId, becaId, "2026-2", ["Promedio mínimo 14"], consecuencia, siguientePaso, Datos.Caracas(2027, 3, 2, 9));
+
+        await using var db = _bd.CrearContexto();
+        var resultado = await new ProyectorReferenciasSeguimiento(db, _reloj).ProcesarEventoAsync(
+            Guid.NewGuid(), ProyectorReferenciasSeguimiento.EventoConsecuenciaAplicada, JsonSerializer.Serialize(payload, Json));
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, resultado);
+    }
+
+    [Fact]
+    public async Task HU25_2_E4_LuciaVeLaCondicionElPeriodoLaSuspensionYElSiguientePaso()
+    {
+        var evaluacionId = await EvaluarAsync(Datos.UsuarioLucia, Datos.BecaLucia, cumple: false);
+        await AplicarConsecuenciaEnS4Async(evaluacionId, Datos.BecaLucia, "SUSPENSION", "Presentar plan de recuperación académica");
+
+        var respuesta = await Cliente(Datos.UsuarioLucia, "BECARIO").GetAsync($"{RutaMisEvaluaciones}?becaId={Datos.BecaLucia}");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("justificacion", texto, StringComparison.OrdinalIgnoreCase);
+        var item = Assert.Single(JsonSerializer.Deserialize<JsonElement>(texto, Json).EnumerateArray());
+        Assert.Equal("NO_CUMPLE", item.GetProperty("resultado").GetString());
+        Assert.Equal("Promedio mínimo 14", Assert.Single(item.GetProperty("condicionesIncumplidas").EnumerateArray()).GetString());
+        Assert.Equal("2026-2", item.GetProperty("codigoPeriodo").GetString());
+        Assert.Equal("SUSPENSION", item.GetProperty("consecuencia").GetString());
+        Assert.Equal("Presentar plan de recuperación académica", item.GetProperty("siguientePaso").GetString());
+    }
+
+    [Fact]
+    public async Task HU25_2_E5_PedroVeQueCumple()
+    {
+        await EvaluarAsync(Datos.UsuarioPedro, Datos.BecaPedro, cumple: true);
+
+        var respuesta = await Cliente(Datos.UsuarioPedro, "BECARIO").GetAsync($"{RutaMisEvaluaciones}?becaId={Datos.BecaPedro}");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var item = Assert.Single((await LeerJson(respuesta)).EnumerateArray());
+        Assert.Equal("CUMPLE", item.GetProperty("resultado").GetString());
+        Assert.Equal(0, item.GetProperty("condicionesIncumplidas").GetArrayLength());
+        Assert.Equal("Cumples las condiciones de permanencia del periodo 2026-2.", item.GetProperty("mensaje").GetString());
+    }
+
+    [Fact]
+    public async Task HU25_2_E6_PedroNoVeLaBecaDeLucia()
+    {
+        var evaluacionId = await EvaluarAsync(Datos.UsuarioLucia, Datos.BecaLucia, cumple: false);
+        await AplicarConsecuenciaEnS4Async(evaluacionId, Datos.BecaLucia, "SUSPENSION", "Presentar plan de recuperación académica");
+
+        var respuesta = await Cliente(Datos.UsuarioPedro, "BECARIO").GetAsync($"{RutaMisEvaluaciones}?becaId={Datos.BecaLucia}");
+
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task HU25_2_E9_BecaRevocada_IndicaQueNoPuedeReactivarse()
+    {
+        var evaluacionId = await EvaluarAsync(Datos.UsuarioLucia, Datos.BecaLucia, cumple: false);
+        await AplicarConsecuenciaEnS4Async(evaluacionId, Datos.BecaLucia, "REVOCACION", "Postular de nuevo en el próximo ciclo");
+
+        var respuesta = await Cliente(Datos.UsuarioLucia, "BECARIO").GetAsync($"{RutaMisEvaluaciones}?becaId={Datos.BecaLucia}");
+
+        var item = Assert.Single((await LeerJson(respuesta)).EnumerateArray());
+        Assert.Equal("REVOCACION", item.GetProperty("consecuencia").GetString());
+        Assert.Equal(
+            "Tu beca no puede reactivarse. Para continuar, debes postular de nuevo.",
+            item.GetProperty("mensaje").GetString());
     }
 }

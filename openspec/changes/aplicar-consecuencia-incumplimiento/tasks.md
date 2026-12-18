@@ -29,9 +29,9 @@
 
 ## 6. S5: registrar la consecuencia y vista del becario (design §7)
 
-- [ ] 6.1 Domain S5: `EvaluacionCumplimiento.RegistrarConsecuencia(tipo, siguientePaso, aplicadaUtc)` (solo con `NO_CUMPLE`, idempotente si llega repetido, incrementa `Version`). Verificación: pruebas en `EvaluacionCumplimientoTests.cs` para el registro, el duplicado (sin cambios) y el rechazo sobre `CUMPLE`.
-- [ ] 6.2 Infrastructure S5: columnas nuevas y migración `AgregarConsecuenciaEvaluacion`, y `ConsecuenciaPermanenciaAplicada.v1` en `ProyectorReferenciasSeguimiento` y `RoutingKeys`. Verificación: `deploy/migrar-bd.sh` aplica la migración y una prueba de integración procesa el evento (dos veces → un solo registro de la consecuencia).
-- [ ] 6.3 Application y Api S5: `ListarMisEvaluacionesPermanenciaQuery` y `GET /api/v1/seguimiento/mis-evaluaciones-permanencia?becaId`. Verificación: pruebas que nombran `HU-25.2` E4 (condición, periodo, "Suspensión" y siguiente paso), E5 (mensaje de que cumple), E6 (Pedro no ve la beca de Lucía → 404) y E9 (revocada → mensaje de no reactivación), y que comprueban que la justificación interna no aparece.
+- [x] 6.1 Domain S5: `EvaluacionCumplimiento.RegistrarConsecuencia(tipo, siguientePaso, aplicadaUtc)` (solo con `NO_CUMPLE`, idempotente si llega repetido, incrementa `Version`). Verificación: pruebas en `EvaluacionCumplimientoTests.cs` para el registro, el duplicado (sin cambios) y el rechazo sobre `CUMPLE`.
+- [x] 6.2 Infrastructure S5: columnas nuevas y migración `AgregarConsecuenciaEvaluacion`, y `ConsecuenciaPermanenciaAplicada.v1` en `ProyectorReferenciasSeguimiento` y `RoutingKeys`. Verificación: `deploy/migrar-bd.sh` aplica la migración y una prueba de integración procesa el evento (dos veces → un solo registro de la consecuencia).
+- [x] 6.3 Application y Api S5: `ListarMisEvaluacionesPermanenciaQuery` y `GET /api/v1/seguimiento/mis-evaluaciones-permanencia?becaId`. Verificación: pruebas que nombran `HU-25.2` E4 (condición, periodo, "Suspensión" y siguiente paso), E5 (mensaje de que cumple), E6 (Pedro no ve la beca de Lucía → 404) y E9 (revocada → mensaje de no reactivación), y que comprueban que la justificación interna no aparece.
 
 ## 7. Contratos, DDD y acuerdos (design §6, §8)
 
