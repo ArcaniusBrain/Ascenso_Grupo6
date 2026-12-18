@@ -22,9 +22,4 @@ public sealed record BecaReactivadaTrasPausa(
     Guid SuspensionId,
     DateTimeOffset Fecha) : IEventoDeDominio;
 
-/// <summary>Evento de dominio BecaInactivada (DDD_v3.3 §11b): hoy solo por pausa vencida sin reactivar (HU-27.2, C3).</summary>
-public sealed record BecaInactivada(
-    Guid BecaId,
-    Guid? SuspensionId,
-    string Motivo,
-    DateTimeOffset Fecha) : IEventoDeDominio;
+// BecaInactivada lo define RF-26 en EventosDominioBeca.cs; la pausa vencida lo reutiliza sin periodo de ventana.

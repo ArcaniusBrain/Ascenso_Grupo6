@@ -94,7 +94,7 @@ public sealed partial class Beca
     /// </summary>
     public Suspension AprobarPausa(Guid solicitudId, string? justificacion, Guid autorId, DateTimeOffset ahoraUtc)
     {
-        var solicitud = ObtenerSolicitudPendiente(solicitudId);
+        var solicitud = ObtenerSolicitudPausaPendiente(solicitudId);
         var texto = ExigirJustificacionPausa(justificacion);
 
         // FA-6 / Escenario 11: la transición a Suspendida solo parte de Activa; la beca conserva su estado.
@@ -139,7 +139,7 @@ public sealed partial class Beca
     /// <summary>Rechaza una solicitud pendiente con justificación (HU-27.1 FA-3, FA-4). La beca no cambia de estado.</summary>
     public SolicitudPausa RechazarPausa(Guid solicitudId, string? justificacion, Guid autorId, DateTimeOffset ahoraUtc)
     {
-        var solicitud = ObtenerSolicitudPendiente(solicitudId);
+        var solicitud = ObtenerSolicitudPausaPendiente(solicitudId);
         var texto = ExigirJustificacionPausa(justificacion);
 
         solicitud.Rechazar(texto, autorId, ahoraUtc);
@@ -246,7 +246,9 @@ public sealed partial class Beca
         CambiarEstado(EstadoBeca.Inactiva);
         IncrementarVersion();
 
-        Registrar(new BecaInactivada(Id, pausa.Id, MotivoInactivacionPausaVencida, ahoraUtc));
+        // Mismo evento de dominio que la inactivación por no renovar (RF-26), sin periodo de ventana: la pausa vencida no
+        // nace del cierre de una ventana de renovación, y su RegistroDecision tampoco lleva "codigoPeriodo".
+        Registrar(new BecaInactivada(Id, CodigoPeriodo: string.Empty, MotivoInactivacionPausaVencida, ahoraUtc));
 
         return pausa;
     }
@@ -255,7 +257,7 @@ public sealed partial class Beca
     private (string Codigo, string Mensaje)? EvaluarReactivacionTrasPausa() =>
         EnPausa ? null : ("PAUSA_NO_VIGENTE", MensajesPausa.BecaNoEnPausa);
 
-    private SolicitudPausa ObtenerSolicitudPendiente(Guid solicitudId)
+    private SolicitudPausa ObtenerSolicitudPausaPendiente(Guid solicitudId)
     {
         var solicitud = _solicitudesPausa.FirstOrDefault(s => s.Id == solicitudId)
             ?? throw new ExcepcionDeDominio(MensajesPausa.SolicitudNoEncontrada, "SOLICITUD_PAUSA_NO_ENCONTRADA");

@@ -26,6 +26,11 @@ public sealed class ProcesadorEventosBeneficios(BecaDbContext db, ISender sender
 {
     public const string NombreConsumidor = "s4.beneficios-persona";
     public const string EventoBecaRevocada = "BecaRevocada.v1";
+
+    /// <summary>
+    /// Beca Inactiva por cierre de la ventana de renovación (RF-26) o por pausa vencida (RF-27, HU-27.2): deja de contar
+    /// para el doble beneficio (C3, S6).
+    /// </summary>
     public const string EventoBecaInactivada = "BecaInactivada.v1";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
