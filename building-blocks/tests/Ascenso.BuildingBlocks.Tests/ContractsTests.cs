@@ -162,6 +162,28 @@ public sealed class ContractsTests
         Assert.Equal(evento.ActualizadoEnUtc, recuperado.ActualizadoEnUtc);
     }
 
+    [Theory]
+    [InlineData("SUSPENSION")]
+    [InlineData("LLAMADO_ATENCION,SUSPENSION,REVOCACION")]
+    public void PoliticaConsecuenciasConfiguradaV1_SerializaYDeserializa(string codigos)
+    {
+        var contempladas = codigos.Split(',');
+        var evento = new PoliticaConsecuenciasConfiguradaV1(
+            ProgramaId: Guid.NewGuid(),
+            Contempladas: contempladas,
+            Descripcion: "Política del programa ante incumplimientos.",
+            ActualizadoEnUtc: new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero));
+
+        var json = JsonSerializer.Serialize(evento);
+        var recuperado = JsonSerializer.Deserialize<PoliticaConsecuenciasConfiguradaV1>(json);
+
+        Assert.NotNull(recuperado);
+        Assert.Equal(evento.ProgramaId, recuperado!.ProgramaId);
+        Assert.Equal(contempladas, recuperado.Contempladas);
+        Assert.Equal(evento.Descripcion, recuperado.Descripcion);
+        Assert.Equal(evento.ActualizadoEnUtc, recuperado.ActualizadoEnUtc);
+    }
+
     [Fact]
     public void ContratosDeIntegracion_NoExponenEntidadesDeDominioNiDatosProhibidos()
     {

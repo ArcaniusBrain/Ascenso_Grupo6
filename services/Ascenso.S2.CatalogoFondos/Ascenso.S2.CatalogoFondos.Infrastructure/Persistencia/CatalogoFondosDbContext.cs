@@ -278,6 +278,18 @@ public sealed class CatalogoFondosDbContext : DbContext
                 cond.Property(c => c.DescripcionRenovacion).HasColumnName("cond_descripcion_renovacion").HasMaxLength(2000);
             });
 
+            // Política de consecuencias (RF-25, HU-25.1; design.md §6): códigos separados por "||" y descripción.
+            builder.OwnsOne(x => x.PoliticaConsecuencias, politica =>
+            {
+                politica.Ignore(p => p.Contempladas);
+                politica.Property(p => p.ContempladasTexto)
+                    .HasColumnName("politica_consecuencias_contempladas")
+                    .HasMaxLength(100);
+                politica.Property(p => p.Descripcion)
+                    .HasColumnName("politica_consecuencias_descripcion")
+                    .HasMaxLength(4000);
+            });
+
             builder.HasMany(x => x.Donantes)
                 .WithOne()
                 .HasForeignKey(d => d.ProgramaId)

@@ -58,3 +58,15 @@ public sealed record CondicionesPermanenciaConfiguradasV1(
     int DuracionMaxPausaMeses,
     string DescripcionRenovacion,
     DateTimeOffset ActualizadoEnUtc);
+
+/// <summary>
+/// Foto completa de la política de consecuencias de un programa (RF-25, HU-25.1), publicada por S2 cada vez que se
+/// configura. S4 la proyecta para ofrecer y aceptar solo las consecuencias que contempla la política vigente
+/// (HU-25.2 FA-3, E8). <c>Contempladas</c> usa los códigos <c>LLAMADO_ATENCION</c>, <c>SUSPENSION</c> y
+/// <c>REVOCACION</c>. Los consumidores descartan una foto con <c>ActualizadoEnUtc</c> anterior a la proyectada.
+/// </summary>
+public sealed record PoliticaConsecuenciasConfiguradaV1(
+    Guid ProgramaId,
+    IReadOnlyList<string> Contempladas,
+    string Descripcion,
+    DateTimeOffset ActualizadoEnUtc);

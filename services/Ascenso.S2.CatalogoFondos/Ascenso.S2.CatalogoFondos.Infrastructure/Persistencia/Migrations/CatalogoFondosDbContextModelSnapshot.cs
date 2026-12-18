@@ -974,6 +974,31 @@ namespace Ascenso.S2.CatalogoFondos.Infrastructure.Persistencia.Migrations
                                 .HasForeignKey("ProgramaId");
                         });
 
+                    b.OwnsOne("Ascenso.S2.CatalogoFondos.Domain.Agregados.PoliticaConsecuencias", "PoliticaConsecuencias", b1 =>
+                        {
+                            b1.Property<Guid>("ProgramaId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("ContempladasTexto")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("politica_consecuencias_contempladas");
+
+                            b1.Property<string>("Descripcion")
+                                .IsRequired()
+                                .HasMaxLength(4000)
+                                .HasColumnType("character varying(4000)")
+                                .HasColumnName("politica_consecuencias_descripcion");
+
+                            b1.HasKey("ProgramaId");
+
+                            b1.ToTable("programas", "s2_catalogo_fondos");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProgramaId");
+                        });
+
                     b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "MontoPorPeriodo", b1 =>
                         {
                             b1.Property<Guid>("ProgramaId")
@@ -1002,6 +1027,8 @@ namespace Ascenso.S2.CatalogoFondos.Infrastructure.Persistencia.Migrations
 
                     b.Navigation("MontoPorPeriodo")
                         .IsRequired();
+
+                    b.Navigation("PoliticaConsecuencias");
                 });
 
             modelBuilder.Entity("Ascenso.S2.CatalogoFondos.Domain.Agregados.ReservaPresupuesto", b =>

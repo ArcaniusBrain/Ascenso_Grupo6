@@ -88,6 +88,8 @@ La siembra solo corre en `Development`, es idempotente y toma los datos de `apps
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
 
+**Política de consecuencias (`definir-politica-consecuencias`):** vive en S2 (`Programa`), no en S5. Sus acuerdos (contrato `PoliticaConsecuenciasConfiguradaV1`, cambio de dominio con Jesús y DDD-17) están en la tabla de `services/Ascenso.S2.CatalogoFondos/INTEGRACION_EQUIPO.md`.
+
 ### Decisiones provisionales (`evaluar-cumplimiento-permanencia/design.md` §6 y preguntas abiertas)
 
 - **Programa sin condiciones conocidas:** el detalle trae las condiciones vacías y el registro responde `422` con "Este programa no tiene condiciones de permanencia definidas." (literal de `HU-25.1` FA-2, reutilizado en la evaluación).

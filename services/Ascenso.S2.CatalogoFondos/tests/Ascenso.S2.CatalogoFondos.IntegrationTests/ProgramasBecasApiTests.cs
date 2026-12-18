@@ -492,7 +492,7 @@ public sealed class ProgramasBecasApiTests
         }
     }
 
-    private sealed class ProgramasApiFactory : WebApplicationFactory<Program>
+    internal sealed class ProgramasApiFactory : WebApplicationFactory<Program>
     {
         private readonly SqliteConnection _conexion;
         private readonly IConsultorDonantesYAportes? _consultorDonantes;

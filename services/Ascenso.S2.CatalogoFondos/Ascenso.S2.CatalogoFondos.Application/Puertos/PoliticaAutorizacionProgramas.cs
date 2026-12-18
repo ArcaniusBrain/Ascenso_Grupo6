@@ -70,6 +70,31 @@ public static class PoliticaAutorizacionProgramas
         }
     }
 
+    /// <summary>
+    /// Autorización para ver y definir la política de consecuencias (RF-25, HU-25.1 FA-4, E7; C17). Aplica a la
+    /// lectura y a la escritura. Dirección tiene alcance global; el coordinador, solo sus programas asignados
+    /// (fail closed: sin lista de programas no accede).
+    /// </summary>
+    public static void ExigirGestionPoliticaConsecuencias(ActorSolicitudCatalogo actor, Guid programaId)
+    {
+        ValidarAutenticado(actor);
+
+        var rol = (actor.Rol ?? string.Empty).Trim();
+        if (string.Equals(rol, "DIRECCION", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (!string.Equals(rol, "COORDINADOR", StringComparison.OrdinalIgnoreCase)
+            || actor.ProgramasAsignados is null
+            || !actor.ProgramasAsignados.Contains(programaId))
+        {
+            throw new ExcepcionDeDominio(
+                "No tienes permiso para gestionar este programa.",
+                "ACCESO_DENEGADO_PROGRAMAS");
+        }
+    }
+
     public static void ExigirLectura(ActorSolicitudCatalogo actor) => ValidarAutenticado(actor);
 
     private static void ValidarAutenticado(ActorSolicitudCatalogo actor)
