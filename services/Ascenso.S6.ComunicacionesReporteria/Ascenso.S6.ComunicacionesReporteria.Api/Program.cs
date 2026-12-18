@@ -2,8 +2,10 @@ using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Ascenso.S6.ComunicacionesReporteria.Api.Workers;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Consentimientos;
+using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.ReporteInstitucional;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.ReportesImpacto;
 using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
+using Ascenso.S6.ComunicacionesReporteria.Domain.ConsolidadoInstitucional;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia;
 using Ascenso.SharedKernel.TiposBase;
@@ -21,6 +23,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddComunicacionesReporteriaService(builder.Configuration);
 builder.Services.AddHostedService<ProcesadorReportesImpactoWorker>();
+builder.Services.AddHostedService<ProcesadorReportesInstitucionalesWorker>();
 
 var app = builder.Build();
 
@@ -166,6 +169,41 @@ app.MapGet("/api/v1/reportes/impacto", async (
     return Results.Ok(reportes);
 });
 
+// ── Reporte consolidado institucional, solo Dirección (RF-34 · HU-34.1) ──
+app.MapPost("/api/v1/reportes/institucional", async (
+    HttpContext http,
+    SolicitarReporteInstitucionalRequest? body,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var solicitud = await mediator.Send(
+        new SolicitarReporteInstitucionalCommand(actor, body?.Desglose ?? TipoDesglose.NINGUNO, body?.Valor),
+        ct);
+
+    return Results.Accepted($"/api/v1/reportes/institucional/{solicitud.SolicitudId}", solicitud);
+});
+
+app.MapGet("/api/v1/reportes/institucional/{solicitudId:guid}", async (
+    Guid solicitudId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    return Results.Ok(await mediator.Send(new ObtenerReporteInstitucionalQuery(actor, solicitudId), ct));
+});
+
 app.Run();
 
 static IResult NoAutenticado(HttpContext http) =>
@@ -221,7 +259,7 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
         "ACCESO_DENEGADO_CONSENTIMIENTO" or "ACCESO_DENEGADO_REPORTES"
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
-        "PERIODO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO"
+        "PERIODO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO" or "PERIODO_INEXISTENTE"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };
@@ -234,5 +272,10 @@ public sealed record RegistrarConsentimientoRequest(
 public sealed record SolicitarReporteImpactoRequest(
     Guid DonanteId,
     string? CodigoPeriodo);
+
+/// <summary>Cuerpo de la solicitud del reporte consolidado institucional (RF-34 · HU-34.1).</summary>
+public sealed record SolicitarReporteInstitucionalRequest(
+    TipoDesglose Desglose = TipoDesglose.NINGUNO,
+    string? Valor = null);
 
 public partial class Program;
