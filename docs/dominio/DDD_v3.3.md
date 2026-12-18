@@ -112,6 +112,7 @@ Cada cambio corrige una inconsistencia con las HU o cubre una regla de las HU qu
 | DDD-19 | Las notas de `Programa`, `EvaluacionCumplimiento` y la invariante de §17 decían "consecuencias progresivas" (R41) | R41 fija el **orden de gravedad** de las consecuencias (llamado de atención, suspensión y revocación), no una secuencia obligatoria: el coordinador elige cualquiera que contemple la política, incluida la revocación directa por incumplimiento grave (R19, HU-25.2 E11). Corrige la lectura de la fila Ronda 5. | R41, R19; decisión del usuario del 17-dic-2026; cambio `aplicar-consecuencia-incumplimiento` |
 | DDD-20 | `SolicitudRenovacion` con `montoComprometido` sin origen definido y reserva de renovación siempre en S2, aunque la oferta ya reservó toda la duración (R32) | Monto de la renovación = el del **último tramo** de la beca, fijado al enviar la solicitud (R31). `SolicitudRenovacion` guarda `ventanaRenovacionId`, `excedeDuracionOriginal` y `reservaId` **opcional**: la renovación solo reserva en S2 el periodo que **excede** la duración original de la oferta; dentro de esa duración usa el presupuesto ya reservado. D-1, la invariante de `PresupuestoPrograma` y la tabla 16.2 se ajustan. | Decisiones del usuario del 17-dic-2026 (RF-26, cambio `solicitar-renovacion-beca`); R31, R32; HU-26.1, HU-12.2 |
 | DDD-21 | Becas solo recibía de Seguimiento los incumplimientos (`IncumplimientoDetectado`), sin poder distinguir una evaluación favorable de una inexistente al aprobar una renovación (HU-26.2 FA-1) | Seguimiento publica `CumplimientoEvaluado` en **toda** evaluación (resultado `CUMPLE` o `NO_CUMPLE`); Becas proyecta la última de cada beca y `Beca.AprobarRenovacion` la recibe como parámetro. `RenovacionAprobada`/`RenovacionRechazada` solo piden a Programas y Fondos confirmar o liberar cuando la solicitud tuvo reserva propia (DDD-20). | RF-26, cambio `resolver-solicitud-renovacion`; HU-25.1, HU-26.2 |
+| DDD-22 | La beca sin solicitud solo podía quedar *Inactiva*, sin forma de registrar la "excepción definida por el programa" (HU-26.2 E5, E12), y la beca con renovación rechazada no tenía disparador tras quitarlo de `IniciarNuevoPeriodo()` (DDD-08) | Entidad `ExcepcionRenovacion` en `Beca` (`RegistrarExcepcionRenovacion`, justificación obligatoria) y tipo de decisión `EXCEPCION_RENOVACION` (§14, 39 valores). `InactivarPorNoRenovacion(periodo)` del cierre de ventana inactiva también la beca con la solicitud rechazada (R38: "beca no renovada") y no toca la beca exceptuada, la de solicitud pendiente ni la que ya tiene un tramo del periodo. `VentanaRenovacion` registra `cierreCompletadoUtc`. | RF-26, cambio `inactivar-becas-no-renovadas`; HU-26.2, R38, R27 |
 
 ### Cambios de la versión 3.1: modelo completo
 
@@ -3087,7 +3088,8 @@ classDiagram
       +SolicitarRenovacion(periodo: CodigoPeriodo, monto: Dinero) void
       +AprobarRenovacion(j: Justificacion) void
       +RechazarRenovacion(j: Justificacion) void
-      +InactivarPorNoRenovacion() void
+      +InactivarPorNoRenovacion(periodo: CodigoPeriodo) void
+      +RegistrarExcepcionRenovacion(periodo: CodigoPeriodo, j: Justificacion) void
       +IniciarNuevoPeriodo(periodo: CodigoPeriodo) void
       +SalirDeInactiva(aActiva: bool, j: Justificacion) void
       +Concluir(j: Justificacion) void
@@ -3139,7 +3141,15 @@ classDiagram
       +Id: SolicitudRenovacionId
       -periodo: CodigoPeriodo
       -montoComprometido: Dinero
+      -excedeDuracionOriginal: bool
+      -reservaId: ReservaId?
       -estado: EstadoSolicitud
+    }
+    class ExcepcionRenovacion {
+      <<Entidad>>
+      +Id: ExcepcionRenovacionId
+      -periodo: CodigoPeriodo
+      -justificacion: Justificacion
     }
     class Desembolso {
       <<Entidad>>
@@ -3908,7 +3918,7 @@ stateDiagram-v2
   Suspendida --> Revocada : Revocar()
   Activa --> Renovada : AprobarRenovacion()
   Renovada --> Activa : IniciarNuevoPeriodo()
-  Activa --> Inactiva : InactivarPorNoRenovacion() [cierre de ventana de renovación, R38]
+  Activa --> Inactiva : InactivarPorNoRenovacion() [cierre de ventana de renovación sin solicitud o con la renovación rechazada, salvo excepción, R38, DDD-22]
   Inactiva --> Activa : SalirDeInactiva() [a Activa]
   Inactiva --> Concluida : SalirDeInactiva() [a Concluida]
   Inactiva --> Revocada : Revocar()
