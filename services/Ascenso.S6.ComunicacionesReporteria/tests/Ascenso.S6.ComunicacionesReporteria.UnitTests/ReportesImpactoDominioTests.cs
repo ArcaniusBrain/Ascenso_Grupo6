@@ -47,8 +47,8 @@ public sealed class ReportesImpactoDominioTests
 
         var becarios = new[]
         {
-            new BecarioProyectadoEntrada(carlosId, progIng, "Carlos Mendoza", "V-20111222", "UCAB", "Ingeniería Informática", 450m, "Madre y dos hermanos"),
-            new BecarioProyectadoEntrada(anaId, progIng, "Ana Gómez", "V-20999888", "UCAB", "Ingeniería Civil", 210m, "Cuatro personas")
+            new BecarioProyectadoEntrada(carlosId, progIng, "Carlos Mendoza", "V-20111222", "UCAB", "Ingeniería Informática", 450.37m, "Madre y dos hermanos"),
+            new BecarioProyectadoEntrada(anaId, progIng, "Ana Gómez", "V-20999888", "UCAB", "Ingeniería Civil", 210.91m, "Cuatro personas")
         };
 
         var desembolsos = new[]
@@ -100,8 +100,8 @@ public sealed class ReportesImpactoDominioTests
         var jsonConCarlos = JsonSerializer.Serialize(conCarlos);
         Assert.DoesNotContain("Ana Gómez", jsonConCarlos);
         Assert.DoesNotContain("V-20999888", jsonConCarlos);
-        Assert.DoesNotContain("450", jsonConCarlos);
-        Assert.DoesNotContain("210", jsonConCarlos);
+        Assert.DoesNotContain("450.37", jsonConCarlos); // ingreso declarado; con decimales para no confundirse con un Guid
+        Assert.DoesNotContain("210.91", jsonConCarlos);
         Assert.DoesNotContain("Madre y dos hermanos", jsonConCarlos);
         Assert.DoesNotContain("Cuatro personas", jsonConCarlos);
         Assert.DoesNotContain("Otro Patrocinador Secreto", jsonConCarlos);
