@@ -66,6 +66,7 @@ public static class DependencyInjection
         // RF-19 / RF-20 / RF-21: calendario, pagos, datos de pago, suspensión, reanudación y aviso de revisión.
         services.TryAddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));
         services.AddScoped<IBecaRepository, BecaRepositoryEfCore>();
+        services.AddScoped<IVentanaRenovacionRepository, VentanaRenovacionRepositoryEfCore>();
         services.AddScoped<IDatosPagoRepository, DatosPagoRepositoryEfCore>();
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();

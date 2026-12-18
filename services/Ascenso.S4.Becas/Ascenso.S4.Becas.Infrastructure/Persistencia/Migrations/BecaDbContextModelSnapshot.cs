@@ -581,6 +581,66 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("pagos_beca", "s4_becas");
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.SolicitudRenovacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<bool>("ExcedeDuracionOriginal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("excede_duracion_original");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_periodo");
+
+                    b.Property<Guid?>("ReservaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reserva_id");
+
+                    b.Property<Guid>("SolicitadaPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitada_por");
+
+                    b.Property<DateTimeOffset>("SolicitadaUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("solicitada_utc");
+
+                    b.Property<Guid>("VentanaRenovacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ventana_renovacion_id");
+
+                    b.Property<Guid>("beca_id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReservaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_solicitudes_renovacion_reserva")
+                        .HasFilter("reserva_id IS NOT NULL");
+
+                    b.HasIndex("beca_id", "Periodo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_solicitudes_renovacion_beca_periodo");
+
+                    b.ToTable("solicitudes_renovacion", "s4_becas");
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Suspension", b =>
                 {
                     b.Property<Guid>("Id")
@@ -666,6 +726,44 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.HasIndex("beca_id");
 
                     b.ToTable("tramos_beca", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.VentanaRenovacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("DefinidaPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("definida_por");
+
+                    b.Property<DateTimeOffset>("DefinidaUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("definida_utc");
+
+                    b.Property<string>("Periodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_periodo");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProgramaId", "Periodo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_ventanas_renovacion_programa_periodo");
+
+                    b.ToTable("ventanas_renovacion", "s4_becas");
                 });
 
             modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.CasoIncumplimientoLocal", b =>
@@ -1291,6 +1389,42 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.SolicitudRenovacion", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Beca", null)
+                        .WithMany("SolicitudesRenovacion")
+                        .HasForeignKey("beca_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "MontoComprometido", b1 =>
+                        {
+                            b1.Property<Guid>("SolicitudRenovacionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Cantidad")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("monto");
+
+                            b1.Property<string>("Moneda")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("moneda");
+
+                            b1.HasKey("SolicitudRenovacionId");
+
+                            b1.ToTable("solicitudes_renovacion", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SolicitudRenovacionId");
+                        });
+
+                    b.Navigation("MontoComprometido")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.Suspension", b =>
                 {
                     b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Beca", null)
@@ -1333,6 +1467,33 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         });
 
                     b.Navigation("MontoAprobado")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.VentanaRenovacion", b =>
+                {
+                    b.OwnsOne("Ascenso.SharedKernel.ValueObjects.VentanaFechas", "Fechas", b1 =>
+                        {
+                            b1.Property<Guid>("VentanaRenovacionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly>("Apertura")
+                                .HasColumnType("date")
+                                .HasColumnName("apertura");
+
+                            b1.Property<DateOnly>("Cierre")
+                                .HasColumnType("date")
+                                .HasColumnName("cierre");
+
+                            b1.HasKey("VentanaRenovacionId");
+
+                            b1.ToTable("ventanas_renovacion", "s4_becas");
+
+                            b1.WithOwner()
+                                .HasForeignKey("VentanaRenovacionId");
+                        });
+
+                    b.Navigation("Fechas")
                         .IsRequired();
                 });
 
@@ -1405,6 +1566,8 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.Navigation("ConsecuenciasPermanencia");
 
                     b.Navigation("Desembolsos");
+
+                    b.Navigation("SolicitudesRenovacion");
 
                     b.Navigation("Suspensiones");
 
