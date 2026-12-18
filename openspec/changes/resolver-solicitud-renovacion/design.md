@@ -2,7 +2,7 @@
 
 ## Context
 
-Segundo de los tres cambios de **RF-26** (división y lista común de preguntas en `openspec/changes/solicitar-renovacion-beca/design.md`). Parte de lo que deja `solicitar-renovacion-beca`: `SolicitudRenovacion` *Pendiente* dentro de `Beca`, con `MontoComprometido` y `ReservaId`, y la reserva ya hecha en S2 (`RenovacionesPendientes`).
+Segundo de los tres cambios de **RF-26** (división y lista común de preguntas en `openspec/changes/solicitar-renovacion-beca/design.md`). Parte de lo que deja `solicitar-renovacion-beca`: `SolicitudRenovacion` *Pendiente* dentro de `Beca`, con `MontoComprometido` (último tramo, decidido por el usuario el 17-dic-2026), `ExcedeDuracionOriginal` y `ReservaId` opcional. Solo las renovaciones que exceden la duración original tienen reserva en S2 (`RenovacionesPendientes`); las demás usan el presupuesto que la oferta ya reservó por toda la duración (R32).
 
 **Dependencia de RF-25.** La rama `origin/feat/evaluar-cumplimiento-permanencia` (aún no en `main`) agrega en S5 el agregado `EvaluacionCumplimiento` (`Resultado` = `CUMPLE` | `NO_CUMPLE`, `BecaId`, `Periodo`, `EvaluadoUtc`, una por reporte), el handler `RegistrarEvaluacionCumplimientoHandler` (`Application/CasosDeUso/EvaluacionesCumplimiento.cs`) y la publicación de `IncumplimientoDetectado.v1` **solo** con `NO_CUMPLE`. Este cambio no puede implementarse hasta que esa rama esté en `main`; no se copia nada de ella.
 
@@ -16,7 +16,7 @@ Segundo de los tres cambios de **RF-26** (división y lista común de preguntas 
 - Liberar la reserva al rechazar sin perderla si S2 no responde.
 
 **Non-Goals:**
-- Asignar o cambiar el monto al aprobar (HU-26.2 paso 3 y E15): bloqueado por la pregunta 1 de RF-26.
+- Asignar o cambiar el monto al aprobar (HU-26.2 paso 3 y E15): **decidido por el usuario (17-dic-2026)** que el monto es el del último tramo y no cambia al aprobar; E15 queda como pregunta abierta para el cliente (pregunta 1 de RF-26).
 - *Renovada* → *Activa* al marcarse el periodo actual (HU-38.2, RF-38, Jesús).
 - Inactivación al cierre de la ventana (cambio 3).
 - Mostrar el presupuesto disponible: la interfaz lo lee de S2 (`GET /api/v1/programas/{programaId}/presupuesto`, HU-12.1). S4 no tiene llamada permitida para consultarlo.
@@ -65,8 +65,10 @@ El resultado de cumplimiento entra como parámetro: `Beca` no conoce S5; el hand
 
 ### 4. Presupuesto (D-1, HU-12.2, R31)
 
-- **Aprobar** no llama a S2 de forma síncrona: el monto ya está reservado y nada reduce lo disponible. `RenovacionAprobada.v1` lleva `ReservaId`; S2 lo consume y ejecuta `ConfirmarReservaCommand` (de `RenovacionesPendientes` a `Otorgado`). Mientras S2 no tenga ese consumidor, el monto sigue contado como no disponible, así que nunca se sobregira. Esto cubre E7: el disponible ya quedó en cero al reservar y no se descuenta otra vez.
-- **Rechazar**: (1) transacción S4 con la solicitud *Rechazada*, `RegistroDecision` y `RenovacionRechazada.v1`; (2) después, `IClienteReservasS2.LiberarReservaAsync(reservaId, operationId determinista, "RECHAZO")`, como `ExpirarOfertasVencidasHandler`. Si S2 falla, el rechazo queda firme y S2 libera al consumir `RenovacionRechazada.v1` (idempotente por `operationId` y por estado `LIBERADA`). La liberación es S4 → S2 "liberar presupuesto", que sí está en la lista cerrada.
+- **Aprobar** no llama a S2 de forma síncrona: nada reduce lo disponible.
+  - *Dentro de la duración original* (`ReservaId` nulo): el presupuesto ya está en `Otorgado` desde la aceptación de la oferta (R32). `RenovacionAprobada.v1` sale sin `ReservaId` y S2 no hace nada.
+  - *Excede la duración* (`ReservaId` presente): S2 consume `RenovacionAprobada.v1` y ejecuta `ConfirmarReservaCommand` (de `RenovacionesPendientes` a `Otorgado`). Mientras S2 no tenga ese consumidor, el monto sigue contado como no disponible, así que nunca se sobregira. Esto cubre E7: el disponible ya quedó en cero al reservar y no se descuenta otra vez.
+- **Rechazar**: (1) transacción S4 con la solicitud *Rechazada*, `RegistroDecision` y `RenovacionRechazada.v1`; (2) **solo si la solicitud tiene `ReservaId`**, después, `IClienteReservasS2.LiberarReservaAsync(reservaId, operationId determinista, "RECHAZO")`, como `ExpirarOfertasVencidasHandler`. Si S2 falla, el rechazo queda firme y S2 libera al consumir `RenovacionRechazada.v1` (idempotente por `operationId` y por estado `LIBERADA`). La liberación es S4 → S2 "liberar presupuesto", que sí está en la lista cerrada. Si la solicitud estaba dentro de la duración original no hay nada que liberar: el presupuesto que reservó la oferta para ese periodo sigue ocupado y la beca queda *Inactiva* al cierre conservándolo (R27, cambio 3).
 - **HU-26.2 E3 y E10** (sin presupuesto, aprobaciones concurrentes): con R31 la competencia por el saldo ocurre al **enviar** la solicitud y la resuelve `solicitar-renovacion-beca` (C19). Dos aprobaciones simultáneas ya no compiten por saldo, porque cada una tiene su reserva.
 
 ### 5. Eventos de integración nuevos
@@ -74,15 +76,15 @@ El resultado de cumplimiento entra como parámetro: `Beca` no conoce S5; el hand
 | Evento | Productor | Consumidores | Versión | Payload |
 |---|---|---|---|---|
 | `CumplimientoEvaluado.v1` | S5 | **S4 (nuevo)**; S6 opcional (panel HU-40.1) | 1 | Decisión 1 |
-| `RenovacionAprobada.v1` | S4 | S2 (confirmar reserva), S6 (aviso al becario, HU-29.1) | 1 | `SolicitudRenovacionId, BecaId, PostulanteId, ProgramaId, CodigoPeriodo, ReservaId, Monto, Moneda` |
-| `RenovacionRechazada.v1` | S4 | S2 (liberar como respaldo), S6 (aviso al becario) | 1 | Mismo payload |
+| `RenovacionAprobada.v1` | S4 | S2 (confirmar reserva, solo si `ReservaId` no es nulo), S6 (aviso al becario, HU-29.1) | 1 | `SolicitudRenovacionId, BecaId, PostulanteId, ProgramaId, CodigoPeriodo, Guid? ReservaId, bool ExcedeDuracionOriginal, Monto, Moneda` |
+| `RenovacionRechazada.v1` | S4 | S2 (liberar como respaldo, solo si `ReservaId` no es nulo), S6 (aviso al becario) | 1 | Mismo payload |
 | `DecisionRegistrada.v1` | S4 | S6 | 1 | Sin cambio; tipos `RENOVACION_APROBADA` y `RENOVACION_RECHAZADA` |
 
 Los eventos de renovación **no** llevan la justificación del coordinador: Anexo B (HU-25.2) deja abierto qué parte de la justificación ve el becario (pregunta 12). La justificación queda en `RegistroDecision`.
 
 ### 6. `RegistroDecision`
 
-`RENOVACION_APROBADA` / `RENOVACION_RECHAZADA`, sujeto `BECA`, actor usuario `COORDINADOR`, `programaId`, `propietarioUsuarioId = PostulanteId`, `estadoAnterior`/`estadoNuevo` de la beca, justificación del coordinador, `CorrelationId = operationId`, `datosJson = {solicitudId, codigoPeriodo, monto, moneda, reservaId, resultadoCumplimiento}`. No se guarda el promedio ni datos académicos.
+`RENOVACION_APROBADA` / `RENOVACION_RECHAZADA`, sujeto `BECA`, actor usuario `COORDINADOR`, `programaId`, `propietarioUsuarioId = PostulanteId`, `estadoAnterior`/`estadoNuevo` de la beca, justificación del coordinador, `CorrelationId = operationId`, `datosJson = {solicitudId, codigoPeriodo, monto, moneda, excedeDuracionOriginal, reservaId?, resultadoCumplimiento}`. No se guarda el promedio ni datos académicos.
 
 ### 7. Autorización y consultas (HU-26.2 FA-8, E9)
 
@@ -114,7 +116,7 @@ No piden código de un solo uso: la HU no lo exige y la lista de operaciones con
 
 - **[Dependencia de RF-25 sin fusionar]** → El cambio no se implementa hasta que `feat/evaluar-cumplimiento-permanencia` esté en `main`. Si se reordena, la tarea de S5 se hace sobre esa rama.
 - **[Evaluaciones anteriores a este cambio]** → Las evaluaciones registradas antes de publicar `CumplimientoEvaluado.v1` no llegan a S4 y esas becas aparecen "sin evaluación". En desarrollo se siembran; una republicación masiva queda fuera.
-- **[S2 sin consumidores]** → Sin el consumidor de `RenovacionAprobada.v1`, el monto aprobado sigue en `RenovacionesPendientes` y no en `Otorgado`: el disponible es correcto, el desglose no. Se acuerda con Jesús.
+- **[S2 sin consumidores]** → Solo afecta a las renovaciones que exceden la duración original. Sin el consumidor de `RenovacionAprobada.v1`, el monto aprobado sigue en `RenovacionesPendientes` y no en `Otorgado`: el disponible es correcto, el desglose no. Se acuerda con Jesús.
 - **[Contrato nuevo y cambio en S5]** → Aditivos. `IncumplimientoDetectado.v1` no cambia.
 
 ## Migration Plan
@@ -127,10 +129,10 @@ No piden código de un solo uso: la HU no lo exige y la lista de operaciones con
 
 ## Open Questions
 
-Preguntas 1 a 9: ver `solicitar-renovacion-beca/design.md`. Las que tocan este cambio son la **1** (monto asignado al aprobar, E15) y la **2** (doble compromiso). Nuevas:
+Preguntas 1 a 9: ver `solicitar-renovacion-beca/design.md`. La **1** (monto = último tramo; E15 abierta para el cliente) y la **2** (reserva solo del exceso) están **decididas por el usuario (17-dic-2026)**. Nuevas, todas **aceptadas provisionalmente por el usuario (17-dic-2026)** y abiertas para el cliente:
 
-10. **(Cliente)** ¿La aprobación exige la evaluación del periodo en curso, o basta con la última registrada? HU-26.2 dice "la última evaluación"; provisional: la última por fecha.
-11. **(Usuario)** El paso a *Inactiva* de la beca con renovación rechazada: HU-26.2 FA-3 y S11 dicen "al marcarse como actual el siguiente periodo", pero DDD-08 y R38 dejan como único disparador el cierre de la ventana. Se resuelve en `inactivar-becas-no-renovadas`; aquí la beca solo sigue *Activa*.
-12. **(Cliente)** Anexo B HU-25.2: ¿qué parte de la justificación ve el becario? Provisional: los eventos no la llevan.
-13. **(Cliente)** Anexo B Área 7: decisión de renovación en el mismo instante en que se marca el nuevo periodo. Provisional: lo resuelve la `Version` de `Beca`; el perdedor reintenta.
-14. **(Cliente)** HU-26.2 FA-6 y E8 no fijan el mensaje para la beca que ya no está *Activa*; se usa un texto técnico.
+10. ¿La aprobación exige la evaluación del periodo en curso, o basta con la última registrada? HU-26.2 dice "la última evaluación"; provisional: la última por fecha.
+11. El paso a *Inactiva* de la beca con renovación rechazada: HU-26.2 FA-3 y S11 dicen "al marcarse como actual el siguiente periodo", pero DDD-08 y R38 dejan como único disparador el cierre de la ventana. Se resuelve en `inactivar-becas-no-renovadas`; aquí la beca solo sigue *Activa*.
+12. Anexo B HU-25.2: ¿qué parte de la justificación ve el becario? Provisional: los eventos no la llevan.
+13. Anexo B Área 7: decisión de renovación en el mismo instante en que se marca el nuevo periodo. Provisional: lo resuelve la `Version` de `Beca`; el perdedor reintenta.
+14. HU-26.2 FA-6 y E8 no fijan el mensaje para la beca que ya no está *Activa*; se usa un texto técnico.
