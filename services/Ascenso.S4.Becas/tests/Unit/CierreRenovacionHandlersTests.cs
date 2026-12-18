@@ -51,6 +51,8 @@ public sealed class CierreRenovacionHandlersTests
         Assert.Equal("Inactiva", decision.EstadoNuevo);
         var payload = Assert.IsType<BecaInactivadaV1>(Assert.Single(_unidad.Eventos).Payload);
         Assert.Equal(ana.Id, payload.BecaId);
+        // Motivo es un código del vocabulario acordado (como PAUSA_VENCIDA de RF-27), no texto libre.
+        Assert.Equal("NO_RENOVADA", payload.Motivo);
         Assert.NotNull(_ventana.CierreCompletadoUtc);
     }
 

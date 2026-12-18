@@ -14,7 +14,7 @@ BecaActivada / BecaSuspendida,S4,"S3, S5, S6","Proyección de estado en S3 (info
 RevisionSuspensionAlcanzada,S4,S6,"Aviso al coordinador del programa al llegar (UTC-4) la fecha de revisión de una suspensión vigente (HU-21.3)","Un aviso por suspensión (idempotente); no cambia el estado de la beca ni registra decisión"
 BecaRevocada,S4,"S2, S3, S4, S6","Liberación eventual segura en S2, proyección en S3, exclusión del doble beneficio en S4, audit",No sobreliberar fondos
 RenovacionSolicitada,S4,"S2, S6","Vincular la reserva solo si trae ReservaId (renovación que excede la duración original); aviso al coordinador (RF-29)","Monto del último tramo fijado al enviar (R31); dentro de la duración original no hay reserva nueva (R32)"
-BecaInactivada,S4,"S3, S4, S6","Proyección de estado en S3 e indicadores en S6; S4 excluye la beca del doble beneficio (C3). Se publica al cerrar la ventana de renovación (RF-26, R38)",R27 cupo/presupuesto se conservan; no cuenta como activa (S6)
+BecaInactivada,S4,"S3, S4, S6","Proyección de estado en S3 e indicadores en S6; S4 excluye la beca del doble beneficio (C3). Se publica al cerrar la ventana de renovación (RF-26, R38) con Motivo = NO_RENOVADA",R27 cupo/presupuesto se conservan; no cuenta como activa (S6)
 PagoConfirmado / PagoFallido / PagoDevuelto,S4,"S2, S6",Registrar desembolso y estado,No duplicar ni reescribir pago previo
 ReporteAcademicoRegistrado,S5,"S5, S6","Evaluar cumplimiento, indicador",Proveniencia API/manual
 CumplimientoEvaluado,S5,"S4, S6","S4 proyecta la última evaluación de cada beca para aprobar la renovación (RF-26, HU-26.2); S6 opcional para el panel","Se publica en toda evaluación (CUMPLE o NO_CUMPLE); no reemplaza a IncumplimientoDetectado"
