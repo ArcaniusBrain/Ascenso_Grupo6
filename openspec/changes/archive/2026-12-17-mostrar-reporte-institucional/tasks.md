@@ -21,11 +21,11 @@
   - Escenarios 6 y 8: mensajes literales.
   - Escenario 7: `403` sin cifras.
   - Escenario 10: «El reporte se está preparando.» y desmontaje sin fugas del temporizador.
-- [ ] 2.3 Revisar la vista contra Figma (`ASCENSO — Diseño mejorado`: paleta azul → turquesa → verde, Bricolage Grotesque + Inter, una superficie por idea, un botón primario). Verificación: captura de la vista adjunta al PR.
+- [x] 2.3 Revisar la vista contra Figma (`ASCENSO — Diseño mejorado`: paleta azul → turquesa → verde, Bricolage Grotesque + Inter, una superficie por idea, un botón primario). Verificación: captura de la vista adjunta al PR. Hecho el 17-dic-2026: revisión aprobada por el usuario; se corrigió la nota de presupuesto no desglosado (commit `2c81f28`). Capturas en la carpeta local `Evidencias/` para adjuntar al PR.
 
 ## 3. Verificación integral
 
-- [ ] 3.1 Con `deploy/docker-compose.yml` y S2, S6 y el frontend en marcha, recorrer como Dirección: vista general, desglose por periodo, por universidad y por carrera sin datos; como coordinador, comprobar el acceso denegado. Verificación: el recorrido funciona y las capturas van al PR.
+- [x] 3.1 Con `deploy/docker-compose.yml` y S2, S6 y el frontend en marcha, recorrer como Dirección: vista general, desglose por periodo, por universidad y por carrera sin datos; como coordinador, comprobar el acceso denegado. Verificación: el recorrido funciona y las capturas van al PR. Hecho el 17-dic-2026 en local: acceso denegado de la coordinadora, y vista general, periodo, universidad y carrera como Dirección. Capturas en la carpeta local `Evidencias/` para adjuntar al PR.
 - [x] 3.2 `npm run lint`, `npm run typecheck`, `npm test` y `openspec validate --all --strict` en verde. Verificación: salida de los comandos.
 
 ## Workflow follow-up
