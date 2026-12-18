@@ -130,6 +130,38 @@ public sealed record RenovacionSolicitadaV1(
     string Moneda);
 
 /// <summary>
+/// Renovación aprobada por el coordinador (RF-26, HU-26.2): la beca pasa a Renovada con el monto fijado al solicitar.
+/// <c>ReservaId</c> solo existe si la renovación excedió la duración original de la beca; con él, S2 confirma la
+/// reserva (de renovaciones pendientes a otorgado). S6 avisa al becario (HU-29.1). No lleva la justificación del
+/// coordinador (Anexo B HU-25.2).
+/// </summary>
+public sealed record RenovacionAprobadaV1(
+    Guid SolicitudRenovacionId,
+    Guid BecaId,
+    Guid PostulanteId,
+    Guid ProgramaId,
+    string CodigoPeriodo,
+    Guid? ReservaId,
+    bool ExcedeDuracionOriginal,
+    decimal Monto,
+    string Moneda);
+
+/// <summary>
+/// Renovación rechazada por el coordinador (RF-26, HU-26.2). Con <c>ReservaId</c>, S2 libera la reserva como respaldo
+/// de la liberación síncrona de S4. S6 avisa al becario (HU-29.1). No lleva la justificación del coordinador.
+/// </summary>
+public sealed record RenovacionRechazadaV1(
+    Guid SolicitudRenovacionId,
+    Guid BecaId,
+    Guid PostulanteId,
+    Guid ProgramaId,
+    string CodigoPeriodo,
+    Guid? ReservaId,
+    bool ExcedeDuracionOriginal,
+    decimal Monto,
+    string Moneda);
+
+/// <summary>
 /// Beca inactiva (C3). <c>CodigoPeriodo</c> es opcional (compatible con v1): periodo para el que queda
 /// inactiva, para el reporte institucional (HU-34.1).
 /// </summary>
