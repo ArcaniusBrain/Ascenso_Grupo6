@@ -100,7 +100,7 @@ E14 incluye "no le permite confirmar que no se renuevan": con R38 no existe esa 
 
 ## Risks / Trade-offs
 
-- **[Se aparta del texto de HU-26.2]** → Se aplica R38 y DDD-08 (decisión del cliente posterior) en vez de la confirmación manual. Si el usuario prefiere la confirmación manual, cambian el disparador (ruta en vez de job) y E4; el dominio no cambia. Pregunta 15.
+- **[Se aparta del texto de HU-26.2]** → Se aplica R38 y DDD-08 (decisión del cliente posterior) en vez de la confirmación manual; aceptado provisionalmente por el usuario (17-dic-2026). Si el cliente pidiera la confirmación manual, cambian el disparador (ruta en vez de job) y E4; el dominio no cambia. Pregunta 15.
 - **[Excepción después del cierre]** → Con el proceso cada 5 minutos, el coordinador casi no tiene tiempo de exceptuar después del cierre: debe hacerlo durante la ventana. Una gracia configurable sería inventar un plazo. Pregunta 15.
 - **[Shared Kernel]** → `EXCEPCION_RENOVACION` es aditivo (valor 39 al final del enum); exige acuerdo del equipo y actualizar el catálogo del DDD §14.
 - **[Volumen en el cierre]** (Anexo A) → Una transacción por beca y páginas de 100; el proceso se puede interrumpir y retomar.
@@ -115,10 +115,10 @@ E14 incluye "no le permite confirmar que no se renuevan": con R38 no existe esa 
 
 ## Open Questions
 
-Preguntas 1–14: ver los otros dos cambios de RF-26. Nuevas:
+Preguntas 1–14: ver los otros dos cambios de RF-26 (1 y 2 decididas por el usuario el 17-dic-2026; el resto aceptadas provisionalmente). Nuevas, todas **aceptadas provisionalmente por el usuario (17-dic-2026)** y abiertas para el cliente:
 
-15. **(Usuario) Disparador y excepción.** Se aplica R38/DDD-08 (inactivación automática al cierre) en lugar de la confirmación del coordinador de HU-26.2 pasos 7–8. ¿Se confirma? Si se confirma, ¿la excepción solo puede registrarse antes de que el proceso inactive la beca? Anexo B HU-26.2 #2 y #3.
-16. **(Cliente)** Anexo B HU-26.2 #1: en qué consiste la excepción del programa, dónde se configura y qué pasa después con la beca exceptuada (¿se le pide renovar fuera de ventana? ¿pasa a *Renovada*?). Provisional: solo queda registrada y la beca sigue *Activa*.
-17. **(Cliente)** ¿Qué pasa al cierre con una beca *Suspendida* (no pudo solicitar por FA-4) o *Otorgada* (aún sin compromiso) sin solicitud? Provisional: el proceso solo toca becas *Activa*.
-18. **(Cliente)** Anexo B HU-26.2 #5: texto exacto al pedir la renovación de una beca *Inactiva*. Provisional: el de HU-26.1 FA-4.
-19. **(Equipo, Leonel)** Que el calendario de desembolsos (RF-19/RF-20) no programe ni pague el periodo siguiente a una beca *Inactiva* ya lo cubren `ExigirActivaParaCalendario` y `ExigirDesembolsosPermitidos`; confirmar que los desembolsos ya programados de ese periodo no se ejecutan.
+15. **Disparador y excepción.** Se aplica R38/DDD-08 (inactivación automática al cierre) en lugar de la confirmación del coordinador de HU-26.2 pasos 7–8, y la excepción solo puede registrarse mientras el proceso no haya inactivado la beca. Anexo B HU-26.2 #2 y #3.
+16. Anexo B HU-26.2 #1: en qué consiste la excepción del programa, dónde se configura y qué pasa después con la beca exceptuada (¿se le pide renovar fuera de ventana? ¿pasa a *Renovada*?). Provisional: solo queda registrada y la beca sigue *Activa*.
+17. ¿Qué pasa al cierre con una beca *Suspendida* (no pudo solicitar por FA-4) o *Otorgada* (aún sin compromiso) sin solicitud? Provisional: el proceso solo toca becas *Activa*.
+18. Anexo B HU-26.2 #5: texto exacto al pedir la renovación de una beca *Inactiva*. Provisional: el de HU-26.1 FA-4.
+19. **(Acuerdo con Leonel)** Que el calendario de desembolsos (RF-19/RF-20) no programe ni pague el periodo siguiente a una beca *Inactiva* ya lo cubren `ExigirActivaParaCalendario` y `ExigirDesembolsosPermitidos`; confirmar que los desembolsos ya programados de ese periodo no se ejecutan.
