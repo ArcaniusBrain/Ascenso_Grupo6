@@ -16,5 +16,9 @@ public interface IVentanaRenovacionRepository
     /// </summary>
     Task<VentanaRenovacion?> ObtenerVigenteDelProgramaAsync(Guid programaId, DateTimeOffset ahoraUtc, CancellationToken ct = default);
 
-    void Agregar(VentanaRenovacion ventana);
+    /// <summary>
+    /// Guarda una ventana nueva. Si otra ventana del mismo programa y periodo se guardó antes (índice único), lanza
+    /// <c>ExcepcionDeDominio</c> con el código <c>VENTANA_YA_DEFINIDA</c> (HU-26.1 FA-2).
+    /// </summary>
+    Task GuardarNuevaAsync(VentanaRenovacion ventana, CancellationToken ct = default);
 }

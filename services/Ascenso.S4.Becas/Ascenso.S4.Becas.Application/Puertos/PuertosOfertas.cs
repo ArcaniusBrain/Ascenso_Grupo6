@@ -76,6 +76,19 @@ public interface IClienteReservasS2
         string? codigoPeriodo,
         CancellationToken ct = default);
 
+    /// <summary>
+    /// Reserva en S2 el monto de una renovación que excede la duración original de la beca
+    /// (<c>POST /internal/v1/fondos/reservas/renovaciones</c>, R31 + R32, RF-26). Idempotente por <paramref name="operationId"/>.
+    /// </summary>
+    Task<ResultadoReservaS2> ReservarRenovacionAsync(
+        Guid programaId,
+        Guid becaId,
+        string codigoPeriodo,
+        decimal monto,
+        string moneda,
+        Guid operationId,
+        CancellationToken ct = default);
+
     Task<ResultadoReservaS2> LiberarReservaAsync(
         Guid reservaId,
         Guid operationId,
