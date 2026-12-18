@@ -159,7 +159,8 @@ public sealed record BecaRenovada(
 
 /// <summary>
 /// Evento de dominio BecaInactivada al cerrar la ventana de renovación sin renovar la beca (DDD_v3.3 §16.2, HU-26.2,
-/// R38). La beca conserva su presupuesto y su cupo (R27).
+/// R38) o al vencer una pausa sin reactivarse (RF-27, HU-27.2; <c>CodigoPeriodo</c> vacío). La beca conserva su
+/// presupuesto y su cupo (R27).
 /// </summary>
 public sealed record BecaInactivada(
     Guid BecaId,

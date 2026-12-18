@@ -1,5 +1,6 @@
 using System.Net;
 using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
+using Ascenso.S4.Becas.Application.CasosDeUso.Pausas;
 using Ascenso.S4.Becas.Application.CasosDeUso.Renovaciones;
 using Ascenso.S4.Becas.Infrastructure.TareasProgramadas;
 using Hangfire;
@@ -26,6 +27,9 @@ public sealed class TareasProgramadasS4Tests
 
         using var scope = factory.Services.CreateScope();
         Assert.NotNull(scope.ServiceProvider.GetService<VigilarRevisionesSuspensionJob>());
+        Assert.NotNull(scope.ServiceProvider.GetService<VigilarPausasJob>());
+        Assert.Equal("s4-vencimiento-pausas", TareasProgramadasS4.IdVencimientoPausas);
+        Assert.Equal("0 * * * *", new OpcionesTareasProgramadasS4().CronVencimientoPausas);
         Assert.NotNull(scope.ServiceProvider.GetService<ProcesarCierreVentanasRenovacionJob>());
     }
 

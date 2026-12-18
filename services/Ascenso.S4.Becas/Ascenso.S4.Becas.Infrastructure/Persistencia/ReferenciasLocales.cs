@@ -282,3 +282,38 @@ public sealed class ReferenciaCumplimientoBeca
     }
 }
 
+/// <summary>
+/// Proyección local en s4_becas de la duración máxima de pausa por programa (meses), alimentada por
+/// <c>CondicionesPermanenciaConfiguradas.v1</c> de S2 (RF-27, HU-27.1; HU-11.2, C17: 0 = no permite pausas).
+/// Tabla propia: <c>referencia_programas</c> exige datos que el evento no trae (design.md §2).
+/// </summary>
+public sealed class ReferenciaPausaPrograma
+{
+    public Guid ProgramaId { get; private set; }
+    public int DuracionMaxPausaMeses { get; private set; }
+    public DateTimeOffset ActualizadoEnUtc { get; private set; }
+
+    private ReferenciaPausaPrograma()
+    {
+    }
+
+    public ReferenciaPausaPrograma(Guid programaId, int duracionMaxPausaMeses, DateTimeOffset actualizadoEnUtc)
+    {
+        ProgramaId = programaId;
+        DuracionMaxPausaMeses = duracionMaxPausaMeses;
+        ActualizadoEnUtc = actualizadoEnUtc;
+    }
+
+    /// <summary>Reemplaza la foto si es más reciente; devuelve <c>false</c> si es igual o más vieja (se ignora).</summary>
+    public bool Actualizar(int duracionMaxPausaMeses, DateTimeOffset actualizadoEnUtc)
+    {
+        if (actualizadoEnUtc <= ActualizadoEnUtc)
+        {
+            return false;
+        }
+
+        DuracionMaxPausaMeses = duracionMaxPausaMeses;
+        ActualizadoEnUtc = actualizadoEnUtc;
+        return true;
+    }
+}
