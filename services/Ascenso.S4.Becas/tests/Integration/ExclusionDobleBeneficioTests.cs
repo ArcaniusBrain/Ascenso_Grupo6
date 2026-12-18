@@ -147,6 +147,26 @@ public sealed class ExclusionDobleBeneficioTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task BecaInactivadaFueraDelDobleBeneficio_ApagaElBeneficioYEsIdempotente()
+    {
+        // RF-26 / HU-26.2 (C3): una beca Inactiva por no renovarse deja de contar como activa.
+        var (becaId, postulanteId) = await SembrarPersonaConBecaAsync();
+        var eventId = Guid.NewGuid();
+        var payload = JsonSerializer.Serialize(
+            new BecaInactivadaV1(becaId, postulanteId, Guid.NewGuid(), "NO_RENOVADA"), JsonOptions);
+
+        var primera = await ProcesarAsync(eventId, "BecaInactivada.v1", payload);
+        var segunda = await ProcesarAsync(eventId, "BecaInactivada.v1", payload);
+
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, primera);
+        Assert.Equal(ResultadoConsumoEvento.DUPLICADO_OMITIDO, segunda);
+        await using var db = CrearContexto();
+        var persona = await db.BeneficiosPersonas.Include(p => p.Beneficios).SingleAsync(p => p.PostulanteId == postulanteId);
+        Assert.False(Assert.Single(persona.Beneficios).CuentaComoActiva);
+        Assert.Equal(1, persona.Version);
+    }
+
+    [Fact]
     public async Task EventoDeOtroTipo_NoEsRelevanteYNoDejaInbox()
     {
         var resultado = await ProcesarAsync(Guid.NewGuid(), "BecaActivada.v1", "{}");

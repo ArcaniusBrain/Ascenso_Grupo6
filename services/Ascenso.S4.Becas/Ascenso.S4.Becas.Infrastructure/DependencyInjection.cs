@@ -2,6 +2,7 @@ using Ascenso.Messaging.Outbox;
 using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
 using Ascenso.S4.Becas.Application.CasosDeUso.Ofertas;
+using Ascenso.S4.Becas.Application.CasosDeUso.Renovaciones;
 using Ascenso.S4.Becas.Application.Puertos;
 using Ascenso.S4.Becas.Domain.Repositorios;
 using Ascenso.S4.Becas.Infrastructure.Integracion;
@@ -66,6 +67,11 @@ public static class DependencyInjection
         // RF-19 / RF-20 / RF-21: calendario, pagos, datos de pago, suspensión, reanudación y aviso de revisión.
         services.TryAddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));
         services.AddScoped<IBecaRepository, BecaRepositoryEfCore>();
+        services.AddScoped<IVentanaRenovacionRepository, VentanaRenovacionRepositoryEfCore>();
+        services.AddScoped<IConsultaCumplimientoBeca, ConsultaCumplimientoBecaEfCore>();
+        services.AddScoped<IConsultaSolicitudesRenovacion, ConsultaSolicitudesRenovacionEfCore>();
+        services.AddScoped<IConsultaCierreRenovacion, ConsultaCierreRenovacionEfCore>();
+        services.AddScoped<ProcesarCierreVentanasRenovacionJob>();
         services.AddScoped<IDatosPagoRepository, DatosPagoRepositoryEfCore>();
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();
@@ -86,6 +92,7 @@ public static class DependencyInjection
         // excluir-beca-revocada-del-doble-beneficio: S4 consume su propio BecaRevocada.v1 para actualizar
         // BeneficiosPersona en una transacción aparte, con Inbox idempotente (DDD_v3.3, tabla de eventos; ADR-13).
         services.AddScoped<ProcesadorEventosBeneficios>();
+        services.AddScoped<ProyectorCumplimientoBecas>();
 
         // aplicar-consecuencia-incumplimiento (RF-25, HU-25.2): proyecciones locales de la política de consecuencias
         // (S2) y de los casos "No cumple" (S5), con Inbox, en la misma cola del consumidor de S4.

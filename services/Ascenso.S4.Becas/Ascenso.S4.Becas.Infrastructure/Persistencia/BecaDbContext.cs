@@ -17,6 +17,9 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
     public DbSet<DatosPago> DatosPagos => Set<DatosPago>();
     public DbSet<ConsultaDatosPago> BitacoraConsultasDatosPago => Set<ConsultaDatosPago>();
     public DbSet<Oferta> Ofertas => Set<Oferta>();
+    public DbSet<VentanaRenovacion> VentanasRenovacion => Set<VentanaRenovacion>();
+    public DbSet<SolicitudRenovacion> SolicitudesRenovacion => Set<SolicitudRenovacion>();
+    public DbSet<ExcepcionRenovacion> ExcepcionesRenovacion => Set<ExcepcionRenovacion>();
     public DbSet<BeneficiosPersona> BeneficiosPersonas => Set<BeneficiosPersona>();
     public DbSet<BeneficioVigente> BeneficiosVigentes => Set<BeneficioVigente>();
     public DbSet<ReferenciaPersona> ReferenciasPersonas => Set<ReferenciaPersona>();
@@ -27,6 +30,7 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
     public DbSet<ConsecuenciaPermanencia> ConsecuenciasPermanencia => Set<ConsecuenciaPermanencia>();
     public DbSet<ReferenciaPoliticaConsecuencias> PoliticasConsecuencias => Set<ReferenciaPoliticaConsecuencias>();
     public DbSet<CasoIncumplimientoLocal> CasosIncumplimiento => Set<CasoIncumplimientoLocal>();
+    public DbSet<ReferenciaCumplimientoBeca> CumplimientosBecas => Set<ReferenciaCumplimientoBeca>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<RegistroDecision> RegistrosDecision => Set<RegistroDecision>();
@@ -89,6 +93,22 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Navigation(x => x.ConsecuenciasPermanencia).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // RF-26: solicitudes de renovación dentro del agregado Beca (DDD_v3.3 §11b, §15.11).
+            builder.HasMany(x => x.SolicitudesRenovacion)
+                .WithOne()
+                .HasForeignKey("beca_id")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Navigation(x => x.SolicitudesRenovacion).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // RF-26 / HU-26.2: excepciones del programa a la inactivación por no renovar (DDD-22).
+            builder.HasMany(x => x.ExcepcionesRenovacion)
+                .WithOne()
+                .HasForeignKey("beca_id")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Navigation(x => x.ExcepcionesRenovacion).UsePropertyAccessMode(PropertyAccessMode.Field);
 
             builder.Ignore(x => x.SuspensionVigente);
             builder.Ignore(x => x.DesembolsosEnPausa);
@@ -270,6 +290,46 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
         });
 
+        // RF-26 / HU-26.2: excepción del programa registrada por el coordinador (entidad de Beca).
+        modelBuilder.Entity<ExcepcionRenovacion>(builder =>
+        {
+            builder.ToTable("excepciones_renovacion");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property<Guid>("beca_id").HasColumnName("beca_id").IsRequired();
+
+            builder.Property(x => x.Periodo)
+                .HasColumnName("codigo_periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.Property(x => x.Justificacion)
+                .HasColumnName("justificacion")
+                .HasConversion(j => j.Texto, v => new Justificacion(v))
+                .HasMaxLength(2000)
+                .IsRequired();
+
+            builder.Property(x => x.RegistradaPor).HasColumnName("registrada_por").IsRequired();
+            builder.Property(x => x.RegistradaUtc).HasColumnName("registrada_utc").IsRequired();
+
+            builder.HasIndex("beca_id", nameof(ExcepcionRenovacion.Periodo))
+                .IsUnique()
+                .HasDatabaseName("ux_excepciones_renovacion_beca_periodo");
+        });
+
+        // RF-26 / HU-26.2: última evaluación de cumplimiento por beca (proyección de CumplimientoEvaluado.v1 de S5).
+        modelBuilder.Entity<ReferenciaCumplimientoBeca>(builder =>
+        {
+            builder.ToTable("referencia_cumplimiento_becas");
+            builder.HasKey(x => x.BecaId);
+            builder.Property(x => x.BecaId).HasColumnName("beca_id").ValueGeneratedNever();
+            builder.Property(x => x.EvaluacionCumplimientoId).HasColumnName("evaluacion_id").IsRequired();
+            builder.Property(x => x.CodigoPeriodo).HasColumnName("codigo_periodo").HasMaxLength(20).IsRequired();
+            builder.Property(x => x.Resultado).HasColumnName("resultado").HasMaxLength(20).IsRequired();
+            builder.Property(x => x.EvaluadoUtc).HasColumnName("evaluado_utc").IsRequired();
+        });
+
         modelBuilder.Entity<CasoIncumplimientoLocal>(builder =>
         {
             builder.ToTable("casos_incumplimiento");
@@ -281,6 +341,85 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.CondicionesIncumplidas).HasColumnName("condiciones_incumplidas").ComoJson().IsRequired();
             builder.Property(x => x.DetectadoUtc).HasColumnName("detectado_utc").IsRequired();
             builder.HasIndex(x => x.BecaId).HasDatabaseName("ix_casos_incumplimiento_beca");
+        });
+
+        // RF-26 / HU-26.1: ventana de renovación por programa y periodo (DDD_v3.3 §11a).
+        modelBuilder.Entity<VentanaRenovacion>(builder =>
+        {
+            builder.ToTable("ventanas_renovacion");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+
+            builder.Property(x => x.Periodo)
+                .HasColumnName("codigo_periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.OwnsOne(x => x.Fechas, fechas =>
+            {
+                fechas.Property(f => f.Apertura).HasColumnName("apertura").IsRequired();
+                fechas.Property(f => f.Cierre).HasColumnName("cierre").IsRequired();
+            });
+            builder.Navigation(x => x.Fechas).IsRequired();
+
+            builder.Property(x => x.DefinidaPor).HasColumnName("definida_por").IsRequired();
+            builder.Property(x => x.DefinidaUtc).HasColumnName("definida_utc").IsRequired();
+
+            // RF-26 / HU-26.2: el proceso de cierre marca la ventana cuando no quedan becas por resolver.
+            builder.Property(x => x.CierreCompletadoUtc).HasColumnName("cierre_completado_utc");
+            builder.HasIndex(x => x.CierreCompletadoUtc).HasDatabaseName("ix_ventanas_renovacion_cierre_completado");
+            builder.ConfigurarVersionExplicita<VentanaRenovacion, Guid>();
+
+            builder.HasIndex(x => new { x.ProgramaId, x.Periodo })
+                .IsUnique()
+                .HasDatabaseName("ux_ventanas_renovacion_programa_periodo");
+        });
+
+        // RF-26 / HU-26.1: solicitud de renovación (entidad de Beca). La reserva solo existe si excede la duración original.
+        modelBuilder.Entity<SolicitudRenovacion>(builder =>
+        {
+            builder.ToTable("solicitudes_renovacion");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property<Guid>("beca_id").HasColumnName("beca_id").IsRequired();
+            builder.Property(x => x.VentanaRenovacionId).HasColumnName("ventana_renovacion_id").IsRequired();
+
+            builder.Property(x => x.Periodo)
+                .HasColumnName("codigo_periodo")
+                .HasConversion(p => p.Valor, v => new CodigoPeriodo(v))
+                .HasMaxLength(20)
+                .IsRequired();
+
+            builder.OwnsOne(x => x.MontoComprometido, dinero =>
+            {
+                dinero.Property(d => d.Cantidad).HasColumnName("monto").HasPrecision(18, 2).IsRequired();
+                dinero.Property(d => d.Moneda).HasColumnName("moneda").HasMaxLength(3).IsRequired();
+            });
+            builder.Navigation(x => x.MontoComprometido).IsRequired();
+
+            builder.Property(x => x.ExcedeDuracionOriginal).HasColumnName("excede_duracion_original").IsRequired();
+            builder.Property(x => x.ReservaId).HasColumnName("reserva_id");
+            builder.Property(x => x.OperationId).HasColumnName("operation_id").IsRequired();
+            builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.Property(x => x.SolicitadaPor).HasColumnName("solicitada_por").IsRequired();
+            builder.Property(x => x.SolicitadaUtc).HasColumnName("solicitada_utc").IsRequired();
+
+            // RF-26 / HU-26.2: resolución de la solicitud por el coordinador.
+            builder.Property(x => x.ResueltaPor).HasColumnName("resuelta_por");
+            builder.Property(x => x.ResueltaUtc).HasColumnName("resuelta_utc");
+            builder.Property(x => x.JustificacionResolucion).HasColumnName("justificacion_resolucion").HasMaxLength(2000);
+            builder.Property(x => x.OperationIdResolucion).HasColumnName("operation_id_resolucion");
+            builder.Ignore(x => x.EstaPendiente);
+
+            builder.HasIndex("beca_id", nameof(SolicitudRenovacion.Periodo))
+                .IsUnique()
+                .HasDatabaseName("ux_solicitudes_renovacion_beca_periodo");
+            builder.HasIndex(x => x.ReservaId)
+                .IsUnique()
+                .HasFilter("reserva_id IS NOT NULL")
+                .HasDatabaseName("ux_solicitudes_renovacion_reserva");
         });
 
         modelBuilder.Entity<TramoBeca>(builder =>

@@ -63,7 +63,7 @@ components:
         montoCalculado:
           type: number
           minimum: 0
-          description: En oferta nueva cubre toda la duración de la beca (montoPorPeriodo * duracionPeriodos, R32/A2). En renovación equivale al monto fijado al enviar la solicitud (R31/A1).
+          description: En oferta nueva cubre toda la duración de la beca (montoPorPeriodo * duracionPeriodos, R32/A2). En renovación equivale al monto del último tramo fijado al enviar la solicitud (R31/A1); solo se reserva cuando el periodo excede la duración original de la beca.
         duracionPeriodos:
           type: integer
           minimum: 1
@@ -93,7 +93,7 @@ components:
         montoSolicitado:
           type: number
           exclusiveMinimum: 0
-          description: Monto fijado por estudiante al enviar la solicitud de renovación (C1, R31/A1).
+          description: Monto del último tramo de la beca, fijado al enviar la solicitud de renovación (C1, R31/A1). S4 solo llama a esta ruta cuando el periodo renovado excede la duración original reservada por la oferta (R32/A2); dentro de esa duración no hay reserva nueva.
         moneda:
           type: string
           minLength: 3
@@ -269,7 +269,7 @@ paths:
               $ref: '#/components/schemas/ReservaInternaCommand'
   /internal/v1/fondos/reservas/renovaciones:
     post:
-      summary: Reservar presupuesto al enviar solicitud de renovación en S2 (R31/A1), clave única por beca y periodo
+      summary: Reservar presupuesto al enviar una solicitud de renovación que excede la duración original de la beca (R31/A1 + R32/A2), clave única por beca y periodo
       security:
       - ClienteServicio:
         - fondos.reservar

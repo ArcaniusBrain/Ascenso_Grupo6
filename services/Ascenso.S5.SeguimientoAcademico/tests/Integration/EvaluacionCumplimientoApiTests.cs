@@ -173,6 +173,12 @@ public sealed class EvaluacionCumplimientoApiTests : IAsyncLifetime
         await using var db = _bd.CrearContexto();
         Assert.False(await db.OutboxMessages.AnyAsync(m => m.EventType == "IncumplimientoDetectado.v1"));
         Assert.True(await db.RegistrosDecision.AnyAsync(r => r.Tipo == TipoDecision.CUMPLIMIENTO_EVALUADO));
+
+        // RF-26 / HU-26.2: el resultado favorable también sale para S4.
+        var evaluado = await db.OutboxMessages.SingleAsync(m => m.EventType == "CumplimientoEvaluado.v1");
+        var payloadEvaluado = JsonSerializer.Deserialize<JsonElement>(evaluado.PayloadJson, Json).GetProperty("payload");
+        Assert.Equal("CUMPLE", payloadEvaluado.GetProperty("resultado").GetString());
+        Assert.Equal(Datos.BecaPedro, payloadEvaluado.GetProperty("becaId").GetGuid());
     }
 
     [Fact]
@@ -188,6 +194,8 @@ public sealed class EvaluacionCumplimientoApiTests : IAsyncLifetime
         Assert.Equal("Promedio mínimo 14", json.GetProperty("condicionesIncumplidas")[0].GetString());
 
         await using var db = _bd.CrearContexto();
+        var evaluadoNoCumple = await db.OutboxMessages.SingleAsync(m => m.EventType == "CumplimientoEvaluado.v1");
+        Assert.Equal("NO_CUMPLE", JsonSerializer.Deserialize<JsonElement>(evaluadoNoCumple.PayloadJson, Json).GetProperty("payload").GetProperty("resultado").GetString());
         var mensaje = await db.OutboxMessages.SingleAsync(m => m.EventType == "IncumplimientoDetectado.v1");
         var payload = JsonSerializer.Deserialize<JsonElement>(mensaje.PayloadJson, Json).GetProperty("payload");
         Assert.Equal(reporteId, payload.GetProperty("reporteId").GetGuid());

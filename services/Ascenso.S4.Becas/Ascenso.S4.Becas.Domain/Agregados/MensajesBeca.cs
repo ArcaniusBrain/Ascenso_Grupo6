@@ -99,6 +99,42 @@ public static class MensajesBeca
     public const string SoloTitularModificaDatosPago =
         "Solo el becario titular puede registrar o modificar sus datos de pago.";
 
+    // RF-26 / HU-26.1: ventana y solicitud de renovación (literales de la HU).
+    public const string CierreVentanaAnteriorApertura = "La fecha de cierre debe ser posterior a la de apertura.";
+    public const string SoloBecaActivaSolicitaRenovacion = "Solo puedes solicitar la renovación con una beca activa.";
+    public const string ProgramaSinPresupuestoParaRenovar = "El programa no tiene presupuesto disponible para renovar.";
+
+    public static string VentanaRenovacionNoAbierta(string periodo)
+        => $"La ventana de renovación para {periodo} no está abierta.";
+
+    // RF-26: propuestos (la HU describe la conducta, pero no fija el texto; design.md de solicitar-renovacion-beca).
+    public const string VentanaRenovacionYaDefinida = "Ya existe una ventana de renovación para este programa y periodo.";
+    public const string VentanaDeOtroPrograma = "La ventana de renovación no corresponde al programa de la beca.";
+    public const string SinVentanaRenovacionDefinida = "Aún no hay una ventana de renovación definida para tu programa.";
+    public const string BecaSinTramo = "La beca no tiene un monto aprobado del que partir para la renovación.";
+
+    // RF-26 / HU-26.2: literal de FA-1 y textos propuestos (la HU no los fija).
+    public const string SinCumplimientoFavorable = "El becario no tiene una evaluación de cumplimiento favorable.";
+    public const string SolicitudRenovacionYaResuelta = "La solicitud de renovación ya fue resuelta.";
+    public const string SolicitudRenovacionNoEncontrada = "La solicitud de renovación no existe.";
+    public const string BecaNoActivaParaRenovar = "La beca ya no está activa; no se puede renovar.";
+
+    // RF-26 / HU-26.2: cierre de la ventana y excepción (literales de la HU y textos propuestos).
+    public const string NoSolicitoRenovacion = "No solicitó la renovación dentro de la ventana";
+    public const string JustificaLaExcepcion = "Justifica la excepción.";
+    public const string TodasSolicitaronRenovacion = "Todas las becas activas del programa solicitaron la renovación.";
+    public const string ExcepcionSoloBecaActivaSinSolicitud =
+        "Solo una beca activa sin solicitud de renovación admite la excepción.";
+
+    public static string RenovacionRechazadaPara(string periodo)
+        => $"Renovación rechazada para {periodo}";
+
+    public static string ExcepcionRenovacionDuplicada(string periodo)
+        => $"La beca ya tiene una solicitud o una excepción de renovación para {periodo}.";
+
+    public static string SolicitudRenovacionDuplicada(string periodo)
+        => $"Ya solicitaste la renovación para {periodo}.";
+
     public static string PagoSuperaAprobado(string periodo, decimal montoAprobado)
         => $"Este desembolso supera lo aprobado en la oferta para {periodo} ({FormatearMonto(montoAprobado)}).";
 
