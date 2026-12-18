@@ -67,6 +67,8 @@ public static class DependencyInjection
         services.TryAddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));
         services.AddScoped<IBecaRepository, BecaRepositoryEfCore>();
         services.AddScoped<IVentanaRenovacionRepository, VentanaRenovacionRepositoryEfCore>();
+        services.AddScoped<IConsultaCumplimientoBeca, ConsultaCumplimientoBecaEfCore>();
+        services.AddScoped<IConsultaSolicitudesRenovacion, ConsultaSolicitudesRenovacionEfCore>();
         services.AddScoped<IDatosPagoRepository, DatosPagoRepositoryEfCore>();
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();
@@ -87,6 +89,7 @@ public static class DependencyInjection
         // excluir-beca-revocada-del-doble-beneficio: S4 consume su propio BecaRevocada.v1 para actualizar
         // BeneficiosPersona en una transacción aparte, con Inbox idempotente (DDD_v3.3, tabla de eventos; ADR-13).
         services.AddScoped<ProcesadorEventosBeneficios>();
+        services.AddScoped<ProyectorCumplimientoBecas>();
 
         // aplicar-consecuencia-incumplimiento (RF-25, HU-25.2): proyecciones locales de la política de consecuencias
         // (S2) y de los casos "No cumple" (S5), con Inbox, en la misma cola del consumidor de S4.

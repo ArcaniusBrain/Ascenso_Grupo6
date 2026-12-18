@@ -29,6 +29,7 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
     public DbSet<ConsecuenciaPermanencia> ConsecuenciasPermanencia => Set<ConsecuenciaPermanencia>();
     public DbSet<ReferenciaPoliticaConsecuencias> PoliticasConsecuencias => Set<ReferenciaPoliticaConsecuencias>();
     public DbSet<CasoIncumplimientoLocal> CasosIncumplimiento => Set<CasoIncumplimientoLocal>();
+    public DbSet<ReferenciaCumplimientoBeca> CumplimientosBecas => Set<ReferenciaCumplimientoBeca>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<RegistroDecision> RegistrosDecision => Set<RegistroDecision>();
@@ -280,6 +281,18 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
         });
 
+        // RF-26 / HU-26.2: última evaluación de cumplimiento por beca (proyección de CumplimientoEvaluado.v1 de S5).
+        modelBuilder.Entity<ReferenciaCumplimientoBeca>(builder =>
+        {
+            builder.ToTable("referencia_cumplimiento_becas");
+            builder.HasKey(x => x.BecaId);
+            builder.Property(x => x.BecaId).HasColumnName("beca_id").ValueGeneratedNever();
+            builder.Property(x => x.EvaluacionCumplimientoId).HasColumnName("evaluacion_id").IsRequired();
+            builder.Property(x => x.CodigoPeriodo).HasColumnName("codigo_periodo").HasMaxLength(20).IsRequired();
+            builder.Property(x => x.Resultado).HasColumnName("resultado").HasMaxLength(20).IsRequired();
+            builder.Property(x => x.EvaluadoUtc).HasColumnName("evaluado_utc").IsRequired();
+        });
+
         modelBuilder.Entity<CasoIncumplimientoLocal>(builder =>
         {
             builder.ToTable("casos_incumplimiento");
@@ -351,6 +364,13 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(20).IsRequired();
             builder.Property(x => x.SolicitadaPor).HasColumnName("solicitada_por").IsRequired();
             builder.Property(x => x.SolicitadaUtc).HasColumnName("solicitada_utc").IsRequired();
+
+            // RF-26 / HU-26.2: resolución de la solicitud por el coordinador.
+            builder.Property(x => x.ResueltaPor).HasColumnName("resuelta_por");
+            builder.Property(x => x.ResueltaUtc).HasColumnName("resuelta_utc");
+            builder.Property(x => x.JustificacionResolucion).HasColumnName("justificacion_resolucion").HasMaxLength(2000);
+            builder.Property(x => x.OperationIdResolucion).HasColumnName("operation_id_resolucion");
+            builder.Ignore(x => x.EstaPendiente);
 
             builder.HasIndex("beca_id", nameof(SolicitudRenovacion.Periodo))
                 .IsUnique()
