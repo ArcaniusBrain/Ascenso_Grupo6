@@ -50,6 +50,10 @@ public static class DependencyInjection
         services.AddScoped<IPlazoReporteRepository, PlazoReporteRepositoryEfCore>();
         services.AddScoped<IReporteAcademicoRepository, ReporteAcademicoRepositoryEfCore>();
         services.AddScoped<IUnidadTrabajoSeguimiento, UnidadTrabajoSeguimientoEfCore>();
+        services.AddScoped<IEvaluacionCumplimientoRepository, EvaluacionCumplimientoRepositoryEfCore>();
+        services.AddScoped<ConsultaEvaluacionesSeguimientoEfCore>();
+        services.AddScoped<IConsultaCondicionesPrograma>(sp => sp.GetRequiredService<ConsultaEvaluacionesSeguimientoEfCore>());
+        services.AddScoped<IConsultaEvaluacionesSeguimiento>(sp => sp.GetRequiredService<ConsultaEvaluacionesSeguimientoEfCore>());
 
         // Referencias locales (ACL, design.md §4).
         services.AddScoped<ReferenciasSeguimientoEfCore>();

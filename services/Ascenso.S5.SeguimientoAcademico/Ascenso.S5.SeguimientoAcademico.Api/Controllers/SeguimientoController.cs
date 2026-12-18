@@ -1,4 +1,5 @@
 using Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.Consultas;
+using Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.EvaluacionesCumplimiento;
 using Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.PlazosReporte;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -61,6 +62,20 @@ public sealed class SeguimientoController(ISender sender) : ControllerBase
     [ProducesResponseType(typeof(IReadOnlyList<AlertaEntregaTardiaDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarAlertas([FromQuery] Guid? programaId, [FromQuery] string? periodo, CancellationToken ct) =>
         Ok(await sender.Send(new ListarAlertasEntregaTardiaQuery(ResolutorActor.Resolver(this), programaId, periodo), ct));
+
+    /// <summary>
+    /// Reportes académicos pendientes de evaluación de los programas del coordinador, de cualquier origen
+    /// (RF-25, HU-25.1 E6, E10, E11). Con la lista vacía trae el mensaje literal de la HU.
+    /// </summary>
+    [HttpGet("evaluaciones-cumplimiento/pendientes")]
+    [ProducesResponseType(typeof(PendientesEvaluacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ListarPendientesEvaluacion(
+        [FromQuery] Guid? programaId,
+        [FromQuery] string? codigoPeriodo,
+        CancellationToken ct) =>
+        Ok(await sender.Send(new ListarPendientesEvaluacionQuery(ResolutorActor.Resolver(this), programaId, codigoPeriodo), ct));
 }
 
 /// <summary>Cuerpo de <c>POST /api/v1/seguimiento/plazos-reporte</c> (HU-24.1 E7).</summary>

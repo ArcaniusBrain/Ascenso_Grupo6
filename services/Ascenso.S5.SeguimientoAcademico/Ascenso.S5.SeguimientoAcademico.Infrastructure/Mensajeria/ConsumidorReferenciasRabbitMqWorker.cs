@@ -21,7 +21,8 @@ public sealed class ConsumidorReferenciasRabbitMqWorker : BackgroundService
     private static readonly string[] RoutingKeys =
     [
         ProyectorReferenciasSeguimiento.EventoBecaActivada,
-        ProyectorReferenciasSeguimiento.EventoPeriodoMarcadoActual
+        ProyectorReferenciasSeguimiento.EventoPeriodoMarcadoActual,
+        ProyectorReferenciasSeguimiento.EventoCondicionesPermanencia
     ];
 
     private readonly IServiceScopeFactory _scopeFactory;

@@ -139,6 +139,76 @@ public sealed class ReferenciasSeguimientoEfCore(SeguimientoDbContext db)
         new(b.BecaId, b.ProgramaId, b.UniversidadId, b.PostulanteId, b.PropietarioUsuarioId, b.CodigoPeriodo);
 }
 
+/// <summary>Repositorio de EvaluacionCumplimiento (DDD_v3.3 §12): una evaluación por reporte (HU-25.1 FA-5).</summary>
+public sealed class EvaluacionCumplimientoRepositoryEfCore(SeguimientoDbContext db) : IEvaluacionCumplimientoRepository
+{
+    public Task<EvaluacionCumplimiento?> ObtenerPorReporteAsync(Guid reporteId, CancellationToken ct = default) =>
+        db.EvaluacionesCumplimiento.AsNoTracking().FirstOrDefaultAsync(e => e.ReporteId == reporteId, ct);
+
+    public Task<bool> ExisteParaReporteAsync(Guid reporteId, CancellationToken ct = default) =>
+        db.EvaluacionesCumplimiento.AsNoTracking().AnyAsync(e => e.ReporteId == reporteId, ct);
+
+    public async Task AgregarAsync(EvaluacionCumplimiento evaluacion, CancellationToken ct = default) =>
+        await db.EvaluacionesCumplimiento.AddAsync(evaluacion, ct);
+}
+
+/// <summary>
+/// Lectura de las condiciones de permanencia proyectadas y de los reportes pendientes de evaluación. El filtro por
+/// programas y el anti join con las evaluaciones se hacen en SQL (Anexo A HU-25.1; design.md §4).
+/// </summary>
+public sealed class ConsultaEvaluacionesSeguimientoEfCore(SeguimientoDbContext db)
+    : IConsultaCondicionesPrograma, IConsultaEvaluacionesSeguimiento
+{
+    public async Task<CondicionesPermanenciaPrograma?> ObtenerAsync(Guid programaId, CancellationToken ct = default)
+    {
+        var fila = await db.ReferenciasCondicionesPrograma.AsNoTracking().FirstOrDefaultAsync(c => c.ProgramaId == programaId, ct);
+        return fila is null
+            ? null
+            : CondicionesPermanenciaPrograma.Crear(
+                fila.PromedioMinimo,
+                fila.ExigeHorasServicio,
+                fila.HorasServicio,
+                fila.ReportesExigidos.Split(ReferenciaCondicionesPrograma.SeparadorReportes, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    public async Task<IReadOnlyList<ReportePendienteEvaluacion>> ListarPendientesAsync(
+        IReadOnlyCollection<Guid> programaIds,
+        string? codigoPeriodo,
+        CancellationToken ct = default)
+    {
+        if (programaIds.Count == 0)
+        {
+            return [];
+        }
+
+        var consulta =
+            from r in db.ReportesAcademicos.AsNoTracking()
+            join b in db.ReferenciasBecas.AsNoTracking() on r.BecaId equals b.BecaId
+            where programaIds.Contains(b.ProgramaId)
+                  && !db.EvaluacionesCumplimiento.Any(e => e.ReporteId == r.Id)
+            select new { Reporte = r, Beca = b };
+
+        if (codigoPeriodo is not null)
+        {
+            var periodo = new CodigoPeriodo(codigoPeriodo);
+            consulta = consulta.Where(x => x.Reporte.Periodo == periodo);
+        }
+
+        var filas = await consulta.ToListAsync(ct);
+        return filas
+            .Select(x => new ReportePendienteEvaluacion(
+                x.Reporte.Id,
+                x.Reporte.BecaId,
+                x.Beca.ProgramaId,
+                x.Beca.PostulanteId,
+                x.Reporte.Periodo.Valor,
+                x.Reporte.Origen,
+                x.Reporte.Tardio,
+                x.Reporte.EntregadoUtc))
+            .ToList();
+    }
+}
+
 /// <summary>
 /// Confirma el agregado nuevo, su RegistroDecision y su Outbox en una transacción (UnidadAtomicaDecisiones, ADR-12).
 /// </summary>
@@ -153,11 +223,31 @@ public sealed class UnidadTrabajoSeguimientoEfCore(SeguimientoDbContext db) : IU
         IReadOnlyCollection<EventoIntegracionSaliente> eventos,
         CancellationToken ct = default)
     {
-        await UnidadAtomicaDecisiones.ConfirmarAsync(
-            db,
-            _ => Task.FromResult(registro),
-            eventos.Select(CrearMensaje).ToList(),
-            ct);
+        var reporteEvaluado = db.ChangeTracker.Entries<EvaluacionCumplimiento>()
+            .Where(e => e.State == EntityState.Added)
+            .Select(e => (Guid?)e.Entity.ReporteId)
+            .FirstOrDefault();
+
+        try
+        {
+            await UnidadAtomicaDecisiones.ConfirmarAsync(
+                db,
+                _ => Task.FromResult(registro),
+                eventos.Select(CrearMensaje).ToList(),
+                ct);
+        }
+        catch (ExcepcionPersistenciaDecision ex) when (reporteEvaluado is not null
+            && ex.CausaTecnica is DbUpdateException and not DbUpdateConcurrencyException)
+        {
+            // Índice único por reporte: otra sesión registró la evaluación entre la comprobación y la escritura
+            // (HU-25.1 FA-5, design.md §7). Cualquier otro fallo de persistencia se propaga sin cambios.
+            if (await db.EvaluacionesCumplimiento.AsNoTracking().AnyAsync(e => e.ReporteId == reporteEvaluado.Value, ct))
+            {
+                throw new ExcepcionEvaluacionDuplicada(ex);
+            }
+
+            throw;
+        }
     }
 
     public async Task ConfirmarAsync(IReadOnlyCollection<EventoIntegracionSaliente> eventos, CancellationToken ct = default)

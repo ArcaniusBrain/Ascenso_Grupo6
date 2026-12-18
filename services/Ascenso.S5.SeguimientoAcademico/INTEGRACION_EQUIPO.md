@@ -48,3 +48,37 @@ La siembra solo corre en `Development`, es idempotente y toma los datos de `apps
 - **Entrega sin fecha límite registrada:** el reporte se registra sin marca de tardío. Pendiente de confirmar con el cliente.
 - **Varios reportes de la misma beca y periodo:** se aceptan y coexisten, todos append-only (Anexo B `HU-24.1` #1 y `HU-24.2` #2). `RF-25` decidirá cuál evalúa.
 - **Estado de la beca:** no se filtra para entregar (Anexo B `HU-24.1` #2).
+
+---
+
+## `RF-25` · Evaluar el cumplimiento de las condiciones de permanencia (`evaluar-cumplimiento-permanencia`)
+
+- **Estado:** `HU-25.1` implementada en su parte de evaluación (Escenarios 3, 4, 5, 6, 8, 10 y 11). La política de consecuencias (E1, E2, E7 y E9) va en `definir-politica-consecuencias` (S2) y `HU-25.2` en `aplicar-consecuencia-incumplimiento` (S4).
+- **Migración:** `AgregarEvaluacionCumplimiento`, con las tablas `evaluaciones_cumplimiento` (índice único por `reporte_id`), `resultados_condicion` y `referencia_condiciones_programa`.
+- **Agregado:** `EvaluacionCumplimiento`, uno por reporte. Guarda una copia de las etiquetas evaluadas, el resultado `CUMPLE` o `NO_CUMPLE`, el evaluador y la fecha. No cambia el estado de la beca.
+- **Trazabilidad:** cada evaluación deja un `RegistroDecision` `CUMPLIMIENTO_EVALUADO` y publica `DecisionRegistrada.v1`. Con "No cumple" publica además `IncumplimientoDetectado.v1`. Todo va en la misma transacción.
+- **Endpoints públicos** (solo el coordinador del programa; documentados en `contracts/openapi.yaml`):
+  - `GET /api/v1/seguimiento/evaluaciones-cumplimiento/pendientes?programaId=&codigoPeriodo=`
+  - `GET /api/v1/reportes-academicos/{reporteId}/evaluacion-cumplimiento`
+  - `POST /api/v1/reportes-academicos/{reporteId}/evaluacion-cumplimiento` con `{ resultados: [{ condicion, cumple }] }`
+- **Etiquetas de las condiciones:** "Promedio mínimo {n}" (coma decimal), "Horas de servicio {n}" si el programa las exige, y cada reporte exigido con el texto de `HU-11.2`. El frontend debe enviar exactamente las etiquetas que devuelve el `GET`.
+
+### Referencias locales nuevas
+
+| Tabla en `s5_seguimiento` | Fuente | Estado |
+|---|---|---|
+| `referencia_condiciones_programa` | `CondicionesPermanenciaConfiguradas.v1` de S2 (mismo consumidor `ProyectorReferenciasSeguimiento`). Descarta fotos más viejas que la guardada. | **Conectado**. Los programas configurados antes de este cambio se pueden sembrar en desarrollo con `SembradoDesarrollo:Condiciones` |
+
+### Conexiones por compañero
+
+| Compañero | Qué conecta / comparte | Punto exacto en código | Qué queda pendiente |
+|---|---|---|---|
+| **Jesús** (S2 — programas) | Condiciones de permanencia del programa (`HU-11.2`). | `ConfigurarCondicionesProgramaHandler` publica `CondicionesPermanenciaConfiguradas.v1`; ver `services/Ascenso.S2.CatalogoFondos/INTEGRACION_EQUIPO.md` | Revisar y aprobar el contrato nuevo en `Ascenso.Contracts`. Acordar `definir-politica-consecuencias` (política en `Programa`). |
+| **Leonel / Sebas** (S4 — `aplicar-consecuencia-incumplimiento`) | Casos "No cumple" pendientes de consecuencia. | `IncumplimientoDetectado.v1` (`EvaluacionCumplimientoId`, `ReporteId`, `BecaId`, `CodigoPeriodo`, `CondicionesIncumplidas`) | Consumirlo en S4. Decidir allí si S4 lleva su propia lista de pendientes o si S5 registra la consecuencia en el agregado (`design.md`, pregunta abierta 1). Resolver la tensión entre `R41` (consecuencias en orden) y `R19` (revocación directa). |
+| **Daniel** (S6 — alertas y panel `HU-40.1`) | Becarios en riesgo y línea de tiempo. | `IncumplimientoDetectado.v1` y `DecisionRegistrada.v1` (`CUMPLIMIENTO_EVALUADO`) | Consumir ambos eventos (`design.md`, pregunta abierta 7). |
+
+### Decisiones provisionales (`evaluar-cumplimiento-permanencia/design.md` §6 y preguntas abiertas)
+
+- **Programa sin condiciones conocidas:** el detalle trae las condiciones vacías y el registro responde `422` con "Este programa no tiene condiciones de permanencia definidas." (literal de `HU-25.1` FA-2, reutilizado en la evaluación).
+- **Condiciones evaluadas:** se usan las vigentes del programa, no las informadas en la oferta. Pendiente de confirmar con el cliente.
+- **Varios reportes del mismo periodo:** cada reporte recibe su propia evaluación.

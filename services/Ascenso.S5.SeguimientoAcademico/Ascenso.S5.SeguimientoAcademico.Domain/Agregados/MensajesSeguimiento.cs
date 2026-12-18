@@ -22,6 +22,24 @@ public static class MensajesSeguimiento
 
     public const string BecaNoEncontrada = "No se encontró la beca indicada.";
 
+    /// <summary>HU-25.1 FA-3 / Escenario 5: evaluación con alguna condición de permanencia sin marcar.</summary>
+    public const string CondicionSinMarcar = "Indica si se cumple cada condición de permanencia.";
+
+    /// <summary>HU-25.1 FA-2 / Escenario 9; en la evaluación es una extensión provisional (design.md §6).</summary>
+    public const string ProgramaSinCondiciones = "Este programa no tiene condiciones de permanencia definidas.";
+
+    /// <summary>HU-25.1 Escenario 6: lista de pendientes de evaluación vacía.</summary>
+    public const string SinReportesPendientes = "No hay reportes académicos pendientes de evaluar.";
+
+    public const string CondicionesDesactualizadas =
+        "Las condiciones de permanencia del programa cambiaron. Vuelve a abrir el reporte.";
+
+    public const string CondicionDuplicada = "Cada condición de permanencia se marca una sola vez.";
+
+    public const string EvaluacionYaRegistrada = "El reporte académico ya fue evaluado.";
+
+    public const string ReporteNoEncontrado = "No se encontró el reporte académico indicado.";
+
     /// <summary>HU-24.1 Escenario 3: alerta de entrega tardía para el coordinador del programa.</summary>
     public static string AlertaEntregaTardia(string nombreBecario, string codigoPeriodo) =>
         $"Reporte académico de {nombreBecario} entregado tarde ({codigoPeriodo})";

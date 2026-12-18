@@ -42,3 +42,19 @@ public sealed record CompromisoRequeridoV1(
     bool ExigeCompromiso,
     string? CondicionesCompromiso,
     DateTimeOffset ActualizadoEnUtc);
+
+/// <summary>
+/// Foto completa de las condiciones de permanencia de un programa (HU-11.2), publicada por S2 cada vez que se
+/// configuran. S5 la proyecta para evaluar el cumplimiento (RF-25, HU-25.1); S4 podrá usar la pausa máxima y la
+/// descripción de renovación (RF-27, RF-26). <c>HorasServicio</c> es nulo cuando el programa no exige horas.
+/// Los consumidores descartan una foto cuyo <c>ActualizadoEnUtc</c> sea anterior a la ya proyectada.
+/// </summary>
+public sealed record CondicionesPermanenciaConfiguradasV1(
+    Guid ProgramaId,
+    decimal PromedioMinimo,
+    bool ExigeHorasServicio,
+    int? HorasServicio,
+    IReadOnlyList<string> ReportesExigidos,
+    int DuracionMaxPausaMeses,
+    string DescripcionRenovacion,
+    DateTimeOffset ActualizadoEnUtc);

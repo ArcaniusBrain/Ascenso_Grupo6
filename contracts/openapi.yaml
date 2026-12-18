@@ -3053,6 +3053,140 @@ components:
           format: date-time
         tardio:
           type: boolean
+    RegistrarEvaluacionCumplimientoCommand:
+      type: object
+      description: HU-25.1. Una marca por cada condición de permanencia vigente del programa; cumple nulo cuenta como
+        sin marcar.
+      required:
+      - resultados
+      properties:
+        resultados:
+          type: array
+          items:
+            type: object
+            required:
+            - condicion
+            properties:
+              condicion:
+                type: string
+                description: Etiqueta de la condición tal como la devuelve ReporteParaEvaluarResponse.condiciones.
+              cumple:
+                type:
+                - boolean
+                - 'null'
+    EvaluacionCumplimiento:
+      type: object
+      required:
+      - evaluacionId
+      - reporteId
+      - becaId
+      - codigoPeriodo
+      - resultado
+      - resultados
+      - condicionesIncumplidas
+      - evaluadorId
+      - evaluadoUtc
+      properties:
+        evaluacionId:
+          $ref: '#/components/schemas/Id'
+        reporteId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        resultado:
+          type: string
+          enum:
+          - CUMPLE
+          - NO_CUMPLE
+        resultados:
+          type: array
+          items:
+            type: object
+            required:
+            - condicion
+            - cumple
+            properties:
+              condicion:
+                type: string
+              cumple:
+                type: boolean
+        condicionesIncumplidas:
+          type: array
+          items:
+            type: string
+        evaluadorId:
+          $ref: '#/components/schemas/Id'
+        evaluadoUtc:
+          type: string
+          format: date-time
+    ReporteParaEvaluarResponse:
+      type: object
+      required:
+      - reporte
+      - programaId
+      - condiciones
+      properties:
+        reporte:
+          $ref: '#/components/schemas/ReporteAcademico'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        condiciones:
+          type: array
+          description: Condiciones de permanencia vigentes del programa, en orden ("Promedio mínimo 14", "Horas de
+            servicio 40" si se exigen y cada reporte exigido).
+          items:
+            type: string
+        mensajeSinCondiciones:
+          type:
+          - string
+          - 'null'
+        evaluacion:
+          oneOf:
+          - $ref: '#/components/schemas/EvaluacionCumplimiento'
+          - type: 'null'
+    PendientesEvaluacionResponse:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - reporteId
+            - becaId
+            - programaId
+            - codigoPeriodo
+            - nombreBecario
+            - origen
+            - tardio
+            - entregadoUtc
+            properties:
+              reporteId:
+                $ref: '#/components/schemas/Id'
+              becaId:
+                $ref: '#/components/schemas/Id'
+              programaId:
+                $ref: '#/components/schemas/Id'
+              codigoPeriodo:
+                $ref: '#/components/schemas/CodigoPeriodo'
+              nombreBecario:
+                type: string
+              origen:
+                $ref: '#/components/schemas/OrigenReporte'
+              tardio:
+                type: boolean
+              entregadoUtc:
+                type: string
+                format: date-time
+        mensaje:
+          type:
+          - string
+          - 'null'
+          description: Solo con la lista vacía, "No hay reportes académicos pendientes de evaluar." (HU-25.1 E6).
     AlertaEntregaTardia:
       type: object
       required:
@@ -7026,6 +7160,48 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/seguimiento/evaluaciones-cumplimiento/pendientes:
+    get:
+      tags:
+      - S5
+      summary: Reportes académicos pendientes de evaluación de permanencia (HU-25.1)
+      operationId: ListarPendientesEvaluacionCumplimiento
+      description: Reportes sin evaluación de los programas asignados al coordinador, de cualquier origen (becario,
+        enlace o API de la universidad; HU-25.1 E11). Con programaId de un programa no asignado responde 403
+        (HU-25.1 E10). Con la lista vacía devuelve el mensaje literal de HU-25.1 E6.
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: codigoPeriodo
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Reportes pendientes de evaluación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendientesEvaluacionResponse'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/reportes-academicos:
     post:
       tags:
@@ -7105,6 +7281,93 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
         '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes-academicos/{reporteId}/evaluacion-cumplimiento:
+    parameters:
+    - in: path
+      name: reporteId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - S5
+      summary: Consultar el reporte junto a las condiciones de permanencia de su programa (HU-25.1)
+      operationId: ConsultarReporteParaEvaluar
+      description: Solo el coordinador del programa de la beca. Para cualquier otro actor el reporte no existe (404,
+        HU-25.1 E10). Si S5 no conoce las condiciones del programa, condiciones va vacía y mensajeSinCondiciones
+        trae "Este programa no tiene condiciones de permanencia definidas.".
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Reporte, condiciones vigentes y evaluación existente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteParaEvaluarResponse'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    post:
+      tags:
+      - S5
+      summary: Registrar la evaluación de cumplimiento de las condiciones de permanencia (HU-25.1)
+      operationId: RegistrarEvaluacionCumplimiento
+      description: El coordinador del programa marca cada condición como cumplida o no cumplida. Si alguna no se
+        cumple, el resultado es NO_CUMPLE, queda pendiente aplicar la consecuencia (HU-25.2) y se publica
+        IncumplimientoDetectado.v1; la beca no cambia de estado. Una sola evaluación por reporte (409 en el segundo
+        intento, HU-25.1 E8). 422 con "Indica si se cumple cada condición de permanencia." si falta alguna marca
+        (HU-25.1 E5), con CONDICIONES_DESACTUALIZADAS si se marca una condición que el programa ya no tiene, o con
+        PROGRAMA_SIN_CONDICIONES. No existen PUT, PATCH ni DELETE.
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarEvaluacionCumplimientoCommand'
+      responses:
+        '201':
+          description: Evaluación registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluacionCumplimiento'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
           description: Error estructurado RFC 9457
           content:
             application/problem+json:

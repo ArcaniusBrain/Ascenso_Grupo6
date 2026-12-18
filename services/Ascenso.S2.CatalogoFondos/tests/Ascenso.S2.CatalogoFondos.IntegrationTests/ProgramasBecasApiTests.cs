@@ -225,6 +225,53 @@ public sealed class ProgramasBecasApiTests
     }
 
     [Fact]
+    public async Task HU11_2_RF25_ConfigurarCondiciones_PublicaCondicionesPermanenciaConfiguradas_EnOutbox()
+    {
+        await using var factory = new ProgramasApiFactory();
+        using var client = factory.CreateClient();
+
+        await client.SendAsync(CrearSolicitud(HttpMethod.Post, "/api/v1/periodos", "DIRECCION", new AbrirPeriodoRequest("2026-2")));
+        var programa = await (await client.SendAsync(CrearSolicitud(
+            HttpMethod.Post,
+            "/api/v1/programas",
+            "COORDINADOR",
+            new CrearProgramaRequest("Becas Ingeniería", "2026-2", 20, 8, 2000m, "USD", ModalidadPago.SEMESTRAL, AlcancePrograma.COMPLETO))))
+            .Content.ReadFromJsonAsync<ProgramaResumenDto>(JsonOptions);
+
+        // Una configuración inválida no deja evento en el Outbox.
+        var rInvalida = await client.SendAsync(CrearSolicitudRawJson(
+            HttpMethod.Put,
+            $"/api/v1/programas/{programa!.Id}/condiciones",
+            "COORDINADOR",
+            """{"promedioMinimo":-5,"exigeHorasServicio":false,"horasServicio":null,"reportesExigidos":[],"duracionMaxPausaMeses":4,"descripcionRenovacion":""}"""));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rInvalida.StatusCode);
+
+        var rCond = await client.SendAsync(CrearSolicitudRawJson(
+            HttpMethod.Put,
+            $"/api/v1/programas/{programa.Id}/condiciones",
+            "COORDINADOR",
+            """{"promedioMinimo":14,"exigeHorasServicio":true,"horasServicio":40,"reportesExigidos":["Entrega del reporte académico"],"duracionMaxPausaMeses":4,"descripcionRenovacion":"Mantener promedio y enviar solicitud"}"""));
+        Assert.Equal(HttpStatusCode.OK, rCond.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CatalogoFondosDbContext>();
+        var mensajes = await db.OutboxMessages
+            .Where(m => m.EventType == ConfigurarCondicionesProgramaHandler.NombreEventoIntegracion)
+            .ToListAsync();
+
+        var mensaje = Assert.Single(mensajes);
+        Assert.Equal(1, mensaje.SchemaVersion);
+        var payload = JsonSerializer.Deserialize<CondicionesPermanenciaConfiguradasV1>(mensaje.PayloadJson, JsonOptions)!;
+        Assert.Equal(programa.Id, payload.ProgramaId);
+        Assert.Equal(14m, payload.PromedioMinimo);
+        Assert.True(payload.ExigeHorasServicio);
+        Assert.Equal(40, payload.HorasServicio);
+        Assert.Equal(["Entrega del reporte académico"], payload.ReportesExigidos);
+        Assert.Equal(4, payload.DuracionMaxPausaMeses);
+        Assert.Equal("Mantener promedio y enviar solicitud", payload.DescripcionRenovacion);
+    }
+
+    [Fact]
     public async Task HU11_2_Donantes_Presupuesto_Suma_Aportes_Duplicado_Y_SinAportes()
     {
         var empresaAlfa = Guid.NewGuid();

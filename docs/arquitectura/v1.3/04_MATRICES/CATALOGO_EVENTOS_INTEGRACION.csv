@@ -16,11 +16,12 @@ BecaRevocada,S4,"S2, S3, S4, S6","Liberación eventual segura en S2, proyección
 BecaInactivada,S4,"S3, S6","Proyección de estado en S3 e indicadores en S6",R27 cupo/presupuesto se conservan; no cuenta como activa (S6)
 PagoConfirmado / PagoFallido / PagoDevuelto,S4,"S2, S6",Registrar desembolso y estado,No duplicar ni reescribir pago previo
 ReporteAcademicoRegistrado,S5,"S5, S6","Evaluar cumplimiento, indicador",Proveniencia API/manual
-IncumplimientoDetectado,S5,"S4, S6",Coordinador decide consecuencia,No revocar sin decisión autorizada
+IncumplimientoDetectado,S5,"S4, S6","Coordinador decide consecuencia; S5 lo publica al registrar una evaluación ""No cumple"" (RF-25 / HU-25.1), junto con el RegistroDecision CUMPLIMIENTO_EVALUADO",No revocar sin decisión autorizada; no cambia por sí solo el estado de la beca
 PeriodoMarcadoActual,S2,"S4, S5, S6","Iniciar periodo en becas en background; S5 lo registra como periodo disponible (HU-24.1)",Idempotente por códigoPeriodo
 PostulacionSeleccionada,S3,"S4, S6","Habilita emisión por S4, clave idempotente postulacionId+cicloId",Sin datos personales sensibles; versión y eventId
 CostoMatriculaVigente,S2,S4,Proyectar en S4 el costo vigente por universidad y periodo (C2),No confirmar un segundo beneficio sin dato vigente; versión por universidad y periodo
 CompromisoRequerido,S2,S4,Proyectar en S4 si el programa exige compromiso del becario y sus condiciones vigentes (RF-17 / HU-17.1),Dato separado de las condiciones de permanencia académica; no altera compromisos ya firmados en S4
+CondicionesPermanenciaConfiguradas,S2,"S5 (S4 en RF-26 / RF-27)","Proyectar en S5 la foto completa de las condiciones de permanencia del programa para evaluar el cumplimiento (HU-11.2 -> RF-25 / HU-25.1)","Foto completa que reemplaza la anterior; el consumidor descarta una foto con ActualizadoEnUtc anterior a la proyectada"
 SugerenciaListaEspera,S3,S6,Notificar al coordinador el siguiente elegible sugerido tras una oferta expirada o rechazada,S6 solo notifica; la sugerencia se calcula en S3 y no decide la selección
 LoteAcademicoRecibido,S5,S5,Procesar en segundo plano las filas del lote universitario (HU-24.3),Interno; idempotente por loteId
 DecisionRegistrada,"S1, S2, S3, S4, S5",S6,"Proyectar registro_decisiones (HU-35.2) y linea_tiempo_beca (HU-28.1) de forma idempotente vía Inbox","Emitido en la misma transacción que Agregado + RegistroDecision (D-6, ADR-12); UUIDs opacos sin cuentas bancarias ni PII prohibida"

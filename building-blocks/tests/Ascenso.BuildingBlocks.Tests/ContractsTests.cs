@@ -134,6 +134,34 @@ public sealed class ContractsTests
         Assert.Equal("Cumplir 40 horas de servicio por periodo", recuperado.CondicionesCompromiso);
     }
 
+    [Theory]
+    [InlineData(true, 40)]
+    [InlineData(false, null)]
+    public void CondicionesPermanenciaConfiguradasV1_SerializaYDeserializa_ConYSinHorasServicio(bool exigeHoras, int? horas)
+    {
+        var evento = new CondicionesPermanenciaConfiguradasV1(
+            ProgramaId: Guid.NewGuid(),
+            PromedioMinimo: 14.5m,
+            ExigeHorasServicio: exigeHoras,
+            HorasServicio: horas,
+            ReportesExigidos: ["Entrega del reporte académico", "Constancia de inscripción"],
+            DuracionMaxPausaMeses: 6,
+            DescripcionRenovacion: "Renovación semestral con promedio mínimo.",
+            ActualizadoEnUtc: new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero));
+
+        var json = JsonSerializer.Serialize(evento);
+        var recuperado = JsonSerializer.Deserialize<CondicionesPermanenciaConfiguradasV1>(json);
+
+        Assert.NotNull(recuperado);
+        Assert.Equal(evento.ProgramaId, recuperado!.ProgramaId);
+        Assert.Equal(14.5m, recuperado.PromedioMinimo);
+        Assert.Equal(exigeHoras, recuperado.ExigeHorasServicio);
+        Assert.Equal(horas, recuperado.HorasServicio);
+        Assert.Equal(evento.ReportesExigidos, recuperado.ReportesExigidos);
+        Assert.Equal(6, recuperado.DuracionMaxPausaMeses);
+        Assert.Equal(evento.ActualizadoEnUtc, recuperado.ActualizadoEnUtc);
+    }
+
     [Fact]
     public void ContratosDeIntegracion_NoExponenEntidadesDeDominioNiDatosProhibidos()
     {

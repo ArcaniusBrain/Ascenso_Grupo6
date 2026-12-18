@@ -31,10 +31,11 @@ Una nueva propiedad opcional mantiene compatibilidad; cambiar el significado o e
 | `BecaInactivada.v1` | S4 | S3, S6 | Actualizar proyección en S3 y panel en S6; **no liberar cupo/presupuesto** (R27) |
 | `PagoConfirmado.v1` | S4 | S2, S6 | Registro/indicadores financieros idempotentes |
 | `ReporteAcademicoRegistrado.v1` | S5 | S6 | Proyección de seguimiento y aviso al coordinador de la entrega tardía (`Tardio = true`, HU-24.1); `OrigenReporte` = `BECARIO`, `ENLACE_UNIVERSIDAD` o `API_UNIVERSIDAD` |
-| `IncumplimientoDetectado.v1` | S5 | S4, S6 | Crear alerta, **no revocar automáticamente** |
+| `IncumplimientoDetectado.v1` | S5 | S4, S6 | Crear alerta, **no revocar automáticamente**. S5 lo publica al registrar una evaluación de cumplimiento "No cumple" (`HU-25.1`); S4 decide la consecuencia (`HU-25.2`) |
 | `PeriodoMarcadoActual.v1` | S2 | S4, S5, S6 | Iniciar nuevo periodo por lotes; S5 registra el periodo en su referencia local de periodos registrados (HU-24.1) |
 | `PostulacionSeleccionada.v1` | S3 | S4, S6 | Habilitar la emisión de la oferta con clave `(postulacionId, cicloId)` |
 | `CostoMatriculaVigente.v1` | S2 | S4 | Proyectar el costo vigente por universidad y periodo (C2) |
+| `CondicionesPermanenciaConfiguradas.v1` | S2 | S5 (S4 en `RF-26`/`RF-27`) | Foto completa de las condiciones de permanencia del programa (`HU-11.2`): promedio mínimo, horas de servicio, reportes exigidos, pausa máxima y descripción de renovación. S5 la proyecta para evaluar el cumplimiento (`RF-25`, `HU-25.1`) y descarta una foto con `ActualizadoEnUtc` anterior a la ya proyectada |
 | `CompromisoRequerido.v1` | S2 | S4 | Proyectar en `s4_becas.referencia_programas` si el programa exige compromiso y sus condiciones vigentes (RF-17, HU-17.1 → HU-17.2), separado de las condiciones de permanencia |
 | `SugerenciaListaEspera.v1` | S3 | S6 | Notificar al coordinador el siguiente elegible sugerido; S6 no decide |
 | `DecisionRegistrada.v1` | S1, S2, S3, S4, S5 | S6 | Proyectar de forma idempotente `registro_decisiones` (HU-35.2) y `linea_tiempo_beca` (HU-28.1) sin cruzar schemas (ADR-05, ADR-12) |
