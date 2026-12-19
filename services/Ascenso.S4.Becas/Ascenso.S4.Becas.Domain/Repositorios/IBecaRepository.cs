@@ -10,6 +10,9 @@ public interface IBecaRepository
 
     Task<Beca?> ObtenerPorDesembolsoIdAsync(Guid desembolsoId, CancellationToken ct = default);
 
+    /// <summary>Beca dueña de la solicitud de renovación con esa reserva de S2 (vínculo ADR-26, RF-26).</summary>
+    Task<Beca?> ObtenerPorReservaRenovacionAsync(Guid reservaId, CancellationToken ct = default);
+
     /// <summary>
     /// Becas suspendidas cuya suspensión vigente tiene fecha de revisión igual o anterior a <paramref name="hoyCaracas"/>
     /// y todavía no avisó al coordinador (HU-21.3).

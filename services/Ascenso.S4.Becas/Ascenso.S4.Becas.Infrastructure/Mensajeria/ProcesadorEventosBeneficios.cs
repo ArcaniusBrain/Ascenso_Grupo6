@@ -26,6 +26,7 @@ public sealed class ProcesadorEventosBeneficios(BecaDbContext db, ISender sender
 {
     public const string NombreConsumidor = "s4.beneficios-persona";
     public const string EventoBecaRevocada = "BecaRevocada.v1";
+    public const string EventoBecaInactivada = "BecaInactivada.v1";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -41,7 +42,7 @@ public sealed class ProcesadorEventosBeneficios(BecaDbContext db, ISender sender
         }
 
         var tipo = eventType.Trim();
-        if (tipo != EventoBecaRevocada)
+        if (tipo != EventoBecaRevocada && tipo != EventoBecaInactivada)
         {
             return ResultadoConsumoEvento.EVENTO_NO_RELEVANTE;
         }
@@ -55,13 +56,16 @@ public sealed class ProcesadorEventosBeneficios(BecaDbContext db, ISender sender
             return ResultadoConsumoEvento.DUPLICADO_OMITIDO;
         }
 
-        var evento = Deserializar<BecaRevocadaV1>(payloadJson);
+        // RF-22: BecaRevocada.v1; RF-26: BecaInactivada.v1 (una beca Inactiva no cuenta como activa, C3).
+        var (becaId, postulanteId, nuevoEstado) = tipo == EventoBecaRevocada
+            ? DatosRevocada(Deserializar<BecaRevocadaV1>(payloadJson))
+            : DatosInactivada(Deserializar<BecaInactivadaV1>(payloadJson));
 
         // La marca queda pendiente en el contexto: la confirma el SaveChanges del handler junto con el agregado.
         await db.InboxMessages.AddAsync(InboxMessage.Crear(NombreConsumidor, eventId, tipo, reloj.AhoraUtc), ct);
 
         await sender.Send(
-            new ExcluirBecaDelDobleBeneficioCommand(evento.BecaId, evento.PostulanteId, EstadoBeca.Revocada),
+            new ExcluirBecaDelDobleBeneficioCommand(becaId, postulanteId, nuevoEstado),
             ct);
 
         // Si el handler no confirmó (persona sin beneficios registrados), se guarda solo la marca de Inbox.
@@ -72,6 +76,12 @@ public sealed class ProcesadorEventosBeneficios(BecaDbContext db, ISender sender
 
         return ResultadoConsumoEvento.PROCESADO;
     }
+
+    private static (Guid BecaId, Guid PostulanteId, EstadoBeca Estado) DatosRevocada(BecaRevocadaV1 evento) =>
+        (evento.BecaId, evento.PostulanteId, EstadoBeca.Revocada);
+
+    private static (Guid BecaId, Guid PostulanteId, EstadoBeca Estado) DatosInactivada(BecaInactivadaV1 evento) =>
+        (evento.BecaId, evento.PostulanteId, EstadoBeca.Inactiva);
 
     /// <summary>Lee el payload directo o el campo <c>payload</c> del sobre <c>IntegrationEventEnvelope</c>.</summary>
     public static T Deserializar<T>(string json)

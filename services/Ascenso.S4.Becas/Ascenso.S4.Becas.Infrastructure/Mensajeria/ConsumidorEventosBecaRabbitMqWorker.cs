@@ -13,7 +13,8 @@ namespace Ascenso.S4.Becas.Infrastructure.Mensajeria;
 /// Consumidor RabbitMQ de S4 que escucha sus propios eventos de <c>Beca</c> en el exchange topic <c>ascenso.eventos</c>
 /// y los entrega a <see cref="ProcesadorEventosBeneficios"/> (excluir-beca-revocada-del-doble-beneficio, ADR-13).
 /// También recibe <c>PoliticaConsecuenciasConfigurada.v1</c> (S2) e <c>IncumplimientoDetectado.v1</c> (S5) y los entrega a
-/// <see cref="ProcesadorReferenciasConsecuencias"/> (aplicar-consecuencia-incumplimiento, RF-25, HU-25.2).
+/// <see cref="ProcesadorReferenciasConsecuencias"/> (aplicar-consecuencia-incumplimiento, RF-25, HU-25.2), y
+/// <c>CumplimientoEvaluado.v1</c> (S5) a <see cref="ProyectorCumplimientoBecas"/> (resolver-solicitud-renovacion, RF-26).
 /// Mismo patrón que el consumidor de S5: un alcance de DI por mensaje, <i>ack</i> al procesar y <i>nack</i> con
 /// reencolado ante un error. Si <c>RabbitMq:Host</c> está vacío, permanece inactivo.
 /// </summary>
@@ -21,12 +22,14 @@ public sealed class ConsumidorEventosBecaRabbitMqWorker : BackgroundService
 {
     public const string NombreCola = ProcesadorEventosBeneficios.NombreConsumidor;
 
-    /// <summary>RF-26 y RF-27 agregarán aquí <c>BecaInactivada.v1</c> y <c>BecaConcluida.v1</c>.</summary>
+    /// <summary>RF-26 agregó <c>BecaInactivada.v1</c>; RF-27 agregará <c>BecaConcluida.v1</c>.</summary>
     private static readonly string[] RoutingKeys =
     [
         ProcesadorEventosBeneficios.EventoBecaRevocada,
+        ProcesadorEventosBeneficios.EventoBecaInactivada,
         ProcesadorReferenciasConsecuencias.EventoPoliticaConsecuencias,
-        ProcesadorReferenciasConsecuencias.EventoIncumplimientoDetectado
+        ProcesadorReferenciasConsecuencias.EventoIncumplimientoDetectado,
+        ProyectorCumplimientoBecas.EventoCumplimientoEvaluado
     ];
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -117,8 +120,11 @@ public sealed class ConsumidorEventosBecaRabbitMqWorker : BackgroundService
                         var resultado = ProcesadorReferenciasConsecuencias.EsRelevante(eventType)
                             ? await scope.ServiceProvider.GetRequiredService<ProcesadorReferenciasConsecuencias>()
                                 .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
-                            : await scope.ServiceProvider.GetRequiredService<ProcesadorEventosBeneficios>()
-                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken);
+                            : ProyectorCumplimientoBecas.EsRelevante(eventType)
+                                ? await scope.ServiceProvider.GetRequiredService<ProyectorCumplimientoBecas>()
+                                    .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
+                                : await scope.ServiceProvider.GetRequiredService<ProcesadorEventosBeneficios>()
+                                    .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken);
 
                         _logger.LogInformation(
                             "S4 RabbitMQ consumió {EventType} ({EventId}) -> {Resultado}.",

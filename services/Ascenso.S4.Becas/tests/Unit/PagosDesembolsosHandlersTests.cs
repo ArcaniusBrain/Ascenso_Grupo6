@@ -745,6 +745,9 @@ public sealed class PagosDesembolsosHandlersTests
         public Task<Beca?> ObtenerPorDesembolsoIdAsync(Guid desembolsoId, CancellationToken ct = default) =>
             Task.FromResult<Beca?>(null);
 
+        public Task<Beca?> ObtenerPorReservaRenovacionAsync(Guid reservaId, CancellationToken ct = default) =>
+            Task.FromResult<Beca?>(null);
+
         public Task<IReadOnlyList<Guid>> ListarIdsConRevisionAlcanzadaAsync(DateOnly hoyCaracas, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<Guid>>([]);
 

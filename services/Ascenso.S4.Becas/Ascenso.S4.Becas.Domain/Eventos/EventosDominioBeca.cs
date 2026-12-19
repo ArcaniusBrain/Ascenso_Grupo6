@@ -116,3 +116,53 @@ public sealed record DatosPagoModificados(
     Guid BecarioId,
     string UltimosDigitos,
     DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>
+/// Evento de dominio RenovacionSolicitada (DDD_v3.3 §16.2, HU-26.1). <c>ReservaId</c> solo existe si la renovación
+/// excede la duración original de la beca (R31 + R32).
+/// </summary>
+public sealed record RenovacionSolicitada(
+    Guid BecaId,
+    Guid SolicitudRenovacionId,
+    string CodigoPeriodo,
+    decimal Monto,
+    string Moneda,
+    bool ExcedeDuracionOriginal,
+    Guid? ReservaId,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Evento de dominio RenovacionAprobada (DDD_v3.3 §16.2, HU-26.2).</summary>
+public sealed record RenovacionAprobada(
+    Guid BecaId,
+    Guid SolicitudRenovacionId,
+    string CodigoPeriodo,
+    decimal Monto,
+    string Moneda,
+    Guid? ReservaId,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Evento de dominio RenovacionRechazada (DDD_v3.3 §16.2, HU-26.2).</summary>
+public sealed record RenovacionRechazada(
+    Guid BecaId,
+    Guid SolicitudRenovacionId,
+    string CodigoPeriodo,
+    decimal Monto,
+    string Moneda,
+    Guid? ReservaId,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>Evento de dominio BecaRenovada: la beca pasa de Activa a Renovada para el periodo (DDD_v3.3 §16.2, HU-26.2).</summary>
+public sealed record BecaRenovada(
+    Guid BecaId,
+    string CodigoPeriodo,
+    DateTimeOffset Fecha) : IEventoDeDominio;
+
+/// <summary>
+/// Evento de dominio BecaInactivada al cerrar la ventana de renovación sin renovar la beca (DDD_v3.3 §16.2, HU-26.2,
+/// R38). La beca conserva su presupuesto y su cupo (R27).
+/// </summary>
+public sealed record BecaInactivada(
+    Guid BecaId,
+    string CodigoPeriodo,
+    string Motivo,
+    DateTimeOffset Fecha) : IEventoDeDominio;

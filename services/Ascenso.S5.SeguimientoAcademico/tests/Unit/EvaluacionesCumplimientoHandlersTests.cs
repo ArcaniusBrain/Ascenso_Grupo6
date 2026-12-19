@@ -160,7 +160,13 @@ public sealed class EvaluacionesCumplimientoHandlersTests
 
         Assert.Equal("CUMPLE", dto.Resultado);
         Assert.Empty(dto.CondicionesIncumplidas);
-        Assert.Empty(_unidad.Eventos);
+        // Sin IncumplimientoDetectado.v1; solo CumplimientoEvaluado.v1 con "CUMPLE" (RF-26, HU-26.2).
+        var evaluado = Assert.Single(_unidad.Eventos);
+        Assert.Equal("CumplimientoEvaluado.v1", evaluado.EventType);
+        var payloadEvaluado = Assert.IsType<CumplimientoEvaluadoV1>(evaluado.Payload);
+        Assert.Equal("CUMPLE", payloadEvaluado.Resultado);
+        Assert.Equal(dto.EvaluacionId, payloadEvaluado.EvaluacionCumplimientoId);
+        Assert.Equal(Escenario.BecaPedro.BecaId, payloadEvaluado.BecaId);
         var decision = Assert.Single(_unidad.Decisiones);
         Assert.Equal(TipoDecision.CUMPLIMIENTO_EVALUADO, decision.Tipo);
         Assert.Single(_evaluaciones.Evaluaciones);
@@ -174,8 +180,10 @@ public sealed class EvaluacionesCumplimientoHandlersTests
         var dto = await Registro().Handle(Evaluar(Escenario.CoordinadorIngenieria(), reporte, false), CancellationToken.None);
 
         Assert.Equal("NO_CUMPLE", dto.Resultado);
-        var evento = Assert.Single(_unidad.Eventos);
-        Assert.Equal("IncumplimientoDetectado.v1", evento.EventType);
+        Assert.Equal(2, _unidad.Eventos.Count);
+        var evaluado = Assert.IsType<CumplimientoEvaluadoV1>(Assert.Single(_unidad.Eventos, e => e.EventType == "CumplimientoEvaluado.v1").Payload);
+        Assert.Equal("NO_CUMPLE", evaluado.Resultado);
+        var evento = Assert.Single(_unidad.Eventos, e => e.EventType == "IncumplimientoDetectado.v1");
         Assert.Equal(1, evento.SchemaVersion);
         var payload = Assert.IsType<IncumplimientoDetectadoV1>(evento.Payload);
         Assert.Equal(dto.EvaluacionId, payload.EvaluacionCumplimientoId);
@@ -193,7 +201,7 @@ public sealed class EvaluacionesCumplimientoHandlersTests
         await Registro().Handle(Evaluar(Escenario.CoordinadorIngenieria(), reporte, false), CancellationToken.None);
 
         // S5 no decide sobre la beca: solo publica el incumplimiento, nunca un evento de cambio de estado de S4.
-        Assert.All(_unidad.Eventos, e => Assert.Equal("IncumplimientoDetectado.v1", e.EventType));
+        Assert.All(_unidad.Eventos, e => Assert.Contains(e.EventType, new[] { "IncumplimientoDetectado.v1", "CumplimientoEvaluado.v1" }));
         Assert.DoesNotContain(_unidad.Decisiones, d => d.EstadoNuevo is not null);
     }
 

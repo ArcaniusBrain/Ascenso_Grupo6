@@ -110,6 +110,9 @@ Cada cambio corrige una inconsistencia con las HU o cubre una regla de las HU qu
 | DDD-17 | El Context Map no indicaba cómo conoce Becas la `PoliticaConsecuencias` vigente del `Programa` que necesita para aplicar la consecuencia (HU-25.2) | La relación **Becas ↔ Fondos** suma la publicación de la foto completa de la política (`PoliticaConsecuenciasConfigurada`), que Becas proyecta localmente. `PoliticaConsecuencias` ya existía en `Programa`: no cambian agregados ni invariantes. | HU-25.1, HU-25.2; ADR-02; cambio `definir-politica-consecuencias` |
 | DDD-18 | `Beca` no guardaba la consecuencia por incumplimiento de permanencia y `EvaluacionCumplimiento.RegistrarConsecuencia` no indicaba de dónde recibe la consecuencia, que cambia una `Beca` de otro contexto | `Beca` gana la entidad interna `ConsecuenciaPermanencia` (evaluación de origen, periodo, condiciones incumplidas, tipo, siguiente paso, justificación, autor y fecha; una por evaluación) y el método `AplicarConsecuenciaPermanencia`, que reutiliza `Suspender` y `Revocar` (incumplimiento grave, R19) con una sola subida de `Version` (los totales de 6.3 pasan a 19 entidades internas y 44 en total). Becas publica `ConsecuenciaPermanenciaAplicada` y Seguimiento lo consume en `EvaluacionCumplimiento.RegistrarConsecuencia(tipo, siguientePaso, aplicada)`, que no recibe la justificación interna (queda en Becas y en `RegistroDecision`). | HU-25.2; ADR-02; cambio `aplicar-consecuencia-incumplimiento` |
 | DDD-19 | Las notas de `Programa`, `EvaluacionCumplimiento` y la invariante de §17 decían "consecuencias progresivas" (R41) | R41 fija el **orden de gravedad** de las consecuencias (llamado de atención, suspensión y revocación), no una secuencia obligatoria: el coordinador elige cualquiera que contemple la política, incluida la revocación directa por incumplimiento grave (R19, HU-25.2 E11). Corrige la lectura de la fila Ronda 5. | R41, R19; decisión del usuario del 17-dic-2026; cambio `aplicar-consecuencia-incumplimiento` |
+| DDD-20 | `SolicitudRenovacion` con `montoComprometido` sin origen definido y reserva de renovación siempre en S2, aunque la oferta ya reservó toda la duración (R32) | Monto de la renovación = el del **último tramo** de la beca, fijado al enviar la solicitud (R31). `SolicitudRenovacion` guarda `ventanaRenovacionId`, `excedeDuracionOriginal` y `reservaId` **opcional**: la renovación solo reserva en S2 el periodo que **excede** la duración original de la oferta; dentro de esa duración usa el presupuesto ya reservado. D-1, la invariante de `PresupuestoPrograma` y la tabla 16.2 se ajustan. | Decisiones del usuario del 17-dic-2026 (RF-26, cambio `solicitar-renovacion-beca`); R31, R32; HU-26.1, HU-12.2 |
+| DDD-21 | Becas solo recibía de Seguimiento los incumplimientos (`IncumplimientoDetectado`), sin poder distinguir una evaluación favorable de una inexistente al aprobar una renovación (HU-26.2 FA-1) | Seguimiento publica `CumplimientoEvaluado` en **toda** evaluación (resultado `CUMPLE` o `NO_CUMPLE`); Becas proyecta la última de cada beca y `Beca.AprobarRenovacion` la recibe como parámetro. `RenovacionAprobada`/`RenovacionRechazada` solo piden a Programas y Fondos confirmar o liberar cuando la solicitud tuvo reserva propia (DDD-20). | RF-26, cambio `resolver-solicitud-renovacion`; HU-25.1, HU-26.2 |
+| DDD-22 | La beca sin solicitud solo podía quedar *Inactiva*, sin forma de registrar la "excepción definida por el programa" (HU-26.2 E5, E12), y la beca con renovación rechazada no tenía disparador tras quitarlo de `IniciarNuevoPeriodo()` (DDD-08) | Entidad `ExcepcionRenovacion` en `Beca` (`RegistrarExcepcionRenovacion`, justificación obligatoria) y tipo de decisión `EXCEPCION_RENOVACION` (§14, 39 valores). `InactivarPorNoRenovacion(periodo)` del cierre de ventana inactiva también la beca con la solicitud rechazada (R38: "beca no renovada") y no toca la beca exceptuada, la de solicitud pendiente ni la que ya tiene un tramo del periodo. `VentanaRenovacion` registra `cierreCompletadoUtc`. | RF-26, cambio `inactivar-becas-no-renovadas`; HU-26.2, R38, R27 |
 
 ### Cambios de la versión 3.1: modelo completo
 
@@ -630,7 +633,7 @@ classDiagram
 | Postulación ↔ Evaluación | **Partnership** | Las asignaciones, la excepción, la consolidación y la lista de espera viven en `Postulacion`, porque HU-06.2 exige validar el mínimo de dos evaluadores en la misma transacción. Los dos contextos evolucionan juntos. |
 | Evaluación → Becas | **Customer / Supplier** | Una postulación seleccionada dentro del cupo (HU-09.2) o por caso límite (HU-10.1) habilita emitir la oferta. |
 | Becas ↔ Fondos | **Partnership** (frontera distribuida S2 ↔ S4) | En la arquitectura v1.3 viven en servicios separados (**S2 Programas y Fondos** y **S4 Gestión de Becas**), sin cambiar agregados ni invariantes (`PresupuestoPrograma` en S2; `Beca`, `Oferta` y `BeneficiosPersona` en S4). La reserva de presupuesto precede a la emisión y es síncrona y privada; confirmación, liberación y proyecciones se coordinan por integración idempotente con Outbox/Inbox; el reconciliador consulta el estado real en S4 antes de liberar. La excepción D-3 permanece local a S4 y no existe consistencia transaccional global entre S2 y S4 (adenda S2/S4, D-1). Fondos publica además la política de consecuencias vigente de cada programa (`PoliticaConsecuenciasConfigurada`), que Becas proyecta para ofrecer solo las consecuencias que contempla (HU-25.2; DDD-17). |
-| Seguimiento ↔ Becas | **Customer / Supplier** en ambos sentidos | Becas provee las becas a seguir; Seguimiento publica el resultado de cumplimiento, que activa la consecuencia sobre la beca (HU-25.2). |
+| Seguimiento ↔ Becas | **Customer / Supplier** en ambos sentidos | Becas provee las becas a seguir; Seguimiento publica el resultado de cumplimiento, que activa la consecuencia sobre la beca (HU-25.2) y, con `CumplimientoEvaluado`, permite aprobar la renovación solo con una evaluación favorable (HU-26.2, DDD-21). |
 | Sistemas académicos → Seguimiento y Postulación | **Anti-Corruption Layer** | El formato de cada universidad se traduce a `ReporteAcademico` y `PromedioCertificado` detrás de `IFuenteAcademica`, con implementaciones API, registro manual y simulada (C5, HU-24.3). La API prevalece si la universidad dispone de ella; el registro manual es el canal normal para el resto (R35). |
 | Firebase Storage → Postulación y Becas | **ACL / Adapter** | Restricción del cliente: misma cuenta de Firebase. El dominio solo conoce `ReferenciaArchivo`. |
 | Keycloak → Identidad y Acceso | **Conformist** | Se adopta el modelo de Keycloak (OIDC, tokens, roles, 2FA; ADR-09). S1 es la fuente de verdad de usuarios, cédula única y alcance; Keycloak gestiona credenciales y segundo factor (DDD-11). |
@@ -1554,7 +1557,10 @@ classDiagram
       <<Entidad>>
       +Id: SolicitudRenovacionId
       -periodo: CodigoPeriodo
+      -ventanaRenovacionId: VentanaRenovacionId
       -montoComprometido: Dinero
+      -excedeDuracionOriginal: bool
+      -reservaId: ReservaId?
       -estado: EstadoSolicitud
     }
     class Desembolso {
@@ -2300,7 +2306,7 @@ classDiagram
   IProgramaRepository ..> Programa : guarda
   IDonanteRepository ..> Donante : guarda
   IPresupuestoProgramaRepository ..> PresupuestoPrograma : guarda
-  note for PresupuestoPrograma "Único guardián en S2 (D-1). Protege: disponible = aportes - otorgado - ofertas pendientes - renovaciones pendientes, nunca negativo; cupos del programa y de cada ciclo. La reserva de oferta cubre toda la duración de la beca (R32) y la de renovación se hace al enviar la solicitud (R31)."
+  note for PresupuestoPrograma "Único guardián en S2 (D-1). Protege: disponible = aportes - otorgado - ofertas pendientes - renovaciones pendientes, nunca negativo; cupos del programa y de cada ciclo. La reserva de oferta cubre toda la duración de la beca (R32) y la de renovación se hace al enviar la solicitud (R31), solo para el periodo que excede la duración original (DDD-20)."
   note for Programa "Protege: pesos de la rúbrica suman 100 por ciento; rúbrica bloqueada tras abrir la evaluación; cada donante una vez. Consecuencias ordenadas por gravedad: llamado de atención, suspensión, revocación (R41); el coordinador elige cualquiera que contemple la política, incluida la revocación directa por incumplimiento grave (R19, DDD-19)."
   style Programa fill:#0d47a1,stroke:#0d47a1,color:#ffffff
   style Rubrica fill:#bbdefb,stroke:#1565c0,color:#000000
@@ -3082,7 +3088,8 @@ classDiagram
       +SolicitarRenovacion(periodo: CodigoPeriodo, monto: Dinero) void
       +AprobarRenovacion(j: Justificacion) void
       +RechazarRenovacion(j: Justificacion) void
-      +InactivarPorNoRenovacion() void
+      +InactivarPorNoRenovacion(periodo: CodigoPeriodo) void
+      +RegistrarExcepcionRenovacion(periodo: CodigoPeriodo, j: Justificacion) void
       +IniciarNuevoPeriodo(periodo: CodigoPeriodo) void
       +SalirDeInactiva(aActiva: bool, j: Justificacion) void
       +Concluir(j: Justificacion) void
@@ -3134,7 +3141,15 @@ classDiagram
       +Id: SolicitudRenovacionId
       -periodo: CodigoPeriodo
       -montoComprometido: Dinero
+      -excedeDuracionOriginal: bool
+      -reservaId: ReservaId?
       -estado: EstadoSolicitud
+    }
+    class ExcepcionRenovacion {
+      <<Entidad>>
+      +Id: ExcepcionRenovacionId
+      -periodo: CodigoPeriodo
+      -justificacion: Justificacion
     }
     class Desembolso {
       <<Entidad>>
@@ -3344,7 +3359,7 @@ classDiagram
   Beca ..> PagoFallido : registra
   Beca ..> PagoDevuelto : registra
   IBecaRepository ..> Beca : guarda
-  note for Beca "Protege: solo las transiciones de 15.2 (Stateless / patrón State); lo pagado por periodo no supera su tramo; sin pagos sin compromiso exigido ni en Suspendida, Revocada, Concluida o Inactiva para el periodo siguiente. Al suspender, los desembolsos en ese rango pasan a APLAZADO y vuelven a PROGRAMADO al reanudar (DDD-09, R12). El monto de renovación se fija al solicitar (R31); la inactivación por no renovar la dispara el cierre de ventana (DDD-08, R38)."
+  note for Beca "Protege: solo las transiciones de 15.2 (Stateless / patrón State); lo pagado por periodo no supera su tramo; sin pagos sin compromiso exigido ni en Suspendida, Revocada, Concluida o Inactiva para el periodo siguiente. Al suspender, los desembolsos en ese rango pasan a APLAZADO y vuelven a PROGRAMADO al reanudar (DDD-09, R12). El monto de renovación es el del último tramo y se fija al solicitar (R31); solo se reserva en S2 si el periodo excede la duración original (R32, DDD-20); la inactivación por no renovar la dispara el cierre de ventana (DDD-08, R38)."
   note for TramoBeca "Identidad natural: su periodo dentro de la beca (C1)."
   note for ConsecuenciaPermanencia "Una por evaluación de cumplimiento (Anexo B HU-25.2 #1, provisional). Solo consecuencias de la política vigente; la suspensión y la revocación reutilizan Suspender y Revocar (DDD-18)."
   style Beca fill:#0d47a1,stroke:#0d47a1,color:#ffffff
@@ -3716,6 +3731,7 @@ classDiagram
       CUMPLIMIENTO_EVALUADO
       CONSECUENCIA_APLICADA
       APORTE_REGISTRADO
+      EXCEPCION_RENOVACION
     }
   }
   namespace Agregado_Consulta {
@@ -3902,7 +3918,7 @@ stateDiagram-v2
   Suspendida --> Revocada : Revocar()
   Activa --> Renovada : AprobarRenovacion()
   Renovada --> Activa : IniciarNuevoPeriodo()
-  Activa --> Inactiva : InactivarPorNoRenovacion() [cierre de ventana de renovación, R38]
+  Activa --> Inactiva : InactivarPorNoRenovacion() [cierre de ventana de renovación sin solicitud o con la renovación rechazada, salvo excepción, R38, DDD-22]
   Inactiva --> Activa : SalirDeInactiva() [a Activa]
   Inactiva --> Concluida : SalirDeInactiva() [a Concluida]
   Inactiva --> Revocada : Revocar()
@@ -4071,7 +4087,7 @@ stateDiagram-v2
 | `CalendarioAcademico` | Código de periodo único; un solo periodo actual a la vez, también ante dos solicitudes simultáneas. | RF-38, HU-38.1, Anexo A HU-38.2 |
 | `UniversidadAliada` | Costo de matrícula e inicio de inscripciones solo se agregan; el vigente es el último registrado. | HU-14.2, HU-14.3 |
 | `Programa` | Cupo, duración y monto mayores que cero; pesos de la rúbrica suman 100 % exacto; rúbrica inmutable tras abrir la evaluación; cada donante asociado una vez. | HU-07.1, HU-07.2, HU-11.1, HU-11.2 |
-| `PresupuestoPrograma` | Disponible ≥ 0; cupos ocupados ≤ cupo del programa; ocupados de cada ciclo ≤ su límite. Un monto igual al disponible sí alcanza. La reserva de oferta cubre toda la duración de la beca (R32) y la reserva de renovación se realiza con el monto fijado al enviar la solicitud (R31). | Regla 8, R10, R31, R32, HU-12.1 |
+| `PresupuestoPrograma` | Disponible ≥ 0; cupos ocupados ≤ cupo del programa; ocupados de cada ciclo ≤ su límite. Un monto igual al disponible sí alcanza. La reserva de oferta cubre toda la duración de la beca (R32) y la reserva de renovación se realiza con el monto fijado al enviar la solicitud (R31), solo para el periodo que excede la duración original de la beca (R32, DDD-20). | Regla 8, R10, R31, R32, HU-12.1 |
 | `Donante` | Los aportes solo se agregan. | HU-13.2 |
 | `CicloPostulacion` | Apertura anterior al cierre; invisible hasta publicarse. | HU-02.1, HU-02.2 |
 | `Postulante` | Una cuenta por cédula (garantizada por S1 como fuente de verdad, DDD-11); universidad aliada; postula solo con perfil completo. Si no se puede comprobar el doble beneficio en S4, la postulación se rechaza («fail closed», v1.3 §3.2, R39). | R1, HU-01.1, HU-01.2, v1.3 |
@@ -4112,11 +4128,12 @@ Se nombran en pasado y son inmutables (lámina 38). Como en la lámina 39, **el 
 | `CompromisoFirmado` | `Beca` | Comunicaciones; línea de tiempo |
 | `BecaActivada` / `BecaSuspendida` / `BecaReanudada` / `BecaInactivada` / `BecaRenovada` / `BecaConcluida` | `Beca` | `BeneficiosPersona.ActualizarEstado`; Comunicaciones; línea de tiempo |
 | `BecaRevocada` | `Beca` | `PresupuestoPrograma.LiberarBecaRevocada` (16.4d); `BeneficiosPersona`; Comunicaciones |
-| `RenovacionSolicitada` | `Beca` | Comunicaciones (la reserva con el monto fijado al solicitar ya se hizo antes en S2, D-1, R31) |
-| `RenovacionAprobada` / `RenovacionRechazada` | `Beca` | `PresupuestoPrograma` confirma o libera (HU-26.2) |
+| `RenovacionSolicitada` | `Beca` | Comunicaciones; Programas y Fondos vincula la reserva si existe (si el periodo excede la duración original, la reserva con el monto fijado al solicitar ya se hizo antes en S2, D-1, R31; dentro de la duración no hay reserva nueva, R32, DDD-20) |
+| `RenovacionAprobada` / `RenovacionRechazada` | `Beca` | `PresupuestoPrograma` confirma o libera solo si la solicitud tuvo reserva propia, es decir, si excedió la duración original (HU-26.2, DDD-20, DDD-21); Comunicaciones avisa al becario |
 | `PagoConfirmado` / `PagoFallido` / `PagoDevuelto` | `Beca` | `PresupuestoPrograma.RegistrarDesembolso`; Comunicaciones; panel. El tope por periodo se protege dentro de `Beca`, porque lo pagado nunca supera el tramo ya otorgado. |
 | `ReporteAcademicoRegistrado` | `ReporteAcademico` | `EvaluacionCumplimiento` |
 | `IncumplimientoDetectado` | `EvaluacionCumplimiento` | Coordinador (consecuencia); panel de becarios en riesgo (HU-40.1) |
+| `CumplimientoEvaluado` | `EvaluacionCumplimiento` | Gestión de Becas proyecta la última evaluación de cada beca para aprobar la renovación (HU-26.2, DDD-21) |
 | `PeriodoMarcadoActual` | `CalendarioAcademico` | `Beca.IniciarNuevoPeriodo` en segundo plano para activar becas `Renovada` sin interrumpir renovaciones en curso (RF-38, HU-38.2) |
 
 Además hay **disparadores por fecha** que ejecuta un proceso programado idempotente (Hangfire, v1.3 §9) y que invocan métodos de agregado: `Oferta.Expirar`, `Beca.InactivarPorNoRenovacion` (al cierre de la ventana de renovación — único disparador de `Activa → Inactiva`, DDD-08, R38), `Beca.VencerPausa`, `Postulacion.TerminarListaEspera` (inicio de inscripciones), aviso de fecha de revisión de una suspensión (HU-21.3), reporte tardío (HU-24.1), reconciliación segura de reservas sin vincular (S2 → S4) y recordatorios (HU-30.1).
@@ -4583,7 +4600,7 @@ Son propuestas del equipo para cumplir reglas de las HU; deben validarse con el 
 
 | # | Decisión | Motivo | Fuente |
 |---|---|---|---|
-| D-1 | `PresupuestoPrograma` (en S2) es un saldo **materializado** y el **único guardián** de presupuesto, cupo del programa y cupo de cada ciclo, con concurrencia optimista (`Version` explícita). **Regla de orden:** lo que **reduce** lo disponible (reservar una oferta por toda la duración de la beca —R32— o una renovación con el monto fijado al enviar la solicitud —R31—) se hace primero y solo sobre `PresupuestoPrograma` vía llamada síncrona privada S4 → S2; después cambia el otro agregado en S4, con compensación idempotente y reconciliación segura (S2 consulta a S4 antes de liberar). Lo que **aumenta** lo disponible o solo reclasifica (liberar, confirmar otorgamiento, registrar desembolso) llega por eventos. | Cumple "una transacción, un agregado" (lámina 34) y la frontera distribuida S2/S4 sin que nunca se supere el presupuesto. Responde la decisión "una sola vez" del Anexo B y cierra A1 (R31) y A2 (R32). | Lámina 34; regla 8; adenda S2/S4; R31, R32; ADR-03 |
+| D-1 | `PresupuestoPrograma` (en S2) es un saldo **materializado** y el **único guardián** de presupuesto, cupo del programa y cupo de cada ciclo, con concurrencia optimista (`Version` explícita). **Regla de orden:** lo que **reduce** lo disponible (reservar una oferta por toda la duración de la beca —R32— o una renovación con el monto fijado al enviar la solicitud —R31—, solo si el periodo excede la duración original que ya reservó la oferta, DDD-20) se hace primero y solo sobre `PresupuestoPrograma` vía llamada síncrona privada S4 → S2; después cambia el otro agregado en S4, con compensación idempotente y reconciliación segura (S2 consulta a S4 antes de liberar). Lo que **aumenta** lo disponible o solo reclasifica (liberar, confirmar otorgamiento, registrar desembolso) llega por eventos. | Cumple "una transacción, un agregado" (lámina 34) y la frontera distribuida S2/S4 sin que nunca se supere el presupuesto. Responde la decisión "una sola vez" del Anexo B y cierra A1 (R31) y A2 (R32). | Lámina 34; regla 8; adenda S2/S4; R31, R32; ADR-03 |
 | D-2 | El calendario de desembolsos y los pagos viven **dentro de `Beca`**. | Suspender, revocar y confirmar un pago no pueden contradecirse. | Anexo A HU-19.1, HU-20.1, HU-21.1 |
 | D-3 | **`BeneficiosPersona`**: frontera de consistencia por persona, donde vive la regla C2. La aceptación la hace **`ServicioAceptacionOferta`**, que modifica `BeneficiosPersona` y `Oferta` en una transacción: es la **única excepción** a "una transacción, un agregado". | La regla toca dos agregados y no pertenece a ninguno, el mismo caso de `ServicioDeTransferencia` en la lámina 36. Dos aceptaciones simultáneas en programas distintos solo se serializan por persona. | Láminas 31 y 36; C2, HU-16.1 |
 | D-4 | Al abrir la evaluación, el ciclo guarda una **`RubricaAplicada`** inmutable; las evaluaciones puntúan contra ella. | Cumple el bloqueo compartido sin acoplar `Programa` con `Evaluacion`. | R16, Anexo A HU-07.2 y HU-08.1 |

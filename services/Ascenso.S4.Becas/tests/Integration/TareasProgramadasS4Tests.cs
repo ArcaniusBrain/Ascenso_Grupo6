@@ -1,5 +1,7 @@
 using System.Net;
 using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
+using Ascenso.S4.Becas.Application.CasosDeUso.Renovaciones;
+using Ascenso.S4.Becas.Infrastructure.TareasProgramadas;
 using Hangfire;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +26,14 @@ public sealed class TareasProgramadasS4Tests
 
         using var scope = factory.Services.CreateScope();
         Assert.NotNull(scope.ServiceProvider.GetService<VigilarRevisionesSuspensionJob>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ProcesarCierreVentanasRenovacionJob>());
+    }
+
+    [Fact]
+    public void CierreDeVentanasDeRenovacion_TieneSuTareaConCronCadaCincoMinutos()
+    {
+        Assert.Equal("s4-cierre-ventanas-renovacion", TareasProgramadasS4.IdCierreVentanasRenovacion);
+        Assert.Equal("*/5 * * * *", new OpcionesTareasProgramadasS4().CronCierreVentanasRenovacion);
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 namespace Ascenso.SharedKernel.Trazabilidad;
 
 /// <summary>
-/// Catálogo cerrado de tipos de decisión del modelo DDD v3.3 §14 (38 valores).
+/// Catálogo cerrado de tipos de decisión del modelo DDD v3.3 §14 (39 valores; EXCEPCION_RENOVACION por DDD-22).
 /// </summary>
 public enum TipoDecision
 {
@@ -42,7 +42,10 @@ public enum TipoDecision
     REPORTE_ACADEMICO = 35,
     CUMPLIMIENTO_EVALUADO = 36,
     CONSECUENCIA_APLICADA = 37,
-    APORTE_REGISTRADO = 38
+    APORTE_REGISTRADO = 38,
+
+    /// <summary>Excepción del programa a la inactivación por no renovar (RF-26, HU-26.2 E5; DDD-22).</summary>
+    EXCEPCION_RENOVACION = 39
 }
 
 public static class TipoDecisionExtensions
