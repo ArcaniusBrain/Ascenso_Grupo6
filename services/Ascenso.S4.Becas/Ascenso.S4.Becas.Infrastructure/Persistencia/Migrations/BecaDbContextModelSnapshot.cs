@@ -620,6 +620,73 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("pagos_beca", "s4_becas");
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.SolicitudPausa", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DuracionMeses")
+                        .HasColumnType("integer")
+                        .HasColumnName("duracion_meses");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<string>("Explicacion")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("explicacion");
+
+                    b.Property<string>("JustificacionResolucion")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("justificacion_resolucion");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("motivo");
+
+                    b.Property<Guid?>("ResueltaPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resuelta_por_usuario_id");
+
+                    b.Property<DateTimeOffset?>("ResueltaUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resuelta_utc");
+
+                    b.Property<DateTimeOffset>("SolicitadaUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("solicitada_utc");
+
+                    b.Property<Guid>("SolicitanteUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitante_usuario_id");
+
+                    b.Property<Guid?>("SuspensionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("suspension_id");
+
+                    b.Property<Guid>("beca_id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beca_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Estado")
+                        .HasDatabaseName("ix_solicitudes_pausa_beca_estado");
+
+                    b.HasIndex("beca_id");
+
+                    b.ToTable("solicitudes_pausa_beca", "s4_becas");
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.SolicitudRenovacion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -926,6 +993,25 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.HasKey("BecaId");
 
                     b.ToTable("referencia_cumplimiento_becas", "s4_becas");
+                });
+
+            modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaPausaPrograma", b =>
+                {
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<DateTimeOffset>("ActualizadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en_utc");
+
+                    b.Property<int>("DuracionMaxPausaMeses")
+                        .HasColumnType("integer")
+                        .HasColumnName("duracion_max_pausa_meses");
+
+                    b.HasKey("ProgramaId");
+
+                    b.ToTable("referencia_pausa_programas", "s4_becas");
                 });
 
             modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaPersona", b =>
@@ -1492,6 +1578,15 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.SolicitudPausa", b =>
+                {
+                    b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Beca", null)
+                        .WithMany("SolicitudesPausa")
+                        .HasForeignKey("beca_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Domain.Agregados.SolicitudRenovacion", b =>
                 {
                     b.HasOne("Ascenso.S4.Becas.Domain.Agregados.Beca", null)
@@ -1671,6 +1766,8 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.Navigation("Desembolsos");
 
                     b.Navigation("ExcepcionesRenovacion");
+
+                    b.Navigation("SolicitudesPausa");
 
                     b.Navigation("SolicitudesRenovacion");
 

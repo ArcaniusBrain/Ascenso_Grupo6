@@ -58,6 +58,42 @@ public static class PoliticaAutorizacionGestionBeca
         }
     }
 
+    /// <summary>
+    /// Solo el becario titular solicita la pausa de su beca (HU-27.1). A otro becario se le responde como si la beca
+    /// no existiera, para no revelar datos ajenos; otro rol recibe acceso denegado.
+    /// </summary>
+    public static void ExigirBecarioDueno(ActorActual? actor, string? cedulaBecario)
+    {
+        ValidarAutenticado(actor);
+
+        if (EsBecarioDueno(actor, cedulaBecario))
+        {
+            return;
+        }
+
+        if (TieneRol(actor!, RolBecario))
+        {
+            throw new ExcepcionDeDominio("La beca no existe.", "BECA_NO_ENCONTRADA");
+        }
+
+        throw new ExcepcionDeDominio(MensajeSoloTitularSolicitaPausa, "ACCESO_DENEGADO_BECA");
+    }
+
+    /// <summary>Programas que coordina el actor, para los listados de pausas (HU-27.1 paso 6, HU-27.2 FA-3/FA-4).</summary>
+    public static IReadOnlyCollection<Guid> ExigirProgramasCoordinados(ActorActual? actor)
+    {
+        ValidarAutenticado(actor);
+
+        if (!TieneRol(actor!, RolCoordinador) || actor!.ProgramasAsignados is not { Count: > 0 } asignados)
+        {
+            throw new ExcepcionDeDominio(MensajeAccesoDenegado, "ACCESO_DENEGADO_BECA");
+        }
+
+        return asignados;
+    }
+
+    public const string MensajeSoloTitularSolicitaPausa = "Solo el becario titular puede solicitar la pausa de su beca.";
+
     private static bool TieneRol(ActorActual actor, string rol) =>
         string.Equals((actor.Rol ?? string.Empty).Trim(), rol, StringComparison.OrdinalIgnoreCase);
 }

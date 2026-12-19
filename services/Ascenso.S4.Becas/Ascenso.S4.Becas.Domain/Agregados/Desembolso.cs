@@ -126,6 +126,19 @@ public sealed class Desembolso : Entidad<Guid>
         }
     }
 
+    /// <summary>
+    /// Reactivación tras pausa (HU-27.2): solo vuelve a <see cref="EstadoDesembolso.Programado"/> un desembolso aplazado
+    /// cuya fecha prevista es igual o posterior a <paramref name="desde"/>. Los que vencieron durante la pausa siguen
+    /// aplazados hasta que el cliente responda el Anexo B #12.
+    /// </summary>
+    internal void ReprogramarSiVenceDesde(DateOnly desde)
+    {
+        if (Estado == EstadoDesembolso.Aplazado && FechaPrevista >= desde)
+        {
+            Estado = EstadoDesembolso.Programado;
+        }
+    }
+
     internal void Cancelar()
     {
         if (Estado is EstadoDesembolso.Programado or EstadoDesembolso.Aplazado or EstadoDesembolso.ConIncidencia)

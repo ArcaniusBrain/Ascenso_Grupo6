@@ -11,7 +11,7 @@ namespace Ascenso.S4.Becas.Domain.Agregados;
 /// Las demás transiciones se incorporan en sus RF sin acoplar RF-18. RF-25 (HU-25.2, DDD-18) agrega la entidad interna
 /// <see cref="ConsecuenciaPermanencia"/>, que reutiliza la suspensión y la revocación.
 /// </summary>
-public sealed class Beca : RaizDeAgregado<Guid>
+public sealed partial class Beca : RaizDeAgregado<Guid>
 {
     private readonly List<TramoBeca> _tramos = [];
     private readonly List<Suspension> _suspensiones = [];
@@ -1346,7 +1346,8 @@ public sealed class Beca : RaizDeAgregado<Guid>
     }
 
     /// <summary>
-    /// Acciones de suspensión, reanudación y revocación con su disponibilidad (HU-21.1, HU-21.2, HU-22.1). La exigencia
+    /// Acciones de suspensión, reanudación, revocación y reactivación tras pausa con su disponibilidad (HU-21.1, HU-21.2,
+    /// HU-22.1, HU-27.2). La exigencia
     /// de motivo e incumplimiento grave para revocar se valida al confirmar, no al listar.
     /// </summary>
     public IReadOnlyList<AccionBecaDisponible> AccionesDisponibles()
@@ -1354,12 +1355,14 @@ public sealed class Beca : RaizDeAgregado<Guid>
         var suspension = EvaluarSuspension();
         var reanudacion = EvaluarReanudacion();
         var revocacion = EvaluarRevocacionPorEstado();
+        var reactivacion = EvaluarReactivacionTrasPausa();
 
         return
         [
             new AccionBecaDisponible(AccionBeca.Suspender, suspension is null, suspension?.Mensaje),
             new AccionBecaDisponible(AccionBeca.Reanudar, reanudacion is null, reanudacion?.Mensaje),
-            new AccionBecaDisponible(AccionBeca.Revocar, revocacion is null, revocacion?.Mensaje)
+            new AccionBecaDisponible(AccionBeca.Revocar, revocacion is null, revocacion?.Mensaje),
+            new AccionBecaDisponible(AccionBeca.ReactivarTrasPausa, reactivacion is null, reactivacion?.Mensaje)
         ];
     }
 

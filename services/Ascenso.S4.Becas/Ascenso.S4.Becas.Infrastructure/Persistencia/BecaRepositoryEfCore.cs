@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ascenso.S4.Becas.Infrastructure.Persistencia;
 
-/// <summary>Repositorio EF Core del agregado <see cref="Beca"/> con tramos y suspensiones (RF-21).</summary>
+/// <summary>Repositorio EF Core del agregado <see cref="Beca"/> con tramos, suspensiones y solicitudes de pausa (RF-21, RF-27).</summary>
 public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
 {
     public Task<Beca?> ObtenerPorIdAsync(Guid becaId, CancellationToken ct = default) =>
@@ -21,6 +21,7 @@ public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
             .Include(b => b.Desembolsos)
                 .ThenInclude(d => d.Pagos)
             .Include(b => b.ConsecuenciasPermanencia)
+            .Include(b => b.SolicitudesPausa)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == becaId, ct);
 
@@ -33,6 +34,7 @@ public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
             .Include(b => b.Desembolsos)
                 .ThenInclude(d => d.Pagos)
             .Include(b => b.ConsecuenciasPermanencia)
+            .Include(b => b.SolicitudesPausa)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Desembolsos.Any(d => d.Id == desembolsoId), ct);
 
@@ -45,6 +47,7 @@ public sealed class BecaRepositoryEfCore(BecaDbContext db) : IBecaRepository
             .Include(b => b.Desembolsos)
                 .ThenInclude(d => d.Pagos)
             .Include(b => b.ConsecuenciasPermanencia)
+            .Include(b => b.SolicitudesPausa)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.SolicitudesRenovacion.Any(s => s.ReservaId == reservaId), ct);
 

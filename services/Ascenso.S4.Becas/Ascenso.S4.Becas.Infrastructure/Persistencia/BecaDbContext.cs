@@ -31,6 +31,8 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
     public DbSet<ReferenciaPoliticaConsecuencias> PoliticasConsecuencias => Set<ReferenciaPoliticaConsecuencias>();
     public DbSet<CasoIncumplimientoLocal> CasosIncumplimiento => Set<CasoIncumplimientoLocal>();
     public DbSet<ReferenciaCumplimientoBeca> CumplimientosBecas => Set<ReferenciaCumplimientoBeca>();
+    public DbSet<SolicitudPausa> SolicitudesPausa => Set<SolicitudPausa>();
+    public DbSet<ReferenciaPausaPrograma> ReferenciasPausaProgramas => Set<ReferenciaPausaPrograma>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<RegistroDecision> RegistrosDecision => Set<RegistroDecision>();
@@ -109,6 +111,15 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Navigation(x => x.ExcepcionesRenovacion).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            // RF-27 / HU-27.1: solicitudes de pausa dentro del agregado (DDD_v3.3 §11b, §15.12).
+            builder.HasMany(x => x.SolicitudesPausa)
+                .WithOne()
+                .HasForeignKey("beca_id")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Navigation(x => x.SolicitudesPausa).UsePropertyAccessMode(PropertyAccessMode.Field);
+            builder.Ignore(x => x.EnPausa);
 
             builder.Ignore(x => x.SuspensionVigente);
             builder.Ignore(x => x.DesembolsosEnPausa);
@@ -246,6 +257,40 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.HasIndex(x => x.FechaRevision)
                 .HasDatabaseName("ix_suspensiones_beca_revision_pendiente")
                 .HasFilter("fin_utc IS NULL AND aviso_revision_enviado_utc IS NULL");
+        });
+
+        modelBuilder.Entity<SolicitudPausa>(builder =>
+        {
+            builder.ToTable("solicitudes_pausa_beca");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property<Guid>("beca_id").HasColumnName("beca_id").IsRequired();
+            builder.Property(x => x.Motivo).HasColumnName("motivo").HasConversion<string>().HasMaxLength(30).IsRequired();
+            builder.Property(x => x.DuracionMeses).HasColumnName("duracion_meses").IsRequired();
+            builder.Property(x => x.Explicacion)
+                .HasColumnName("explicacion")
+                .HasMaxLength(SolicitudPausa.LongitudMaximaExplicacion)
+                .IsRequired();
+            builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.Property(x => x.SolicitanteUsuarioId).HasColumnName("solicitante_usuario_id").IsRequired();
+            builder.Property(x => x.SolicitadaUtc).HasColumnName("solicitada_utc").IsRequired();
+            builder.Property(x => x.ResueltaPorUsuarioId).HasColumnName("resuelta_por_usuario_id");
+            builder.Property(x => x.ResueltaUtc).HasColumnName("resuelta_utc");
+            builder.Property(x => x.JustificacionResolucion).HasColumnName("justificacion_resolucion").HasMaxLength(2000);
+            builder.Property(x => x.SuspensionId).HasColumnName("suspension_id");
+            builder.Ignore(x => x.EstaPendiente);
+
+            // Listado del coordinador: solicitudes pendientes (HU-27.1 paso 6).
+            builder.HasIndex(x => x.Estado).HasDatabaseName("ix_solicitudes_pausa_beca_estado");
+        });
+
+        modelBuilder.Entity<ReferenciaPausaPrograma>(builder =>
+        {
+            builder.ToTable("referencia_pausa_programas");
+            builder.HasKey(x => x.ProgramaId);
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").ValueGeneratedNever();
+            builder.Property(x => x.DuracionMaxPausaMeses).HasColumnName("duracion_max_pausa_meses").IsRequired();
+            builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
         });
 
         modelBuilder.Entity<ConsecuenciaPermanencia>(builder =>
