@@ -308,6 +308,42 @@ public sealed class LineaTiempoBecaDominioTests
         Assert.Equal("Paso a Inactiva", detalle.Etiqueta);
     }
 
+    [Theory]
+    [InlineData("PAUSA", "{\"fase\":\"SOLICITADA\"}", "Pausa solicitada")]
+    [InlineData("PAUSA", "{\"fase\":\"APROBADA\"}", "Pausa aprobada")]
+    [InlineData("PAUSA", "{\"fase\":\"RECHAZADA\"}", "Pausa rechazada")]
+    [InlineData("PAUSA", "{\"fase\":\"OTRA\"}", "Pausa")]
+    [InlineData("PAUSA", "{\"fase\":7}", "Pausa")]
+    [InlineData("PAUSA", "{}", "Pausa")]
+    [InlineData("PAUSA", "no es json", "Pausa")]
+    [InlineData("PAUSA", null, "Pausa")]
+    [InlineData("REACTIVACION", "{\"resultado\":\"FAVORABLE\"}", "Reactivación")]
+    [InlineData("REACTIVACION", "{\"resultado\":\"NO_FAVORABLE\"}", "Verificación académica no favorable")]
+    [InlineData("REACTIVACION", "{\"resultado\":\"OTRO\"}", "Reactivación")]
+    [InlineData("REACTIVACION", "{}", "Reactivación")]
+    [InlineData("REACTIVACION", "no es json", "Reactivación")]
+    [InlineData("REACTIVACION", null, "Reactivación")]
+    [InlineData("SUSPENSION", "{\"fase\":\"RECHAZADA\"}", "Suspensión")]
+    public void Catalogo_Distingue_Las_Fases_De_La_Pausa_Y_El_Resultado_De_La_Verificacion(string tipo, string? datos, string esperada)
+    {
+        Assert.Equal(esperada, CatalogoEventosLineaTiempo.Etiqueta(tipo, datos));
+    }
+
+    [Theory]
+    [InlineData("PAUSA", "{\"fase\":\"RECHAZADA\",\"motivoPausa\":\"LICENCIA_MEDICA\"}", "Pausa rechazada")]
+    [InlineData("REACTIVACION", "{\"resultado\":\"NO_FAVORABLE\"}", "Verificación académica no favorable")]
+    public void Detalle_La_Pausa_Y_La_Verificacion_Se_Distinguen_En_La_Etiqueta_Sin_Agregar_Campos(string tipo, string datos, string esperada)
+    {
+        var evento = Evento(Guid.NewGuid(), tipo, Base, datos: datos);
+
+        foreach (var audiencia in new[] { AudienciaLineaTiempo.INTERNA, AudienciaLineaTiempo.BECARIO })
+        {
+            var detalle = PoliticaDetalleEventoLineaTiempo.Construir(evento, audiencia);
+            Assert.Equal(esperada, detalle.Etiqueta);
+            Assert.Empty(detalle.Campos);
+        }
+    }
+
     [Fact]
     public void Escenario_Mismos_Eventos_Que_El_Coordinador_Misma_Fecha_Y_Tipo()
     {

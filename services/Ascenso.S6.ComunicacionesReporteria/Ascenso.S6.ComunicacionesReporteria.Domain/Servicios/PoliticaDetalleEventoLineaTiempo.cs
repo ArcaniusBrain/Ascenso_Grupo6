@@ -65,7 +65,7 @@ public static class PoliticaDetalleEventoLineaTiempo
             evento.RegistroDecisionId,
             OrdenLineaTiempo.FechaNegocio(evento.OcurridoEnUtc),
             evento.TipoDecision,
-            CatalogoEventosLineaTiempo.Etiqueta(evento.TipoDecision),
+            CatalogoEventosLineaTiempo.Etiqueta(evento.TipoDecision, evento.DatosResumenJson),
             evento.Categoria,
             esBecario ? null : evento.EstadoAnterior,
             evento.EstadoNuevo,

@@ -151,6 +151,95 @@ public sealed class LineaTiempoBecaApiTests(MongoLecturaFixture mongo)
     }
 
     [Fact]
+    public async Task Escenario_Pausa_Solicitada_Y_Aprobada()
+    {
+        await using var app = new LineaTiempoApiFactory(mongo.ConnectionString);
+        using var client = app.CreateClient();
+        var programa = Guid.NewGuid();
+        var titular = Guid.NewGuid();
+        var beca = Guid.NewGuid();
+        await app.ProyectarAsync(
+            Otorgamiento(beca, programa, titular, Base),
+            DeBeca(TipoDecision.PAUSA, beca, programa, titular, Base.AddDays(10), new { fase = "SOLICITADA" }),
+            DeBeca(TipoDecision.PAUSA, beca, programa, titular, Base.AddDays(12), new { fase = "APROBADA" }, estadoNuevo: "Suspendida"));
+
+        var linea = await ObtenerAsync<LineaTiempoBecaResponse>(client, $"/api/v1/lineas-tiempo/becas/{beca}", Becario(titular));
+
+        Assert.Equal(new[] { "Otorgamiento", "Pausa solicitada", "Pausa aprobada" }, linea.Eventos.Select(e => e.Etiqueta));
+    }
+
+    [Fact]
+    public async Task Escenario_Pausa_Rechazada()
+    {
+        await using var app = new LineaTiempoApiFactory(mongo.ConnectionString);
+        using var client = app.CreateClient();
+        var programa = Guid.NewGuid();
+        var titular = Guid.NewGuid();
+        var beca = Guid.NewGuid();
+        await app.ProyectarAsync(
+            Otorgamiento(beca, programa, titular, Base),
+            DeBeca(TipoDecision.PAUSA, beca, programa, titular, Base.AddDays(10), new { fase = "SOLICITADA" }),
+            DeBeca(TipoDecision.PAUSA, beca, programa, titular, Base.AddDays(12), new { fase = "RECHAZADA" }, estadoNuevo: "Activa"));
+
+        var linea = await ObtenerAsync<LineaTiempoBecaResponse>(client, $"/api/v1/lineas-tiempo/becas/{beca}", Becario(titular));
+
+        Assert.Equal(new[] { "Otorgamiento", "Pausa solicitada", "Pausa rechazada" }, linea.Eventos.Select(e => e.Etiqueta));
+    }
+
+    [Fact]
+    public async Task Escenario_Registro_De_Pausa_Sin_Fase()
+    {
+        await using var app = new LineaTiempoApiFactory(mongo.ConnectionString);
+        using var client = app.CreateClient();
+        var programa = Guid.NewGuid();
+        var titular = Guid.NewGuid();
+        var beca = Guid.NewGuid();
+        await app.ProyectarAsync(
+            Otorgamiento(beca, programa, titular, Base),
+            DeBeca(TipoDecision.PAUSA, beca, programa, titular, Base.AddDays(10)));
+
+        var linea = await ObtenerAsync<LineaTiempoBecaResponse>(client, $"/api/v1/lineas-tiempo/becas/{beca}", Coordinador(programa));
+
+        Assert.Equal(new[] { "Otorgamiento", "Pausa" }, linea.Eventos.Select(e => e.Etiqueta));
+    }
+
+    [Fact]
+    public async Task Escenario_Verificacion_No_Favorable()
+    {
+        await using var app = new LineaTiempoApiFactory(mongo.ConnectionString);
+        using var client = app.CreateClient();
+        var programa = Guid.NewGuid();
+        var titular = Guid.NewGuid();
+        var beca = Guid.NewGuid();
+        await app.ProyectarAsync(
+            Otorgamiento(beca, programa, titular, Base),
+            DeBeca(TipoDecision.PAUSA, beca, programa, titular, Base.AddDays(12), new { fase = "APROBADA" }, estadoNuevo: "Suspendida"),
+            DeBeca(TipoDecision.REACTIVACION, beca, programa, titular, Base.AddDays(90), new { resultado = "NO_FAVORABLE" }, estadoNuevo: "Suspendida"));
+
+        var linea = await ObtenerAsync<LineaTiempoBecaResponse>(client, $"/api/v1/lineas-tiempo/becas/{beca}", Becario(titular));
+
+        Assert.Equal(new[] { "Otorgamiento", "Pausa aprobada", "Verificación académica no favorable" }, linea.Eventos.Select(e => e.Etiqueta));
+    }
+
+    [Fact]
+    public async Task Escenario_Verificacion_Favorable()
+    {
+        await using var app = new LineaTiempoApiFactory(mongo.ConnectionString);
+        using var client = app.CreateClient();
+        var programa = Guid.NewGuid();
+        var titular = Guid.NewGuid();
+        var beca = Guid.NewGuid();
+        await app.ProyectarAsync(
+            Otorgamiento(beca, programa, titular, Base),
+            DeBeca(TipoDecision.PAUSA, beca, programa, titular, Base.AddDays(12), new { fase = "APROBADA" }, estadoNuevo: "Suspendida"),
+            DeBeca(TipoDecision.REACTIVACION, beca, programa, titular, Base.AddDays(90), new { resultado = "FAVORABLE" }, estadoNuevo: "Activa"));
+
+        var linea = await ObtenerAsync<LineaTiempoBecaResponse>(client, $"/api/v1/lineas-tiempo/becas/{beca}", Becario(titular));
+
+        Assert.Equal(new[] { "Otorgamiento", "Pausa aprobada", "Reactivación" }, linea.Eventos.Select(e => e.Etiqueta));
+    }
+
+    [Fact]
     public async Task Escenario_Linea_De_Tiempo_Propia()
     {
         await using var app = new LineaTiempoApiFactory(mongo.ConnectionString);

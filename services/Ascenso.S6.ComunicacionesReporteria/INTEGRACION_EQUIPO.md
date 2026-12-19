@@ -37,6 +37,7 @@ Al cerrar el acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
   - Otros roles: `403`.
   - Una beca ajena o inexistente responde `404` con el mismo mensaje. Sin MongoDB configurado, responde `503` (`LECTURA_NO_DISPONIBLE`) con el mensaje genérico «La información no está disponible en este momento. Intenta más tarde.», el mismo que usa RF-34.
 - **Detalle por audiencia:** lista blanca de campos por tipo. El becario no ve las justificaciones internas, salvo el motivo de la suspensión. Es provisional (Anexo B HU-28.1 #1 y #2); el usuario lo aceptó provisionalmente el 17-dic-2026.
+- **Pausa y reactivación (`distinguir-fases-pausa-linea-tiempo`):** la etiqueta distingue «Pausa solicitada», «Pausa aprobada», «Pausa rechazada» y «Verificación académica no favorable» con `fase` y `resultado` de `DatosResumenJson` (RF-27). Se calcula al consultar, así que también corrige los eventos ya proyectados.
 
 ### Acuerdos pendientes con el equipo (antes de fusionar el PR)
 
@@ -47,6 +48,7 @@ Al cerrar el acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
 | 3 | Ruta YARP `s6-lineas-tiempo` (`/api/v1/lineas-tiempo/{**catch-all}` → `cluster-s6`) | Todo el equipo | El gateway es compartido. | **Acordado (18-dic-2026, Jesús)** |
 | 4 | Cola propia `s6.linea-tiempo-beca`, independiente del futuro consumidor de `registro_decisiones` (HU-35.2) | Jesús (RF-35) | Los dos consumen `DecisionRegistradaV1` y no deben pisarse. | **Acordado (18-dic-2026, Jesús)** |
 | 5 | Reproyección de las decisiones publicadas antes de desplegar los consumidores de S6: hoy se pierden, porque la cola aún no existe | Jesús y Leonel | Afecta también a HU-35.2 y a RF-36. | **Acordado por Jesús (18-dic-2026)**; falta el OK de Leonel |
+| 6 | `fase` (`PAUSA`) y `resultado` (`REACTIVACION`) de `DatosResumenJson` son parte del contrato: S6 los usa para la etiqueta de la línea de tiempo. Es el mismo acuerdo 5 de `RF-27` en S4 | Daniel (S6) | Si S4 los renombra, la línea de tiempo vuelve a mostrar una pausa rechazada como «Pausa». | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
 
