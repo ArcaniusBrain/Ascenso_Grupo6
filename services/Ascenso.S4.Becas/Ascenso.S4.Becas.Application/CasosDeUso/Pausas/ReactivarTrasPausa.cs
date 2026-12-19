@@ -29,7 +29,8 @@ public sealed record ReactivarTrasPausaCommand(
 public sealed class ReactivarTrasPausaHandler(
     IBecaRepository repositorio,
     IUnidadTrabajoBecas unidadTrabajo,
-    IRelojNegocio reloj) : IRequestHandler<ReactivarTrasPausaCommand, OperacionBecaConfirmada>
+    IRelojNegocio reloj,
+    IOfertaRepository? ofertas = null) : IRequestHandler<ReactivarTrasPausaCommand, OperacionBecaConfirmada>
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -69,6 +70,11 @@ public sealed class ReactivarTrasPausaHandler(
         List<EventoIntegracionSaliente> eventos = [];
         if (resultado.Reactivada)
         {
+            // RF-34: S6 enlaza la beca con la copia de su postulación (HU-34.1), igual que en la reanudación.
+            var postulacionId = ofertas is null
+                ? null
+                : (await ofertas.ObtenerPorIdAsync(beca.OfertaId, cancellationToken))?.PostulacionId;
+
             eventos.Add(new EventoIntegracionSaliente(
                 PausasComun.EventoBecaActivada,
                 SchemaVersion: 1,
@@ -78,7 +84,8 @@ public sealed class ReactivarTrasPausaHandler(
                     beca.PostulanteId,
                     beca.ProgramaId,
                     PausasComun.CodigoPeriodoVigente(beca),
-                    beca.UniversidadId),
+                    beca.UniversidadId,
+                    postulacionId),
                 correlationId,
                 ahoraUtc));
         }

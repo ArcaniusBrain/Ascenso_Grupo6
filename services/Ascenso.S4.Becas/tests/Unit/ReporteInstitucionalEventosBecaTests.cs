@@ -1,6 +1,7 @@
 using Ascenso.Contracts.Eventos;
 using Ascenso.S4.Becas.Application.CasosDeUso.Compromiso;
 using Ascenso.S4.Becas.Application.CasosDeUso.GestionBeca;
+using Ascenso.S4.Becas.Application.CasosDeUso.Pausas;
 using Ascenso.S4.Becas.Application.Puertos;
 using Ascenso.S4.Becas.Domain.Agregados;
 using Ascenso.S4.Becas.Domain.Repositorios;
@@ -32,6 +33,34 @@ public sealed class ReporteInstitucionalEventosBecaTests
 
         await handler.Handle(
             new ReanudarBecaCommand(new ActorActual(Guid.NewGuid(), "COORDINADOR", [beca.ProgramaId]), beca.Id, "Constancia entregada"),
+            CancellationToken.None);
+
+        var payload = Assert.IsType<BecaActivadaV1>(Assert.Single(unidad.Eventos).Payload);
+        Assert.Equal(postulacionId, payload.PostulacionId);
+    }
+
+    [Fact]
+    public async Task ReactivarTrasPausa_PublicaBecaActivadaConLaPostulacionDeLaOferta()
+    {
+        var aprobacion = FabricaBecasPrueba.EnCaracas(2026, 12, 1, 9);
+        var beca = FabricaBecasPrueba.Crear();
+        var solicitud = beca.SolicitarPausa(MotivoPausa.LicenciaMedica, 3, null, 4, Guid.NewGuid(), aprobacion);
+        beca.AprobarPausa(solicitud.Id, "Constancia médica recibida", Guid.NewGuid(), aprobacion);
+        beca.LimpiarEventos();
+        var postulacionId = Guid.NewGuid();
+        var unidad = new UnidadTrabajoEnMemoria();
+        var handler = new ReactivarTrasPausaHandler(
+            new BecaRepositoryEnMemoria(beca),
+            unidad,
+            new RelojFijo(FabricaBecasPrueba.EnCaracas(2027, 3, 1, 10)),
+            new OfertasPorIdEnMemoria(OfertaDe(beca, postulacionId)));
+
+        await handler.Handle(
+            new ReactivarTrasPausaCommand(
+                new ActorActual(Guid.NewGuid(), "COORDINADOR", [beca.ProgramaId]),
+                beca.Id,
+                ResultadoVerificacionAcademica.Favorable,
+                "Reinscrito en 2027-1"),
             CancellationToken.None);
 
         var payload = Assert.IsType<BecaActivadaV1>(Assert.Single(unidad.Eventos).Payload);
