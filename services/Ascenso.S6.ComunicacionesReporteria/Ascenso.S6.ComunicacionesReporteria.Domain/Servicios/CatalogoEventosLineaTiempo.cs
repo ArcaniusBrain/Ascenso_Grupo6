@@ -108,11 +108,37 @@ public static class CatalogoEventosLineaTiempo
         return new ClasificacionEventoLineaTiempo(becaId, categoria);
     }
 
-    /// <summary>Nombre legible del tipo; un tipo desconocido se muestra con su texto original.</summary>
-    public static string Etiqueta(string tipoDecision) =>
-        Etiquetas.TryGetValue(tipoDecision, out var etiqueta) ? etiqueta : tipoDecision;
+    /// <summary>
+    /// Nombre legible del evento; un tipo desconocido se muestra con su texto original. La pausa y la reactivación
+    /// se distinguen por un dato del registro (<c>fase</c> y <c>resultado</c>, RF-27): una pausa rechazada o una
+    /// verificación no favorable no deben leerse como una pausa vigente ni como una reactivación. Sin ese dato, o con
+    /// un valor desconocido, se usa el nombre del tipo.
+    /// </summary>
+    public static string Etiqueta(string tipoDecision, string? datosResumenJson = null)
+    {
+        var especifica = tipoDecision switch
+        {
+            "PAUSA" => LeerTexto(datosResumenJson, "fase") switch
+            {
+                "SOLICITADA" => "Pausa solicitada",
+                "APROBADA" => "Pausa aprobada",
+                "RECHAZADA" => "Pausa rechazada",
+                _ => null
+            },
+            "REACTIVACION" when LeerTexto(datosResumenJson, "resultado") == "NO_FAVORABLE"
+                => "Verificación académica no favorable",
+            _ => null
+        };
 
-    private static Guid? LeerBecaId(string? datosResumenJson)
+        return especifica ?? (Etiquetas.TryGetValue(tipoDecision, out var etiqueta) ? etiqueta : tipoDecision);
+    }
+
+    private static Guid? LeerBecaId(string? datosResumenJson) =>
+        Guid.TryParse(LeerTexto(datosResumenJson, "becaId"), out var becaId) && becaId != Guid.Empty
+            ? becaId
+            : null;
+
+    private static string? LeerTexto(string? datosResumenJson, string propiedad)
     {
         if (string.IsNullOrWhiteSpace(datosResumenJson))
         {
@@ -122,20 +148,15 @@ public static class CatalogoEventosLineaTiempo
         try
         {
             using var documento = JsonDocument.Parse(datosResumenJson);
-            if (documento.RootElement.ValueKind == JsonValueKind.Object
-                && documento.RootElement.TryGetProperty("becaId", out var valor)
+            return documento.RootElement.ValueKind == JsonValueKind.Object
+                && documento.RootElement.TryGetProperty(propiedad, out var valor)
                 && valor.ValueKind == JsonValueKind.String
-                && Guid.TryParse(valor.GetString(), out var becaId)
-                && becaId != Guid.Empty)
-            {
-                return becaId;
-            }
+                    ? valor.GetString()
+                    : null;
         }
         catch (JsonException)
         {
             return null;
         }
-
-        return null;
     }
 }
