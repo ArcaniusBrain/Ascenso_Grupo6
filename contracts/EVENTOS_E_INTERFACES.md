@@ -45,7 +45,9 @@ Una nueva propiedad opcional mantiene compatibilidad; cambiar el significado o e
 | `CompromisoRequerido.v1` | S2 | S4 | Proyectar en `s4_becas.referencia_programas` si el programa exige compromiso y sus condiciones vigentes (RF-17, HU-17.1 → HU-17.2), separado de las condiciones de permanencia |
 | `SugerenciaListaEspera.v1` | S3 | S6 | Notificar al coordinador el siguiente elegible sugerido; S6 no decide |
 | `PostulacionRecibida.v1` | S3 | S6 | Proyectar en `ci_postulaciones` (MongoDB) la postulación con la universidad y la carrera de la copia del perfil, para el reporte institucional (HU-34.1). Sin cédula ni datos socioeconómicos |
-| `PeriodoAbierto.v1` | S2 | S6 | Proyectar en `ci_periodos` todos los periodos del calendario, no solo el actual (HU-34.1 FA-4) |
+| `PeriodoAbierto.v1` | S2 | S5, S6 | S6: proyectar en `ci_periodos` todos los periodos del calendario, no solo el actual (HU-34.1 FA-4). S5: registrar el periodo en su referencia local, para aceptar reportes de cualquier periodo registrado (HU-24.1 FA-3, HU-24.3 FA-4) |
+| `ConvenioUniversidadActualizado.v1` | S2 | S5 | Foto del convenio vigente de una universidad (`UniversidadId`, `Nombre`, `ViaDatosAcademicos` = `API` o `MANUAL`, `ActualizadoEnUtc`), al registrarla o actualizarla. S5 solo acepta reportes por API con la vía `API` (HU-24.3 FA-1) y descarta una foto anterior a la proyectada. Sin los términos ni el contacto designado |
+| `LoteAcademicoRecibido.v1` | S5 | S5 | Interno: procesar en segundo plano un envío por API ya guardado (HU-24.3). Cola propia `s5.lotes-academicos` con Inbox. Solo lleva `UniversidadId`, `LoteId` y `RecibidoUtc` |
 | `DecisionRegistrada.v1` | S1, S2, S3, S4, S5 | S6 | Proyectar de forma idempotente `registro_decisiones` (HU-35.2) y `linea_tiempo_beca` (HU-28.1) sin cruzar schemas (ADR-05, ADR-12). La línea de tiempo usa la cola `s6.linea-tiempo-beca`, enlazada a la *routing key* real `DecisionRegistradaV1`, y proyecta en MongoDB las decisiones con sujeto `BECA`. Para `OFERTA_ACEPTADA` (sujeto `POSTULACION`), `DatosResumenJson.becaId` es parte del contrato: S6 lo usa como otorgamiento de esa beca y no debe renombrarse (aditivo, el esquema v1 no cambia). También son parte del contrato `DatosResumenJson.fase` en `PAUSA` (`SOLICITADA`, `APROBADA`, `RECHAZADA`) y `DatosResumenJson.resultado` en `REACTIVACION` (`FAVORABLE`, `NO_FAVORABLE`): S6 los usa para nombrar el evento en la línea de tiempo (HU-27.1, HU-27.2) |
 
 Consulte `04_MATRICES/MAPEO_34_EVENTOS_DOMINIO.csv` para los 34 eventos del DDD. **No todos se exponen en RabbitMQ**; el dominio registra y el módulo decide si existe un hecho externo relevante.
@@ -86,7 +88,7 @@ Consulte `04_MATRICES/MAPEO_34_EVENTOS_DOMINIO.csv` para los 34 eventos del DDD.
 - HU-20.2: marcar incidencia (`FALLIDO|DEVUELTO`) y resolver mediante nuevo pago con descripción, fecha, método, destinatario y OTP `RESOLVER_PAGO`. No se modelan otras formas de resolución porque HU Plan B las deja abiertas.
 - Datos bancarios: la solicitud incluye `numeroCuenta` exclusivamente por TLS; el cifrado ocurre en el adaptador de persistencia de S4. Nunca registrar la cuenta sin máscara.
 - Interservicios: S3 consulta S4 mediante `personaId` interno opaco y permisos `beneficios.consultar`; no se transmite cédula en path.
-- Universidad: S5 guarda recepción idempotente y Outbox antes de responder 202; luego un worker procesa el lote y su ACL es dueña de la tabla de correspondencia `universidadId+codigoEstudiante → BecaId`.
+- Universidad: S5 guarda recepción idempotente y Outbox antes de responder 202; luego un worker procesa el lote y su ACL es dueña de la tabla de correspondencia `universidadId+codigoEstudiante → persona`; el reporte se registra en cada beca de esa persona en la universidad (R40, DDD-23). El código lo asigna el enlace de la universidad.
 
 
 ## Coherencia de contratos v1.3 (HU-24.3, HU-25.2, HU-32.1 y OTP)

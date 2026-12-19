@@ -1087,29 +1087,36 @@ components:
               codigoEstudiante:
                 type: string
                 minLength: 1
-                description: Identificador de la universidad; ACL lo resuelve a becaId interno.
+                description: Identificador del estudiante en la universidad. S5 lo resuelve a la persona y registra el
+                  reporte en cada beca suya en esa universidad (R40, DDD-23).
               promedio:
-                type: number
+                type:
+                - number
+                - 'null'
               materiasAprobadas:
-                type: integer
+                type:
+                - integer
+                - 'null'
                 minimum: 0
               materiasReprobadas:
-                type: integer
+                type:
+                - integer
+                - 'null'
                 minimum: 0
               estadoMatricula:
-                type: string
-                minLength: 1
+                type:
+                - string
+                - 'null'
+                maxLength: 200
                 description: Texto libre enviado por la universidad (R37/A7). S5 conserva el texto original y lo clasifica internamente en EstadoMatricula (INSCRITO, RETIRADO, CONGELADO, EGRESADO o NO_RECONOCIDO, según ADR-29 / C10).
             required:
             - codigoEstudiante
-            - promedio
-            - materiasAprobadas
-            - materiasReprobadas
-            - estadoMatricula
             additionalProperties: false
           minItems: 1
+          maxItems: 1000
       description: El cliente universitario obtiene token mediante Keycloak client_credentials; la universidad se
-        obtiene de las claims, no solo de la URL.
+        obtiene de la claim universidad_id, no solo de la URL. Un reporte sin alguno de sus datos se rechaza en su fila
+        y no impide registrar los demás (HU-24.3 FA-3). El máximo de reportes es un límite técnico configurable.
     ConsultaResponse:
       type: object
       properties:
@@ -3216,12 +3223,16 @@ components:
             type: object
             additionalProperties: false
             required:
+            - fila
             - codigoEstudiante
             - resultado
             properties:
+              fila:
+                type: integer
+                minimum: 1
+                description: Posición del reporte en el envío.
               codigoEstudiante:
                 type: string
-                minLength: 1
               resultado:
                 type: string
                 enum:
@@ -3232,7 +3243,10 @@ components:
                 description: Obligatorio cuando resultado es RECHAZADO.
               tardio:
                 type: boolean
-                description: Recibido después de la fecha límite del periodo (UTC-4, HU-24.1).
+                description: Recibido después de la fecha límite del periodo (UTC-4, HU-24.1). Solo si se registró.
+              estadoMatriculaReconocido:
+                type: boolean
+                description: Falso si S5 no pudo clasificar el estado de matrícula (ADR-29). Solo si se registró.
     CriterioElegibilidadDto:
       type: object
       additionalProperties: false
@@ -3881,6 +3895,11 @@ components:
           - string
           - 'null'
           description: Solo en la lista del enlace de universidad (HU-24.2).
+        codigoEstudiante:
+          type:
+          - string
+          - 'null'
+          description: Código de estudiante asignado. Solo en la lista del enlace de universidad (HU-24.3).
     ReporteAcademicoRequest:
       type: object
       additionalProperties: false
@@ -4131,6 +4150,33 @@ components:
           - string
           - 'null'
           description: Solo con la lista vacía, "No hay reportes académicos pendientes de evaluar." (HU-25.1 E6).
+    AlertaMatriculaNoReconocida:
+      type: object
+      required:
+      - reporteId
+      - becaId
+      - codigoPeriodo
+      - nombreBecario
+      - estadoMatricula
+      - entregadoUtc
+      - mensaje
+      properties:
+        reporteId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        nombreBecario:
+          type: string
+        estadoMatricula:
+          type: string
+          description: Texto exacto que envió la universidad (R37).
+        entregadoUtc:
+          type: string
+          format: date-time
+        mensaje:
+          type: string
     AlertaEntregaTardia:
       type: object
       required:
@@ -8939,6 +8985,120 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/seguimiento/universidad/becarios/{becaId}/codigo-estudiante:
+    put:
+      tags:
+      - S5
+      summary: Asignar o corregir el código de estudiante de un becario (HU-24.3)
+      operationId: AsignarCodigoEstudiante
+      description: Solo el enlace de la universidad del becario; para cualquier otra beca responde 404. El código
+        identifica a la persona en esa universidad y sirve para reconocer los reportes que llegan por API. No cambia los
+        reportes ya registrados. Un código de otra persona responde 409.
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - codigoEstudiante
+              properties:
+                codigoEstudiante:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+      responses:
+        '200':
+          description: Código asignado
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - becaId
+                - codigoEstudiante
+                properties:
+                  becaId:
+                    $ref: '#/components/schemas/Id'
+                  codigoEstudiante:
+                    type: string
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/seguimiento/alertas-matricula-no-reconocida:
+    get:
+      tags:
+      - S5
+      summary: Reportes por API con un estado de matrícula no reconocido (HU-24.3, ADR-29)
+      operationId: ListarAlertasMatriculaNoReconocida
+      description: El coordinador ve los de sus programas y el enlace, los de su universidad. Solo informa; no cambia el
+        reporte ni aplica consecuencias.
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: periodo
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Alertas de matrícula no reconocida
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertaMatriculaNoReconocida'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/seguimiento/alertas-entrega-tardia:
     get:
       tags:
@@ -9305,7 +9465,7 @@ paths:
           type: string
           format: uuid
       description: El 202 se devuelve tras persistir la recepción idempotente del lote y un Outbox local. Un worker
-        S5 procesa filas luego por Inbox; la ACL S5 mantiene la correspondencia (universidadId,codigoEstudiante)→BecaId
+        S5 procesa filas luego por Inbox; la ACL S5 mantiene la correspondencia (universidadId,codigoEstudiante)→persona
         y registra los errores por fila. No se afirma que los reportes ya estén procesados. El resultado por fila
         se consulta en /reportes-academicos/lotes/{loteId}.
   /api/v1/universidades/{universidadId}/reportes-academicos/lotes/{loteId}:
