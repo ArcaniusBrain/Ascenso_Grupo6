@@ -22,6 +22,47 @@ public sealed class UniversidadesConveniosApiTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public async Task HU14_1_RF24_RegistrarYActualizarConvenio_PublicaLaViaAcademicaSinElContacto()
+    {
+        await using var factory = new UniversidadesApiFactory();
+        using var client = factory.CreateClient();
+        var contacto = new ContactoDesignadoDto("Ana Ruiz", "ana@norte.edu.ve", null);
+
+        var registro = await client.SendAsync(CrearSolicitud(
+            HttpMethod.Post,
+            "/api/v1/universidades",
+            "COORDINADOR",
+            new RegistrarUniversidadRequest("Universidad del Norte", "Términos reservados", ViaDatosAcademicos.MANUAL, contacto)));
+        var universidad = (await registro.Content.ReadFromJsonAsync<UniversidadResumenDto>(JsonOptions))!;
+        var cambio = await client.SendAsync(CrearSolicitud(
+            HttpMethod.Put,
+            $"/api/v1/universidades/{universidad.Id}/convenio",
+            "COORDINADOR",
+            new ActualizarConvenioRequest("Universidad del Norte", "Términos reservados", ViaDatosAcademicos.API, contacto)));
+        Assert.Equal(HttpStatusCode.OK, cambio.StatusCode);
+
+        // Un cambio rechazado no publica nada.
+        await client.SendAsync(CrearSolicitud(
+            HttpMethod.Put,
+            $"/api/v1/universidades/{universidad.Id}/convenio",
+            "ENLACE_UNIVERSIDAD",
+            new ActualizarConvenioRequest("Universidad del Norte", "Otros", ViaDatosAcademicos.MANUAL, contacto)));
+
+        using var scope = factory.Services.CreateScope();
+        var mensajes = await scope.ServiceProvider.GetRequiredService<CatalogoFondosDbContext>().OutboxMessages
+            .Where(m => m.EventType == "ConvenioUniversidadActualizado.v1")
+            .ToListAsync();
+        var eventos = mensajes.Select(m => JsonSerializer.Deserialize<ConvenioUniversidadActualizadoV1>(m.PayloadJson, JsonOptions)!).ToList();
+        Assert.Equal(["API", "MANUAL"], eventos.Select(e => e.ViaDatosAcademicos).Order());
+        Assert.All(eventos, e => Assert.Equal((universidad.Id, "Universidad del Norte"), (e.UniversidadId, e.Nombre)));
+        Assert.All(mensajes, m =>
+        {
+            Assert.DoesNotContain("Ana Ruiz", m.PayloadJson);
+            Assert.DoesNotContain("reservados", m.PayloadJson);
+        });
+    }
+
+    [Fact]
     public async Task HU14_1_Registrar_Consultar_Aislar_Carreras_Corregir_Mayusculas_Y_Bloquear_Enlace()
     {
         await using var factory = new UniversidadesApiFactory();
