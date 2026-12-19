@@ -6,7 +6,7 @@ Este documento registra cómo se conecta el trabajo de **Sebas** en S5 (`RF-24`)
 
 ## `RF-24` · Registrar el reporte académico (`registrar-reporte-academico`)
 
-- **Estado:** `HU-24.1` implementada. `HU-24.2` implementada salvo el Escenario 2 / FA-1 (convenio sin intercambio de datos), que queda como pregunta abierta (ver abajo). `HU-24.3` (lotes por API) va en el cambio `recibir-reportes-academicos-por-api`.
+- **Estado:** `HU-24.1` implementada. `HU-24.2` implementada salvo el Escenario 2 / FA-1 (convenio sin intercambio de datos), que queda como pregunta abierta (ver abajo). `HU-24.3` (lotes por API) está implementada en `recibir-reportes-academicos-por-api` (ver su sección al final).
 - **Schema PostgreSQL:** `s5_seguimiento`, con la migración `InitialCreate`. Incluye `registro_decisiones` append-only (`RF-35`) y un trigger que impide `UPDATE` y `DELETE` sobre `reportes_academicos` (`HU-24.2` E5).
 - **Agregados:** `PlazoReporte` (un plazo por programa y periodo, con índice único) y `ReporteAcademico` (append-only, calcula `Tardio` en UTC-4 con `FechaLimite`, conserva el texto del estado de matrícula y su clasificación según `ADR-29`).
 - **Trazabilidad:** cada reporte deja un `RegistroDecision` `REPORTE_ACADEMICO` y publica `DecisionRegistrada.v1` y `ReporteAcademicoRegistrado.v1`, todo en la misma transacción.
@@ -24,8 +24,8 @@ Este documento registra cómo se conecta el trabajo de **Sebas** en S5 (`RF-24`)
 | Tabla en `s5_seguimiento` | Fuente | Estado |
 |---|---|---|
 | `referencia_becas` | `BecaActivada.v1` de S4 (consumidor `ProyectorReferenciasSeguimiento`, cola `s5.referencias-seguimiento`) | **Conectado** |
-| `referencia_periodos` | `PeriodoMarcadoActual.v1` de S2, más la siembra de desarrollo | **Parcial** |
-| `referencia_universidades` | Siembra de desarrollo (`SembradoDesarrollo:Universidades`) | **Pendiente S2** |
+| `referencia_periodos` | `PeriodoAbierto.v1` y `PeriodoMarcadoActual.v1` de S2, más la siembra de desarrollo | **Conectado** |
+| `referencia_universidades` | `ConvenioUniversidadActualizado.v1` de S2, más la siembra de desarrollo | **Conectado**. Las universidades registradas antes de `recibir-reportes-academicos-por-api` llegan cuando se vuelve a guardar su convenio |
 | `referencia_personas` | Siembra de desarrollo (`SembradoDesarrollo:Personas`) | **Pendiente S3** |
 
 La siembra solo corre en `Development`, es idempotente y toma los datos de `appsettings.Development.json`, sin identificadores inventados.
@@ -36,7 +36,7 @@ La siembra solo corre en `Development`, es idempotente y toma los datos de `apps
 
 | Compañero | Qué conecta / comparte | Punto exacto en código | Qué queda pendiente |
 |---|---|---|---|
-| **Jesús** (S2 — calendario y universidades) | Periodos registrados y vía de datos académicos del convenio. | `ProyectorReferenciasSeguimiento` (consume `PeriodoMarcadoActual.v1`); tablas `referencia_periodos` y `referencia_universidades` | 1) Publicar un evento de **periodo registrado** (hoy solo llega el periodo marcado como actual). 2) Publicar un evento de **universidad/convenio** con `UniversidadId`, nombre y `ViaDatosAcademicos`. 3) **Conflicto a resolver:** `HU-24.2` E2 / FA-1 rechaza al enlace cuando "el convenio no incluye intercambio de datos académicos", pero el DDD v3.3 (cambio #9) quitó `NINGUNA` y `ViaDatosAcademicos` solo admite `API` o `MANUAL`. Mientras no se decida, S5 no bloquea por la vía del convenio. |
+| **Jesús** (S2 — calendario y universidades) | Periodos registrados y vía de datos académicos del convenio. | `ProyectorReferenciasSeguimiento` (consume `PeriodoMarcadoActual.v1`); tablas `referencia_periodos` y `referencia_universidades` | 1) y 2) **Resueltos** con `PeriodoAbierto.v1` (`RF-34`) y `ConvenioUniversidadActualizado.v1` (`HU-24.3`). 3) **Conflicto a resolver:** `HU-24.2` E2 / FA-1 rechaza al enlace cuando "el convenio no incluye intercambio de datos académicos", pero el DDD v3.3 (cambio #9) quitó `NINGUNA` y `ViaDatosAcademicos` solo admite `API` o `MANUAL`. Mientras no se decida, S5 no bloquea por la vía del convenio. |
 | **Daniel** (S3 — postulante) | Nombre del becario para la alerta (`HU-24.1` E3) y dueño de la beca. | `referencia_personas`; `ReferenciaBecaSeguimiento.PropietarioUsuarioId` | 1) Confirmar que `PostulanteId` coincide con el `UsuarioId` del becario. Es la convención que ya usa S4 (`propietarioUsuarioId: beca.PostulanteId`) y que S5 replica. 2) Indicar qué evento publicará el nombre de la persona para reemplazar la siembra. |
 | **Daniel** (S6 — notificaciones, `RF-29`) | Aviso al coordinador de la entrega tardía. | `ReporteAcademicoRegistrado.v1` (`Tardio`, `OrigenReporte`) en `building-blocks/Ascenso.Contracts/Eventos/EventosSeguimientoV1.cs` | Consumir el evento y avisar al coordinador del programa cuando `Tardio = true`. S5 ya expone la alerta para consulta en `GET /api/v1/seguimiento/alertas-entrega-tardia`. |
 | **Sebas** (S6 — línea de tiempo, `HU-28.1`) | Reportes académicos y evaluaciones de cumplimiento en la línea de tiempo de la beca. | `DecisionRegistrada.v1` (`REPORTE_ACADEMICO`, `CUMPLIMIENTO_EVALUADO`) | **Resuelto** (`consultar-linea-tiempo-beca`): ya se proyectan en `linea_tiempo_beca` (MongoDB, consumidor `s6.linea-tiempo-beca`). Conservar el sujeto `BECA`, `programaId` y `propietarioUsuarioId` en esas decisiones. |
@@ -140,3 +140,35 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 |---|---|---|---|---|
 | 9 | Contrato nuevo `CumplimientoEvaluadoV1` (S5 → S4) en `building-blocks/Ascenso.Contracts/Eventos/EventosSeguimientoV1.cs` | Todo el equipo | `Ascenso.Contracts` es compartido. Es el mismo acuerdo 1 de la sección `resolver-solicitud-renovacion` de S4. | **Acordado (18-dic-2026, Jesús)** |
 | 10 | Consumo opcional de `CumplimientoEvaluado.v1` para el panel de becarios en riesgo (`HU-40.1`) | Diego y Daniel (S6) | Evita que S6 infiera "Cumple" por ausencia de `IncumplimientoDetectado.v1`. | **Pendiente** |
+
+---
+
+## `RF-24` · Recibir reportes por API de las universidades (`recibir-reportes-academicos-por-api`, `HU-24.3`, Sebas)
+
+- **Estado:** `HU-24.3` implementada (Escenarios 1 a 7). Con ella, `RF-24` queda completo en el backend.
+- **Rutas para sistemas externos** (YARP `s5-lotes-universidad`):
+  - `POST /api/v1/universidades/{universidadId}/reportes-academicos`: guarda el envío y responde `202`.
+  - `GET /api/v1/universidades/{universidadId}/reportes-academicos/lotes/{loteId}`: resultado de cada reporte.
+- **Rutas internas:** `PUT /api/v1/seguimiento/universidad/becarios/{becaId}/codigo-estudiante` (enlace) y `GET /api/v1/seguimiento/alertas-matricula-no-reconocida` (coordinador y enlace).
+- **Credencial:** `Api/Seguridad/AutenticacionUniversidadApi.cs` verifica el token de Keycloak (firma, emisor, audiencia, vigencia, permiso `universidad.reportes.crear` y claim `universidad_id`). Estas rutas no leen las cabeceras `X-Actor-*`. El esquema solo se usa aquí.
+- **Proceso:** `LoteAcademicoRecibido.v1` por Outbox a la cola `s5.lotes-academicos`. Cada reporte va en su propia transacción; si el proceso se cae, continúa con las filas pendientes.
+- **Persistencia:** migración `AgregarLotesPorApi` (`lotes_reportes`, `lotes_reportes_filas`, `codigos_estudiante` e índice único parcial de un reporte por API por beca y periodo).
+- **Frontend pendiente:** asignar el código de estudiante y ver la alerta de matrícula.
+
+### Aviso de seguridad para todo el equipo
+
+**Ni el gateway ni los servicios verifican la firma del token en las demás rutas.** El gateway reenvía las cabeceras `X-Actor-*` tal como llegan y los servicios confían en ellas, así que quien alcance el gateway puede actuar como cualquier usuario. `ValidadorScopeInternoOtp` (S1) tampoco comprueba la firma. Este cambio solo protege las rutas de las universidades; el resto necesita un cambio propio antes de exponer el sistema.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 11 | Contratos nuevos `ConvenioUniversidadActualizadoV1` (S2 → S5) y `LoteAcademicoRecibidoV1` (interno de S5) | Todo el equipo | `Ascenso.Contracts` es compartido (`openspec/config.yaml`). | **Pendiente** |
+| 12 | Publicación del convenio en S2 al registrar o actualizar una universidad, sin cambios de dominio, ruta ni migración | Jesús (S2) | El cambio vive en un servicio de otro integrante. | **Pendiente** |
+| 13 | Ruta YARP `s5-lotes-universidad`, cliente `ascenso-universidad-dev` en el realm y sus dos variables en `deploy/` | Jesús (gateway y despliegue) | Son archivos compartidos. | **Pendiente** |
+| 14 | Paquete `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.0 en `Directory.Packages.props` | Todo el equipo | Es un archivo crítico para `pr-guardrails`. | **Pendiente** |
+| 15 | En el lote, solo `codigoEstudiante` es obligatorio por reporte; el resultado agrega `fila` y `estadoMatriculaReconocido` | Todo el equipo | Cambia `contracts/openapi.yaml`; con todos los campos obligatorios no se cumplía `HU-24.3` FA-3. | **Pendiente** |
+| 16 | Entrada **DDD-23**: el código de estudiante identifica a la persona y lo asigna el enlace | Todo el equipo | El DDD es compartido. | **Pendiente** |
+| 17 | Verificar el token en todas las rutas (ver el aviso de seguridad) | Jesús y todo el equipo | Afecta al gateway y a los seis servicios; va en otro cambio. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
