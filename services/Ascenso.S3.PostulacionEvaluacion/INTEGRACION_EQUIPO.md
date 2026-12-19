@@ -12,7 +12,7 @@ S3 publica `PostulacionRecibida.v1` al crear la postulación, con la universidad
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Evento nuevo `PostulacionRecibidaV1` en `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Pendiente** |
+| 1 | Evento nuevo `PostulacionRecibidaV1` en `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Acordado (18-dic-2026, Jesús)** |
 | 2 | Publicar `PostulacionRecibida.v1` por Outbox desde `CrearPostulacionHandler`, en la misma transacción, sin cambios de dominio ni migración (fila 3 de S6) | Daniel y Diego | El cambio vive en S3. | **Pendiente** |
 | 3 | Alinear el texto de `CopiaPerfil.Carrera` con el nombre de `CarreraElegible` de los convenios de S2, o agregar su identificador a la copia (fila 3 de S6) | Daniel y Diego | S6 compara la carrera por nombre normalizado; un texto distinto al del convenio no aparece en el desglose por carrera. | **Pendiente** |
 

@@ -50,8 +50,8 @@ S2 publica `PeriodoAbierto.v1` al abrir un periodo, para que el reporte de S6 co
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Evento nuevo `PeriodoAbiertoV1` en `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Pendiente** |
-| 2 | Publicar `PeriodoAbierto.v1` por Outbox desde `AbrirPeriodoHandler`, en la misma transacción (fila 2 de S6) | Jesús | El cambio vive en S2. | **Pendiente** |
-| 3 | Migrar más adelante las proyecciones de `RF-33` a MongoDB y descontar `PagoFallido.v1`/`PagoDevuelto.v1` en su proyector (fila 7 de S6) | Jesús | Defecto y desviación de `ADR-07` detectados al planificar `RF-34`; fuera de este PR. | **Pendiente** |
+| 1 | Evento nuevo `PeriodoAbiertoV1` en `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Acordado (18-dic-2026, Jesús)** |
+| 2 | Publicar `PeriodoAbierto.v1` por Outbox desde `AbrirPeriodoHandler`, en la misma transacción (fila 2 de S6) | Jesús | El cambio vive en S2. | **Acordado (18-dic-2026, Jesús)** |
+| 3 | Migrar más adelante las proyecciones de `RF-33` a MongoDB y descontar `PagoFallido.v1`/`PagoDevuelto.v1` en su proyector (fila 7 de S6) | Jesús | Defecto y desviación de `ADR-07` detectados al planificar `RF-34`; fuera de este PR. | **Acordado (18-dic-2026, Jesús)** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.

@@ -285,7 +285,7 @@ S6 ubica cada hecho de beca y pago en su periodo y enlaza la beca con la copia d
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Propiedades opcionales nuevas en los eventos de beca y pago de `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Pendiente** |
+| 1 | Propiedades opcionales nuevas en los eventos de beca y pago de `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Acordado (18-dic-2026, Jesús)** |
 | 2 | Llenar `PostulacionId` en `AceptarOferta` y `FirmarCompromisoBeca`, y `CodigoPeriodo` en `ConfirmarPago`, `ResolverDesembolso` y `MarcarIncidenciaDesembolso` (fila 4 de S6) | Leonel | Son handlers de otro integrante; el de Sebas (`ReanudarBeca`) se cambia en el mismo PR. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de S6.
