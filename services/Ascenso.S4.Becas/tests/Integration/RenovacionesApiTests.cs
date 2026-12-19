@@ -36,7 +36,10 @@ public sealed class RenovacionesApiTests : IAsyncLifetime
 
     private readonly RelojMovil _reloj = new(new DateTimeOffset(2026, 11, 20, 9, 0, 0, TimeSpan.FromHours(-4)));
     private readonly ReservasS2Falsas _s2 = new();
-    private SqliteConnection _conexion = null!;
+    // Base en archivo y no una conexión compartida en memoria: SqliteConnection no admite uso simultáneo, y
+    // SolicitudesConcurrentesPorElMismoSaldo atiende dos solicitudes a la vez. Cada contexto abre su propia conexión.
+    private readonly string _rutaDb = Path.Combine(Path.GetTempPath(), $"ascenso_s4_rf26_{Guid.NewGuid():N}.db");
+    private string CadenaConexion => $"Data Source={_rutaDb};Default Timeout=5";
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
 
@@ -48,9 +51,6 @@ public sealed class RenovacionesApiTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _conexion = new SqliteConnection("DataSource=:memory:");
-        await _conexion.OpenAsync();
-
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Hangfire:Habilitado", "false");
@@ -58,7 +58,7 @@ public sealed class RenovacionesApiTests : IAsyncLifetime
             {
                 services.RemoveAll<DbContextOptions<BecaDbContext>>();
                 services.RemoveAll<IDbContextOptionsConfiguration<BecaDbContext>>();
-                services.AddDbContext<BecaDbContext>(options => options.UseSqlite(_conexion));
+                services.AddDbContext<BecaDbContext>(options => options.UseSqlite(CadenaConexion));
                 services.RemoveAll<IRelojNegocio>();
                 services.AddSingleton<IRelojNegocio>(_reloj);
                 services.RemoveAll<IClienteReservasS2>();
@@ -70,6 +70,7 @@ public sealed class RenovacionesApiTests : IAsyncLifetime
         {
             var db = scope.ServiceProvider.GetRequiredService<BecaDbContext>();
             await db.Database.EnsureCreatedAsync();
+            await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
 
             db.ReferenciasProgramas.AddRange(
                 new ReferenciaPrograma(Ingenieria, "Becas Ingeniería", Alcance.Completo),
@@ -91,7 +92,23 @@ public sealed class RenovacionesApiTests : IAsyncLifetime
     {
         _client.Dispose();
         await _factory.DisposeAsync();
-        await _conexion.DisposeAsync();
+
+        using (var conexion = new SqliteConnection(CadenaConexion))
+        {
+            SqliteConnection.ClearPool(conexion);
+        }
+
+        foreach (var archivo in new[] { _rutaDb, $"{_rutaDb}-wal", $"{_rutaDb}-shm" })
+        {
+            try
+            {
+                File.Delete(archivo);
+            }
+            catch (IOException)
+            {
+                // Limpieza de mejor esfuerzo: en Windows otro proceso puede tener el archivo abierto.
+            }
+        }
     }
 
     // ── Definición de la ventana ─────────────────────────────────────────────
@@ -413,7 +430,7 @@ public sealed class RenovacionesApiTests : IAsyncLifetime
     }
 
     private BecaDbContext Db() =>
-        new(new DbContextOptionsBuilder<BecaDbContext>().UseSqlite(_conexion).Options);
+        new(new DbContextOptionsBuilder<BecaDbContext>().UseSqlite(CadenaConexion).Options);
 
     private static DateTimeOffset EnCaracas(int anio, int mes, int dia, int hora, int minuto = 0) =>
         new(anio, mes, dia, hora, minuto, 0, TimeSpan.FromHours(-4));
