@@ -25,7 +25,8 @@ public sealed record ReanudarBecaCommand(
 public sealed class ReanudarBecaHandler(
     IBecaRepository repositorio,
     IUnidadTrabajoBecas unidadTrabajo,
-    IRelojNegocio reloj) : IRequestHandler<ReanudarBecaCommand, OperacionBecaConfirmada>
+    IRelojNegocio reloj,
+    IOfertaRepository? ofertas = null) : IRequestHandler<ReanudarBecaCommand, OperacionBecaConfirmada>
 {
     public const string NombreEventoIntegracion = "BecaActivada.v1";
 
@@ -62,11 +63,16 @@ public sealed class ReanudarBecaHandler(
             .OrderBy(p => p, StringComparer.Ordinal)
             .LastOrDefault() ?? string.Empty;
 
+        // RF-34: S6 enlaza la beca con la copia de su postulación (HU-34.1).
+        var postulacionId = ofertas is null
+            ? null
+            : (await ofertas.ObtenerPorIdAsync(beca.OfertaId, cancellationToken))?.PostulacionId;
+
         var evento = new EventoIntegracionSaliente(
             NombreEventoIntegracion,
             SchemaVersion: 1,
             AggregateId: beca.Id,
-            Payload: new BecaActivadaV1(beca.Id, beca.PostulanteId, beca.ProgramaId, codigoPeriodo, beca.UniversidadId),
+            Payload: new BecaActivadaV1(beca.Id, beca.PostulanteId, beca.ProgramaId, codigoPeriodo, beca.UniversidadId, postulacionId),
             correlationId,
             ahoraUtc);
 

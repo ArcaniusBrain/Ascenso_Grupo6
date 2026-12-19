@@ -32,7 +32,7 @@ RF-30,Recordatorios,Debería tener,S6,S2/S4/S5 fechas,Asignación propuesta — 
 RF-31,Notificaciones al comité,Podría tener,S6,S3 comité,Asignación propuesta — sin implementación,PRD + HU Plan B final + DDD v3.2
 RF-32,Mensajería,Debería tener,S6,SignalR/servicio notificaciones,Asignación propuesta — sin implementación,PRD + HU Plan B final + DDD v3.2
 RF-33,Reporte de impacto,Debe tener,S6,S6 ConsentimientoDonante; proyección anonimizada; S4 eventos de becas,Asignación propuesta — sin implementación,PRD + HU Plan B final + DDD v3.2
-RF-34,Reporte institucional,Debe tener,S6,S1 autorización,Asignación propuesta — sin implementación,PRD + HU Plan B final + DDD v3.2
+RF-34,Reporte institucional,Debe tener,S6,S1 autorización,En implementación (generar-reporte-institucional y mostrar-reporte-institucional),PRD + HU Plan B final + DDD v3.2
 RF-35,Registro de decisiones,Debe tener,Transversal (cada S + S6 lectura),Cada servicio + Outbox,Asignación propuesta — sin implementación,PRD + HU Plan B final + DDD v3.2
 RF-36,Exportación para auditoría,Podría tener,S6,Datos S6 anonimizados,Asignación propuesta — sin implementación,PRD + HU Plan B final + DDD v3.2
 RF-37,Usuarios y permisos,Debe tener,S1,Todos validan permisos,Asignación propuesta — sin implementación,PRD + HU Plan B final + DDD v3.2

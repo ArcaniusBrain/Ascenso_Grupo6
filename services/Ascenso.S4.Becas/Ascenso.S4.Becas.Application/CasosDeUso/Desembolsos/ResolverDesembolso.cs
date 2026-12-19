@@ -177,7 +177,8 @@ public sealed class ResolverDesembolsoHandler(
                 nuevoPago.Monto.Cantidad,
                 nuevoPago.Monto.Moneda,
                 nuevoPago.Destinatario.ToString(),
-                nuevoPago.Fecha),
+                nuevoPago.Fecha,
+                desembolso.Periodo.Valor),
             request.OperationId,
             ahoraUtc);
 

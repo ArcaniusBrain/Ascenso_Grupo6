@@ -269,3 +269,32 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 3 | Completar `propietarioUsuarioId` en `SUSPENSION`, `REANUDACION` y `REVOCACION`. Hoy solo llevan `programaId`. | Leonel y Jesús | La línea de tiempo no lo necesita (S6 toma el titular de la cabecera de la beca), pero la consulta del caso propio de HU-35.2 sí. Es un ajuste opcional, fuera de este cambio. | **Acordado por Jesús (18-dic-2026)**; falta el OK de Leonel |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+---
+
+## `RF-34` (S6) · Datos de beca y pago para el reporte institucional (`generar-reporte-institucional`)
+
+S6 ubica cada hecho de beca y pago en su periodo y enlaza la beca con la copia de su postulación (`HU-34.1`). Por eso S4 llena dos propiedades opcionales, compatibles con v1:
+
+- `PostulacionId` en `BecaActivada.v1`: `AceptarOferta` la toma de la oferta; `FirmarCompromisoBeca` y `ReanudarBeca` la buscan con un `IOfertaRepository` opcional en el constructor, así que las pruebas que construyen el handler sin él siguen igual.
+- `CodigoPeriodo` (periodo del desembolso) en `PagoConfirmado.v1`, `PagoFallido.v1` y `PagoDevuelto.v1`.
+
+`BecaSuspendida.v1`, `BecaRevocada.v1` y `BecaInactivada.v1` también tienen `CodigoPeriodo` opcional, pero `SuspenderBeca` y `RevocarBeca` no lo llenan: S4 no conoce el periodo actual y S6 lo resuelve por el instante del evento. No cambia el dominio, las rutas ni las migraciones. Ver `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Propiedades opcionales nuevas en los eventos de beca y pago de `building-blocks/Ascenso.Contracts` (fila 1 de S6) | Todo el equipo | `Ascenso.Contracts` es compartido. | **Acordado (18-dic-2026, Jesús)** |
+| 2 | Llenar `PostulacionId` en `AceptarOferta` y `FirmarCompromisoBeca`, y `CodigoPeriodo` en `ConfirmarPago`, `ResolverDesembolso` y `MarcarIncidenciaDesembolso` (fila 4 de S6) | Leonel | Son handlers de otro integrante; el de Sebas (`ReanudarBeca`) se cambia en el mismo PR. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de S6.
+
+### Pendiente para `RF-26` y `RF-27` (Sebas)
+
+Cuando S4 publique `BecaInactivada.v1` (beca no renovada o pausa vencida), la reactivación *Inactiva → Activa* (`BecaActivada.v1`) y `BecaConcluida.v1`, debe llenar:
+
+- `CodigoPeriodo`: el periodo para el que la beca queda inactiva o vuelve a estar activa.
+- `PostulacionId`: en la reactivación.
+
+Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `HU-34.1`. Hoy esos escenarios se prueban en S6 con eventos simulados.

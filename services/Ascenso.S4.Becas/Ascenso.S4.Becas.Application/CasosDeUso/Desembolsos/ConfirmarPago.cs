@@ -138,7 +138,8 @@ public sealed class ConfirmarPagoHandler(
                 pago.Monto.Cantidad,
                 pago.Monto.Moneda,
                 pago.Destinatario.ToString(),
-                pago.Fecha),
+                pago.Fecha,
+                beca.Desembolsos.FirstOrDefault(d => d.Id == request.DesembolsoId)?.Periodo.Valor),
             request.OperationId,
             ahoraUtc);
 

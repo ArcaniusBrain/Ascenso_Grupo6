@@ -45,6 +45,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-33",
   },
   {
+    id: "reporte-institucional",
+    etiqueta: "Institucional",
+    href: "/reporte-institucional",
+    rolesPermitidos: ["DIRECCION"],
+    descripcion: "Reporte consolidado de todos los programas por periodo, universidad y carrera.",
+    rf: "RF-34",
+  },
+  {
     id: "universidades",
     etiqueta: "Universidades",
     href: "/universidades",

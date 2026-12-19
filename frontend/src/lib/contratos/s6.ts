@@ -84,3 +84,38 @@ export interface SolicitudReporteImpactoDto {
   completadoEnUtc: string | null;
   contenido: ReporteImpactoContenido | null;
 }
+
+// ── Reporte consolidado institucional (RF-34 · HU-34.1, contracts/openapi.yaml) ──
+
+export type TipoDesgloseInstitucional = "NINGUNO" | "PERIODO" | "UNIVERSIDAD" | "CARRERA";
+
+export interface SolicitarReporteInstitucionalRequest {
+  desglose: TipoDesgloseInstitucional;
+  valor?: string | null;
+}
+
+export interface MontoPorMoneda {
+  moneda: string;
+  monto: number;
+}
+
+export interface CifrasConsolidadoInstitucional {
+  totalPostulantes: number;
+  becariosActivos: number;
+  presupuestoGestionado: MontoPorMoneda[] | null;
+  presupuestoDesembolsado: MontoPorMoneda[] | null;
+  mensajeSinDatos: string | null;
+  motivoSinDesgloseMonetario: string | null;
+  actualizadoEnUtc: string;
+}
+
+export interface ReporteInstitucionalDto {
+  solicitudId: string;
+  estado: "PREPARANDO" | "LISTO" | "FALLIDO";
+  mensaje: string | null;
+  desglose: TipoDesgloseInstitucional;
+  valorDesglose: string | null;
+  solicitadoEnUtc: string;
+  completadoEnUtc: string | null;
+  cifras: CifrasConsolidadoInstitucional | null;
+}
