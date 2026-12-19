@@ -155,6 +155,8 @@ components:
           description: Tipo de decisión registrada (RF-35), por ejemplo OFERTA_ACEPTADA o PAGO_CONFIRMADO
         etiqueta:
           type: string
+          description: Texto visible del evento. Distingue la pausa solicitada, la aprobada y la rechazada, y la reactivación de
+            la verificación académica no favorable (HU-27.1, HU-27.2), que no se diferencian por tipo ni por categoria
         categoria:
           type: string
           enum: [OTORGAMIENTO, COMPROMISO, CAMBIO_ESTADO, SUSPENSION, INACTIVACION, DESEMBOLSO, SEGUIMIENTO_ACADEMICO,
