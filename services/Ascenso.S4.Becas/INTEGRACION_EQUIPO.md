@@ -294,7 +294,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 
 Cuando S4 publique `BecaInactivada.v1` (beca no renovada o pausa vencida), la reactivación *Inactiva → Activa* (`BecaActivada.v1`) y `BecaConcluida.v1`, debe llenar:
 
-- `CodigoPeriodo`: el periodo para el que la beca queda inactiva o vuelve a estar activa.
+- `CodigoPeriodo`: el periodo para el que la beca queda inactiva o vuelve a estar activa. **Hecho en `RF-26`** para la beca no renovada (`CierreVentanasRenovacion.cs`); falta `RF-27`.
 - `PostulacionId`: en la reactivación.
 
 Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `HU-34.1`. Hoy esos escenarios se prueban en S6 con eventos simulados.

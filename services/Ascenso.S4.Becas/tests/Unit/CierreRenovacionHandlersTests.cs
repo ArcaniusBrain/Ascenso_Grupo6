@@ -53,6 +53,8 @@ public sealed class CierreRenovacionHandlersTests
         Assert.Equal(ana.Id, payload.BecaId);
         // Motivo es un código del vocabulario acordado (como PAUSA_VENCIDA de RF-27), no texto libre.
         Assert.Equal("NO_RENOVADA", payload.Motivo);
+        // RF-34: el reporte institucional de S6 ubica la inactivación con el periodo de la ventana.
+        Assert.Equal(_ventana.Periodo.Valor, payload.CodigoPeriodo);
         Assert.NotNull(_ventana.CierreCompletadoUtc);
     }
 
