@@ -1,4 +1,5 @@
 using Ascenso.Messaging.Outbox;
+using Ascenso.S5.SeguimientoAcademico.Api.Seguridad;
 using Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.ReportesAcademicos;
 using Ascenso.S5.SeguimientoAcademico.Infrastructure;
 using Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia;
@@ -11,8 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
-builder.Services.AddAuthentication();
 builder.Services.AddAuthorization();
+builder.Services.AddAutenticacionUniversidadApi(builder.Configuration);
 builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(RegistrarReporteAcademicoHandler).Assembly));
 
@@ -101,11 +102,14 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
     {
         "NO_AUTENTICADO"
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
+        "LOTE_INVALIDO"
+            => (StatusCodes.Status400BadRequest, "Solicitud inválida", ex.Codigo, ex.Message),
         "PROGRAMA_NO_ASIGNADO" or "ROL_NO_PERMITIDO" or "ENLACE_SIN_UNIVERSIDAD"
+            or "UNIVERSIDAD_NO_AUTORIZADA" or "CONVENIO_SIN_INTERCAMBIO"
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
-        "BECA_NO_ENCONTRADA" or "PLAZO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO"
+        "BECA_NO_ENCONTRADA" or "PLAZO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO" or "LOTE_NO_ENCONTRADO"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
-        "PLAZO_YA_REGISTRADO" or "EVALUACION_YA_REGISTRADA"
+        "PLAZO_YA_REGISTRADO" or "EVALUACION_YA_REGISTRADA" or "LOTE_REUTILIZADO" or "CODIGO_ESTUDIANTE_EN_USO"
             => (StatusCodes.Status409Conflict, "Conflicto", ex.Codigo, ex.Message),
         _ => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida", ex.Codigo, ex.Message)
     };

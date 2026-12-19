@@ -1,12 +1,9 @@
-using System.Text.Json;
-using Ascenso.Contracts.Eventos;
 using Ascenso.S5.SeguimientoAcademico.Application.Puertos;
 using Ascenso.S5.SeguimientoAcademico.Domain.Agregados;
 using Ascenso.S5.SeguimientoAcademico.Domain.Repositorios;
 using Ascenso.S5.SeguimientoAcademico.Domain.Servicios;
 using Ascenso.SharedKernel.Tiempo;
 using Ascenso.SharedKernel.TiposBase;
-using Ascenso.SharedKernel.Trazabilidad;
 using Ascenso.SharedKernel.ValueObjects;
 using MediatR;
 
@@ -38,7 +35,7 @@ public sealed record RegistrarReporteAcademicoCommand(
 /// <summary>
 /// Handler delgado (design.md §7): carga la referencia de la beca, autoriza, valida el periodo, lee el plazo,
 /// invoca <see cref="ReporteAcademico.Registrar"/> y confirma en una transacción el reporte, el
-/// <see cref="RegistroDecision"/> REPORTE_ACADEMICO, <c>DecisionRegistrada.v1</c> y <c>ReporteAcademicoRegistrado.v1</c>.
+/// <c>RegistroDecision</c> REPORTE_ACADEMICO, <c>DecisionRegistrada.v1</c> y <c>ReporteAcademicoRegistrado.v1</c>.
 /// </summary>
 public sealed class RegistrarReporteAcademicoHandler(
     IConsultaBecasSeguimiento becas,
@@ -51,8 +48,6 @@ public sealed class RegistrarReporteAcademicoHandler(
     IRelojNegocio reloj) : IRequestHandler<RegistrarReporteAcademicoCommand, ReporteRegistradoDto>
 {
     public const string NombreEventoIntegracion = "ReporteAcademicoRegistrado.v1";
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<ReporteRegistradoDto> Handle(RegistrarReporteAcademicoCommand request, CancellationToken cancellationToken)
     {
@@ -82,64 +77,22 @@ public sealed class RegistrarReporteAcademicoHandler(
         await ConsultasComunes.ExigirPeriodoRegistradoAsync(periodos, periodo, cancellationToken);
 
         var plazo = await plazos.ObtenerPorProgramaYPeriodoAsync(beca.ProgramaId, periodo, cancellationToken);
-        var ahoraUtc = reloj.AhoraUtc;
         var correlationId = ConsultasComunes.ResolverCorrelationId(request.CorrelationId);
 
-        var reporte = ReporteAcademico.Registrar(
-            Guid.NewGuid(),
-            beca.BecaId,
+        var registro = RegistroReporte.Crear(
+            beca,
             periodo,
             request.Promedio,
             request.MateriasAprobadas,
             request.MateriasReprobadas,
             request.EstadoMatricula,
-            origen,
-            universidadOrigenId,
-            actor.UsuarioId,
             plazo,
-            ahoraUtc,
+            new EntregaReporte(origen, universidadOrigenId, actor.UsuarioId, actor.Rol, reloj.AhoraUtc, correlationId),
             clasificador);
-
-        var registro = RegistroDecision.Crear(
-            TipoDecision.REPORTE_ACADEMICO,
-            SujetoRef.DesdeGuid(TipoSujeto.BECA, beca.BecaId),
-            ActorDecision.Usuario(actor.UsuarioId, actor.Rol),
-            ahoraUtc,
-            $"Reporte académico del periodo {periodo.Valor} registrado ({origen}).",
-            ConsultasComunes.ServicioOrigen,
-            correlationId,
-            programaId: beca.ProgramaId,
-            propietarioUsuarioId: beca.PropietarioUsuarioId,
-            datosJson: JsonSerializer.Serialize(
-                new
-                {
-                    reporteId = reporte.Id,
-                    codigoPeriodo = periodo.Valor,
-                    origen = origen.ToString(),
-                    tardio = reporte.Tardio
-                },
-                JsonOptions));
-
-        var evento = new EventoIntegracionSaliente(
-            NombreEventoIntegracion,
-            SchemaVersion: 1,
-            AggregateId: reporte.Id,
-            Payload: new ReporteAcademicoRegistradoV1(
-                reporte.Id,
-                beca.BecaId,
-                periodo.Valor,
-                reporte.Promedio.Valor,
-                reporte.MateriasAprobadas,
-                reporte.MateriasReprobadas,
-                reporte.Matricula.TextoOriginal,
-                reporte.Matricula.Clasificacion.ToString(),
-                origen.ToString(),
-                reporte.Tardio),
-            correlationId,
-            ahoraUtc);
+        var reporte = registro.Reporte;
 
         await reportes.AgregarAsync(reporte, cancellationToken);
-        await unidadTrabajo.ConfirmarDecisionAsync(registro, [evento], cancellationToken);
+        await unidadTrabajo.ConfirmarDecisionAsync(registro.Decision, [registro.Evento], cancellationToken);
         reporte.LimpiarEventos();
 
         return new ReporteRegistradoDto(

@@ -31,3 +31,12 @@ public sealed record CumplimientoEvaluadoV1(
     string CodigoPeriodo,
     string Resultado,
     DateTimeOffset EvaluadoUtc);
+
+/// <summary>
+/// Envío de reportes por API recibido y guardado (RF-24, HU-24.3). Interno de S5: lo publica al aceptar el lote y lo
+/// consume su propio proceso en segundo plano. No lleva datos académicos.
+/// </summary>
+public sealed record LoteAcademicoRecibidoV1(
+    Guid UniversidadId,
+    Guid LoteId,
+    DateTimeOffset RecibidoUtc);

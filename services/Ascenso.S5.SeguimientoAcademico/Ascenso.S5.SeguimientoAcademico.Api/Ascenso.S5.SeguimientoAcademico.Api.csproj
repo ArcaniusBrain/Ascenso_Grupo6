@@ -4,6 +4,9 @@
     <AssemblyName>Ascenso.S5.SeguimientoAcademico.Api</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Ascenso.S5.SeguimientoAcademico.Application\Ascenso.S5.SeguimientoAcademico.Application.csproj" />
     <ProjectReference Include="..\Ascenso.S5.SeguimientoAcademico.Infrastructure\Ascenso.S5.SeguimientoAcademico.Infrastructure.csproj" />
   </ItemGroup>

@@ -52,6 +52,31 @@ public static class MensajesSeguimiento
     /// </summary>
     public const string BecaRevocadaNoSeReactiva = "Tu beca no puede reactivarse. Para continuar, debes postular de nuevo.";
 
+    /// <summary>HU-24.2 FA-1 / Escenario 2 (literal); HU-24.3 FA-1 remite a la misma regla.</summary>
+    public const string ConvenioSinIntercambio =
+        "El convenio con esta universidad no incluye intercambio de datos académicos.";
+
+    /// <summary>HU-24.3 FA-2. El mismo texto para un código desconocido, para no revelar becarios de otra universidad.</summary>
+    public const string CodigoEstudianteDesconocido =
+        "El código de estudiante no corresponde a un becario de esta universidad.";
+
+    public const string CodigoEstudianteObligatorio = "Indica el código de estudiante.";
+
+    public const string CodigoEstudianteEnUso = "Ese código de estudiante ya está asignado a otro becario de la universidad.";
+
+    /// <summary>HU-24.3 FA-5 / Escenario 7.</summary>
+    public const string ReporteApiYaRegistrado = "La universidad ya envió por API el reporte de este becario para ese periodo.";
+
+    public const string EstadoMatriculaDemasiadoLargo = "El estado de matrícula no puede superar los 200 caracteres.";
+
+    public const string LoteInvalido = "El envío debe indicar su identificador, el periodo académico y al menos un reporte.";
+
+    public const string LoteReutilizado = "Ese identificador de envío ya se usó con un contenido distinto.";
+
+    public const string LoteNoEncontrado = "No se encontró el envío indicado.";
+
+    public const string UniversidadNoAutorizada = "La credencial no permite operar en nombre de esa universidad.";
+
     /// <summary>HU-25.2 Escenario 5: el becario cumple. Texto técnico (design.md §7).</summary>
     public static string CumplePermanencia(string codigoPeriodo) =>
         $"Cumples las condiciones de permanencia del periodo {codigoPeriodo}.";
@@ -59,4 +84,8 @@ public static class MensajesSeguimiento
     /// <summary>HU-24.1 Escenario 3: alerta de entrega tardía para el coordinador del programa.</summary>
     public static string AlertaEntregaTardia(string nombreBecario, string codigoPeriodo) =>
         $"Reporte académico de {nombreBecario} entregado tarde ({codigoPeriodo})";
+
+    /// <summary>ADR-29 §4: aviso de un estado de matrícula que no se pudo clasificar.</summary>
+    public static string AlertaMatriculaNoReconocida(string nombreBecario, string codigoPeriodo, string textoOriginal) =>
+        $"Estado de matrícula no reconocido en el reporte de {nombreBecario} ({codigoPeriodo}): \"{textoOriginal}\"";
 }

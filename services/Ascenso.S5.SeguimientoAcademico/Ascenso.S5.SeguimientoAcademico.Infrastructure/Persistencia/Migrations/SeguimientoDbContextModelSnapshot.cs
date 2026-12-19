@@ -254,10 +254,162 @@ namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.Migrations
                     b.HasIndex("BecaId")
                         .HasDatabaseName("ix_reportes_academicos_beca");
 
+                    b.HasIndex("BecaId", "Periodo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reportes_academicos_api_beca_periodo")
+                        .HasFilter("origen = 'API_UNIVERSIDAD'");
+
                     b.HasIndex("Tardio", "Periodo")
                         .HasDatabaseName("ix_reportes_academicos_tardio_periodo");
 
                     b.ToTable("reportes_academicos", "s5_seguimiento");
+                });
+
+            modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Domain.Recepcion.FilaLoteReportes", b =>
+                {
+                    b.Property<Guid>("UniversidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("universidad_id");
+
+                    b.Property<Guid>("LoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lote_id");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero");
+
+                    b.Property<string>("CodigoEstudiante")
+                        .HasColumnType("text")
+                        .HasColumnName("codigo_estudiante");
+
+                    b.Property<bool>("Completada")
+                        .IsConcurrencyToken()
+                        .HasColumnType("boolean")
+                        .HasColumnName("completada");
+
+                    b.Property<string>("EstadoMatricula")
+                        .HasColumnType("text")
+                        .HasColumnName("estado_matricula");
+
+                    b.Property<int?>("MateriasAprobadas")
+                        .HasColumnType("integer")
+                        .HasColumnName("materias_aprobadas");
+
+                    b.Property<int?>("MateriasReprobadas")
+                        .HasColumnType("integer")
+                        .HasColumnName("materias_reprobadas");
+
+                    b.Property<bool>("MatriculaReconocida")
+                        .HasColumnType("boolean")
+                        .HasColumnName("matricula_reconocida");
+
+                    b.Property<string>("Motivo")
+                        .HasColumnType("text")
+                        .HasColumnName("motivo");
+
+                    b.Property<decimal?>("Promedio")
+                        .HasColumnType("numeric")
+                        .HasColumnName("promedio");
+
+                    b.Property<string>("Resultado")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("resultado");
+
+                    b.Property<bool>("Tardio")
+                        .HasColumnType("boolean")
+                        .HasColumnName("tardio");
+
+                    b.HasKey("UniversidadId", "LoteId", "Numero");
+
+                    b.ToTable("lotes_reportes_filas", "s5_seguimiento");
+                });
+
+            modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Domain.Recepcion.LoteReportes", b =>
+                {
+                    b.Property<Guid>("UniversidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("universidad_id");
+
+                    b.Property<Guid>("LoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lote_id");
+
+                    b.Property<string>("CodigoPeriodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_periodo");
+
+                    b.Property<Guid>("EmisorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("emisor_id");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<string>("Huella")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("huella");
+
+                    b.Property<DateTimeOffset>("RecibidoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recibido_utc");
+
+                    b.Property<int>("Recibidos")
+                        .HasColumnType("integer")
+                        .HasColumnName("recibidos");
+
+                    b.HasKey("UniversidadId", "LoteId");
+
+                    b.ToTable("lotes_reportes", "s5_seguimiento");
+                });
+
+            modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.CodigoEstudianteAsignado", b =>
+                {
+                    b.Property<Guid>("UniversidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("universidad_id");
+
+                    b.Property<Guid>("PostulanteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("postulante_id");
+
+                    b.Property<Guid>("AsignadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asignado_por");
+
+                    b.Property<DateTimeOffset>("AsignadoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("asignado_utc");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo");
+
+                    b.Property<string>("CodigoNormalizado")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_normalizado");
+
+                    b.HasKey("UniversidadId", "PostulanteId");
+
+                    b.HasIndex("UniversidadId", "CodigoNormalizado")
+                        .IsUnique()
+                        .HasDatabaseName("ux_codigos_estudiante_universidad_codigo");
+
+                    b.ToTable("codigos_estudiante", "s5_seguimiento");
                 });
 
             modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.ReferenciaBecaSeguimiento", b =>
@@ -370,6 +522,10 @@ namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.Migrations
                     b.Property<Guid>("UniversidadId")
                         .HasColumnType("uuid")
                         .HasColumnName("universidad_id");
+
+                    b.Property<DateTimeOffset?>("ActualizadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en_utc");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -523,6 +679,15 @@ namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Domain.Recepcion.FilaLoteReportes", b =>
+                {
+                    b.HasOne("Ascenso.S5.SeguimientoAcademico.Domain.Recepcion.LoteReportes", null)
+                        .WithMany("Filas")
+                        .HasForeignKey("UniversidadId", "LoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ascenso.SharedKernel.Trazabilidad.RegistroDecision", b =>
                 {
                     b.OwnsOne("Ascenso.SharedKernel.Trazabilidad.ActorDecision", "Actor", b1 =>
@@ -585,6 +750,11 @@ namespace Ascenso.S5.SeguimientoAcademico.Infrastructure.Persistencia.Migrations
 
                     b.Navigation("Sujeto")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S5.SeguimientoAcademico.Domain.Recepcion.LoteReportes", b =>
+                {
+                    b.Navigation("Filas");
                 });
 #pragma warning restore 612, 618
         }

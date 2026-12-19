@@ -27,6 +27,16 @@ public sealed record ReporteTardio(
     string CodigoPeriodo,
     DateTimeOffset EntregadoUtc);
 
+/// <summary>Reporte por API cuyo estado de matrícula no se reconoció (ADR-29 §4).</summary>
+public sealed record ReporteMatriculaNoReconocida(
+    Guid ReporteId,
+    Guid BecaId,
+    Guid ProgramaId,
+    Guid PostulanteId,
+    string CodigoPeriodo,
+    string EstadoMatricula,
+    DateTimeOffset EntregadoUtc);
+
 /// <summary>Consulta de la referencia local de becas. Los filtros se aplican en la consulta de datos (Anexo A).</summary>
 public interface IConsultaBecasSeguimiento
 {
@@ -35,6 +45,12 @@ public interface IConsultaBecasSeguimiento
     Task<IReadOnlyList<ReferenciaBeca>> ListarPorPropietarioAsync(Guid usuarioId, CancellationToken ct = default);
 
     Task<IReadOnlyList<ReferenciaBeca>> ListarPorUniversidadAsync(Guid universidadId, CancellationToken ct = default);
+
+    /// <summary>Becas de una persona en una universidad: puede tener más de una (C2, HU-24.3).</summary>
+    Task<IReadOnlyList<ReferenciaBeca>> ListarPorPersonaYUniversidadAsync(
+        Guid postulanteId,
+        Guid universidadId,
+        CancellationToken ct = default);
 }
 
 /// <summary>Periodos académicos registrados conocidos por S5 (HU-24.1 FA-3).</summary>
@@ -64,6 +80,16 @@ public interface IConsultaReportesSeguimiento
 {
     Task<IReadOnlyList<ReporteTardio>> ListarTardiosAsync(
         IReadOnlyCollection<Guid> programaIds,
+        string? codigoPeriodo,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// Reportes recibidos por API con un estado de matrícula sin clasificar (ADR-29 §4, HU-24.3), de los programas
+    /// indicados o de la universidad indicada.
+    /// </summary>
+    Task<IReadOnlyList<ReporteMatriculaNoReconocida>> ListarMatriculaNoReconocidaAsync(
+        IReadOnlyCollection<Guid>? programaIds,
+        Guid? universidadId,
         string? codigoPeriodo,
         CancellationToken ct = default);
 }
