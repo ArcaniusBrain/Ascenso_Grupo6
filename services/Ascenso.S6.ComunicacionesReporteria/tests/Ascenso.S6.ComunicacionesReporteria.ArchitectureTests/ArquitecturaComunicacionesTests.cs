@@ -66,6 +66,52 @@ public sealed class ArquitecturaComunicacionesTests
     }
 
     [Fact]
+    public void LineaTiempo_Puertos_Y_Casos_De_Uso_No_Dependen_De_EfCore_RabbitMq_Ni_MongoDb()
+    {
+        // RF-28 · HU-28.1: el modelo de lectura linea_tiempo_beca se expone solo por puertos de Application.
+        var prohibidas = new[] { "Microsoft.EntityFrameworkCore", "RabbitMQ", "MongoDB", "Npgsql" };
+        var tipos = new[]
+        {
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IConsultaLineaTiempo),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IProyeccionLineaTiempo),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.LineaTiempo.ObtenerLineaTiempoBecaHandler)
+        };
+
+        var referencias = typeof(RegistrarConsentimientoDonanteCommand).Assembly
+            .GetReferencedAssemblies()
+            .Select(a => a.Name ?? string.Empty)
+            .ToArray();
+        foreach (var prohibida in prohibidas)
+        {
+            Assert.DoesNotContain(referencias, r => r.StartsWith(prohibida, StringComparison.OrdinalIgnoreCase));
+        }
+
+        foreach (var tipo in tipos)
+        {
+            var dependencias = tipo.GetMethods()
+                .SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType))
+                .Concat(tipo.GetConstructors().SelectMany(c => c.GetParameters().Select(p => p.ParameterType)))
+                .Select(t => t.Namespace ?? string.Empty);
+
+            foreach (var prohibida in prohibidas)
+            {
+                Assert.DoesNotContain(dependencias, n => n.StartsWith(prohibida, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        // Ningún puerto de la línea de tiempo ofrece modificar ni eliminar eventos (HU-28.1 FA-5).
+        var metodosConsulta = typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IConsultaLineaTiempo)
+            .GetMethods().Select(m => m.Name);
+        var metodosProyeccion = typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IProyeccionLineaTiempo)
+            .GetMethods().Select(m => m.Name);
+        Assert.DoesNotContain(metodosConsulta.Concat(metodosProyeccion),
+            n => n.Contains("Eliminar", StringComparison.Ordinal)
+                 || n.Contains("Borrar", StringComparison.Ordinal)
+                 || n.Contains("Editar", StringComparison.Ordinal)
+                 || n.Contains("Actualizar", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Todas_Las_Raices_De_S6_Heredan_RaizDeAgregado_Con_Version_Explicita()
     {
         var raicesEsperadas = new[]

@@ -21,6 +21,9 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.0" />
 
+    <!-- Lectura CQRS en MongoDB (ADR-07, DDD D-14; proyecciones de S6) -->
+    <PackageVersion Include="MongoDB.Driver" Version="3.14.2" />
+
     <!-- Mensajería RabbitMQ (ADR-13: cliente oficial Apache 2.0 / MPL 2.0) -->
     <PackageVersion Include="RabbitMQ.Client" Version="7.1.2" />
 
@@ -37,6 +40,7 @@
     <!-- Pruebas -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageVersion Include="Testcontainers.MongoDb" Version="4.17.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />

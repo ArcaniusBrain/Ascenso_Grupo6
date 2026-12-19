@@ -1,6 +1,6 @@
 # Integración del Equipo — S6 · Comunicaciones y Reportería (`Ascenso.S6.ComunicacionesReporteria`)
 
-Este documento registra los cambios que otros integrantes hacen en S6 para conectar su trabajo, con los puntos exactos en el código y los acuerdos pendientes antes de fusionar.
+Este documento registra cómo se conectan los RF que viven en `S6` con el trabajo de los demás integrantes. Lo usan todas las personas que agregan consumidores o proyecciones a S6. La base de S6 (envíos, avisos y consultas) es de **Daniel** y **Diego**, y el patrón de proyector con Inbox lo dejó **Jesús** con `RF-33` (DDD v3.3 §2.2).
 
 ---
 
@@ -14,6 +14,46 @@ Este documento registra los cambios que otros integrantes hacen en S6 para conec
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Cambio en la prueba `HU33_1_CapaAnonimizacion_Oculta_Sensibles_Filtra_Desembolsos_Y_Aplica_Consentimiento` (solo datos y aserciones) | Jesús (dueño de `RF-33`) | Es una prueba de otro integrante; el cambio evita fallos aleatorios en la CI de todos los PR. | **Pendiente** |
+| 1 | Cambio en la prueba `HU33_1_CapaAnonimizacion_Oculta_Sensibles_Filtra_Desembolsos_Y_Aplica_Consentimiento` (solo datos y aserciones) | Jesús (dueño de `RF-33`) | Es una prueba de otro integrante; el cambio evita fallos aleatorios en la CI de todos los PR. | **Acordado (18-dic-2026, Jesús)** — fusionado en #26 |
 
 Al cerrar el acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
+
+---
+
+## `RF-28` · Línea de tiempo de la beca (`consultar-linea-tiempo-beca`, `HU-28.1`) — Sebas
+
+- **Estado:** implementado en S6 (proyección de lectura y consulta). S4 es el dueño funcional de RF-28 y la fuente autoritativa de sus decisiones; S6 solo proyecta.
+- **Fuente:** `DecisionRegistradaV1` publicado por S4 y S5 desde su Outbox (`UnidadAtomicaDecisiones`). Entran las decisiones con sujeto `BECA` y `OFERTA_ACEPTADA` con `DatosResumenJson.becaId`, que se muestra como otorgamiento. `DATOS_PAGO_*` y las decisiones de postulación se ignoran (`EVENTO_NO_RELEVANTE`, sin marca de Inbox).
+- **Cola y consumidor:** `s6.linea-tiempo-beca` (durable), enlazada a la *routing key* `DecisionRegistradaV1` en `ascenso.eventos`. Se implementa en `Infrastructure/Mensajeria/ConsumidorLineaTiempoBecaRabbitMqWorker.cs` y `ProyectorLineaTiempoBeca.cs`. El *worker* queda inactivo si `RabbitMq:Host` o `LecturaMongo:ConnectionString` están vacíos.
+- **Persistencia (MongoDB, ADR-07, D-14):** base `ascenso_lectura`, con las colecciones `linea_tiempo_beca` (un documento por evento, `_id = registroDecisionId`), `linea_tiempo_beca_cabeceras` (beca, programa, titular y otorgamiento) y `lt_inbox`. El adaptador está en `Infrastructure/Lectura/LineaTiempo/`. Los índices se crean al arrancar (`InicializadorIndicesLineaTiempo`). No hay migración EF Core.
+- **Idempotencia:** *upsert* por `registroDecisionId`. La cabecera solo completa valores nulos, y la marca en `lt_inbox` se escribe **después** del efecto, porque MongoDB standalone no tiene transacciones de varios documentos. Es el mismo patrón que RF-34.
+- **Rutas públicas** (solo GET; otros verbos responden `405`), publicadas por YARP con la ruta `s6-lineas-tiempo`:
+  - `GET /api/v1/lineas-tiempo/becas?programaId=&pagina=&tamanoPagina=`: becas consultables.
+  - `GET /api/v1/lineas-tiempo/becas/{becaId}?pagina=&tamanoPagina=`: línea de tiempo paginada (50 por defecto y 200 como máximo).
+  - `GET /api/v1/lineas-tiempo/becas/{becaId}/eventos/{eventoId}`: detalle de un evento.
+- **Acceso:**
+  - `BECARIO`: sus becas, por `propietarioUsuarioId`.
+  - `COORDINADOR`: las becas de sus programas, por `X-Actor-Programas`.
+  - Otros roles: `403`.
+  - Una beca ajena o inexistente responde `404` con el mismo mensaje. Sin MongoDB configurado, responde `503` (`LECTURA_NO_DISPONIBLE`) con el mensaje genérico «La información no está disponible en este momento. Intenta más tarde.», el mismo que usa RF-34.
+- **Detalle por audiencia:** lista blanca de campos por tipo. El becario no ve las justificaciones internas, salvo el motivo de la suspensión. Es provisional (Anexo B HU-28.1 #1 y #2); el usuario lo aceptó provisionalmente el 17-dic-2026.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Proyección `linea_tiempo_beca` en MongoDB, sus rutas `/api/v1/lineas-tiempo/*` y su consumidor en S6 | Daniel y Diego (base de S6) y Jesús (patrón de proyector de RF-33) | Es un servicio de otros integrantes. | **Acordado por Jesús (18-dic-2026)**; falta el OK de Daniel y Diego |
+| 2 | Primer uso de MongoDB en S6, compartido con RF-34: los paquetes `MongoDB.Driver` y `Testcontainers.MongoDb` y la conexión `LecturaMongo` (`Infrastructure/Lectura/`). Se trajo el commit de RF-34 sin duplicarlo; el cambio que se fusione primero los aporta y el otro los reutiliza (ADR-07, D-14). Sigue abierto el pendiente B7 con el profesor. | Todo el equipo | `Directory.Packages.props` y la configuración de S6 son compartidos. | **Acordado (18-dic-2026, Jesús)** |
+| 3 | Ruta YARP `s6-lineas-tiempo` (`/api/v1/lineas-tiempo/{**catch-all}` → `cluster-s6`) | Todo el equipo | El gateway es compartido. | **Acordado (18-dic-2026, Jesús)** |
+| 4 | Cola propia `s6.linea-tiempo-beca`, independiente del futuro consumidor de `registro_decisiones` (HU-35.2) | Jesús (RF-35) | Los dos consumen `DecisionRegistradaV1` y no deben pisarse. | **Acordado (18-dic-2026, Jesús)** |
+| 5 | Reproyección de las decisiones publicadas antes de desplegar los consumidores de S6: hoy se pierden, porque la cola aún no existe | Jesús y Leonel | Afecta también a HU-35.2 y a RF-36. | **Acordado por Jesús (18-dic-2026)**; falta el OK de Leonel |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+### Conexiones por compañero
+
+| Compañero | Qué comparte / conecta | Punto exacto en código | Qué queda pendiente |
+|---|---|---|---|
+| **Leonel** (S4) | Decisiones de oferta, compromiso, activación y desembolsos que alimentan la línea de tiempo | `AceptarOferta.cs` (`OFERTA_ACEPTADA` con `becaId`), `FirmarCompromisoBeca.cs`, `RegistrarPago.cs`, `ConfirmarPago.cs`, `MarcarIncidenciaDesembolso.cs`, `ResolverDesembolso.cs` | No renombrar `becaId` en los datos de `OFERTA_ACEPTADA` (acuerdo #1 de S4). |
+| **Jesús** (RF-35) | Mismo evento `DecisionRegistradaV1` para `registro_decisiones` | `Ascenso.Messaging.Outbox/UnidadAtomicaDecisiones.cs` | Acuerdos #4 y #5. |
+| **Daniel y Diego** (base S6) | Arranque de S6, `ResolverActor` y manejo de errores en `Program.cs` | `Ascenso.S6.ComunicacionesReporteria.Api/Program.cs` | Acuerdo #1. |
