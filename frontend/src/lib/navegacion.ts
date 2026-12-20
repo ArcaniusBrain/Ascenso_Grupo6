@@ -42,6 +42,22 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-17 a RF-28",
   },
   {
+    id: "seguimiento-academico",
+    etiqueta: "Seguimiento",
+    href: "/seguimiento-academico",
+    rolesPermitidos: ["COORDINADOR"],
+    descripcion: "Fecha límite de reportes académicos y alertas de entrega tardía y de matrícula de tus programas.",
+    rf: "RF-24",
+  },
+  {
+    id: "mi-universidad",
+    etiqueta: "Mi universidad",
+    href: "/mi-universidad",
+    rolesPermitidos: ["ENLACE_UNIVERSIDAD"],
+    descripcion: "Becarios de tu universidad, sus códigos de estudiante y el registro de sus reportes académicos.",
+    rf: "RF-24",
+  },
+  {
     id: "programas",
     etiqueta: "Programas",
     href: "/programas",
