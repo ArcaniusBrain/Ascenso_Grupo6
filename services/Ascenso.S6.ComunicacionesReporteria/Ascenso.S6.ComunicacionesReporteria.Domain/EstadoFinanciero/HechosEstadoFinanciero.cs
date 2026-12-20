@@ -102,7 +102,11 @@ public sealed record HechoPagoFinanciero(
     decimal Monto,
     string Moneda,
     bool Confirmado,
-    string? Incidencia)
+    string? Incidencia,
+    Guid? DesembolsoId = null,
+    DateOnly? FechaPago = null,
+    string? Destinatario = null,
+    string? CodigoPeriodo = null)
 {
     /// <summary>
     /// Solo los pagos confirmados sin incidencia (ni FALLIDO ni DEVUELTO) suman al desembolsado (HU-23.1 Esc. 4).

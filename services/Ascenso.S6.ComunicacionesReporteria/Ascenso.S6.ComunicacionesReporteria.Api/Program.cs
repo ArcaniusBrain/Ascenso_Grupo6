@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Ascenso.S6.ComunicacionesReporteria.Api.Workers;
+using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Auditoria;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Consentimientos;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.EstadoFinanciero;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.LineaTiempo;
@@ -27,6 +28,7 @@ builder.Services.AddComunicacionesReporteriaService(builder.Configuration);
 builder.Services.AddHostedService<ProcesadorReportesImpactoWorker>();
 builder.Services.AddHostedService<ProcesadorReportesInstitucionalesWorker>();
 builder.Services.AddHostedService<ProcesadorExportacionesFinancierasWorker>();
+builder.Services.AddHostedService<ProcesadorExportacionesAuditoriaWorker>();
 
 var app = builder.Build();
 
@@ -328,6 +330,57 @@ app.MapGet("/api/v1/reportes/financiero/exportaciones/{exportacionId:guid}/archi
     return Results.File(archivo.Contenido, archivo.ContentType, archivo.NombreArchivo);
 });
 
+// ── Exportación para auditorías externas, solo Dirección (RF-36 · HU-36.1) ──
+app.MapPost("/api/v1/reportes/auditoria/exportaciones", async (
+    HttpContext http,
+    SolicitarExportacionAuditoriaRequest? body,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var exportacion = await mediator.Send(
+        new SolicitarExportacionAuditoriaCommand(actor, body?.Tipo, body?.ProgramaId, body?.Formato),
+        ct);
+
+    return Results.Accepted($"/api/v1/reportes/auditoria/exportaciones/{exportacion.ExportacionId}", exportacion);
+});
+
+app.MapGet("/api/v1/reportes/auditoria/exportaciones/{exportacionId:guid}", async (
+    Guid exportacionId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    return Results.Ok(await mediator.Send(new ConsultarExportacionAuditoriaQuery(actor, exportacionId), ct));
+});
+
+app.MapGet("/api/v1/reportes/auditoria/exportaciones/{exportacionId:guid}/archivo", async (
+    Guid exportacionId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var archivo = await mediator.Send(new DescargarArchivoExportacionAuditoriaQuery(actor, exportacionId), ct);
+    return Results.File(archivo.Contenido, archivo.ContentType, archivo.NombreArchivo);
+});
+
 app.Run();
 
 static IResult NoAutenticado(HttpContext http) =>
@@ -382,12 +435,16 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         "NO_AUTENTICADO"
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
         "ACCESO_DENEGADO_CONSENTIMIENTO" or "ACCESO_DENEGADO_REPORTES" or "ACCESO_DENEGADO_LINEA_TIEMPO"
+            or "ACCESO_DENEGADO_AUDITORIA"
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
         "PERIODO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO" or "LINEA_TIEMPO_NO_ENCONTRADA" or "PERIODO_INEXISTENTE"
             or "SNAPSHOT_NO_ENCONTRADO" or "EXPORTACION_NO_ENCONTRADA"
+            or "PROGRAMA_NO_ENCONTRADO" or "SIN_DECISIONES_PARA_EXPORTAR"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
         "EXPORTACION_NO_LISTA"
             => (StatusCodes.Status409Conflict, "Exportación aún no disponible", ex.Codigo, ex.Message),
+        "EXPORTACION_FALLIDA"
+            => (StatusCodes.Status409Conflict, "La exportación falló", ex.Codigo, ex.Message),
         "PAGINACION_INVALIDA"
             => (StatusCodes.Status400BadRequest, "Solicitud inválida", ex.Codigo, ex.Message),
         "LECTURA_NO_DISPONIBLE"
@@ -412,6 +469,12 @@ public sealed record SolicitarReporteInstitucionalRequest(
 /// <summary>Cuerpo de la solicitud de exportación del estado financiero (RF-23 · HU-23.1).</summary>
 public sealed record SolicitarExportacionFinancieraRequest(
     Guid? SnapshotId = null,
+    string? Formato = null);
+
+/// <summary>Cuerpo de la solicitud de exportación para auditorías externas (RF-36 · HU-36.1).</summary>
+public sealed record SolicitarExportacionAuditoriaRequest(
+    string? Tipo = null,
+    string? ProgramaId = null,
     string? Formato = null);
 
 public partial class Program;

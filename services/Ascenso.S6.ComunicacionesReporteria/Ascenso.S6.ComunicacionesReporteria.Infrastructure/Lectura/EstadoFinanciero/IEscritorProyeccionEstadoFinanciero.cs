@@ -24,7 +24,17 @@ public interface IEscritorProyeccionEstadoFinanciero
 
     Task MarcarRenovacionFinalAsync(Guid solicitudRenovacionId, Guid becaId, Guid programaId, string codigoPeriodo, bool excedeDuracionOriginal, decimal monto, string moneda, EstadoRenovacionFinanciera estadoFinal, CancellationToken ct = default);
 
-    Task UpsertPagoConfirmadoAsync(Guid pagoId, Guid becaId, Guid programaId, decimal monto, string moneda, CancellationToken ct = default);
+    Task UpsertPagoConfirmadoAsync(
+        Guid pagoId,
+        Guid becaId,
+        Guid programaId,
+        decimal monto,
+        string moneda,
+        CancellationToken ct = default,
+        Guid? desembolsoId = null,
+        DateOnly? fechaPago = null,
+        string? destinatario = null,
+        string? codigoPeriodo = null);
 
     Task MarcarIncidenciaPagoAsync(Guid pagoId, Guid becaId, string incidencia, CancellationToken ct = default);
 }

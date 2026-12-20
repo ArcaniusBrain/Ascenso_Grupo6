@@ -43,7 +43,9 @@ public sealed class EstadoFinancieroEnMemoria
             var renovaciones = _renovaciones.Values.Where(r => r.ProgramaId == programaId).ToList();
             var pagos = _pagos.Values
                 .Where(p => p.ProgramaId == programaId || becaIds.Contains(p.BecaId))
-                .Select(p => new HechoPagoFinanciero(p.PagoId, p.BecaId, p.ProgramaId, p.Monto, p.Moneda, p.Confirmado, p.Incidencia))
+                .Select(p => new HechoPagoFinanciero(
+                    p.PagoId, p.BecaId, p.ProgramaId, p.Monto, p.Moneda, p.Confirmado, p.Incidencia,
+                    p.DesembolsoId, p.FechaPago, p.Destinatario, p.CodigoPeriodo))
                 .ToList();
 
             return Task.FromResult(new DatosEstadoFinanciero(programaId, aportes, ofertas, becas, renovaciones, pagos));
@@ -235,7 +237,17 @@ public sealed class EstadoFinancieroEnMemoria
         return Task.CompletedTask;
     }
 
-    public Task UpsertPagoConfirmadoAsync(Guid pagoId, Guid becaId, Guid programaId, decimal monto, string moneda, CancellationToken ct = default)
+    public Task UpsertPagoConfirmadoAsync(
+        Guid pagoId,
+        Guid becaId,
+        Guid programaId,
+        decimal monto,
+        string moneda,
+        CancellationToken ct = default,
+        Guid? desembolsoId = null,
+        DateOnly? fechaPago = null,
+        string? destinatario = null,
+        string? codigoPeriodo = null)
     {
         lock (_lock)
         {
@@ -250,6 +262,10 @@ public sealed class EstadoFinancieroEnMemoria
             existente.Monto = monto;
             existente.Moneda = moneda;
             existente.Confirmado = true;
+            if (desembolsoId.HasValue && desembolsoId.Value != Guid.Empty) existente.DesembolsoId = desembolsoId.Value;
+            if (fechaPago.HasValue) existente.FechaPago = fechaPago.Value;
+            if (!string.IsNullOrWhiteSpace(destinatario)) existente.Destinatario = destinatario.Trim();
+            if (!string.IsNullOrWhiteSpace(codigoPeriodo)) existente.CodigoPeriodo = codigoPeriodo.Trim();
         }
 
         return Task.CompletedTask;
@@ -306,5 +322,9 @@ public sealed class EstadoFinancieroEnMemoria
         public string Moneda { get; set; } = "USD";
         public bool Confirmado { get; set; }
         public string? Incidencia { get; set; }
+        public Guid? DesembolsoId { get; set; }
+        public DateOnly? FechaPago { get; set; }
+        public string? Destinatario { get; set; }
+        public string? CodigoPeriodo { get; set; }
     }
 }

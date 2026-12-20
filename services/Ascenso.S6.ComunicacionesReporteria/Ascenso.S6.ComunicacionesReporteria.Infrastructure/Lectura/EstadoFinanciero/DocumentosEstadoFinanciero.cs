@@ -93,6 +93,10 @@ public sealed class PagoFinancieroDocumento
     [BsonElement("moneda")] public string Moneda { get; set; } = string.Empty;
     [BsonElement("confirmado")] public bool Confirmado { get; set; }
     [BsonElement("incidencia")] public string? Incidencia { get; set; }
+    [BsonElement("desembolsoId")] public string? DesembolsoId { get; set; }
+    [BsonElement("fechaPago")] public string? FechaPago { get; set; }
+    [BsonElement("destinatario")] public string? Destinatario { get; set; }
+    [BsonElement("codigoPeriodo")] public string? CodigoPeriodo { get; set; }
 }
 
 [BsonIgnoreExtraElements]

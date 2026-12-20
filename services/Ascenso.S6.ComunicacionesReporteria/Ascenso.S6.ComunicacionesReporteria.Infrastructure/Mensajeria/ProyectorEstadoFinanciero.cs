@@ -177,7 +177,16 @@ public sealed class ProyectorEstadoFinanciero
             case EventoPagoConfirmado:
                 var pago = Leer<PagoConfirmadoV1>(payloadJson);
                 await _escritor.UpsertPagoConfirmadoAsync(
-                    pago.PagoId, pago.BecaId, pago.ProgramaId, pago.Monto, pago.Moneda, ct);
+                    pago.PagoId,
+                    pago.BecaId,
+                    pago.ProgramaId,
+                    pago.Monto,
+                    pago.Moneda,
+                    ct,
+                    pago.DesembolsoId,
+                    pago.FechaPago,
+                    pago.Destinatario,
+                    pago.CodigoPeriodo);
                 break;
 
             case EventoPagoFallido:

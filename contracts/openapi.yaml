@@ -4314,6 +4314,85 @@ components:
           oneOf:
           - $ref: '#/components/schemas/CifrasConsolidadoInstitucional'
           - type: 'null'
+    TipoExportacionAuditoria:
+      type: string
+      enum:
+      - USO_FONDOS
+      - REGISTRO_DECISIONES
+      description: Tipo de exportación de auditoría (RF-36, HU-36.1).
+    FormatoExportacionAuditoria:
+      type: string
+      enum:
+      - CSV
+      - JSON
+      description: Formato del archivo de auditoría (RF-36, HU-36.1, provisional Anexo B #1).
+    SolicitarExportacionAuditoriaRequest:
+      type: object
+      required:
+      - tipo
+      properties:
+        tipo:
+          $ref: '#/components/schemas/TipoExportacionAuditoria'
+        programaId:
+          type: string
+          nullable: true
+          description: UUID del programa o nulo para exportar todos los programas.
+        formato:
+          $ref: '#/components/schemas/FormatoExportacionAuditoria'
+    ExportacionAuditoriaDto:
+      type: object
+      required:
+      - exportacionId
+      - tipo
+      - formato
+      - estado
+      - mensajeEstado
+      - solicitadoEnUtc
+      properties:
+        exportacionId:
+          $ref: '#/components/schemas/Id'
+        tipo:
+          $ref: '#/components/schemas/TipoExportacionAuditoria'
+        programaId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        formato:
+          $ref: '#/components/schemas/FormatoExportacionAuditoria'
+        estado:
+          type: string
+          enum:
+          - PREPARANDO
+          - LISTO
+          - FALLIDO
+        mensajeEstado:
+          type: string
+        nombreArchivo:
+          type:
+          - string
+          - 'null'
+        contentType:
+          type:
+          - string
+          - 'null'
+        tamanoBytes:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        enlaceDescarga:
+          type:
+          - string
+          - 'null'
+        solicitadoEnUtc:
+          type: string
+          format: date-time
+        completadoEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
     FormatoExportacionFinanciera:
       type: string
       enum:
@@ -10126,6 +10205,157 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
           description: Lectura MongoDB no configurada (LECTURA_NO_DISPONIBLE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes/auditoria/exportaciones:
+    post:
+      tags:
+      - S6
+      summary: Solicitar la exportación asíncrona de auditoría de fondos o decisiones (HU-36.1)
+      description: >-
+        Exclusivamente DIRECCION (403 ACCESO_DENEGADO_AUDITORIA para otros roles). Prevalida programaId y presencia de
+        decisiones (cuando tipo=REGISTRO_DECISIONES). Responde 202 Accepted y genera CSV (UTF-8 con BOM por defecto) o
+        JSON en segundo plano, sanitizado sin datos socioeconómicos, cédulas ni cuentas bancarias sin máscara.
+      operationId: SolicitarExportacionAuditoria
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitarExportacionAuditoriaRequest'
+      responses:
+        '202':
+          description: Exportación de auditoría en preparación en segundo plano
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportacionAuditoriaDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Acceso denegado (ACCESO_DENEGADO_AUDITORIA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Programa inexistente (PROGRAMA_NO_ENCONTRADO) o sin decisiones (SIN_DECISIONES_PARA_EXPORTAR)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Tipo o formato inválido (TIPO_EXPORTACION_INVALIDO / FORMATO_EXPORTACION_INVALIDO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Lectura MongoDB no configurada (LECTURA_NO_DISPONIBLE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes/auditoria/exportaciones/{exportacionId}:
+    get:
+      tags:
+      - S6
+      summary: Consultar el estado de una exportación de auditoría (HU-36.1)
+      description: Exclusivamente DIRECCION. PREPARANDO, LISTO o FALLIDO.
+      operationId: ConsultarExportacionAuditoria
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: exportacionId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Estado y metadatos de la exportación de auditoría
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportacionAuditoriaDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Acceso denegado (ACCESO_DENEGADO_AUDITORIA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Exportación no encontrada (EXPORTACION_NO_ENCONTRADA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Lectura MongoDB no configurada (LECTURA_NO_DISPONIBLE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes/auditoria/exportaciones/{exportacionId}/archivo:
+    get:
+      tags:
+      - S6
+      summary: Descargar el archivo generado de una exportación de auditoría (HU-36.1)
+      description: Exclusivamente DIRECCION. Responde 409 EXPORTACION_NO_LISTA o EXPORTACION_FALLIDA si no está listo.
+      operationId: DescargarArchivoExportacionAuditoria
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: exportacionId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Archivo CSV (UTF-8 con BOM) o JSON sanitizado
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Acceso denegado (ACCESO_DENEGADO_AUDITORIA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Exportación o archivo no encontrado (EXPORTACION_NO_ENCONTRADA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Exportación aún en curso (EXPORTACION_NO_LISTA) o fallida (EXPORTACION_FALLIDA)
           content:
             application/problem+json:
               schema:

@@ -103,7 +103,11 @@ public sealed class ProyeccionEstadoFinancieroMongo
                 p.Monto,
                 p.Moneda,
                 p.Confirmado,
-                p.Incidencia))
+                p.Incidencia,
+                Guid.TryParse(p.DesembolsoId, out var desembolsoId) ? desembolsoId : null,
+                DateOnly.TryParseExact(p.FechaPago, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var fechaPago) ? fechaPago : null,
+                string.IsNullOrWhiteSpace(p.Destinatario) ? null : p.Destinatario,
+                string.IsNullOrWhiteSpace(p.CodigoPeriodo) ? null : p.CodigoPeriodo))
             .ToList();
 
         return new DatosEstadoFinanciero(programaId, aportes, ofertas, becas, renovaciones, pagos);
@@ -418,7 +422,17 @@ public sealed class ProyeccionEstadoFinancieroMongo
         return _c.RenovacionesCol.UpdateOneAsync(r => r.SolicitudRenovacionId == id, update, new UpdateOptions { IsUpsert = true }, ct);
     }
 
-    public Task UpsertPagoConfirmadoAsync(Guid pagoId, Guid becaId, Guid programaId, decimal monto, string moneda, CancellationToken ct = default)
+    public Task UpsertPagoConfirmadoAsync(
+        Guid pagoId,
+        Guid becaId,
+        Guid programaId,
+        decimal monto,
+        string moneda,
+        CancellationToken ct = default,
+        Guid? desembolsoId = null,
+        DateOnly? fechaPago = null,
+        string? destinatario = null,
+        string? codigoPeriodo = null)
     {
         var id = pagoId.ToString();
         // No toca Incidencia: si PagoFallido/PagoDevuelto llegó antes, la incidencia se preserva.
@@ -428,6 +442,26 @@ public sealed class ProyeccionEstadoFinancieroMongo
             .Set(p => p.Monto, monto)
             .Set(p => p.Moneda, moneda)
             .Set(p => p.Confirmado, true);
+
+        if (desembolsoId.HasValue && desembolsoId.Value != Guid.Empty)
+        {
+            update = update.Set(p => p.DesembolsoId, desembolsoId.Value.ToString());
+        }
+
+        if (fechaPago.HasValue)
+        {
+            update = update.Set(p => p.FechaPago, fechaPago.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        if (!string.IsNullOrWhiteSpace(destinatario))
+        {
+            update = update.Set(p => p.Destinatario, destinatario.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(codigoPeriodo))
+        {
+            update = update.Set(p => p.CodigoPeriodo, codigoPeriodo.Trim());
+        }
 
         return _c.PagosCol.UpdateOneAsync(p => p.PagoId == id, update, new UpdateOptions { IsUpsert = true }, ct);
     }

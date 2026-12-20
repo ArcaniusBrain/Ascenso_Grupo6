@@ -113,3 +113,11 @@ Consulte `04_MATRICES/MAPEO_34_EVENTOS_DOMINIO.csv` para los 34 eventos del DDD.
 - No se agrega ni modifica ningún esquema en `Ascenso.Contracts`; todos los eventos consumidos ya existen en versión `v1`.
 - S6 consume en la cola dedicada `s6.estado-financiero` (Inbox `ef_inbox`) los 15 eventos siguientes: `AporteRegistrado.v1` (S2), `OfertaEmitida.v1`, `OfertaAceptada.v1`, `OfertaRechazada.v1`, `OfertaExpirada.v1`, `BecaActivada.v1`, `BecaSuspendida.v1`, `BecaInactivada.v1`, `BecaRevocada.v1`, `RenovacionSolicitada.v1`, `RenovacionAprobada.v1`, `RenovacionRechazada.v1`, `PagoConfirmado.v1`, `PagoFallido.v1` y `PagoDevuelto.v1` (S4).
 - Escribe únicamente en las colecciones `ef_*` de MongoDB (`ef_aportes`, `ef_ofertas`, `ef_becas`, `ef_renovaciones`, `ef_pagos`, `ef_snapshots`, `ef_exportaciones`, `ef_archivos_exportacion`, `ef_inbox`), con tolerancia a desorden de llegada y sin datos socioeconómicos individuales.
+
+
+## Coherencia RF-36 (HU-36.1, exportación para auditoría)
+
+- No se agrega ni modifica ningún esquema en `Ascenso.Contracts`; todos los eventos consumidos ya existen en versión `v1`.
+- S6 agrega la cola durable `s6.auditoria-exportacion` (Inbox `aud_inbox`), enlazada a la *routing key* `DecisionRegistradaV1` en `ascenso.eventos` (y aceptando también `DecisionRegistrada.v1`), para proyectar todas las decisiones en `aud_decisiones` en modo *append-only* y de solo lectura desde la exportación. No almacena `DatosResumenJson` crudo: únicamente extrae `pagoId` y `metodo` en `PAGO_REGISTRADO` y `PAGO_CONFIRMADO` para correlacionar el método en `USO_FONDOS`.
+- En el proyector existente `s6.estado-financiero` (`RF-23`), `ef_pagos` se amplía de forma aditiva con cuatro campos opcionales ya presentes en `PagoConfirmado.v1` (`desembolsoId`, `fechaPago`, `destinatario`, `codigoPeriodo`), sin romper documentos previos ni alterar la preservación de `incidencia`.
+- Escribe únicamente en las colecciones `aud_*` de MongoDB (`aud_decisiones`, `aud_exportaciones`, `aud_archivos_exportacion`, `aud_inbox`) y la ampliación aditiva de `ef_pagos`.
