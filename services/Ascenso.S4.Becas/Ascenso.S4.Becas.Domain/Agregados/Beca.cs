@@ -829,7 +829,8 @@ public sealed partial class Beca : RaizDeAgregado<Guid>
 
     /// <summary>
     /// Define o actualiza los desembolsos programados para un periodo sin superar lo aprobado en el tramo (RF-19, HU-19.1).
-    /// Conserva desembolsos en estados no programados (Pagado, ConIncidencia, Cancelado, Aplazado) para proteger RF-20.
+    /// Conserva desembolsos en estados no programados (Pagado, ConIncidencia, Cancelado, Aplazado) y los programados con
+    /// un pago registrado pendiente de confirmar, para proteger RF-20.
     /// </summary>
     public void ProgramarDesembolsos(
         CodigoPeriodo periodo,
@@ -873,10 +874,12 @@ public sealed partial class Beca : RaizDeAgregado<Guid>
             }
         }
 
+        // Se conserva todo lo ya ejecutado o en curso: los desembolsos no programados (salvo cancelados) y el
+        // desembolso Programado que ya tiene un pago Registrado pendiente de confirmar (HU-20.1 paso 2, D8).
         var totalConservado = _desembolsos
             .Where(d => d.Periodo == periodo &&
-                        d.Estado != EstadoDesembolso.Programado &&
-                        d.Estado != EstadoDesembolso.Cancelado)
+                        d.Estado != EstadoDesembolso.Cancelado &&
+                        (d.Estado != EstadoDesembolso.Programado || TienePagoRegistrado(d)))
             .Sum(d => d.Monto.Cantidad);
 
         var totalNuevo = entradas.Sum(e => e.Monto.Cantidad);
@@ -904,7 +907,9 @@ public sealed partial class Beca : RaizDeAgregado<Guid>
                 EstadoDesembolso.Programado))
             .ToList();
 
-        _desembolsos.RemoveAll(d => d.Periodo == periodo && d.Estado == EstadoDesembolso.Programado);
+        _desembolsos.RemoveAll(d => d.Periodo == periodo &&
+                                    d.Estado == EstadoDesembolso.Programado &&
+                                    !TienePagoRegistrado(d));
         _desembolsos.AddRange(nuevos);
 
         IncrementarVersion();
@@ -916,6 +921,9 @@ public sealed partial class Beca : RaizDeAgregado<Guid>
             nuevos.Count,
             ahoraUtc));
     }
+
+    private static bool TienePagoRegistrado(Desembolso desembolso) =>
+        desembolso.Pagos.Any(p => p.Estado == EstadoPago.Registrado);
 
     private void ExigirActivaParaCalendario()
     {

@@ -170,6 +170,70 @@ public sealed class CalendarioDesembolsosDominioTests
         Assert.Equal("CALENDARIO_SUPERA_APROBADO", ex.Codigo);
     }
 
+    /// <summary>
+    /// Escenario «Edición con un pago pendiente de confirmar» (HU-19.1 Escenario 6, HU-20.1 Escenario 1,
+    /// mostrar-desembolsos-pagos D8): el desembolso Programado con un pago Registrado se conserva y cuenta en el tope.
+    /// </summary>
+    [Fact]
+    public void ProgramarDesembolsos_EdicionConUnPagoPendienteDeConfirmar_ConservaElDesembolsoYLoCuentaEnElTotal()
+    {
+        var periodo = new CodigoPeriodo("2026-2");
+        var pagoRegistrado = new Pago(
+            Guid.NewGuid(),
+            new DateOnly(2026, 9, 10),
+            new Dinero(600m, "USD"),
+            "transferencia bancaria",
+            DestinatarioDesembolso.Becario,
+            Guid.NewGuid(),
+            "Ana Pérez",
+            Ahora);
+        var conPagoPendiente = new Desembolso(
+            Guid.NewGuid(),
+            periodo,
+            new DateOnly(2026, 9, 10),
+            new Dinero(600m, "USD"),
+            DestinatarioDesembolso.Becario,
+            EstadoDesembolso.Programado,
+            [pagoRegistrado]);
+        var programado = new Desembolso(
+            Guid.NewGuid(),
+            periodo,
+            new DateOnly(2026, 10, 10),
+            new Dinero(600m, "USD"),
+            DestinatarioDesembolso.Becario,
+            EstadoDesembolso.Programado);
+
+        var beca = CrearBeca(EstadoBeca.Activa, ModalidadPago.Mensual, 1200m, desembolsos: [conPagoPendiente, programado]);
+
+        beca.ProgramarDesembolsos(
+            periodo,
+            [
+                new EntradaDesembolsoProgramado(new DateOnly(2026, 10, 10), new Dinero(300m, "USD")),
+                new EntradaDesembolsoProgramado(new DateOnly(2026, 11, 10), new Dinero(300m, "USD"))
+            ],
+            programaTieneMontoYModalidad: true,
+            Ahora);
+
+        var conservado = Assert.Single(beca.Desembolsos, d => d.Id == conPagoPendiente.Id);
+        Assert.Equal(EstadoDesembolso.Programado, conservado.Estado);
+        Assert.Contains(conservado.Pagos, p => p.Id == pagoRegistrado.Id && p.Estado == EstadoPago.Registrado);
+        Assert.DoesNotContain(beca.Desembolsos, d => d.Id == programado.Id);
+        Assert.Equal(3, beca.Desembolsos.Count);
+        Assert.Equal(1200m, beca.Desembolsos.Sum(d => d.Monto.Cantidad));
+
+        var evento = Assert.IsType<CalendarioDesembolsosProgramado>(Assert.Single(beca.EventosPendientes));
+        Assert.Equal(1200m, evento.TotalProgramado);
+
+        // El desembolso con el pago pendiente cuenta en el tope: 600 + 700 supera los 1.200 aprobados.
+        var ex = Assert.Throws<ExcepcionDeDominio>(() =>
+            beca.ProgramarDesembolsos(
+                periodo,
+                [new EntradaDesembolsoProgramado(new DateOnly(2026, 10, 10), new Dinero(700m, "USD"))],
+                programaTieneMontoYModalidad: true,
+                Ahora));
+        Assert.Equal("CALENDARIO_SUPERA_APROBADO", ex.Codigo);
+    }
+
     [Theory]
     [InlineData(EstadoBeca.Otorgada, "BECA_NO_ACTIVA", "La beca de este becario aún no está Activa.")]
     [InlineData(EstadoBeca.Suspendida, "BECA_SUSPENDIDA", "La beca está suspendida. Sus desembolsos están en pausa.")]
