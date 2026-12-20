@@ -415,3 +415,24 @@ Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `H
 | 6 | Aviso al becario de la decisión sobre la pausa y aviso al coordinador del vencimiento desde S6 (`RF-29`) | Daniel (S6) | La HU pide avisar y la notificación le corresponde a S6. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+---
+
+## Resumen de la beca y nombre del autor (`preparar-base-frontend-becas`, `HU-17.2`, `HU-18.1`, `HU-21.1`, Sebas)
+
+- **Ruta nueva:** `GET /api/v1/becas/{becaId}` (`ConsultarResumenBecaQuery`, handler delgado de solo lectura, en `GestionBecaController.cs`). Responde `becaId`, `programaId`, `nombrePrograma`, `universidadId`, `postulanteId`, `nombreTitular`, `codigoPeriodo` (periodo del último tramo, `Beca.PeriodoVigente()`), `estado` (texto de `EstadoBeca`), `montoAprobado` (suma de los tramos, `Beca.MontoAprobadoTotal()`), `montoRecibido` (`Beca.TotalDesembolsado`: pagos confirmados) y `moneda`. Documentada en `contracts/openapi.yaml` (`ResumenBecaResponse`).
+- **Lecturas nuevas en `Beca`:** `PeriodoVigente()` y `MontoAprobadoTotal()` en el archivo propio `Domain/Agregados/BecaResumen.cs`. No cambian estado, `Version` ni persistencia.
+- **Referencias:** `IConsultaReferenciasResumenBeca` / `ConsultaReferenciasResumenBecaEfCore` leen `referencia_programas` (nombre) y `referencia_personas` (nombre y cédula) de `s4_becas`. Si la proyección aún no tiene el dato, el campo sale `null`.
+- **Acceso:** `PoliticaAutorizacionGestionBeca.ExigirAccesoResumen`: titular por cédula con rol `BECARIO` **o `POSTULANTE`** (`EsTitularPorCedula`), coordinador del programa, `DIRECCION` y `FINANZAS` (global o acotado a sus programas, igual que el calendario). Cualquier otra persona recibe `404` «La beca no existe.», igual que una beca inexistente.
+- **Nombre del autor:** `ActorHttpHelper` decodifica `X-Actor-Nombre` con `Uri.UnescapeDataString` (el BFF lo enviará con `encodeURIComponent`). Un valor sin codificar queda igual. Lo usan los controladores que ya resuelven el actor con `ActorHttpHelper` (pagos, datos de pago, consecuencias, pausas, renovaciones y el resumen). `CalendarioDesembolsosController` tiene su propio resolutor, pero no lee el nombre, así que no cambia. `GestionBecaController` sigue con su resolutor propio en las demás acciones.
+- **Pruebas:** `tests/Unit/ResumenBecaHandlerTests.cs` y `tests/Integration/ResumenBecaApiTests.cs` (cada rol, persona ajena con `404` y «José Pérez» codificado). La API expone sus internos a `Ascenso.S4.Becas.IntegrationTests` (`InternalsVisibleTo`) para probar `ActorHttpHelper`.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Ruta `GET /api/v1/becas/{becaId}` y lecturas `PeriodoVigente()` y `MontoAprobadoTotal()` en `Beca` (archivo `BecaResumen.cs`) | Leonel (`Beca` compartido) | El agregado y el controlador de la beca son compartidos; el cambio es aditivo y de solo lectura. | **Pendiente** |
+| 2 | `X-Actor-Nombre` viaja codificado con `encodeURIComponent` desde el BFF y S4 lo decodifica | Leonel (RF-20 usa el nombre del autor en HU-20.2 y HU-20.3) | Una cabecera HTTP no admite tildes; sin codificar, «José Pérez» no llega bien. | **Pendiente** |
+| 3 | El resumen admite al titular con rol `POSTULANTE` mientras S1 no cambie el rol a `BECARIO` al aceptar la oferta | Jesús (S1) y Leonel | Hoy la persona sigue con el rol de postulante después de aceptar (design §14). Cuando S1 lo cambie, se puede quitar `POSTULANTE`. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`).
