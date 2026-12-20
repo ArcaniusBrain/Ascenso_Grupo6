@@ -13,8 +13,21 @@ export function formatearMoneda(monto: number, moneda: string = "USD"): string {
   return `${simbolo} ${numero}`;
 }
 
+/** Zona horaria de negocio de ASCENSO (UTC-4, R20): las fechas con hora se muestran siempre en ella. */
+export const ZONA_HORARIA_NEGOCIO = "America/Caracas";
+
+const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Fecha corta («15 dic 2026»). Una fecha sin hora (`AAAA-MM-DD`, un `DateOnly` del backend) se muestra tal cual, sin
+ * pasar por la zona horaria del dispositivo: con `new Date("2026-12-15")` un navegador en UTC-4 mostraría el día 14.
+ * Una fecha con hora se muestra en la zona horaria de negocio.
+ */
 export function formatearFechaCorta(iso: string): string {
-  const fecha = new Date(iso);
+  const soloFecha = SOLO_FECHA.exec(iso);
+  const fecha = soloFecha
+    ? new Date(Date.UTC(Number(soloFecha[1]), Number(soloFecha[2]) - 1, Number(soloFecha[3]), 12))
+    : new Date(iso);
   if (Number.isNaN(fecha.getTime())) {
     return iso;
   }
@@ -22,6 +35,7 @@ export function formatearFechaCorta(iso: string): string {
     day: "2-digit",
     month: "short",
     year: "numeric",
+    timeZone: soloFecha ? "UTC" : ZONA_HORARIA_NEGOCIO,
   }).format(fecha);
 }
 

@@ -13,7 +13,7 @@ export function Modal({
   titulo,
   descripcion,
   children,
-  ancho = "max-w-[540px]",
+  ancho = "max-w-[33.75rem]",
 }: {
   abierto: boolean;
   onCerrar: () => void;
@@ -60,12 +60,12 @@ export function Modal({
           <div className="min-w-0">
             <h2
               id="modal-ascenso-titulo"
-              className="font-display text-[22px] font-semibold leading-[28px] tracking-[-0.015em] text-[var(--color-text-primary)]"
+              className="font-display text-[1.375rem] font-semibold leading-[1.75rem] tracking-[-0.015em] text-[var(--color-text-primary)]"
             >
               {titulo}
             </h2>
             {descripcion ? (
-              <p className="mt-1 text-[14px] leading-[20px] text-[var(--color-text-secondary)]">
+              <p className="mt-1 text-cuerpo leading-[1.25rem] text-[var(--color-text-secondary)]">
                 {descripcion}
               </p>
             ) : null}

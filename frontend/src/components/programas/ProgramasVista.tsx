@@ -133,7 +133,7 @@ export function ProgramasVista({
 
         <SeccionPanel titulo="Catálogo de programas">
           {programas.length === 0 ? (
-            <div className="py-10 text-[14px] text-[var(--color-text-secondary)]">
+            <div className="py-10 text-cuerpo text-[var(--color-text-secondary)]">
               Todavía no hay programas registrados en S2.
               {puedeCrear ? " Usa «Nuevo programa» para crear el primero." : ""}
             </div>
@@ -148,7 +148,7 @@ export function ProgramasVista({
                     <div className="flex flex-wrap items-center gap-3">
                       <Link
                         href={`/programas/${p.id}`}
-                        className="font-display text-[20px] font-semibold leading-[26px] text-[var(--color-text-primary)] hover:text-[var(--color-text-brand)]"
+                        className="font-display text-h2 font-semibold leading-[1.625rem] text-[var(--color-text-primary)] hover:text-[var(--color-text-brand)]"
                       >
                         {p.nombre}
                       </Link>
@@ -160,7 +160,7 @@ export function ProgramasVista({
                         <Estado texto="Acumulable" tono="info" />
                       ) : null}
                     </div>
-                    <p className="mt-1 text-[14px] leading-[22px] text-[var(--color-text-secondary)]">
+                    <p className="mt-1 text-cuerpo leading-[1.375rem] text-[var(--color-text-secondary)]">
                       {formatearMoneda(p.montoPorPeriodo, p.moneda)} por periodo ·{" "}
                       {etiquetaModalidadPago(p.modalidadPago)} · Duración: {p.duracionPeriodos}{" "}
                       periodos · Inicio {p.periodoInicio}
@@ -169,17 +169,17 @@ export function ProgramasVista({
 
                   <div className="flex items-center gap-6">
                     <div className="text-right">
-                      <p className="text-[12px] leading-[18px] text-[var(--color-text-muted)]">
+                      <p className="text-pequeno leading-[1.125rem] text-[var(--color-text-muted)]">
                         Cupo total
                       </p>
-                      <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                      <p className="text-cuerpo font-semibold text-[var(--color-text-primary)]">
                         {p.cupoBecarios} becarios
                       </p>
                     </div>
 
                     <Link
                       href={`/programas/${p.id}`}
-                      className="ascenso-focus inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-strong)] px-4 py-2.5 text-[14px] font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-bg-subtle)]"
+                      className="ascenso-focus inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-strong)] px-4 py-2.5 text-cuerpo font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-bg-subtle)]"
                     >
                       <span>Presupuesto y detalle</span>
                       <ArrowRight className="size-4" aria-hidden="true" />
@@ -290,7 +290,7 @@ export function ProgramasVista({
             />
           </div>
 
-          <label className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-muted)] p-3 text-[13px] leading-[20px] text-[var(--color-text-secondary)]">
+          <label className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-muted)] p-3 text-etiqueta leading-[1.25rem] text-[var(--color-text-secondary)]">
             <input
               type="checkbox"
               checked={alcance === "COMPLETO" ? false : permiteAcumulacion}

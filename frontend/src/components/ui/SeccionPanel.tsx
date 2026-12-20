@@ -18,7 +18,7 @@ export function SeccionPanel({
   return (
     <section className={`flex flex-col ${className}`}>
       <header className="flex items-end justify-between gap-4 border-b-2 border-[var(--color-border-strong)] pb-4">
-        <h2 className="font-display text-[30px] font-semibold leading-[36px] tracking-[-0.015em] text-[var(--color-text-primary)]">
+        <h2 className="font-display text-h1 font-semibold leading-[2.25rem] tracking-[-0.015em] text-[var(--color-text-primary)]">
           {titulo}
         </h2>
         {accion ? <div className="shrink-0">{accion}</div> : null}
@@ -39,7 +39,7 @@ export function FilaDato({
 }) {
   return (
     <div
-      className={`flex items-center justify-between gap-4 py-2 text-[14px] leading-[22px] ${
+      className={`flex items-center justify-between gap-4 py-2 text-cuerpo leading-[1.375rem] ${
         conBorde ? "border-b border-[var(--color-border-default)] py-4" : ""
       }`}
     >

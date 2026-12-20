@@ -178,18 +178,18 @@ export function DonantesVista({
       cifras={
         <div className="flex flex-wrap items-end gap-12">
           <div className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium text-[var(--color-text-on-brand-muted)]">
+            <span className="text-etiqueta font-medium text-[var(--color-text-on-brand-muted)]">
               Total aportado
             </span>
-            <span className="font-display text-[44px] font-bold leading-[48px] tracking-[-0.02em] text-white">
+            <span className="font-display text-display font-bold leading-[3rem] tracking-[-0.02em] text-white">
               {formatearMoneda(totalAcumulado, "USD")}
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium text-[var(--color-text-on-brand-muted)]">
+            <span className="text-etiqueta font-medium text-[var(--color-text-on-brand-muted)]">
               Aportes registrados
             </span>
-            <span className="font-display text-[44px] font-bold leading-[48px] tracking-[-0.02em] text-white">
+            <span className="font-display text-display font-bold leading-[3rem] tracking-[-0.02em] text-white">
               {totalAportes}
             </span>
           </div>
@@ -201,10 +201,10 @@ export function DonantesVista({
         {errorMsg ? <Aviso tono="peligro">{errorMsg}</Aviso> : null}
         {exitoMsg ? <Aviso tono="exito">{exitoMsg}</Aviso> : null}
 
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_420px]">
+        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_26.25rem]">
           <SeccionPanel titulo="Directorio de donantes">
             {donantes.length === 0 ? (
-              <p className="py-8 text-[14px] text-[var(--color-text-secondary)]">
+              <p className="py-8 text-cuerpo text-[var(--color-text-secondary)]">
                 Aún no hay donantes registrados.
               </p>
             ) : (
@@ -220,7 +220,7 @@ export function DonantesVista({
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+                          <span className="text-[0.9375rem] font-semibold text-[var(--color-text-primary)]">
                             {d.nombre}
                           </span>
                           <Estado
@@ -228,7 +228,7 @@ export function DonantesVista({
                             tono={d.tipo === "ORGANIZACION" ? "info" : "acento"}
                           />
                         </div>
-                        <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+                        <p className="mt-1 text-etiqueta text-[var(--color-text-secondary)]">
                           {[d.contacto.correo, d.contacto.telefono].filter(Boolean).join(" · ") ||
                             "Sin datos de contacto"}
                         </p>
@@ -236,17 +236,17 @@ export function DonantesVista({
 
                       <div className="flex items-center gap-5">
                         <div className="text-right">
-                          <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                          <p className="text-cuerpo font-semibold text-[var(--color-text-primary)]">
                             {formatearMoneda(d.totalAportado, "USD")}
                           </p>
-                          <p className="text-[12px] text-[var(--color-text-muted)]">
+                          <p className="text-pequeno text-[var(--color-text-muted)]">
                             {d.cantidadAportes} aporte(s)
                           </p>
                         </div>
                         <Boton
                           variante="secundario"
                           onClick={() => cargarHistorial(d.id, "")}
-                          className="h-[38px] px-3 text-[13px]"
+                          className="h-9.5 px-3 text-etiqueta"
                         >
                           Ver aportes
                         </Boton>
@@ -276,12 +276,12 @@ export function DonantesVista({
               }
             >
               {!donanteSeleccionadoId ? (
-                <p className="py-6 text-[14px] text-[var(--color-text-secondary)]">
+                <p className="py-6 text-cuerpo text-[var(--color-text-secondary)]">
                   Selecciona «Ver aportes» en un donante para revisar su historial y registrar
                   nuevos aportes.
                 </p>
               ) : cargandoHistorial ? (
-                <p className="py-6 text-[14px] text-[var(--color-text-muted)]">
+                <p className="py-6 text-cuerpo text-[var(--color-text-muted)]">
                   Cargando historial...
                 </p>
               ) : historial ? (
@@ -310,7 +310,7 @@ export function DonantesVista({
                   />
 
                   {historial.aportes.length === 0 ? (
-                    <p className="py-3 text-[13px] text-[var(--color-text-secondary)]">
+                    <p className="py-3 text-etiqueta text-[var(--color-text-secondary)]">
                       {historial.mensajeSinAportes ?? "No hay aportes para este filtro."}
                     </p>
                   ) : (
@@ -318,13 +318,13 @@ export function DonantesVista({
                       {historial.aportes.map((ap) => (
                         <div
                           key={ap.id}
-                          className="flex items-center justify-between gap-3 py-3 text-[13px]"
+                          className="flex items-center justify-between gap-3 py-3 text-etiqueta"
                         >
                           <div className="min-w-0">
                             <p className="font-semibold text-[var(--color-text-primary)]">
                               {ap.nombrePrograma}
                             </p>
-                            <p className="text-[12px] text-[var(--color-text-muted)]">
+                            <p className="text-pequeno text-[var(--color-text-muted)]">
                               Periodo {ap.codigoPeriodo} · {formatearFechaCorta(ap.registradoEnUtc)}
                             </p>
                           </div>

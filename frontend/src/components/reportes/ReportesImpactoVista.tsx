@@ -132,10 +132,10 @@ export function ReportesImpactoVista({
         {errorMsg ? <Aviso tono="peligro">{errorMsg}</Aviso> : null}
         {avisoEstado ? <Aviso tono="info">{avisoEstado}</Aviso> : null}
 
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[360px_1fr]">
+        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[22.5rem_1fr]">
           <SeccionPanel titulo="Solicitudes">
             {reportes.length === 0 ? (
-              <p className="py-6 text-[14px] text-[var(--color-text-secondary)]">
+              <p className="py-6 text-cuerpo text-[var(--color-text-secondary)]">
                 Todavía no hay reportes generados en S6.
               </p>
             ) : (
@@ -154,12 +154,12 @@ export function ReportesImpactoVista({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                        <span className="text-cuerpo font-semibold text-[var(--color-text-primary)]">
                           {r.nombreDonante}
                         </span>
                         <Estado texto={r.estado} tono={tonoPorEstado(r.estado)} />
                       </div>
-                      <span className="text-[12px] text-[var(--color-text-muted)]">
+                      <span className="text-pequeno text-[var(--color-text-muted)]">
                         Periodo {r.codigoPeriodo} · {formatearFechaCorta(r.solicitadoEnUtc)}
                       </span>
                     </button>
@@ -172,7 +172,7 @@ export function ReportesImpactoVista({
           <div className="flex flex-col gap-8">
             {!seleccionado ? (
               <SeccionPanel titulo="Vista del reporte">
-                <div className="flex items-center gap-3 py-8 text-[14px] text-[var(--color-text-secondary)]">
+                <div className="flex items-center gap-3 py-8 text-cuerpo text-[var(--color-text-secondary)]">
                   <FileBarChart2 className="size-5 text-[var(--color-icon-muted)]" aria-hidden="true" />
                   <span>Selecciona un reporte o genera uno nuevo para visualizar el impacto.</span>
                 </div>
@@ -213,16 +213,16 @@ export function ReportesImpactoVista({
                 >
                   <div className="grid grid-cols-1 gap-4 py-5 sm:grid-cols-3">
                     <div className="rounded-[var(--radius-md)] border border-[var(--color-border-default)] p-4">
-                      <p className="text-[12px] text-[var(--color-text-muted)]">Becarios únicos</p>
-                      <p className="font-display text-[32px] font-bold text-[var(--color-text-primary)]">
+                      <p className="text-pequeno text-[var(--color-text-muted)]">Becarios únicos</p>
+                      <p className="font-display text-[2rem] font-bold text-[var(--color-text-primary)]">
                         {seleccionado.contenido.totalBecariosUnicos}
                       </p>
                     </div>
                     <div className="rounded-[var(--radius-md)] border border-[var(--color-border-default)] p-4">
-                      <p className="text-[12px] text-[var(--color-text-muted)]">
+                      <p className="text-pequeno text-[var(--color-text-muted)]">
                         Aporte del donante
                       </p>
-                      <p className="font-display text-[32px] font-bold text-[var(--color-text-primary)]">
+                      <p className="font-display text-[2rem] font-bold text-[var(--color-text-primary)]">
                         {formatearMoneda(
                           seleccionado.contenido.totalAportadoDonante,
                           seleccionado.contenido.moneda
@@ -230,10 +230,10 @@ export function ReportesImpactoVista({
                       </p>
                     </div>
                     <div className="rounded-[var(--radius-md)] border border-[var(--color-border-default)] p-4">
-                      <p className="text-[12px] text-[var(--color-text-muted)]">
+                      <p className="text-pequeno text-[var(--color-text-muted)]">
                         Desembolsado confirmado
                       </p>
-                      <p className="font-display text-[32px] font-bold text-[var(--color-text-success)]">
+                      <p className="font-display text-[2rem] font-bold text-[var(--color-text-success)]">
                         {formatearMoneda(
                           seleccionado.contenido.totalDesembolsadoConfirmado,
                           seleccionado.contenido.moneda
@@ -248,7 +248,7 @@ export function ReportesImpactoVista({
                     <div className="flex flex-col gap-6 py-4">
                       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                         <div>
-                          <p className="mb-2 text-[13px] font-semibold text-[var(--color-text-primary)]">
+                          <p className="mb-2 text-etiqueta font-semibold text-[var(--color-text-primary)]">
                             Perfil general agregado ({prog.numeroBecarios} becarios)
                           </p>
                           <FilaDato
@@ -272,11 +272,11 @@ export function ReportesImpactoVista({
                         </div>
 
                         <div>
-                          <p className="mb-2 text-[13px] font-semibold text-[var(--color-text-primary)]">
+                          <p className="mb-2 text-etiqueta font-semibold text-[var(--color-text-primary)]">
                             Resultados académicos agregados
                           </p>
                           {prog.resultadosAcademicos.mensajeSinDatos ? (
-                            <p className="py-2 text-[13px] text-[var(--color-text-secondary)]">
+                            <p className="py-2 text-etiqueta text-[var(--color-text-secondary)]">
                               {prog.resultadosAcademicos.mensajeSinDatos}
                             </p>
                           ) : (
@@ -301,11 +301,11 @@ export function ReportesImpactoVista({
                       </div>
 
                       <div>
-                        <p className="mb-2 text-[13px] font-semibold text-[var(--color-text-primary)]">
+                        <p className="mb-2 text-etiqueta font-semibold text-[var(--color-text-primary)]">
                           Becarios presentados (solo con consentimiento explícito)
                         </p>
                         {prog.becariosPresentados.length === 0 ? (
-                          <p className="text-[13px] text-[var(--color-text-muted)]">
+                          <p className="text-etiqueta text-[var(--color-text-muted)]">
                             Ningún becario ha otorgado consentimiento individual para este donante;
                             todos permanecen anonimizados en las cifras agregadas.
                           </p>
@@ -314,7 +314,7 @@ export function ReportesImpactoVista({
                             {prog.becariosPresentados.map((b) => (
                               <div
                                 key={`${b.cedula}-${b.nombreCompleto}`}
-                                className="flex flex-col justify-between gap-2 py-3 text-[13px] sm:flex-row sm:items-center"
+                                className="flex flex-col justify-between gap-2 py-3 text-etiqueta sm:flex-row sm:items-center"
                               >
                                 <div>
                                   <p className="font-semibold text-[var(--color-text-primary)]">

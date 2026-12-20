@@ -49,7 +49,7 @@ export function Aviso({
   return (
     <div
       role={tono === "peligro" || tono === "alerta" ? "alert" : "status"}
-      className={`flex items-start gap-3 rounded-[var(--radius-md)] border px-4 py-3 text-[14px] leading-[22px] ${contenedor} ${className}`}
+      className={`flex items-start gap-3 rounded-[var(--radius-md)] border px-4 py-3 text-cuerpo leading-[1.375rem] ${contenedor} ${className}`}
     >
       <Icono className={`mt-0.5 size-5 shrink-0 ${icono}`} aria-hidden="true" />
       <div className="min-w-0 flex-1">

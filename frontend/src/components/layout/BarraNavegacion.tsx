@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, LogOut } from "lucide-react";
-import { useState } from "react";
+import { Bell, LogOut, Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { MarcaLogo } from "@/components/ui/Marca";
 import { Avatar } from "@/components/ui/Avatar";
-import { filtrarNavegacionPorRoles, obtenerIniciales } from "@/lib/navegacion";
+import { esSeccionActiva, filtrarNavegacionPorRoles, obtenerIniciales } from "@/lib/navegacion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 
 export interface BarraNavegacionProps {
@@ -18,6 +18,25 @@ export function BarraNavegacion({ usuario, periodoActual }: BarraNavegacionProps
   const pathname = usePathname();
   const router = useRouter();
   const [cerrando, setCerrando] = useState(false);
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const botonMenu = useRef<HTMLButtonElement>(null);
+
+  // El menú plegable se cierra al navegar y con Escape.
+  useEffect(() => setMenuAbierto(false), [pathname]);
+  useEffect(() => {
+    if (!menuAbierto) {
+      return;
+    }
+    function cerrarConEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMenuAbierto(false);
+        // El foco vuelve al botón que abrió el menú, para no perderse con el teclado.
+        botonMenu.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", cerrarConEscape);
+    return () => window.removeEventListener("keydown", cerrarConEscape);
+  }, [menuAbierto]);
 
   const secciones = filtrarNavegacionPorRoles(usuario.roles);
   const iniciales = obtenerIniciales(usuario.nombreCompleto);
@@ -40,20 +59,19 @@ export function BarraNavegacion({ usuario, periodoActual }: BarraNavegacionProps
           <MarcaLogo variante="oscuro" />
         </Link>
 
-        <nav aria-label="Navegación principal" className="flex flex-wrap items-center gap-7 pt-2">
+        <nav aria-label="Navegación principal" className="hidden flex-wrap items-center gap-7 pt-2 lg:flex">
           {secciones.map((item) => {
-            const activo =
-              pathname === item.href ||
-              (item.href !== "/inicio" && pathname.startsWith(`${item.href}/`));
+            const activo = esSeccionActiva(pathname, item.href);
 
             return (
               <Link
                 key={item.id}
                 href={item.href}
+                aria-current={activo ? "page" : undefined}
                 className="ascenso-focus group flex flex-col items-center gap-2 rounded-[var(--radius-sm)]"
               >
                 <span
-                  className={`text-[13px] font-medium leading-[18px] whitespace-nowrap transition-colors ${
+                  className={`text-etiqueta font-medium whitespace-nowrap transition-colors ${
                     activo
                       ? "text-[var(--color-text-on-brand)]"
                       : "text-[var(--color-text-on-brand-muted)] group-hover:text-[var(--color-text-on-brand)]"
@@ -73,9 +91,21 @@ export function BarraNavegacion({ usuario, periodoActual }: BarraNavegacionProps
         </nav>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
+        <button
+          type="button"
+          ref={botonMenu}
+          aria-expanded={menuAbierto}
+          aria-controls="menu-secciones"
+          onClick={() => setMenuAbierto((abierto) => !abierto)}
+          className="ascenso-focus inline-flex h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-full)] border border-[var(--color-icon-on-brand)] px-3 text-etiqueta font-semibold text-[var(--color-text-on-brand)] transition-colors hover:bg-white/10 lg:hidden"
+        >
+          {menuAbierto ? <X className="size-4" aria-hidden="true" /> : <Menu className="size-4" aria-hidden="true" />}
+          Menú
+        </button>
+
         {periodoActual ? (
-          <span className="text-[12px] leading-[18px] text-[var(--color-text-on-brand-muted)] whitespace-nowrap">
+          <span className="hidden text-pequeno text-[var(--color-text-on-brand-muted)] whitespace-nowrap md:inline">
             Periodo {periodoActual}
           </span>
         ) : null}
@@ -91,7 +121,7 @@ export function BarraNavegacion({ usuario, periodoActual }: BarraNavegacionProps
 
         <div className="flex items-center gap-3">
           <Avatar iniciales={iniciales} />
-          <span className="hidden text-[14px] font-semibold leading-[22px] text-[var(--color-text-on-brand)] sm:inline whitespace-nowrap">
+          <span className="hidden text-cuerpo font-semibold leading-[1.375rem] text-[var(--color-text-on-brand)] sm:inline whitespace-nowrap">
             {usuario.nombreCompleto}
           </span>
         </div>
@@ -107,6 +137,38 @@ export function BarraNavegacion({ usuario, periodoActual }: BarraNavegacionProps
           <LogOut className="size-4" aria-hidden="true" />
         </button>
       </div>
+
+      {menuAbierto ? (
+        <nav
+          id="menu-secciones"
+          aria-label="Navegación principal"
+          className="w-full rounded-[var(--radius-md)] bg-white/10 p-2 lg:hidden"
+        >
+          <ul className="flex flex-col">
+            {secciones.map((item) => {
+              const activo = esSeccionActiva(pathname, item.href);
+              return (
+                <li key={item.id}>
+                  <Link
+                    href={item.href}
+                    aria-current={activo ? "page" : undefined}
+                    className={`ascenso-focus flex rounded-[var(--radius-sm)] px-3 py-3 text-cuerpo font-medium transition-colors hover:bg-white/10 ${
+                      activo ? "text-[var(--color-text-on-brand)]" : "text-[var(--color-text-on-brand-muted)]"
+                    }`}
+                  >
+                    {item.etiqueta}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          {periodoActual ? (
+            <p className="px-3 pb-2 pt-1 text-pequeno text-[var(--color-text-on-brand-muted)] md:hidden">
+              Periodo {periodoActual}
+            </p>
+          ) : null}
+        </nav>
+      ) : null}
     </header>
   );
 }

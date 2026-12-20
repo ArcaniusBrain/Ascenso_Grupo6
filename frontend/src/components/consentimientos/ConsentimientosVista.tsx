@@ -94,10 +94,10 @@ export function ConsentimientosVista({
         {errorMsg ? <Aviso tono="peligro">{errorMsg}</Aviso> : null}
         {resultadoMsg ? <Aviso tono="exito">{resultadoMsg}</Aviso> : null}
 
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_420px]">
+        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_26.25rem]">
           <SeccionPanel titulo="Mis consentimientos vigentes">
             {lista.length === 0 ? (
-              <p className="py-6 text-[14px] text-[var(--color-text-secondary)]">
+              <p className="py-6 text-cuerpo text-[var(--color-text-secondary)]">
                 No has otorgado consentimientos individuales todavía. Mientras no autorices a un
                 donante, solo aparecerás en cifras agregadas anónimas.
               </p>
@@ -109,10 +109,10 @@ export function ConsentimientosVista({
                     className="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center"
                   >
                     <div>
-                      <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                      <p className="text-cuerpo font-semibold text-[var(--color-text-primary)]">
                         Donante {c.donanteId}
                       </p>
-                      <p className="text-[12px] text-[var(--color-text-muted)]">
+                      <p className="text-pequeno text-[var(--color-text-muted)]">
                         Autorizado el {formatearFechaCorta(c.aceptadoEnUtc)}
                       </p>
                     </div>
@@ -140,7 +140,7 @@ export function ConsentimientosVista({
                   required
                 />
 
-                <label className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-warning-soft)] p-3 text-[13px] leading-[20px] text-[var(--color-text-warning)]">
+                <label className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-warning-soft)] p-3 text-etiqueta leading-[1.25rem] text-[var(--color-text-warning)]">
                   <input
                     type="checkbox"
                     checked={confirmaIrrevocable}

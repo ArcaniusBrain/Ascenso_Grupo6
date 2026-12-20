@@ -163,7 +163,7 @@ export function ReporteInstitucionalVista({
 
         {!reporte && !error ? (
           <SeccionPanel titulo="Cifras">
-            <div className="flex items-center gap-3 py-8 text-[14px] text-[var(--color-text-secondary)]">
+            <div className="flex items-center gap-3 py-8 text-cuerpo text-[var(--color-text-secondary)]">
               <BarChart3 className="size-5 text-[var(--color-icon-muted)]" aria-hidden="true" />
               <span>Elige el desglose y genera el reporte consolidado.</span>
             </div>
@@ -175,7 +175,7 @@ export function ReporteInstitucionalVista({
             titulo="Cifras"
             accion={
               reporte.cifras ? (
-                <span className="text-[12px] text-[var(--color-text-muted)]">
+                <span className="text-pequeno text-[var(--color-text-muted)]">
                   Actualizado {formatearFechaCorta(reporte.cifras.actualizadoEnUtc)}
                 </span>
               ) : undefined
@@ -190,11 +190,11 @@ export function ReporteInstitucionalVista({
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {tarjetas.map((t) => (
                     <div key={t.id} className="rounded-[var(--radius-md)] border border-[var(--color-border-default)] p-4">
-                      <p className="text-[12px] text-[var(--color-text-muted)]">{t.etiqueta}</p>
+                      <p className="text-pequeno text-[var(--color-text-muted)]">{t.etiqueta}</p>
                       {t.noAplica ? (
-                        <p className="pt-2 text-[14px] text-[var(--color-text-muted)]">{t.valor}</p>
+                        <p className="pt-2 text-cuerpo text-[var(--color-text-muted)]">{t.valor}</p>
                       ) : (
-                        <p className="font-display text-[28px] font-bold text-[var(--color-text-primary)]">{t.valor}</p>
+                        <p className="font-display text-[1.75rem] font-bold text-[var(--color-text-primary)]">{t.valor}</p>
                       )}
                     </div>
                   ))}

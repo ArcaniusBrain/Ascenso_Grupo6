@@ -86,7 +86,7 @@ export function CasillasCodigo({
           onChange={(e) => actualizarIndice(indice, e.target.value)}
           onKeyDown={(e) => manejarTecla(indice, e)}
           onPaste={manejarPegado}
-          className="ascenso-focus font-display h-[56px] min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] text-center text-[20px] font-semibold leading-[26px] tracking-[-0.01em] text-[var(--color-text-primary)] transition-colors focus:border-2 focus:border-[var(--color-border-brand)] disabled:cursor-not-allowed disabled:bg-[var(--color-bg-muted)]"
+          className="ascenso-focus font-display h-14 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] text-center text-h2 font-semibold leading-[1.625rem] tracking-[-0.01em] text-[var(--color-text-primary)] transition-colors focus:border-2 focus:border-[var(--color-border-brand)] disabled:cursor-not-allowed disabled:bg-[var(--color-bg-muted)]"
         />
       ))}
     </div>

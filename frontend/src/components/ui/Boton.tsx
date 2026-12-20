@@ -45,7 +45,7 @@ export function Boton({
     <button
       type={type}
       disabled={disabled || cargando}
-      className={`ascenso-focus inline-flex h-[44px] cursor-pointer items-center justify-center gap-2 px-4 text-[14px] font-semibold leading-[20px] transition-colors disabled:cursor-not-allowed ${
+      className={`ascenso-focus inline-flex h-11 cursor-pointer items-center justify-center gap-2 px-4 text-cuerpo font-semibold leading-[1.25rem] transition-colors disabled:cursor-not-allowed ${
         ESTILOS_VARIANTE[variante]
       } ${anchoCompleto ? "w-full" : ""} ${className}`}
       {...rest}
