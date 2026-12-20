@@ -114,6 +114,75 @@ public sealed class ArquitecturaComunicacionesTests
     }
 
     [Fact]
+    public void EstadoFinanciero_Puertos_Y_Casos_De_Uso_No_Dependen_De_EfCore_RabbitMq_Ni_MongoDb()
+    {
+        // RF-23 · HU-23.1: el modelo de lectura estado_financiero se expone solo por puertos de Application.
+        var prohibidas = new[] { "Microsoft.EntityFrameworkCore", "RabbitMQ", "MongoDB", "Npgsql" };
+        var tipos = new[]
+        {
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IConsultaEstadoFinanciero),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IProyeccionEstadoFinanciero),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IRepositorioExportacionesFinancieras),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IAlmacenamientoExportacionFinanciera),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.EstadoFinanciero.ConsultarEstadoFinancieroHandler)
+        };
+
+        foreach (var tipo in tipos)
+        {
+            var dependencias = tipo.GetMethods()
+                .SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType))
+                .Concat(tipo.GetConstructors().SelectMany(c => c.GetParameters().Select(p => p.ParameterType)))
+                .Select(t => t.Namespace ?? string.Empty);
+
+            foreach (var prohibida in prohibidas)
+            {
+                Assert.DoesNotContain(dependencias, n => n.StartsWith(prohibida, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+    }
+
+    [Fact]
+    public void Auditoria_Puertos_Y_Casos_De_Uso_No_Dependen_De_EfCore_RabbitMq_Ni_MongoDb()
+    {
+        // RF-36 · HU-36.1: el modelo de lectura de auditoría se expone solo por puertos de Application.
+        var prohibidas = new[] { "Microsoft.EntityFrameworkCore", "RabbitMQ", "MongoDB", "Npgsql" };
+        var tipos = new[]
+        {
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IConsultaAuditoriaDecisiones),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IProyeccionAuditoriaFondos),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IRepositorioExportacionesAuditoria),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IAlmacenamientoExportacionAuditoria),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Auditoria.SolicitarExportacionAuditoriaHandler),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Auditoria.GenerarExportacionAuditoriaHandler)
+        };
+
+        foreach (var tipo in tipos)
+        {
+            var dependencias = tipo.GetMethods()
+                .SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType))
+                .Concat(tipo.GetConstructors().SelectMany(c => c.GetParameters().Select(p => p.ParameterType)))
+                .Select(t => t.Namespace ?? string.Empty);
+
+            foreach (var prohibida in prohibidas)
+            {
+                Assert.DoesNotContain(dependencias, n => n.StartsWith(prohibida, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        // Ningún método de consulta de decisiones de auditoría puede editar ni eliminar registros (HU-36.1 Esc. 6, ADR-12).
+        var metodosConsulta = typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IConsultaAuditoriaDecisiones)
+            .GetMethods().Select(m => m.Name);
+        Assert.DoesNotContain(metodosConsulta,
+            n => n.Contains("Eliminar", StringComparison.Ordinal)
+                 || n.Contains("Borrar", StringComparison.Ordinal)
+                 || n.Contains("Editar", StringComparison.Ordinal)
+                 || n.Contains("Actualizar", StringComparison.Ordinal)
+                 || n.Contains("Modificar", StringComparison.Ordinal)
+                 || n.Contains("Guardar", StringComparison.Ordinal)
+                 || n.Contains("Insertar", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Todas_Las_Raices_De_S6_Heredan_RaizDeAgregado_Con_Version_Explicita()
     {
         var raicesEsperadas = new[]
