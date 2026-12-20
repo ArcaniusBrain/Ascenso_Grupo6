@@ -18,7 +18,8 @@ public enum ResultadoConsumoEvento
 
 /// <summary>
 /// Proyector idempotente de las referencias locales de S5 (design.md §4, ADR-13): actualiza referencia_becas con
-/// BecaActivada.v1 (S4), referencia_periodos con PeriodoMarcadoActual.v1 (S2) y referencia_condiciones_programa con
+/// BecaActivada.v1 (S4), referencia_periodos con PeriodoAbierto.v1 y PeriodoMarcadoActual.v1 (S2),
+/// referencia_universidades con ConvenioUniversidadActualizado.v1 (S2) y referencia_condiciones_programa con
 /// CondicionesPermanenciaConfiguradas.v1 (S2), y registra en EvaluacionCumplimiento la consecuencia de
 /// ConsecuenciaPermanenciaAplicada.v1 (S4, HU-25.2), registrando el InboxMessage en la misma transacción. Acepta el payload solo o envuelto en el sobre común (S2 y S4 publican de forma distinta).
 /// </summary>
@@ -29,6 +30,8 @@ public sealed class ProyectorReferenciasSeguimiento(SeguimientoDbContext db, IRe
     public const string EventoPeriodoMarcadoActual = "PeriodoMarcadoActual.v1";
     public const string EventoCondicionesPermanencia = "CondicionesPermanenciaConfiguradas.v1";
     public const string EventoConsecuenciaAplicada = "ConsecuenciaPermanenciaAplicada.v1";
+    public const string EventoPeriodoAbierto = "PeriodoAbierto.v1";
+    public const string EventoConvenioUniversidad = "ConvenioUniversidadActualizado.v1";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -66,6 +69,12 @@ public sealed class ProyectorReferenciasSeguimiento(SeguimientoDbContext db, IRe
                 break;
             case EventoConsecuenciaAplicada:
                 await RegistrarConsecuenciaAsync(Deserializar<ConsecuenciaPermanenciaAplicadaV1>(payloadJson), ct);
+                break;
+            case EventoPeriodoAbierto:
+                await AsegurarPeriodoAsync(Deserializar<PeriodoAbiertoV1>(payloadJson).CodigoPeriodo, ct);
+                break;
+            case EventoConvenioUniversidad:
+                await ProyectarConvenioAsync(Deserializar<ConvenioUniversidadActualizadoV1>(payloadJson), ct);
                 break;
 
             default:
@@ -195,6 +204,28 @@ public sealed class ProyectorReferenciasSeguimiento(SeguimientoDbContext db, IRe
             .FirstOrDefaultAsync(e => e.Id == evento.EvaluacionCumplimientoId, ct);
 
         evaluacion?.RegistrarConsecuencia(tipo, evento.SiguientePaso, evento.AplicadaUtc);
+    }
+
+    /// <summary>
+    /// Convenio vigente de la universidad (HU-24.3 FA-1). Una foto anterior a la guardada se descarta; la siembra de
+    /// desarrollo no tiene fecha y siempre cede ante S2.
+    /// </summary>
+    private async Task ProyectarConvenioAsync(ConvenioUniversidadActualizadoV1 evento, CancellationToken ct)
+    {
+        var universidad = await db.ReferenciasUniversidades.FirstOrDefaultAsync(u => u.UniversidadId == evento.UniversidadId, ct);
+        if (universidad is null)
+        {
+            universidad = new ReferenciaUniversidadAliada { UniversidadId = evento.UniversidadId };
+            await db.ReferenciasUniversidades.AddAsync(universidad, ct);
+        }
+        else if (universidad.ActualizadoEnUtc > evento.ActualizadoEnUtc)
+        {
+            return;
+        }
+
+        universidad.Nombre = evento.Nombre;
+        universidad.ViaDatosAcademicos = evento.ViaDatosAcademicos;
+        universidad.ActualizadoEnUtc = evento.ActualizadoEnUtc;
     }
 
     private async Task AsegurarPeriodoAsync(string codigoPeriodo, CancellationToken ct)

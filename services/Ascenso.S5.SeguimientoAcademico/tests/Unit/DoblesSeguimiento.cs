@@ -1,5 +1,6 @@
 using Ascenso.S5.SeguimientoAcademico.Application.Puertos;
 using Ascenso.S5.SeguimientoAcademico.Domain.Agregados;
+using Ascenso.S5.SeguimientoAcademico.Domain.Recepcion;
 using Ascenso.S5.SeguimientoAcademico.Domain.Repositorios;
 using Ascenso.SharedKernel.Tiempo;
 using Ascenso.SharedKernel.Trazabilidad;
@@ -71,6 +72,10 @@ internal sealed class ReferenciasEnMemoria : IConsultaBecasSeguimiento, IConsult
     public Task<IReadOnlyList<ReferenciaBeca>> ListarPorUniversidadAsync(Guid universidadId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ReferenciaBeca>>(Becas.Where(b => b.UniversidadId == universidadId).ToList());
 
+    public Task<IReadOnlyList<ReferenciaBeca>> ListarPorPersonaYUniversidadAsync(Guid postulanteId, Guid universidadId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ReferenciaBeca>>(
+            Becas.Where(b => b.PostulanteId == postulanteId && b.UniversidadId == universidadId).ToList());
+
     public Task<IReadOnlyList<string>> ListarAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<string>>(Periodos.Order().ToList());
 
@@ -113,6 +118,28 @@ internal sealed class RepositoriosEnMemoria(ReferenciasEnMemoria referencias)
     public Task<IReadOnlyList<ReporteAcademico>> ListarPorBecaAsync(Guid becaId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ReporteAcademico>>(Reportes.Where(r => r.BecaId == becaId).ToList());
 
+    public Task<bool> ExisteDeApiAsync(Guid becaId, CodigoPeriodo periodo, CancellationToken ct = default) =>
+        Task.FromResult(Reportes.Any(r => r.BecaId == becaId && r.Periodo == periodo && r.Origen == OrigenReporte.API_UNIVERSIDAD));
+
+    public Task<IReadOnlyList<ReporteMatriculaNoReconocida>> ListarMatriculaNoReconocidaAsync(
+        IReadOnlyCollection<Guid>? programaIds,
+        Guid? universidadId,
+        string? codigoPeriodo,
+        CancellationToken ct = default)
+    {
+        var resultado =
+            from r in Reportes
+            join b in referencias.Becas on r.BecaId equals b.BecaId
+            where r.Origen == OrigenReporte.API_UNIVERSIDAD
+                  && r.Matricula.Clasificacion == EstadoMatricula.NO_RECONOCIDO
+                  && (universidadId is null ? programaIds!.Contains(b.ProgramaId) : r.UniversidadOrigenId == universidadId)
+                  && (codigoPeriodo == null || r.Periodo.Valor == codigoPeriodo)
+            select new ReporteMatriculaNoReconocida(
+                r.Id, r.BecaId, b.ProgramaId, b.PostulanteId, r.Periodo.Valor, r.Matricula.TextoOriginal, r.EntregadoUtc);
+
+        return Task.FromResult<IReadOnlyList<ReporteMatriculaNoReconocida>>(resultado.ToList());
+    }
+
     public Task AgregarAsync(ReporteAcademico reporte, CancellationToken ct = default)
     {
         Reportes.Add(reporte);
@@ -140,8 +167,17 @@ internal sealed class UnidadTrabajoEnMemoria : IUnidadTrabajoSeguimiento
     public List<EventoIntegracionSaliente> Eventos { get; } = [];
     public int Confirmaciones { get; private set; }
 
+    /// <summary>Número de la decisión (desde 1) cuya transacción falla una vez, como si el proceso se cayera.</summary>
+    public int? FallarEnDecision { get; set; }
+
     public Task ConfirmarDecisionAsync(RegistroDecision registro, IReadOnlyCollection<EventoIntegracionSaliente> eventos, CancellationToken ct = default)
     {
+        if (FallarEnDecision == Decisiones.Count + 1)
+        {
+            FallarEnDecision = null;
+            throw new InvalidOperationException("Caída simulada.");
+        }
+
         Decisiones.Add(registro);
         Eventos.AddRange(eventos);
         Confirmaciones++;
@@ -208,5 +244,70 @@ internal sealed class EvaluacionesEnMemoria(ReferenciasEnMemoria referencias, Re
                 r.Id, r.BecaId, b.ProgramaId, b.PostulanteId, r.Periodo.Valor, r.Origen, r.Tardio, r.EntregadoUtc);
 
         return Task.FromResult<IReadOnlyList<ReportePendienteEvaluacion>>(resultado.ToList());
+    }
+}
+
+/// <summary>Envíos por API en memoria (HU-24.3).</summary>
+internal sealed class LotesEnMemoria : IAlmacenLotes
+{
+    public List<LoteReportes> Lotes { get; } = [];
+
+    public Task<LoteReportes?> ObtenerAsync(Guid universidadId, Guid loteId, CancellationToken ct = default) =>
+        Task.FromResult(Lotes.SingleOrDefault(l => l.UniversidadId == universidadId && l.LoteId == loteId));
+
+    public Task AgregarAsync(LoteReportes lote, CancellationToken ct = default)
+    {
+        Lotes.Add(lote);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<int>> ListarPendientesAsync(Guid universidadId, Guid loteId, int maximo, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<int>>(
+            Filas(universidadId, loteId).Where(f => !f.Completada).Select(f => f.Numero).Order().Take(maximo).ToList());
+
+    public Task<FilaLoteReportes?> ObtenerFilaAsync(Guid universidadId, Guid loteId, int numero, CancellationToken ct = default) =>
+        Task.FromResult(Filas(universidadId, loteId).SingleOrDefault(f => f.Numero == numero));
+
+    public Task<IReadOnlyList<FilaLoteReportes>> ListarResueltasAsync(Guid universidadId, Guid loteId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<FilaLoteReportes>>(
+            Filas(universidadId, loteId).Where(f => f.Completada).OrderBy(f => f.Numero).ToList());
+
+    /// <summary>Simula el rollback de la transacción que cerraba la fila.</summary>
+    public void DeshacerCierre(Guid loteId, int numero) =>
+        typeof(FilaLoteReportes).GetProperty(nameof(FilaLoteReportes.Completada))!
+            .SetValue(Lotes.Single(l => l.LoteId == loteId).Filas.Single(f => f.Numero == numero), false);
+
+    private IEnumerable<FilaLoteReportes> Filas(Guid universidadId, Guid loteId) =>
+        Lotes.Where(l => l.UniversidadId == universidadId && l.LoteId == loteId).SelectMany(l => l.Filas);
+}
+
+/// <summary>Códigos de estudiante en memoria (R40, DDD-23).</summary>
+internal sealed class CodigosEnMemoria : ICodigosEstudiante
+{
+    private readonly Dictionary<(Guid Universidad, Guid Persona), CodigoEstudiante> _codigos = [];
+
+    public void Asignar(Guid universidadId, Guid postulanteId, string codigo) =>
+        _codigos[(universidadId, postulanteId)] = new CodigoEstudiante(codigo);
+
+    public Task<Guid?> ObtenerPersonaAsync(Guid universidadId, string codigoNormalizado, CancellationToken ct = default) =>
+        Task.FromResult(_codigos
+            .Where(c => c.Key.Universidad == universidadId && c.Value.Normalizado == codigoNormalizado)
+            .Select(c => (Guid?)c.Key.Persona)
+            .SingleOrDefault());
+
+    public Task<IReadOnlyDictionary<Guid, string>> ListarPorUniversidadAsync(Guid universidadId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(
+            _codigos.Where(c => c.Key.Universidad == universidadId).ToDictionary(c => c.Key.Persona, c => c.Value.Valor));
+
+    public Task AsignarAsync(
+        Guid universidadId,
+        Guid postulanteId,
+        CodigoEstudiante codigo,
+        Guid asignadoPor,
+        DateTimeOffset asignadoUtc,
+        CancellationToken ct = default)
+    {
+        _codigos[(universidadId, postulanteId)] = codigo;
+        return Task.CompletedTask;
     }
 }

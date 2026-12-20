@@ -79,3 +79,15 @@ public sealed record PeriodoAbiertoV1(
     Guid CalendarioId,
     string CodigoPeriodo,
     DateTimeOffset AbiertoEnUtc);
+
+/// <summary>
+/// Convenio vigente de una universidad aliada (RF-14, HU-14.1), publicado por S2 al registrarla o actualizarla. S5 lo
+/// proyecta para habilitar el envío de reportes por API (RF-24, HU-24.3). <c>ViaDatosAcademicos</c> es <c>API</c> o
+/// <c>MANUAL</c>. No lleva los términos ni el contacto designado. Los consumidores descartan una foto con
+/// <c>ActualizadoEnUtc</c> anterior a la ya proyectada.
+/// </summary>
+public sealed record ConvenioUniversidadActualizadoV1(
+    Guid UniversidadId,
+    string Nombre,
+    string ViaDatosAcademicos,
+    DateTimeOffset ActualizadoEnUtc);

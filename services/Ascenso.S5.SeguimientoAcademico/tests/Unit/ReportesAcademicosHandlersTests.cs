@@ -134,7 +134,7 @@ public sealed class ReportesAcademicosHandlersTests
     [Fact]
     public async Task HU24_2_E3_BecarioDeOtraUniversidad_NoApareceNiSeRegistra()
     {
-        var lista = await new ListarBecariosUniversidadHandler(_referencias, _referencias).Handle(
+        var lista = await new ListarBecariosUniversidadHandler(_referencias, _referencias, new CodigosEnMemoria()).Handle(
             new ListarBecariosUniversidadQuery(Escenario.EnlaceNorte()),
             CancellationToken.None);
         Assert.DoesNotContain(lista, b => b.BecaId == Escenario.BecaPedro.BecaId);

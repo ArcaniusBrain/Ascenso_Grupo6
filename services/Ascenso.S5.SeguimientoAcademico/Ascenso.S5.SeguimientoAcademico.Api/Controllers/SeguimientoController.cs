@@ -1,3 +1,4 @@
+using Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.CodigosEstudiante;
 using Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.Consultas;
 using Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.EvaluacionesCumplimiento;
 using Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.PlazosReporte;
@@ -57,6 +58,33 @@ public sealed class SeguimientoController(ISender sender) : ControllerBase
     public async Task<IActionResult> ListarBecariosUniversidad(CancellationToken ct) =>
         Ok(await sender.Send(new ListarBecariosUniversidadQuery(ResolutorActor.Resolver(this)), ct));
 
+    /// <summary>
+    /// El enlace asigna o corrige el código de estudiante de un becario de su universidad, con el que se reconocen los
+    /// reportes que llegan por API (HU-24.3).
+    /// </summary>
+    [HttpPut("universidad/becarios/{becaId:guid}/codigo-estudiante")]
+    [ProducesResponseType(typeof(CodigoEstudianteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> AsignarCodigoEstudiante(Guid becaId, [FromBody] CodigoEstudianteRequest body, CancellationToken ct) =>
+        Ok(await sender.Send(
+            new AsignarCodigoEstudianteCommand(ResolutorActor.Resolver(this), becaId, body.CodigoEstudiante),
+            ct));
+
+    /// <summary>
+    /// Reportes por API con un estado de matrícula no reconocido: el coordinador ve los de sus programas y el enlace, los
+    /// de su universidad (HU-24.3, ADR-29).
+    /// </summary>
+    [HttpGet("alertas-matricula-no-reconocida")]
+    [ProducesResponseType(typeof(IReadOnlyList<AlertaMatriculaNoReconocidaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ListarAlertasMatricula([FromQuery] string? periodo, CancellationToken ct) =>
+        Ok(await sender.Send(new ListarAlertasMatriculaQuery(ResolutorActor.Resolver(this), periodo), ct));
+
     /// <summary>Alertas de entrega tardía de los programas del coordinador (HU-24.1 E3).</summary>
     [HttpGet("alertas-entrega-tardia")]
     [ProducesResponseType(typeof(IReadOnlyList<AlertaEntregaTardiaDto>), StatusCodes.Status200OK)]
@@ -92,3 +120,6 @@ public sealed class SeguimientoController(ISender sender) : ControllerBase
 
 /// <summary>Cuerpo de <c>POST /api/v1/seguimiento/plazos-reporte</c> (HU-24.1 E7).</summary>
 public sealed record PlazoReporteRequest(Guid ProgramaId, string? CodigoPeriodo, DateOnly? FechaLimite);
+
+/// <summary>Cuerpo de <c>PUT /api/v1/seguimiento/universidad/becarios/{becaId}/codigo-estudiante</c> (HU-24.3).</summary>
+public sealed record CodigoEstudianteRequest(string? CodigoEstudiante);

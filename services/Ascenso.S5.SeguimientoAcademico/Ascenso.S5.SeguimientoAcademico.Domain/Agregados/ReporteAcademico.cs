@@ -13,6 +13,8 @@ namespace Ascenso.S5.SeguimientoAcademico.Domain.Agregados;
 /// </summary>
 public sealed class ReporteAcademico : RaizDeAgregado<Guid>
 {
+    public const int LongitudMaximaEstadoMatricula = 200;
+
     public Guid BecaId { get; private set; }
     public CodigoPeriodo Periodo { get; private set; } = null!;
     public Promedio Promedio { get; private set; } = null!;
@@ -21,7 +23,7 @@ public sealed class ReporteAcademico : RaizDeAgregado<Guid>
     public EstadoMatriculaClasificado Matricula { get; private set; } = null!;
     public OrigenReporte Origen { get; private set; }
 
-    /// <summary>Universidad que registró el reporte; solo para el origen ENLACE_UNIVERSIDAD (HU-24.2).</summary>
+    /// <summary>Universidad que registró el reporte, a mano (HU-24.2) o por API (HU-24.3); nula si lo entregó el becario.</summary>
     public Guid? UniversidadOrigenId { get; private set; }
 
     public Guid AutorId { get; private set; }
@@ -103,12 +105,17 @@ public sealed class ReporteAcademico : RaizDeAgregado<Guid>
             throw new ExcepcionDeDominio(MensajesSeguimiento.DatosIncompletos, "REPORTE_DATOS_INCOMPLETOS");
         }
 
+        if (estadoMatricula.Length > LongitudMaximaEstadoMatricula)
+        {
+            throw new ExcepcionDeDominio(MensajesSeguimiento.EstadoMatriculaDemasiadoLargo, "ESTADO_MATRICULA_INVALIDO");
+        }
+
         if (materiasAprobadas < 0 || materiasReprobadas < 0)
         {
             throw new ExcepcionDeDominio(MensajesSeguimiento.MateriasNegativas, "MATERIAS_NEGATIVAS");
         }
 
-        if (origen == OrigenReporte.ENLACE_UNIVERSIDAD && (universidadOrigenId is null || universidadOrigenId == Guid.Empty))
+        if (origen != OrigenReporte.BECARIO && (universidadOrigenId is null || universidadOrigenId == Guid.Empty))
         {
             throw new ExcepcionDeDominio(
                 "El reporte registrado por la universidad debe indicar la universidad de origen.",
@@ -136,7 +143,7 @@ public sealed class ReporteAcademico : RaizDeAgregado<Guid>
             new Promedio(promedio.Value),
             materiasAprobadas.Value,
             materiasReprobadas.Value,
-            clasificador.Clasificar(estadoMatricula),
+            clasificador.Clasificar(estadoMatricula, universidadOrigenId),
             origen,
             universidadOrigenId,
             autorId,

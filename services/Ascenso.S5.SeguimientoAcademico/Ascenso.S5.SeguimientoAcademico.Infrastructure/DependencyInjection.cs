@@ -1,6 +1,7 @@
 using Ascenso.Messaging.Outbox;
 using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S5.SeguimientoAcademico.Application.Puertos;
+using Ascenso.S5.SeguimientoAcademico.Domain.Agregados;
 using Ascenso.S5.SeguimientoAcademico.Domain.Repositorios;
 using Ascenso.S5.SeguimientoAcademico.Domain.Servicios;
 using Ascenso.S5.SeguimientoAcademico.Infrastructure.Mensajeria;
@@ -44,7 +45,7 @@ public static class DependencyInjection
         });
 
         services.TryAddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));
-        services.AddSingleton<ClasificadorEstadoMatricula>();
+        services.AddSingleton(new ClasificadorEstadoMatricula(LeerSinonimos(configuration)));
 
         // RF-24: agregados de S5.
         services.AddScoped<IPlazoReporteRepository, PlazoReporteRepositoryEfCore>();
@@ -63,6 +64,16 @@ public static class DependencyInjection
         services.AddScoped<IConsultaPersonas>(sp => sp.GetRequiredService<ReferenciasSeguimientoEfCore>());
         services.AddScoped<IConsultaReportesSeguimiento>(sp => sp.GetRequiredService<ReferenciasSeguimientoEfCore>());
 
+        // HU-24.3: recepción por API, códigos de estudiante y su proceso en segundo plano.
+        services.AddSingleton(new OpcionesLotes(
+            configuration.GetValue<int?>("LotesReportes:MaximoFilas") is { } maximo and > 0
+                ? maximo
+                : OpcionesLotes.MaximoFilasPorDefecto));
+        services.AddScoped<IAlmacenLotes, AlmacenLotesEfCore>();
+        services.AddScoped<ICodigosEstudiante, CodigosEstudianteEfCore>();
+        services.AddScoped<ProcesadorLotesAcademicos>();
+        services.AddHostedService<ConsumidorLotesRabbitMqWorker>();
+
         // Mensajería: Outbox -> RabbitMQ y consumidor Inbox de BecaActivada.v1 y PeriodoMarcadoActual.v1 (ADR-13).
         services.AddOutboxRabbitMqDispatcher<SeguimientoDbContext>(configuration, NombreProductor);
         services.AddScoped<ProyectorReferenciasSeguimiento>();
@@ -70,4 +81,16 @@ public static class DependencyInjection
 
         return services;
     }
+
+    /// <summary>
+    /// Sinónimos del estado de matrícula propios de cada universidad (ADR-29 §3):
+    /// <c>ClasificacionMatricula:Universidades:{universidadId}:{texto} = INSCRITO</c>. Un valor inválido impide arrancar,
+    /// para no clasificar mal en silencio.
+    /// </summary>
+    private static Dictionary<Guid, IReadOnlyDictionary<string, EstadoMatricula>> LeerSinonimos(IConfiguration configuration) =>
+        configuration.GetSection("ClasificacionMatricula:Universidades").GetChildren().ToDictionary(
+            universidad => Guid.Parse(universidad.Key),
+            universidad => (IReadOnlyDictionary<string, EstadoMatricula>)universidad.GetChildren().ToDictionary(
+                sinonimo => sinonimo.Key,
+                sinonimo => Enum.Parse<EstadoMatricula>(sinonimo.Value ?? string.Empty)));
 }

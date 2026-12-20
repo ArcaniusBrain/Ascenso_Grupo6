@@ -1,4 +1,5 @@
 using Ascenso.S5.SeguimientoAcademico.Domain.Agregados;
+using Ascenso.SharedKernel.ValueObjects;
 
 namespace Ascenso.S5.SeguimientoAcademico.Domain.Repositorios;
 
@@ -11,6 +12,9 @@ public interface IReporteAcademicoRepository
     Task<ReporteAcademico?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default);
 
     Task<IReadOnlyList<ReporteAcademico>> ListarPorBecaAsync(Guid becaId, CancellationToken ct = default);
+
+    /// <summary>Indica si la beca ya tiene un reporte recibido por API para el periodo (HU-24.3 FA-5).</summary>
+    Task<bool> ExisteDeApiAsync(Guid becaId, CodigoPeriodo periodo, CancellationToken ct = default);
 
     Task AgregarAsync(ReporteAcademico reporte, CancellationToken ct = default);
 }

@@ -8,7 +8,7 @@
 
 **HU-01.2:** S3 usa réplica de eventos para vista preliminar, pero antes de recibir postulación hace confirmación autoritativa interna S4 (clave cédula + periodo); si S4 no responde, falla de forma segura.
 
-**Universidades:** Keycloak emite tokens de client_credentials, un cliente por universidad. `codigoEstudiante` pertenece a la universidad y el ACL resuelve `becaId` interno; no se confía solo en `universidadId` de la URL.
+**Universidades:** Keycloak emite tokens de client_credentials, un cliente por universidad. `codigoEstudiante` pertenece a la universidad y el ACL de S5 lo resuelve a la persona; no se confía solo en `universidadId` de la URL. S5 verifica firma (RS256), emisor, audiencia `ascenso-api`, vigencia, permiso `universidad.reportes.crear` y la claim `universidad_id`, que debe coincidir con la URL. En esas rutas no se leen las cabeceras `X-Actor-*` (HU-24.3).
 
 **Pruebas diseñadas:** (a) JWT de postulante sobre internal = 401/403; (b) liberar reserva sin scope = 403; (c) dos ofertas mismo par postulación/ciclo = una sola; (d) OTP replay = denegado; (e) réplica académica/costos vencida = rechazo seguro; (f) compensación repetida = sin doble liberación. Sin código, aún no se han ejecutado.
 

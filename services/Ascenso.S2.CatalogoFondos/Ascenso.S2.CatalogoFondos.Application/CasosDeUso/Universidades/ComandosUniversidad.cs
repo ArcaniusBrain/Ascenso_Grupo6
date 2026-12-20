@@ -1,3 +1,4 @@
+using Ascenso.Contracts.Eventos;
 using Ascenso.S2.CatalogoFondos.Application.Puertos;
 using Ascenso.S2.CatalogoFondos.Domain.Agregados;
 using Ascenso.S2.CatalogoFondos.Domain.Repositorios;
@@ -14,20 +15,54 @@ public sealed record RegistrarUniversidadAliadaCommand(
     ViaDatosAcademicos ViaDatosAcademicos,
     ContactoDesignadoDto? ContactoDesignado) : IRequest<UniversidadResumenDto>;
 
+/// <summary>
+/// Publica el convenio vigente en el Outbox, en la misma transacción que la universidad. S5 lo usa para habilitar el
+/// envío de reportes por API (RF-24, HU-24.3). No incluye los términos ni el contacto designado.
+/// </summary>
+internal static class PublicacionConvenioUniversidad
+{
+    public const string NombreEventoIntegracion = "ConvenioUniversidadActualizado.v1";
+
+    public static Task RegistrarAsync(
+        IEscritorOutboxCatalogo outbox,
+        UniversidadAliada universidad,
+        DateTimeOffset ahoraUtc,
+        CancellationToken ct)
+    {
+        var correlationId = Guid.NewGuid();
+        return outbox.RegistrarEventoAsync(
+            Guid.NewGuid(),
+            NombreEventoIntegracion,
+            schemaVersion: 1,
+            new ConvenioUniversidadActualizadoV1(
+                universidad.Id,
+                universidad.Nombre,
+                universidad.Convenio.Via.ToString(),
+                ahoraUtc),
+            correlationId: correlationId,
+            causationId: correlationId,
+            occurredAtUtc: ahoraUtc,
+            ct: ct);
+    }
+}
+
 public sealed class RegistrarUniversidadAliadaHandler
     : IRequestHandler<RegistrarUniversidadAliadaCommand, UniversidadResumenDto>
 {
     private readonly IUniversidadAliadaRepository _universidadRepo;
     private readonly IUnidadTrabajoCatalogo _unidadTrabajo;
+    private readonly IEscritorOutboxCatalogo _outbox;
     private readonly IRelojNegocio _reloj;
 
     public RegistrarUniversidadAliadaHandler(
         IUniversidadAliadaRepository universidadRepo,
         IUnidadTrabajoCatalogo unidadTrabajo,
+        IEscritorOutboxCatalogo outbox,
         IRelojNegocio reloj)
     {
         _universidadRepo = universidadRepo;
         _unidadTrabajo = unidadTrabajo;
+        _outbox = outbox;
         _reloj = reloj;
     }
 
@@ -44,12 +79,13 @@ public sealed class RegistrarUniversidadAliadaHandler
                 request.ContactoDesignado.Correo,
                 request.ContactoDesignado.Telefono);
 
+        var ahoraUtc = _reloj.AhoraUtc;
         var universidad = UniversidadAliada.Crear(
             request.Nombre,
             request.TerminosConvenio,
             request.ViaDatosAcademicos,
             contacto,
-            _reloj.AhoraUtc);
+            ahoraUtc);
 
         if (await _universidadRepo.ExisteNombreNormalizadoAsync(universidad.NombreNormalizado, null, cancellationToken))
         {
@@ -59,6 +95,7 @@ public sealed class RegistrarUniversidadAliadaHandler
         }
 
         await _universidadRepo.AgregarAsync(universidad, cancellationToken);
+        await PublicacionConvenioUniversidad.RegistrarAsync(_outbox, universidad, ahoraUtc, cancellationToken);
         await _unidadTrabajo.GuardarCambiosAsync(cancellationToken);
 
         return MapearResumen(universidad);
@@ -90,13 +127,19 @@ public sealed class ActualizarConvenioUniversidadHandler
 {
     private readonly IUniversidadAliadaRepository _universidadRepo;
     private readonly IUnidadTrabajoCatalogo _unidadTrabajo;
+    private readonly IEscritorOutboxCatalogo _outbox;
+    private readonly IRelojNegocio _reloj;
 
     public ActualizarConvenioUniversidadHandler(
         IUniversidadAliadaRepository universidadRepo,
-        IUnidadTrabajoCatalogo unidadTrabajo)
+        IUnidadTrabajoCatalogo unidadTrabajo,
+        IEscritorOutboxCatalogo outbox,
+        IRelojNegocio reloj)
     {
         _universidadRepo = universidadRepo;
         _unidadTrabajo = unidadTrabajo;
+        _outbox = outbox;
+        _reloj = reloj;
     }
 
     public async Task<UniversidadResumenDto> Handle(
@@ -130,6 +173,7 @@ public sealed class ActualizarConvenioUniversidadHandler
             request.ViaDatosAcademicos,
             contacto);
 
+        await PublicacionConvenioUniversidad.RegistrarAsync(_outbox, universidad, _reloj.AhoraUtc, cancellationToken);
         await _unidadTrabajo.GuardarCambiosAsync(cancellationToken);
 
         return RegistrarUniversidadAliadaHandler.MapearResumen(universidad);

@@ -8,9 +8,11 @@ namespace Ascenso.S5.SeguimientoAcademico.Domain.Servicios;
 /// Servicio de dominio que clasifica el estado de matrícula en texto libre (ADR-29 §3, C10, R37/A7).
 /// Normaliza sin distinguir mayúsculas, acentos ni espacios y aplica el diccionario por defecto del ADR-29.
 /// Lo que no coincide queda como <see cref="EstadoMatricula.NO_RECONOCIDO"/> sin rechazar el reporte (ADR-29 §4).
-/// El diccionario configurable por universidad llega con HU-24.3.
+/// Los sinónimos propios de una universidad (HU-24.3) tienen prioridad sobre el diccionario general y solo se aplican
+/// a los reportes de esa universidad.
 /// </summary>
-public sealed class ClasificadorEstadoMatricula
+public sealed class ClasificadorEstadoMatricula(
+    IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, EstadoMatricula>>? sinonimosPorUniversidad = null)
 {
     private static readonly IReadOnlyDictionary<string, EstadoMatricula> DiccionarioPorDefecto =
         new Dictionary<string, EstadoMatricula>(StringComparer.Ordinal)
@@ -29,12 +31,27 @@ public sealed class ClasificadorEstadoMatricula
             ["graduado"] = EstadoMatricula.EGRESADO
         };
 
-    public EstadoMatriculaClasificado Clasificar(string textoOriginal)
+    private readonly Dictionary<Guid, Dictionary<string, EstadoMatricula>> _sinonimos =
+        (sinonimosPorUniversidad ?? new Dictionary<Guid, IReadOnlyDictionary<string, EstadoMatricula>>())
+        .ToDictionary(
+            u => u.Key,
+            u => u.Value.ToDictionary(s => Normalizar(s.Key), s => s.Value, StringComparer.Ordinal));
+
+    public EstadoMatriculaClasificado Clasificar(string textoOriginal, Guid? universidadId = null)
     {
         var clave = Normalizar(textoOriginal);
-        var clasificacion = DiccionarioPorDefecto.TryGetValue(clave, out var valor)
-            ? valor
-            : EstadoMatricula.NO_RECONOCIDO;
+        EstadoMatricula clasificacion;
+
+        if (universidadId is { } universidad
+            && _sinonimos.TryGetValue(universidad, out var propios)
+            && propios.TryGetValue(clave, out var propio))
+        {
+            clasificacion = propio;
+        }
+        else if (!DiccionarioPorDefecto.TryGetValue(clave, out clasificacion))
+        {
+            clasificacion = EstadoMatricula.NO_RECONOCIDO;
+        }
 
         return new EstadoMatriculaClasificado(textoOriginal, clasificacion);
     }

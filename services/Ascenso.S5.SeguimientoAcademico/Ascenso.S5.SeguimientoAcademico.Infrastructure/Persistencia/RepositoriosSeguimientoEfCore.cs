@@ -3,6 +3,7 @@ using Ascenso.Contracts;
 using Ascenso.Messaging.Outbox;
 using Ascenso.S5.SeguimientoAcademico.Application.Puertos;
 using Ascenso.S5.SeguimientoAcademico.Domain.Agregados;
+using Ascenso.S5.SeguimientoAcademico.Domain.Recepcion;
 using Ascenso.S5.SeguimientoAcademico.Domain.Repositorios;
 using Ascenso.SharedKernel.Trazabilidad;
 using Ascenso.SharedKernel.ValueObjects;
@@ -31,6 +32,10 @@ public sealed class ReporteAcademicoRepositoryEfCore(SeguimientoDbContext db) : 
     public async Task<IReadOnlyList<ReporteAcademico>> ListarPorBecaAsync(Guid becaId, CancellationToken ct = default) =>
         await db.ReportesAcademicos.AsNoTracking().Where(r => r.BecaId == becaId).ToListAsync(ct);
 
+    public Task<bool> ExisteDeApiAsync(Guid becaId, CodigoPeriodo periodo, CancellationToken ct = default) =>
+        db.ReportesAcademicos.AsNoTracking()
+            .AnyAsync(r => r.BecaId == becaId && r.Periodo == periodo && r.Origen == OrigenReporte.API_UNIVERSIDAD, ct);
+
     public async Task AgregarAsync(ReporteAcademico reporte, CancellationToken ct = default) =>
         await db.ReportesAcademicos.AddAsync(reporte, ct);
 }
@@ -54,6 +59,15 @@ public sealed class ReferenciasSeguimientoEfCore(SeguimientoDbContext db)
 
     public async Task<IReadOnlyList<ReferenciaBeca>> ListarPorUniversidadAsync(Guid universidadId, CancellationToken ct = default) =>
         (await db.ReferenciasBecas.AsNoTracking().Where(b => b.UniversidadId == universidadId).ToListAsync(ct))
+            .Select(Mapear).ToList();
+
+    public async Task<IReadOnlyList<ReferenciaBeca>> ListarPorPersonaYUniversidadAsync(
+        Guid postulanteId,
+        Guid universidadId,
+        CancellationToken ct = default) =>
+        (await db.ReferenciasBecas.AsNoTracking()
+            .Where(b => b.PostulanteId == postulanteId && b.UniversidadId == universidadId)
+            .ToListAsync(ct))
             .Select(Mapear).ToList();
 
     public async Task<IReadOnlyList<string>> ListarAsync(CancellationToken ct = default) =>
@@ -131,6 +145,46 @@ public sealed class ReferenciasSeguimientoEfCore(SeguimientoDbContext db)
                 x.Beca.ProgramaId,
                 x.Beca.PostulanteId,
                 x.Reporte.Periodo.Valor,
+                x.Reporte.EntregadoUtc))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ReporteMatriculaNoReconocida>> ListarMatriculaNoReconocidaAsync(
+        IReadOnlyCollection<Guid>? programaIds,
+        Guid? universidadId,
+        string? codigoPeriodo,
+        CancellationToken ct = default)
+    {
+        // Sin ningún alcance no se devuelve nada (fail closed).
+        if (universidadId is null && programaIds is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        var consulta =
+            from r in db.ReportesAcademicos.AsNoTracking()
+            join b in db.ReferenciasBecas.AsNoTracking() on r.BecaId equals b.BecaId
+            where r.Origen == OrigenReporte.API_UNIVERSIDAD && r.Matricula.Clasificacion == EstadoMatricula.NO_RECONOCIDO
+            select new { Reporte = r, Beca = b };
+
+        consulta = universidadId is { } universidad
+            ? consulta.Where(x => x.Reporte.UniversidadOrigenId == universidad)
+            : consulta.Where(x => programaIds!.Contains(x.Beca.ProgramaId));
+
+        if (codigoPeriodo is not null)
+        {
+            var periodo = new CodigoPeriodo(codigoPeriodo);
+            consulta = consulta.Where(x => x.Reporte.Periodo == periodo);
+        }
+
+        return (await consulta.ToListAsync(ct))
+            .Select(x => new ReporteMatriculaNoReconocida(
+                x.Reporte.Id,
+                x.Reporte.BecaId,
+                x.Beca.ProgramaId,
+                x.Beca.PostulanteId,
+                x.Reporte.Periodo.Valor,
+                x.Reporte.Matricula.TextoOriginal,
                 x.Reporte.EntregadoUtc))
             .ToList();
     }
@@ -230,6 +284,10 @@ public sealed class UnidadTrabajoSeguimientoEfCore(SeguimientoDbContext db) : IU
             .Where(e => e.State == EntityState.Added)
             .Select(e => (Guid?)e.Entity.ReporteId)
             .FirstOrDefault();
+        var reporteApi = db.ChangeTracker.Entries<ReporteAcademico>()
+            .Where(e => e.State == EntityState.Added && e.Entity.Origen == OrigenReporte.API_UNIVERSIDAD)
+            .Select(e => e.Entity)
+            .FirstOrDefault();
 
         try
         {
@@ -251,11 +309,37 @@ public sealed class UnidadTrabajoSeguimientoEfCore(SeguimientoDbContext db) : IU
 
             throw;
         }
+        catch (DbUpdateConcurrencyException) when (reporteApi is not null)
+        {
+            // Otro proceso resolvió la misma fila del envío.
+            throw new ExcepcionReporteApiDuplicado();
+        }
+        catch (ExcepcionPersistenciaDecision ex) when (reporteApi is not null && ex.CausaTecnica is DbUpdateException)
+        {
+            // Índice único parcial: otro proceso registró por API la misma beca y periodo (HU-24.3 FA-5).
+            if (await db.ReportesAcademicos.AsNoTracking().AnyAsync(
+                r => r.BecaId == reporteApi.BecaId
+                    && r.Periodo == reporteApi.Periodo
+                    && r.Origen == OrigenReporte.API_UNIVERSIDAD,
+                ct))
+            {
+                throw new ExcepcionReporteApiDuplicado();
+            }
+
+            throw;
+        }
     }
 
     public async Task ConfirmarAsync(IReadOnlyCollection<EventoIntegracionSaliente> eventos, CancellationToken ct = default)
     {
         var agregaPlazo = db.ChangeTracker.Entries<PlazoReporte>().Any(e => e.State == EntityState.Added);
+        var lote = db.ChangeTracker.Entries<LoteReportes>()
+            .Where(e => e.State == EntityState.Added)
+            .Select(e => e.Entity)
+            .FirstOrDefault();
+        var cambiaCodigo = db.ChangeTracker.Entries<CodigoEstudianteAsignado>()
+            .Any(e => e.State is EntityState.Added or EntityState.Modified);
+        var cierraFila = db.ChangeTracker.Entries<FilaLoteReportes>().Any(e => e.State == EntityState.Modified);
         var transaccionPropia = db.Database.IsRelational() && db.Database.CurrentTransaction is null;
         await using var transaccion = transaccionPropia ? await db.Database.BeginTransactionAsync(ct) : null;
 
@@ -280,7 +364,7 @@ public sealed class UnidadTrabajoSeguimientoEfCore(SeguimientoDbContext db) : IU
             db.ChangeTracker.Clear();
             throw new ExcepcionPlazoDuplicado(ex);
         }
-        catch
+        catch (Exception ex)
         {
             if (transaccion is not null)
             {
@@ -288,6 +372,28 @@ public sealed class UnidadTrabajoSeguimientoEfCore(SeguimientoDbContext db) : IU
             }
 
             db.ChangeTracker.Clear();
+
+            if (cierraFila && ex is DbUpdateConcurrencyException)
+            {
+                // Otro proceso resolvió la misma fila del envío: se vuelve a leer (HU-24.3).
+                throw new ExcepcionReporteApiDuplicado();
+            }
+
+            if (ex is DbUpdateException and not DbUpdateConcurrencyException)
+            {
+                // Índices únicos: otra solicitud guardó el mismo envío o el mismo código al mismo tiempo.
+                if (lote is not null && await db.LotesReportes.AsNoTracking()
+                    .AnyAsync(l => l.UniversidadId == lote.UniversidadId && l.LoteId == lote.LoteId, ct))
+                {
+                    throw new ExcepcionLoteDuplicado();
+                }
+
+                if (cambiaCodigo)
+                {
+                    throw new ExcepcionCodigoEnUso();
+                }
+            }
+
             throw;
         }
     }

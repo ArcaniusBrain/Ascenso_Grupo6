@@ -7,7 +7,12 @@ using MediatR;
 namespace Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.Consultas;
 
 /// <summary>Beca ofrecida para entregar o registrar el reporte académico.</summary>
-public sealed record BecaSeguimientoDto(Guid BecaId, Guid ProgramaId, string CodigoPeriodo, string? NombreBecario);
+public sealed record BecaSeguimientoDto(
+    Guid BecaId,
+    Guid ProgramaId,
+    string CodigoPeriodo,
+    string? NombreBecario,
+    string? CodigoEstudiante = null);
 
 /// <summary>Reporte académico de una beca (lectura).</summary>
 public sealed record ReporteAcademicoDto(
@@ -66,7 +71,10 @@ public sealed class ListarMisBecasHandler(IConsultaBecasSeguimiento becas)
 /// <summary>Becarios de la universidad del enlace: solo los de su universidad (HU-24.2 E3, FA-3).</summary>
 public sealed record ListarBecariosUniversidadQuery(ActorActual? Actor) : IRequest<IReadOnlyList<BecaSeguimientoDto>>;
 
-public sealed class ListarBecariosUniversidadHandler(IConsultaBecasSeguimiento becas, IConsultaPersonas personas)
+public sealed class ListarBecariosUniversidadHandler(
+    IConsultaBecasSeguimiento becas,
+    IConsultaPersonas personas,
+    ICodigosEstudiante codigos)
     : IRequestHandler<ListarBecariosUniversidadQuery, IReadOnlyList<BecaSeguimientoDto>>
 {
     public async Task<IReadOnlyList<BecaSeguimientoDto>> Handle(ListarBecariosUniversidadQuery request, CancellationToken cancellationToken)
@@ -77,13 +85,15 @@ public sealed class ListarBecariosUniversidadHandler(IConsultaBecasSeguimiento b
         var nombres = await personas.ObtenerNombresAsync(
             deLaUniversidad.Select(b => b.PostulanteId).Distinct().ToList(),
             cancellationToken);
+        var codigosEstudiante = await codigos.ListarPorUniversidadAsync(universidadId, cancellationToken);
 
         return deLaUniversidad
             .Select(b => new BecaSeguimientoDto(
                 b.BecaId,
                 b.ProgramaId,
                 b.CodigoPeriodo,
-                nombres.TryGetValue(b.PostulanteId, out var nombre) ? nombre : null))
+                nombres.TryGetValue(b.PostulanteId, out var nombre) ? nombre : null,
+                codigosEstudiante.TryGetValue(b.PostulanteId, out var codigo) ? codigo : null))
             .ToList();
     }
 }
@@ -130,10 +140,13 @@ public sealed class ListarReportesBecaHandler(
             .ToList();
     }
 
-    /// <summary>HU-24.2 E1: el reporte del enlace muestra como origen el nombre de la universidad.</summary>
+    /// <summary>
+    /// El reporte de la universidad muestra su nombre (HU-24.2 E1) y, si llegó por API, que vino por la integración
+    /// (HU-24.3 E1).
+    /// </summary>
     private static string DescribirOrigen(ReporteAcademico reporte, IReadOnlyDictionary<Guid, string> nombresUniversidad) =>
         reporte.UniversidadOrigenId is { } universidad && nombresUniversidad.TryGetValue(universidad, out var nombre)
-            ? nombre
+            ? reporte.Origen == OrigenReporte.API_UNIVERSIDAD ? $"{nombre} (integración)" : nombre
             : reporte.Origen == OrigenReporte.BECARIO ? DescripcionOrigenBecario : reporte.Origen.ToString();
 }
 
