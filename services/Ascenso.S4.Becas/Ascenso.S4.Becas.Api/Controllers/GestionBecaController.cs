@@ -14,6 +14,17 @@ namespace Ascenso.S4.Becas.Api.Controllers;
 [Route("api/v1/becas/{becaId:guid}")]
 public sealed class GestionBecaController(ISender sender) : ControllerBase
 {
+    /// <summary>
+    /// Resumen de la beca (HU-17.2, HU-18.1, HU-21.1): titular por cédula (rol BECARIO o POSTULANTE), coordinador del
+    /// programa, Dirección y Finanzas. Para cualquier otra persona responde 404, igual que una beca inexistente.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(ResumenBecaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Resumen(Guid becaId, CancellationToken ct) =>
+        Ok(await sender.Send(new ConsultarResumenBecaQuery(ActorHttpHelper.Resolver(Request, User), becaId), ct));
+
     [HttpPost("suspender")]
     [ProducesResponseType(typeof(OperacionBecaConfirmada), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]

@@ -9,6 +9,21 @@ public interface IReferenciaPersonasBeca
     Task<string?> ObtenerCedulaAsync(Guid personaId, CancellationToken ct = default);
 }
 
+/// <summary>
+/// Nombres y cédula del resumen de la beca, leídos de las proyecciones locales de S4 (programas y personas, ADR-05).
+/// Cada dato es nulo si la proyección todavía no lo tiene.
+/// </summary>
+public sealed record ReferenciasResumenBecaDto(
+    string? NombrePrograma,
+    string? NombreTitular,
+    string? CedulaTitular);
+
+/// <summary>Consulta las proyecciones locales que necesita el resumen de la beca (design §5).</summary>
+public interface IConsultaReferenciasResumenBeca
+{
+    Task<ReferenciasResumenBecaDto> ObtenerAsync(Guid programaId, Guid postulanteId, CancellationToken ct = default);
+}
+
 /// <summary>Evento de integración que se escribe en el Outbox junto con el cambio del agregado (ADR-13).</summary>
 public sealed record EventoIntegracionSaliente(
     string EventType,
