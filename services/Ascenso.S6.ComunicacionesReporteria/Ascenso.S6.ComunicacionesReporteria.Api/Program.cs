@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Ascenso.S6.ComunicacionesReporteria.Api.Workers;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Consentimientos;
+using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.EstadoFinanciero;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.LineaTiempo;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.ReporteInstitucional;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.ReportesImpacto;
@@ -25,6 +26,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddComunicacionesReporteriaService(builder.Configuration);
 builder.Services.AddHostedService<ProcesadorReportesImpactoWorker>();
 builder.Services.AddHostedService<ProcesadorReportesInstitucionalesWorker>();
+builder.Services.AddHostedService<ProcesadorExportacionesFinancierasWorker>();
 
 var app = builder.Build();
 
@@ -259,6 +261,73 @@ app.MapGet("/api/v1/reportes/institucional/{solicitudId:guid}", async (
     return Results.Ok(await mediator.Send(new ObtenerReporteInstitucionalQuery(actor, solicitudId), ct));
 });
 
+// ── Estado financiero por programa y exportación asíncrona (RF-23 · HU-23.1) ──
+app.MapGet("/api/v1/reportes/financiero/programas/{programaId:guid}", async (
+    Guid programaId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    return Results.Ok(await mediator.Send(new ConsultarEstadoFinancieroQuery(actor, programaId), ct));
+});
+
+app.MapPost("/api/v1/reportes/financiero/programas/{programaId:guid}/exportaciones", async (
+    Guid programaId,
+    HttpContext http,
+    SolicitarExportacionFinancieraRequest? body,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var exportacion = await mediator.Send(
+        new SolicitarExportacionEstadoFinancieroCommand(actor, programaId, body?.SnapshotId, body?.Formato),
+        ct);
+
+    return Results.Accepted($"/api/v1/reportes/financiero/exportaciones/{exportacion.ExportacionId}", exportacion);
+});
+
+app.MapGet("/api/v1/reportes/financiero/exportaciones/{exportacionId:guid}", async (
+    Guid exportacionId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    return Results.Ok(await mediator.Send(new ConsultarExportacionEstadoFinancieroQuery(actor, exportacionId), ct));
+});
+
+app.MapGet("/api/v1/reportes/financiero/exportaciones/{exportacionId:guid}/archivo", async (
+    Guid exportacionId,
+    HttpContext http,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actor = ResolverActor(http);
+    if (actor is null)
+    {
+        return NoAutenticado(http);
+    }
+
+    var archivo = await mediator.Send(new DescargarArchivoExportacionFinancieraQuery(actor, exportacionId), ct);
+    return Results.File(archivo.Contenido, archivo.ContentType, archivo.NombreArchivo);
+});
+
 app.Run();
 
 static IResult NoAutenticado(HttpContext http) =>
@@ -315,7 +384,10 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         "ACCESO_DENEGADO_CONSENTIMIENTO" or "ACCESO_DENEGADO_REPORTES" or "ACCESO_DENEGADO_LINEA_TIEMPO"
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
         "PERIODO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO" or "LINEA_TIEMPO_NO_ENCONTRADA" or "PERIODO_INEXISTENTE"
+            or "SNAPSHOT_NO_ENCONTRADO" or "EXPORTACION_NO_ENCONTRADA"
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
+        "EXPORTACION_NO_LISTA"
+            => (StatusCodes.Status409Conflict, "Exportación aún no disponible", ex.Codigo, ex.Message),
         "PAGINACION_INVALIDA"
             => (StatusCodes.Status400BadRequest, "Solicitud inválida", ex.Codigo, ex.Message),
         "LECTURA_NO_DISPONIBLE"
@@ -336,5 +408,10 @@ public sealed record SolicitarReporteImpactoRequest(
 public sealed record SolicitarReporteInstitucionalRequest(
     TipoDesglose Desglose = TipoDesglose.NINGUNO,
     string? Valor = null);
+
+/// <summary>Cuerpo de la solicitud de exportación del estado financiero (RF-23 · HU-23.1).</summary>
+public sealed record SolicitarExportacionFinancieraRequest(
+    Guid? SnapshotId = null,
+    string? Formato = null);
 
 public partial class Program;

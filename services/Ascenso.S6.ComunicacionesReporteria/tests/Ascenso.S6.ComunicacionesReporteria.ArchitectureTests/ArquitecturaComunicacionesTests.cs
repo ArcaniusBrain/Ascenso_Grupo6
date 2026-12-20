@@ -114,6 +114,34 @@ public sealed class ArquitecturaComunicacionesTests
     }
 
     [Fact]
+    public void EstadoFinanciero_Puertos_Y_Casos_De_Uso_No_Dependen_De_EfCore_RabbitMq_Ni_MongoDb()
+    {
+        // RF-23 · HU-23.1: el modelo de lectura estado_financiero se expone solo por puertos de Application.
+        var prohibidas = new[] { "Microsoft.EntityFrameworkCore", "RabbitMQ", "MongoDB", "Npgsql" };
+        var tipos = new[]
+        {
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IConsultaEstadoFinanciero),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IProyeccionEstadoFinanciero),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IRepositorioExportacionesFinancieras),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IAlmacenamientoExportacionFinanciera),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.EstadoFinanciero.ConsultarEstadoFinancieroHandler)
+        };
+
+        foreach (var tipo in tipos)
+        {
+            var dependencias = tipo.GetMethods()
+                .SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType))
+                .Concat(tipo.GetConstructors().SelectMany(c => c.GetParameters().Select(p => p.ParameterType)))
+                .Select(t => t.Namespace ?? string.Empty);
+
+            foreach (var prohibida in prohibidas)
+            {
+                Assert.DoesNotContain(dependencias, n => n.StartsWith(prohibida, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+    }
+
+    [Fact]
     public void Todas_Las_Raices_De_S6_Heredan_RaizDeAgregado_Con_Version_Explicita()
     {
         var raicesEsperadas = new[]

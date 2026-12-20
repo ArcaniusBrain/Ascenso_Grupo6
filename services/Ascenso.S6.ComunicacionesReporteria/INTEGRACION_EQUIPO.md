@@ -82,3 +82,37 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 7 | Migrar más adelante las proyecciones de `RF-33` de PostgreSQL a MongoDB y corregir que su proyector no descuenta `PagoFallido.v1`/`PagoDevuelto.v1` | Jesús (`RF-33`) | Fuera del alcance de este PR; `ADR-07` y la decisión del usuario del 17-dic-2026 fijan MongoDB para las proyecciones de S6. | **Acordado (18-dic-2026, Jesús)** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+---
+
+## `RF-23` · Estado financiero por programa (`generar-reporte-financiero`, `HU-23.1`) — Leonel
+
+- **Estado:** implementado en S6 (modelo de lectura CQRS `estado_financiero`, consulta con *snapshot* inmutable y exportación asíncrona). **Sin cambios** en `S1`–`S5`, `Ascenso.Contracts`, `Ascenso.SharedKernel`, `Directory.Packages.props` ni `gateway/` (YARP ya enruta `/api/v1/reportes/{**catch-all}` → `cluster-s6`).
+- **Cola y consumidor:** `s6.estado-financiero` (durable) enlazada a `ascenso.eventos` con los 15 eventos v1 ya existentes: `AporteRegistrado.v1` (S2), `OfertaEmitida.v1`, `OfertaAceptada.v1`, `OfertaRechazada.v1`, `OfertaExpirada.v1`, `BecaActivada.v1`, `BecaSuspendida.v1`, `BecaInactivada.v1`, `BecaRevocada.v1`, `RenovacionSolicitada.v1`, `RenovacionAprobada.v1`, `RenovacionRechazada.v1`, `PagoConfirmado.v1`, `PagoFallido.v1` y `PagoDevuelto.v1` (S4). Se implementa en `Infrastructure/Mensajeria/ConsumidorEstadoFinancieroRabbitMqWorker.cs` y `ProyectorEstadoFinanciero.cs`. Queda inactivo si `RabbitMq:Host` o `LecturaMongo:ConnectionString` están vacíos.
+- **Persistencia (MongoDB, `ADR-07`, `D-14`):** reutiliza `LecturaMongo` (`ascenso_lectura`) con colecciones `ef_aportes`, `ef_ofertas`, `ef_becas`, `ef_renovaciones`, `ef_pagos`, `ef_snapshots`, `ef_exportaciones`, `ef_archivos_exportacion` y `ef_inbox`. Índices creados al arrancar (`InicializadorEstadoFinancieroMongo`). Sin migración EF Core. Idempotente y tolerante a llegada fuera de orden (`SetOnInsert` en estados finales, preservación de `incidencia` y prioridad terminal para `Revocada`).
+- **Rutas públicas** (en `Api/Program.cs`, bajo `/api/v1/reportes/financiero/...`, sin cambios en YARP):
+  - `GET /api/v1/reportes/financiero/programas/{programaId}`: calcula con `CalculadoraEstadoFinanciero`, guarda *snapshot* inmutable (`snapshotId`) en `ef_snapshots` y devuelve cifras + desglose agregado.
+  - `POST /api/v1/reportes/financiero/programas/{programaId}/exportaciones`: recibe `{ snapshotId?, formato? }` (`CSV` UTF-8 con BOM por defecto, o `JSON`). Responde `202 Accepted` y `ProcesadorExportacionesFinancierasWorker` genera el archivo desde ese mismo *snapshot* (`Anexo A`).
+  - `GET /api/v1/reportes/financiero/exportaciones/{exportacionId}`: estado (`PREPARANDO`/`LISTO`/`FALLIDO`) y aviso de disponibilidad.
+  - `GET /api/v1/reportes/financiero/exportaciones/{exportacionId}/archivo`: descarga (`409 EXPORTACION_NO_LISTA` mientras está en curso).
+- **Acceso:** `FINANZAS` y `DIRECCION` únicamente (`403 ACCESO_DENEGADO_REPORTES` para otros roles). `DIRECCION` global; `FINANZAS` global si `X-Actor-Programas` está ausente/vacío y restringido a esos IDs si viene informado (`PoliticaAutorizacionEstadoFinanciero`, provisional por Anexo B #2). Sin MongoDB configurado responde `503 LECTURA_NO_DISPONIBLE`.
+- **Confidencialidad:** solo cifras agregadas y conteos por estado de beca; nunca almacena ni devuelve cédula, ingreso familiar ni datos socioeconómicos (`HU-23.1` Esc. 9).
+
+### Acuerdos y avisos pendientes con el equipo (revisión de PR)
+
+| # | Qué se acuerda o se avisa | Con quién | Zona exacta en código | Estado |
+|---|---|---|---|---|
+| 1 | `S2` hoy **no publica `ProgramaCreado.v1`**: si S6 recibe una consulta para un `programaId` sin eventos proyectados todavía, devuelve las 4 cifras en `0` (`USD`, `sinMovimientos = true`) en vez de `404`. Si S2 decide publicar `ProgramaCreado.v1`, S6 podrá distinguir programa inexistente (`404`) de programa sin movimientos (`200` en `0`). | **Jesús** (dueño de S2) | `services/Ascenso.S2.CatalogoFondos/.../ComandosPrograma.cs` y `S6 Domain/EstadoFinanciero/CalculadoraEstadoFinanciero.cs` | **Pendiente (aviso para PR)** |
+| 2 | Validar paridad de fórmula contable entre `PresupuestoPrograma` (S2) y `CalculadoraEstadoFinanciero` (S6), incluyendo `R27` (`Inactiva` no libera) y `R31/R32` (solo `ExcedeDuracionOriginal == true` suma como renovación pendiente/aprobada adicional). | **Jesús** (S2) | `S2 Domain/Agregados/PresupuestoPrograma.cs` ↔ `S6 Domain/EstadoFinanciero/CalculadoraEstadoFinanciero.cs` | **Pendiente (revisión en PR)** |
+| 3 | Nuevas rutas `/api/v1/reportes/financiero/...`, worker `ProcesadorExportacionesFinancierasWorker`, cola `s6.estado-financiero` y regla provisional de `X-Actor-Programas` para `FINANZAS` (**Anexo B `HU-23.1` #2**). | **Daniel y Diego** (base S6) | `S6 Api/Program.cs`, `S6 Infrastructure/DependencyInjection.cs`, `S6 Application/Puertos/PuertosEstadoFinanciero.cs` | **Pendiente (revisión en PR)** |
+| 4 | Reutilización de `LecturaMongo` (`ascenso_lectura`), consumo de `Renovacion*` (`ExcedeDuracionOriginal`) y `BecaInactivada.v1` sin liberar comprometido (`RF-26`/`RF-27`), y estrategia común de reproyección histórica de eventos anteriores al despliegue (mismo punto que `RF-28`, `RF-34`, `RF-35` y `RF-36`). | **Sebas** (`LecturaMongo`, S4 `RF-26`/`RF-27`) y **Jesús** (`RF-35`) | `S6 Infrastructure/Lectura/EstadoFinanciero/` y `S6 Infrastructure/Mensajeria/ProyectorEstadoFinanciero.cs` | **Pendiente (revisión en PR)** |
+| 5 | **Anexo B `HU-23.1` #3 / P19 + `D3` (Firebase Storage):** exportación provisional en `CSV` (UTF-8 con BOM) y `JSON`, guardada en MongoDB (`ef_archivos_exportacion`) detrás del puerto `IAlmacenamientoExportacionFinanciera`. Cuando se resuelva `D3`, solo se reemplaza ese adaptador sin tocar dominio ni casos de uso. | **Todo el equipo** | `S6 Application/Puertos/PuertosEstadoFinanciero.cs` (`IAlmacenamientoExportacionFinanciera`) y `S6 Infrastructure/Lectura/EstadoFinanciero/ProyeccionEstadoFinancieroMongo.cs` | **Provisional (aviso para PR)** |
+| 6 | **Anexo B `HU-23.1` #4 (desglose por donante):** **no** se exige ni se implementa desglose de aportes por donante en este cambio (solo totales del programa y desglose por estado de becas/ofertas/renovaciones). `AporteRegistradoV1` ya trae `DonanteId`/`NombreDonante` por si el cliente lo pide luego. | **Todo el equipo** | `S6 Domain/EstadoFinanciero/CalculadoraEstadoFinanciero.cs` y `openspec/changes/archive/2026-12-19-generar-reporte-financiero/design.md` | **Provisional (aviso para PR)** |
+
+### Conexiones por compañero
+
+| Compañero | Qué comparte / conecta | Punto exacto en código | Qué queda pendiente |
+|---|---|---|---|
+| **Jesús** (S2) | `AporteRegistrado.v1`, fórmula de `PresupuestoPrograma` y ausencia de `ProgramaCreado.v1` | `ComandosDonante.cs`, `ComandosPrograma.cs`, `PresupuestoPrograma.cs` | Acuerdos #1 y #2. |
+| **Sebas** (S4 / `LecturaMongo`) | `LecturaMongo` (`ascenso_lectura`), eventos `Renovacion*` y `BecaInactivada.v1` | `LecturaMongoDependencyInjection.cs`, `EventosBecasV1.cs` | Acuerdo #4 (reproyección histórica). |
+| **Daniel y Diego** (base S6) | `Program.cs`, `DependencyInjection.cs`, `ResolverActor` y autorización provisional de `FINANZAS` | `Ascenso.S6.ComunicacionesReporteria.Api/Program.cs` | Acuerdo #3. |

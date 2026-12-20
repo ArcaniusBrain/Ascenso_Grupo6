@@ -4314,6 +4314,143 @@ components:
           oneOf:
           - $ref: '#/components/schemas/CifrasConsolidadoInstitucional'
           - type: 'null'
+    FormatoExportacionFinanciera:
+      type: string
+      enum:
+      - CSV
+      - JSON
+      description: Formato del archivo exportado del estado financiero (RF-23, HU-23.1).
+    DesgloseBecasFinancieroDto:
+      type: object
+      required:
+      - activas
+      - suspendidas
+      - inactivas
+      - revocadas
+      - ofertasPendientesCantidad
+      - renovacionesPendientesCantidad
+      properties:
+        activas:
+          type: integer
+        suspendidas:
+          type: integer
+        inactivas:
+          type: integer
+        revocadas:
+          type: integer
+        ofertasPendientesCantidad:
+          type: integer
+        renovacionesPendientesCantidad:
+          type: integer
+    EstadoFinancieroDto:
+      type: object
+      required:
+      - snapshotId
+      - programaId
+      - moneda
+      - presupuestoTotal
+      - comprometido
+      - comprometidoBecas
+      - comprometidoOfertasPendientes
+      - comprometidoRenovacionesPendientes
+      - desembolsado
+      - disponible
+      - desgloseBecas
+      - sinMovimientos
+      - calculadoEnUtc
+      properties:
+        snapshotId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        moneda:
+          type: string
+          example: USD
+        presupuestoTotal:
+          type: number
+        comprometido:
+          type: number
+        comprometidoBecas:
+          type: number
+        comprometidoOfertasPendientes:
+          type: number
+        comprometidoRenovacionesPendientes:
+          type: number
+        desembolsado:
+          type: number
+        disponible:
+          type: number
+        desgloseBecas:
+          $ref: '#/components/schemas/DesgloseBecasFinancieroDto'
+        sinMovimientos:
+          type: boolean
+        calculadoEnUtc:
+          type: string
+          format: date-time
+    SolicitarExportacionFinancieraRequest:
+      type: object
+      properties:
+        snapshotId:
+          oneOf:
+          - $ref: '#/components/schemas/Id'
+          - type: 'null'
+        formato:
+          oneOf:
+          - $ref: '#/components/schemas/FormatoExportacionFinanciera'
+          - type: 'null'
+    ExportacionFinancieraDto:
+      type: object
+      required:
+      - exportacionId
+      - programaId
+      - snapshotId
+      - formato
+      - estado
+      - solicitadoEnUtc
+      properties:
+        exportacionId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        snapshotId:
+          $ref: '#/components/schemas/Id'
+        formato:
+          $ref: '#/components/schemas/FormatoExportacionFinanciera'
+        estado:
+          type: string
+          enum:
+          - PREPARANDO
+          - LISTO
+          - FALLIDO
+        mensaje:
+          type:
+          - string
+          - 'null'
+        nombreArchivo:
+          type:
+          - string
+          - 'null'
+        contentType:
+          type:
+          - string
+          - 'null'
+        tamanoBytes:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        rutaDescarga:
+          type:
+          - string
+          - 'null'
+        solicitadoEnUtc:
+          type: string
+          format: date-time
+        completadoEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
 paths:
   /api/v1/tipos-usuario:
     get:
@@ -9779,6 +9916,216 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '404':
           description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes/financiero/programas/{programaId}:
+    get:
+      tags:
+      - S6
+      summary: Consultar el estado financiero agregado de un programa y guardar snapshot (HU-23.1)
+      description: >-
+        Solo FINANZAS y DIRECCION (DIRECCION global; FINANZAS restringido a X-Actor-Programas cuando viene informado).
+        Persiste un snapshot inmutable para exportación idéntica. Sin MongoDB configurado responde 503 LECTURA_NO_DISPONIBLE.
+      operationId: ConsultarEstadoFinancieroPrograma
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: programaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Estado financiero agregado y snapshotId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoFinancieroDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Lectura MongoDB no configurada (LECTURA_NO_DISPONIBLE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes/financiero/programas/{programaId}/exportaciones:
+    post:
+      tags:
+      - S6
+      summary: Solicitar la exportación asíncrona del estado financiero de un programa (HU-23.1)
+      description: >-
+        Solo FINANZAS y DIRECCION. Si se envía snapshotId, exporta exactamente esa instantánea sin recalcular (Anexo A).
+        Responde 202 Accepted y genera el archivo (CSV UTF-8 con BOM por defecto o JSON) en segundo plano.
+      operationId: SolicitarExportacionEstadoFinanciero
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: programaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitarExportacionFinancieraRequest'
+      responses:
+        '202':
+          description: Exportación en curso en segundo plano
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportacionFinancieraDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Snapshot inexistente o de otro programa (SNAPSHOT_NO_ENCONTRADO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Formato inválido (FORMATO_EXPORTACION_INVALIDO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Lectura MongoDB no configurada (LECTURA_NO_DISPONIBLE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes/financiero/exportaciones/{exportacionId}:
+    get:
+      tags:
+      - S6
+      summary: Consultar el estado de una exportación del estado financiero (HU-23.1)
+      description: Solo FINANZAS y DIRECCION con alcance al programa. PREPARANDO, LISTO o FALLIDO.
+      operationId: ConsultarExportacionEstadoFinanciero
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: exportacionId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Estado y metadatos de la exportación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportacionFinancieraDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Exportación no encontrada (EXPORTACION_NO_ENCONTRADA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Lectura MongoDB no configurada (LECTURA_NO_DISPONIBLE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/reportes/financiero/exportaciones/{exportacionId}/archivo:
+    get:
+      tags:
+      - S6
+      summary: Descargar el archivo generado de una exportación del estado financiero (HU-23.1)
+      description: Solo FINANZAS y DIRECCION con alcance al programa. Responde 409 EXPORTACION_NO_LISTA si aún no finaliza.
+      operationId: DescargarArchivoExportacionFinanciera
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: exportacionId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Archivo CSV (UTF-8 con BOM) o JSON
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Exportación o archivo no encontrado (EXPORTACION_NO_ENCONTRADA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Exportación aún en curso (EXPORTACION_NO_LISTA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Lectura MongoDB no configurada (LECTURA_NO_DISPONIBLE)
           content:
             application/problem+json:
               schema:

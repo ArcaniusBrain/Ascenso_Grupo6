@@ -1,25 +1,25 @@
-﻿Evento de negocio,Publica,Interesados,Consecuencia,Precaución
+Evento de negocio,Publica,Interesados,Consecuencia,Precaución
 UsuarioRegistrado,S1,"S3, S6","Crear Postulante idempotente por UsuarioId (DDD-11), bienvenida","S1 es fuente de verdad de cédula única (R1); sin credenciales ni PII sensible innecesaria"
 ProgramaCreado,S2,S2,"Crear presupuesto, auditado",Interno/Integración versionado
-AporteRegistrado,S2,"S2, S6","Registrar aporte en presupuesto, reportería",Idempotente
+AporteRegistrado,S2,"S2, S6","Registrar aporte en presupuesto, reportería y estado financiero (RF-23)",Idempotente
 CicloPublicado,S3,"S2, S6",Registrar cupo de ciclo y visibilidad,Idempotente
 PeriodoEvaluacionAbierto,S3,"S2, S6","Congelar rúbrica, enviar aviso",Evitar duplicidad
 PostulacionRecibida,S3,S6,"Notificación, panel y ci_postulaciones del reporte institucional con universidad y carrera de la copia del perfil (HU-34.1)",Sin PII excesiva: sin cédula ni datos socioeconómicos
 DocumentosCompletados,S3,S3,Verificación en segundo plano,Interno
 PostulacionConsolidada,S3,S6,Proyección ranking,No decidir selección desde read DB
-OfertaEmitida,S4,"S2, S3, S6","Vincular reserva, postulación y correo",Clave ofertaId
-OfertaAceptada,S4,"S2, S3, S6","Confirmar otorgamiento, beca y avisos",D-3 ya persistió ambas raíces S4
-OfertaRechazada / OfertaExpirada,S4,"S2, S3, S6","Liberar reserva, retirar, sugerir espera",Compensar de manera idempotente
+OfertaEmitida,S4,"S2, S3, S6","Vincular reserva, postulación, correo y comprometido en estado financiero (RF-23)",Clave ofertaId
+OfertaAceptada,S4,"S2, S3, S6","Confirmar otorgamiento, beca, avisos y estado financiero (RF-23)",D-3 ya persistió ambas raíces S4
+OfertaRechazada / OfertaExpirada,S4,"S2, S3, S6","Liberar reserva, retirar, sugerir espera y liberar comprometido en estado financiero (RF-23)",Compensar de manera idempotente
 BecaActivada / BecaSuspendida,S4,"S3, S5, S6","Proyección de estado en S3 (informativa), avisos e indicadores; BecaActivada también al reanudar (HU-21.2) y con UniversidadId opcional para la referencia de becas de S5 (HU-24.2); BecaSuspendida con Motivo y AccionRequerida opcionales (HU-21.1); BecaSuspendida con TipoSuspension PAUSA y Motivo Pausa al aprobar una pausa y BecaActivada al reactivarla (RF-27, HU-27.1, HU-27.2)","HU-01.2 siempre valida por consulta síncrona S3->S4 (fail closed)"
 RevisionSuspensionAlcanzada,S4,S6,"Aviso al coordinador del programa al llegar (UTC-4) la fecha de revisión de una suspensión vigente (HU-21.3) o el vencimiento de una pausa (HU-27.2); TipoSuspension opcional SUSPENSION o PAUSA","Un aviso por suspensión o pausa (idempotente); no cambia el estado de la beca ni registra decisión"
 BecaRevocada,S4,"S2, S3, S4, S6","Liberación eventual segura en S2, proyección en S3, exclusión del doble beneficio en S4, audit",No sobreliberar fondos
-RenovacionSolicitada,S4,"S2, S6","Vincular la reserva solo si trae ReservaId (renovación que excede la duración original); aviso al coordinador (RF-29)","Monto del último tramo fijado al enviar (R31); dentro de la duración original no hay reserva nueva (R32)"
+RenovacionSolicitada,S4,"S2, S6","Vincular la reserva solo si trae ReservaId (renovación que excede la duración original); aviso al coordinador (RF-29); comprometido en estado financiero (RF-23)","Monto del último tramo fijado al enviar (R31); dentro de la duración original no hay reserva nueva (R32)"
 BecaInactivada,S4,"S3, S4, S6","Proyección de estado en S3 e indicadores en S6; S4 excluye la beca del doble beneficio (C3). Se publica al cerrar la ventana de renovación (RF-26, R38) con Motivo = NO_RENOVADA y al vencer una pausa sin reactivarse con Motivo = PAUSA_VENCIDA (RF-27, HU-27.2)",R27 cupo/presupuesto se conservan; no cuenta como activa (S6)
-PagoConfirmado / PagoFallido / PagoDevuelto,S4,"S2, S6",Registrar desembolso y estado,No duplicar ni reescribir pago previo
+PagoConfirmado / PagoFallido / PagoDevuelto,S4,"S2, S6","Registrar desembolso y estado; estado financiero (RF-23) excluye fallidos y devueltos",No duplicar ni reescribir pago previo
 ReporteAcademicoRegistrado,S5,"S5, S6","Evaluar cumplimiento, indicador",Proveniencia API/manual
 CumplimientoEvaluado,S5,"S4, S6","S4 proyecta la última evaluación de cada beca para aprobar la renovación (RF-26, HU-26.2); S6 opcional para el panel","Se publica en toda evaluación (CUMPLE o NO_CUMPLE); no reemplaza a IncumplimientoDetectado"
-RenovacionAprobada,S4,"S2, S6","Confirmar la reserva solo si trae ReservaId; aviso al becario (HU-29.1)","Sin justificación del coordinador; dentro de la duración original no hay reserva propia"
-RenovacionRechazada,S4,"S2, S6","Liberar la reserva como respaldo solo si trae ReservaId; aviso al becario (HU-29.1)","Sin justificación del coordinador; liberación idempotente"
+RenovacionAprobada,S4,"S2, S6","Confirmar la reserva solo si trae ReservaId; aviso al becario (HU-29.1); otorgado en estado financiero (RF-23)","Sin justificación del coordinador; dentro de la duración original no hay reserva propia"
+RenovacionRechazada,S4,"S2, S6","Liberar la reserva como respaldo solo si trae ReservaId; aviso al becario (HU-29.1); liberar comprometido en estado financiero (RF-23)","Sin justificación del coordinador; liberación idempotente"
 IncumplimientoDetectado,S5,"S4, S6","Coordinador decide consecuencia; S5 lo publica al registrar una evaluación ""No cumple"" (RF-25 / HU-25.1), junto con el RegistroDecision CUMPLIMIENTO_EVALUADO; S4 lo proyecta como caso pendiente de consecuencia (HU-25.2)",No revocar sin decisión autorizada; no cambia por sí solo el estado de la beca
 ConsecuenciaPermanenciaAplicada,S4,"S5, S6","S5 registra la consecuencia en EvaluacionCumplimiento y la muestra al becario; S6 notifica al becario (HU-29.1, pendiente). S4 lo publica con el RegistroDecision CONSECUENCIA_APLICADA y, si cambia el estado, BecaSuspendida o BecaRevocada (RF-25 / HU-25.2)","Sin la justificación interna del coordinador; una consecuencia por evaluación; el consumidor es idempotente"
 PeriodoMarcadoActual,S2,"S4, S5, S6","Iniciar periodo en becas en background; S5 lo registra como periodo disponible (HU-24.1)",Idempotente por códigoPeriodo

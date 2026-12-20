@@ -106,3 +106,10 @@ Consulte `04_MATRICES/MAPEO_34_EVENTOS_DOMINIO.csv` para los 34 eventos del DDD.
 - Nuevos `PostulacionRecibida.v1` (S3 → S6: `postulacionId`, `postulanteId`, `programaId`, `cicloId`, `codigoPeriodo`, `universidadId`, `carrera`, `recibidaEnUtc`) y `PeriodoAbierto.v1` (S2 → S6: `calendarioId`, `codigoPeriodo`, `abiertoEnUtc`).
 - Propiedades opcionales nuevas, compatibles con v1 (los mensajes anteriores se leen con `null`): `postulacionId` en `BecaActivada.v1`, y `codigoPeriodo` en `BecaSuspendida.v1`, `BecaRevocada.v1`, `BecaInactivada.v1`, `PagoConfirmado.v1`, `PagoFallido.v1` y `PagoDevuelto.v1`.
 - S6 los consume en la cola `s6.consolidado-institucional` (Inbox `ci_inbox`) junto con `PeriodoMarcadoActual.v1` y `AporteRegistrado.v1`, y escribe solo las colecciones `ci_*` de MongoDB. Cuando falta `codigoPeriodo`, ubica el hecho en el periodo que tenía como actual en `occurredAtUtc`.
+
+
+## Coherencia RF-23 (HU-23.1, estado financiero por programa)
+
+- No se agrega ni modifica ningún esquema en `Ascenso.Contracts`; todos los eventos consumidos ya existen en versión `v1`.
+- S6 consume en la cola dedicada `s6.estado-financiero` (Inbox `ef_inbox`) los 15 eventos siguientes: `AporteRegistrado.v1` (S2), `OfertaEmitida.v1`, `OfertaAceptada.v1`, `OfertaRechazada.v1`, `OfertaExpirada.v1`, `BecaActivada.v1`, `BecaSuspendida.v1`, `BecaInactivada.v1`, `BecaRevocada.v1`, `RenovacionSolicitada.v1`, `RenovacionAprobada.v1`, `RenovacionRechazada.v1`, `PagoConfirmado.v1`, `PagoFallido.v1` y `PagoDevuelto.v1` (S4).
+- Escribe únicamente en las colecciones `ef_*` de MongoDB (`ef_aportes`, `ef_ofertas`, `ef_becas`, `ef_renovaciones`, `ef_pagos`, `ef_snapshots`, `ef_exportaciones`, `ef_archivos_exportacion`, `ef_inbox`), con tolerancia a desorden de llegada y sin datos socioeconómicos individuales.
