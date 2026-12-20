@@ -56,6 +56,10 @@ public sealed class ConsultarDatosPagoHandler(
         }
 
         var puedeModificar = esTitular && beca.Estado is not (EstadoBeca.Revocada or EstadoBeca.Concluida);
-        return DatosPagoMapper.Mapear(datos, beca.Id, puedeModificar);
+        return DatosPagoMapper.Mapear(
+            datos,
+            beca.Id,
+            puedeModificar,
+            Domain.Agregados.DatosPago.MotivoNoModificable(beca.Estado));
     }
 }
