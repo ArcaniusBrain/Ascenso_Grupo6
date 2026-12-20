@@ -58,6 +58,8 @@ public static class DependencyInjection
         services.AddScoped<IConsultaCostoMatricula, ConsultaCostoMatriculaEfCore>();
         services.AddScoped<IBecaPorOfertaRepository, BecaPorOfertaRepositoryEfCore>();
         services.AddScoped<IUnidadTrabajoOfertas, UnidadTrabajoOfertasEfCore>();
+        // mostrar-ofertas-compromiso-historial: «Mis ofertas» y bandeja del coordinador (solo lectura).
+        services.AddScoped<IConsultaListadosOfertas, ConsultaListadosOfertasEfCore>();
         services.AddScoped<IConsultaPostulacionSeleccionada, ConsultaPostulacionSeleccionadaEfCore>();
         services.TryAddScoped<IConsultaEstadoPostulacion, ConsultaPostulacionSeleccionadaEfCore>();
         services.TryAddScoped<IAlmacenamientoArchivos, AlmacenamientoArchivosSimulado>();

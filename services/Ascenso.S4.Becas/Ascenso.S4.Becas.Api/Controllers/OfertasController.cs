@@ -35,6 +35,28 @@ public sealed class OfertasController(ISender sender) : ControllerBase
             new OfertaEmitidaRespuesta(resultado.OfertaId, resultado.ReservaId, resultado.Estado));
     }
 
+    /// <summary>Ofertas del titular («Mis ofertas», HU-15.1 flujo paso 8).</summary>
+    [HttpGet("mias")]
+    [ProducesResponseType(typeof(IReadOnlyList<OfertaPropiaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ListarMias(CancellationToken ct)
+    {
+        var ofertas = await sender.Send(new ListarMisOfertasQuery(ResolverActor()), ct);
+        return Ok(ofertas);
+    }
+
+    /// <summary>Postulaciones seleccionadas del programa con la situación de su oferta (bandeja del coordinador, HU-15.1).</summary>
+    [HttpGet("candidatas")]
+    [ProducesResponseType(typeof(IReadOnlyList<PostulacionCandidataDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ListarCandidatas([FromQuery] Guid programaId, CancellationToken ct)
+    {
+        var candidatas = await sender.Send(new ListarPostulacionesCandidatasQuery(ResolverActor(), programaId), ct);
+        return Ok(candidatas);
+    }
+
     [HttpGet("{ofertaId:guid}")]
     [ProducesResponseType(typeof(DetalleOfertaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -47,7 +69,7 @@ public sealed class OfertasController(ISender sender) : ControllerBase
     }
 
     [HttpPost("{ofertaId:guid}/aceptar")]
-    [ProducesResponseType(typeof(OperacionOfertaConfirmada), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(OfertaAceptadaRespuesta), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -60,7 +82,15 @@ public sealed class OfertasController(ISender sender) : ControllerBase
             new AceptarOfertaCommand(ResolverActor(), ofertaId, body.OperationId),
             ct);
 
-        return Ok(new OperacionOfertaConfirmada(resultado.Id, resultado.Estado, resultado.CorrelationId, resultado.Version));
+        // HU-16.1 Escenarios 1, 2 y 7: la beca creada (o la misma, en un reintento) y el siguiente paso.
+        return Ok(new OfertaAceptadaRespuesta(
+            resultado.Id,
+            resultado.Estado,
+            resultado.CorrelationId,
+            resultado.Version,
+            resultado.BecaId,
+            resultado.EstadoBeca,
+            resultado.SiguientePaso));
     }
 
     [HttpPost("{ofertaId:guid}/rechazar")]
@@ -131,6 +161,19 @@ public sealed record AceptarOfertaRequest(Guid OperationId);
 
 /// <summary>Cuerpo de <c>POST /api/v1/ofertas/{ofertaId}/rechazar</c> (<c>JustificarCommand</c>).</summary>
 public sealed record RechazarOfertaRequest(string? Justificacion);
+
+/// <summary>
+/// Respuesta de <c>POST /api/v1/ofertas/{ofertaId}/aceptar</c> (<c>OfertaAceptadaRespuesta</c> en contracts/openapi.yaml):
+/// <c>OperacionConfirmada</c> más la beca creada, su estado y el siguiente paso («Firmar compromiso» o null).
+/// </summary>
+public sealed record OfertaAceptadaRespuesta(
+    Guid Id,
+    string Estado,
+    Guid CorrelationId,
+    int Version,
+    Guid? BecaId,
+    string? EstadoBeca,
+    string? SiguientePaso);
 
 /// <summary>Respuesta <c>OperacionConfirmada</c> de <c>contracts/openapi.yaml</c>.</summary>
 public sealed record OperacionOfertaConfirmada(Guid Id, string Estado, Guid CorrelationId, int Version);

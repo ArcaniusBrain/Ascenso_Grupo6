@@ -6,19 +6,19 @@
 
 ## 1. Backend mínimo en S4 — Application
 
-- [ ] 1.1 `ListarMisOfertasQuery` y su handler (design D4): ofertas del actor titular con `nombrePrograma`, estado visible (*Expirada* si venció a las 23:59 `UTC-4`) y `puedeResponder`; `403` para otro rol. Verificación: pruebas unitarias en `tests/Unit` («Postulante con una oferta pendiente», «Postulante sin ofertas», oferta vencida visible como *Expirada*, coordinador recibe `403`).
-- [ ] 1.2 `ListarPostulacionesCandidatasQuery` y su handler (design D4): seleccionadas del programa con su oferta pendiente o la más reciente, nombre y cédula opcionales y `puedeGenerarOferta`; `ExigirCoordinadorDePrograma`. Verificación: pruebas unitarias («Coordinador ve las postulaciones seleccionadas de su programa», «Una postulación con oferta pendiente no ofrece generar otra», «La oferta expirada aparece como expirada», «Coordinador de otro programa» con el literal).
-- [ ] 1.3 `DetalleOfertaDto` con `NombrePrograma` (de `IReferenciaProgramaOferta`). Verificación: prueba unitaria de `ConsultarOfertaHandler` que lo comprueba.
+- [x] 1.1 `ListarMisOfertasQuery` y su handler (design D4): ofertas del actor titular con `nombrePrograma`, estado visible (*Expirada* si venció a las 23:59 `UTC-4`) y `puedeResponder`; `403` para otro rol. Verificación: pruebas unitarias en `tests/Unit` («Postulante con una oferta pendiente», «Postulante sin ofertas», oferta vencida visible como *Expirada*, coordinador recibe `403`).
+- [x] 1.2 `ListarPostulacionesCandidatasQuery` y su handler (design D4): seleccionadas del programa con su oferta pendiente o la más reciente, nombre y cédula opcionales y `puedeGenerarOferta`; `ExigirCoordinadorDePrograma`. Verificación: pruebas unitarias («Coordinador ve las postulaciones seleccionadas de su programa», «Una postulación con oferta pendiente no ofrece generar otra», «La oferta expirada aparece como expirada», «Coordinador de otro programa» con el literal).
+- [x] 1.3 `DetalleOfertaDto` con `NombrePrograma` (de `IReferenciaProgramaOferta`). Verificación: prueba unitaria de `ConsultarOfertaHandler` que lo comprueba.
 
 ## 2. Backend mínimo en S4 — Infrastructure
 
-- [ ] 2.1 Métodos de lectura en `OfertaRepositoryEfCore` (o una consulta `ConsultaOfertasEfCore` con `AsNoTracking`) para listar por `PostulanteId` y para unir `postulaciones_seleccionadas` + `ofertas` + `referencia_personas` + `referencia_programas`, todo en `s4_becas`. Sin migración (no cambia el modelo). Verificación: pruebas de integración de persistencia con PostgreSQL de pruebas (persona sin proyectar devuelve nombre nulo; dos ofertas de la misma postulación devuelven la pendiente).
+- [x] 2.1 Métodos de lectura en `OfertaRepositoryEfCore` (o una consulta `ConsultaOfertasEfCore` con `AsNoTracking`) para listar por `PostulanteId` y para unir `postulaciones_seleccionadas` + `ofertas` + `referencia_personas` + `referencia_programas`, todo en `s4_becas`. Sin migración (no cambia el modelo). Verificación: pruebas de integración de persistencia con PostgreSQL de pruebas (persona sin proyectar devuelve nombre nulo; dos ofertas de la misma postulación devuelven la pendiente).
 
 ## 3. Backend mínimo en S4 — Api y contratos
 
-- [ ] 3.1 `OfertasController`: `GET mias` y `GET candidatas?programaId=` antes de la ruta `{ofertaId:guid}`, y `Aceptar` devuelve `OfertaAceptadaRespuesta` (`becaId`, `estadoBeca`, `siguientePaso`). Verificación: pruebas en `tests/Integration/OfertasApiTests.cs`: «Aceptación con compromiso exigido» (`siguientePaso = "Firmar compromiso"`, `estadoBeca = Otorgada`), «Aceptación sin compromiso» (`Activa`, sin siguiente paso), «Reintento de la misma aceptación» (mismo `becaId`), `mias` y `candidatas` con `200`/`403`.
-- [ ] 3.2 `contracts/openapi.yaml`: rutas `/api/v1/ofertas/mias` y `/api/v1/ofertas/candidatas`, esquemas `OfertaPropia`, `PostulacionCandidata` y `OfertaAceptadaRespuesta`, y `nombrePrograma` en `DetalleOfertaRespuesta`. Verificación: el lint de Redocly no agrega errores a los de `main`.
-- [ ] 3.3 `dotnet test` de S4 en verde. Verificación: salida del comando.
+- [x] 3.1 `OfertasController`: `GET mias` y `GET candidatas?programaId=` antes de la ruta `{ofertaId:guid}`, y `Aceptar` devuelve `OfertaAceptadaRespuesta` (`becaId`, `estadoBeca`, `siguientePaso`). Verificación: pruebas en `tests/Integration/OfertasApiTests.cs`: «Aceptación con compromiso exigido» (`siguientePaso = "Firmar compromiso"`, `estadoBeca = Otorgada`), «Aceptación sin compromiso» (`Activa`, sin siguiente paso), «Reintento de la misma aceptación» (mismo `becaId`), `mias` y `candidatas` con `200`/`403`.
+- [x] 3.2 `contracts/openapi.yaml`: rutas `/api/v1/ofertas/mias` y `/api/v1/ofertas/candidatas`, esquemas `OfertaPropia`, `PostulacionCandidata` y `OfertaAceptadaRespuesta`, y `nombrePrograma` en `DetalleOfertaRespuesta`. Verificación: el lint de Redocly no agrega errores a los de `main`.
+- [x] 3.3 `dotnet test` de S4 en verde. Verificación: salida del comando.
 
 ## 4. Frontend — contratos y navegación
 

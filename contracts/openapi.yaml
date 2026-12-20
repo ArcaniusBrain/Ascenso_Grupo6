@@ -1448,6 +1448,11 @@ components:
           $ref: '#/components/schemas/Id'
         programaId:
           $ref: '#/components/schemas/Id'
+        nombrePrograma:
+          type:
+          - string
+          - 'null'
+          description: Nombre del programa en la proyección local de S4 (null si aún no está proyectado).
         universidadId:
           $ref: '#/components/schemas/Id'
         cicloId:
@@ -1485,6 +1490,132 @@ components:
           nullable: true
         version:
           type: integer
+    OfertaAceptadaRespuesta:
+      type: object
+      additionalProperties: false
+      description: OperacionConfirmada de la aceptación más la beca creada (o la misma en un reintento con el mismo operationId), su estado y el siguiente paso (HU-16.1 Escenarios 1, 2 y 7).
+      required:
+      - id
+      - estado
+      - correlationId
+      - version
+      - becaId
+      - estadoBeca
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+        correlationId:
+          $ref: '#/components/schemas/Id'
+        version:
+          type: integer
+          minimum: 0
+        becaId:
+          $ref: '#/components/schemas/Id'
+        estadoBeca:
+          type: string
+          description: Otorgada si el programa exige compromiso; Activa si no lo exige (S10).
+        siguientePaso:
+          type:
+          - string
+          - 'null'
+          description: '"Firmar compromiso" si el programa lo exige; null si la beca ya quedó Activa.'
+    OfertaPropia:
+      type: object
+      additionalProperties: false
+      description: Oferta del titular en «Mis ofertas» (HU-15.1). El estado es el visible (Expirada si venció a las 23:59 UTC-4).
+      required:
+      - ofertaId
+      - programaId
+      - codigoPeriodo
+      - fechaLimite
+      - estado
+      - puedeResponder
+      properties:
+        ofertaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        nombrePrograma:
+          type:
+          - string
+          - 'null'
+        codigoPeriodo:
+          type: string
+        fechaLimite:
+          type: string
+          format: date
+        estado:
+          type: string
+          enum:
+          - Pendiente
+          - Aceptada
+          - Rechazada
+          - Expirada
+        puedeResponder:
+          type: boolean
+    OfertaDePostulacion:
+      type: object
+      additionalProperties: false
+      description: La oferta pendiente de la postulación o, si no hay, la de fecha límite más reciente.
+      required:
+      - ofertaId
+      - estado
+      - fechaLimite
+      properties:
+        ofertaId:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+          enum:
+          - Pendiente
+          - Aceptada
+          - Rechazada
+          - Expirada
+        fechaLimite:
+          type: string
+          format: date
+    PostulacionCandidata:
+      type: object
+      additionalProperties: false
+      description: Postulación seleccionada del programa con la situación de su oferta (HU-15.1, HU-15.2). Nombre y cédula son null mientras la persona no esté proyectada en S4.
+      required:
+      - postulacionId
+      - postulanteId
+      - cicloId
+      - codigoPeriodo
+      - estadoPostulacion
+      - origenSeleccion
+      - puedeGenerarOferta
+      properties:
+        postulacionId:
+          $ref: '#/components/schemas/Id'
+        postulanteId:
+          $ref: '#/components/schemas/Id'
+        nombrePostulante:
+          type:
+          - string
+          - 'null'
+        cedula:
+          type:
+          - string
+          - 'null'
+        cicloId:
+          $ref: '#/components/schemas/Id'
+        codigoPeriodo:
+          type: string
+        estadoPostulacion:
+          type: string
+        origenSeleccion:
+          type: string
+        oferta:
+          oneOf:
+          - $ref: '#/components/schemas/OfertaDePostulacion'
+          - type: 'null'
+        puedeGenerarOferta:
+          type: boolean
+          description: true solo si la postulación está En evaluación y no tiene una oferta pendiente ni aceptada.
     PagoRegistradoRespuesta:
       type: object
       additionalProperties: false
@@ -7583,6 +7714,72 @@ paths:
             schema:
               $ref: '#/components/schemas/OfertaRequest'
       description: Solo a partir de PostulacionSeleccionada.v1 validada y el monto calculado en S2; unicidad (postulacion,ciclo,ofertaPendiente).
+  /api/v1/ofertas/mias:
+    get:
+      tags:
+      - S4
+      summary: Listar las ofertas del titular («Mis ofertas», HU-15.1)
+      operationId: ListarMisOfertas
+      description: Solo postulante o becario; devuelve sus ofertas, pendientes primero y luego por fecha límite descendente. Otro rol recibe 403.
+      responses:
+        '200':
+          description: Ofertas del titular
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfertaPropia'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - BearerAuth: []
+  /api/v1/ofertas/candidatas:
+    get:
+      tags:
+      - S4
+      summary: Listar las postulaciones seleccionadas de un programa con su oferta (HU-15.1, HU-15.2)
+      operationId: ListarPostulacionesCandidatas
+      description: Solo el coordinador del programa (X-Actor-Programas); otro rol o programa recibe 403 «No tienes permiso para gestionar este programa.».
+      parameters:
+      - in: query
+        name: programaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Postulaciones seleccionadas del programa
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PostulacionCandidata'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - BearerAuth: []
   /api/v1/ofertas/{ofertaId}:
     get:
       tags:
@@ -7631,11 +7828,11 @@ paths:
       operationId: AceptarOferta
       responses:
         '200':
-          description: Resultado tipado de la operación
+          description: Aceptación confirmada con la beca creada y el siguiente paso
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OperacionConfirmada'
+                $ref: '#/components/schemas/OfertaAceptadaRespuesta'
         '400':
           description: Error estructurado RFC 9457
           content:
