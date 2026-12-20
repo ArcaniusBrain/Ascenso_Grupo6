@@ -58,7 +58,7 @@
 
   Verificación: capturas a 360 px y 1440 px de ancho, y con letra de 24 px, adjuntas al PR (carpeta local `Evidencias/`).
 - [ ] 5.2 Revisión contra Figma (09 `26:642`, 10 `29:629`, 07 `16:268` y 08 `26:507`): paleta, tipografía, una superficie por idea, un primario por vista y rojo solo en revocar. Verificación: capturas comparadas en el PR y aprobación del usuario.
-- [ ] 5.3 `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`, sección de este cambio:
+- [x] 5.3 `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`, sección de este cambio:
   - consulta nueva de S4;
   - acuerdo **H2** con Jesús (S1: aceptar `operacion` y `canal` como texto en `POST /api/v1/otp/challenges`);
   - acuerdo **H3** con Daniel (S6: correo de suspensión y aviso de revisión con enlace a `/becas/{id}`);

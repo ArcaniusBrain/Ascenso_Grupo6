@@ -213,3 +213,11 @@ Del Anexo B, sin especificar en `specs/`:
 - **HU-22.1 #3 y general 4d:** ¿el reenvío invalida el código anterior? Lo resuelve S1. La interfaz siempre envía el último `challengeId`.
 
 Del equipo: confirmar los textos propuestos de D3 y D5.
+
+## Notas de implementación
+
+- **H2 ya resuelto en la base:** `preparar-base-frontend-becas` hizo que S1 acepte `operacion` y `canal` como texto (acuerdo #4 de `services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`). La revocación pide el código con `REVOCAR_BECA` sin depender de este cambio.
+- **Prueba de persistencia (tarea 1.2):** se hizo sobre SQLite en memoria, como el resto de pruebas de persistencia de S4 (`PersistenciaPausaTests`, `PersistenciaSuspensionTests`), no sobre PostgreSQL.
+- **Bloqueo por intentos (FA-7):** `ConfirmacionConCodigo` de la base no tiene una propiedad para deshabilitar Confirmar y Reenviar. Ante `429` la revocación cierra el panel y vuelve a la ventana del motivo con el mensaje del sistema y «Continuar» deshabilitado; si se reabre, S1 sigue rechazando con su mensaje.
+- **Cargando:** cada sección envuelve su consulta en `Suspense` con un esqueleto; la bandeja `/suspensiones` no tiene esqueleto propio (la página se pinta en el servidor).
+- **Cifras de la bandeja:** la franja muestra «Revisiones pendientes» y «Becas suspendidas», con el molde de las cifras de Figma 07.

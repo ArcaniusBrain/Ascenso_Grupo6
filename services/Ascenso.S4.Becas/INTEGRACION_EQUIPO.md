@@ -437,3 +437,25 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 3 | El resumen admite al titular con rol `POSTULANTE` mientras S1 no cambie el rol a `BECARIO` al aceptar la oferta | Jesús (S1) y Leonel | Hoy la persona sigue con el rol de postulante después de aceptar (design §14). Cuando S1 lo cambie, se puede quitar `POSTULANTE`. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`).
+
+---
+
+## Gestión del estado de la beca en el frontend y bandeja de suspensiones (`mostrar-gestion-estado-beca`, `RF-21`, `RF-22`, `HU-21.1`, `HU-21.2`, `HU-21.3`, `HU-22.1`, Sebas)
+
+- **Consulta nueva (hueco H1 del design):** `GET /api/v1/becas/suspensiones/vigentes` en `GestionBecaController` (ruta absoluta, fuera de `{becaId:guid}`). `ListarSuspensionesVigentesQuery` con handler delgado: autoriza con `PoliticaAutorizacionGestionBeca.ExigirProgramasCoordinados` (solo `COORDINADOR` con programas; otro rol, `403` «Solo el coordinador del programa de esta beca puede gestionarla.») y pasa `IRelojNegocio.HoyCaracas` al puerto `IConsultaSuspensionesBeca` (`Puertos/PuertosSuspensiones.cs`).
+- **Lectura:** `ConsultasSuspensionesEfCore` une `suspensiones_beca` abiertas de tipo `Suspension` (no pausas) con las becas *Suspendida* de esos programas, más `referencia_personas` y `referencia_programas` de `s4_becas`, sin cargar el agregado. `revisionAlcanzada = fechaRevision <= hoyCaracas`, el mismo criterio que el proceso programado de HU-21.3 (R20); una indefinida nunca la alcanza. Sin migración, sin eventos, sin `RegistroDecision` (es una consulta) y sin cambios de dominio.
+- **Contrato:** ruta y esquema `SuspensionVigentePrograma` en `contracts/openapi.yaml`. El lint de Redocly sigue en 7 errores (los de `main`).
+- **Pruebas:** `tests/Unit/ListarSuspensionesVigentesHandlerTests.cs`, `tests/Integration/ConsultasSuspensionesEfCoreTests.cs` (SQLite, como el resto de pruebas de persistencia de S4) y tres casos nuevos en `tests/Integration/SuspensionBecaApiTests.cs`.
+- **Frontend:** sección «Estado de la beca» del coordinador y «Tu suspensión» del becario en `/becas/[id]`, ventanas de suspender, reanudar y revocar (con `ConfirmacionConCodigo`, operación `REVOCAR_BECA`, botón de peligro) y la bandeja `/suspensiones`. Tipos de S4 en `frontend/src/lib/contratos/s4-gestion-estado.ts`.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Ruta nueva `GET /api/v1/becas/suspensiones/vigentes` en `GestionBecaController` (solo lectura, sin cambios en `Beca`) | Leonel (controlador y `BecaDbContext` compartidos) | Cambio aditivo en un archivo compartido. | **Pendiente** |
+| 2 | `POST /api/v1/otp/challenges` acepta `operacion` y `canal` como texto (H2 del design) | Jesús (S1) | La revocación pide el código desde `ConfirmacionConCodigo` con `REVOCAR_BECA` y `CORREO`/`SMS`. Ya lo resolvió la base (`preparar-base-frontend-becas`, acuerdo #4 de `services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`); aquí solo depende de que ese acuerdo se cierre. | **Pendiente (depende de la base)** |
+| 3 | Correo de suspensión al becario (`BecaSuspendida.v1`) y aviso de revisión al coordinador (`RevisionSuspensionAlcanzada.v1`) con enlace a `/becas/{becaId}` (H3) | Daniel (S6, RF-29) | HU-21.1 E1 y E5, HU-21.3 E1 y paso 6. Mientras no exista, la bandeja `/suspensiones` muestra la revisión pendiente en la plataforma. | **Pendiente** |
+| 4 | Consumidor de `BecaRevocada.v1` en S2 para liberar presupuesto y cupo (H4, recordatorio de `RF-22`) | Jesús (S2) | HU-22.2 E1 y E4; el disponible se ve en `/programas/[id]`. | **Pendiente** |
+| 5 | Los bloques de pausas (RF-27) y de permanencia (RF-25) importan `AccionesBecaResponse` y `SuspensionVigenteResponse` de `frontend/src/lib/contratos/s4-gestion-estado.ts` en vez de duplicarlos | Bloques `mostrar-*` de pausas y permanencia | Las mismas rutas `acciones` y `suspension` sirven a los tres bloques. Quien se fusione después rebasa. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
