@@ -99,6 +99,22 @@ describe("Rutas nuevas de preparar-base-frontend-becas", () => {
     expect(beca.ok && beca.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/b1");
   });
 
+  it("RF-25 (mostrar-permanencia): pendientes y evaluación a S5, consecuencias a S4", () => {
+    const pendientes = resolverDestinoBackend("/api/v1/seguimiento/evaluaciones-cumplimiento/pendientes", "?programaId=p1", CONFIG_SERVICIOS);
+    const evaluacion = resolverDestinoBackend("/api/v1/reportes-academicos/r1/evaluacion-cumplimiento", "", CONFIG_SERVICIOS);
+    const consecuencias = resolverDestinoBackend("/api/v1/becas/consecuencias/pendientes", "", CONFIG_SERVICIOS);
+
+    expect(pendientes.ok && pendientes.servicio).toBe("S5");
+    expect(evaluacion.ok && evaluacion.servicio).toBe("S5");
+    expect(consecuencias.ok && consecuencias.servicio).toBe("S4");
+  });
+
+  it("solo la coordinación ve «Permanencia» en la navegación (RF-25)", () => {
+    expect(filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id)).toContain("permanencia");
+    expect(filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id)).not.toContain("permanencia");
+    expect(filtrarNavegacionPorRoles(["FINANZAS"]).map((x) => x.id)).not.toContain("permanencia");
+  });
+
   it("las rutas de renovación de una beca van a S4, no al prefijo de renovaciones de S5", () => {
     const r = resolverDestinoBackend("/api/v1/becas/renovaciones/solicitudes", "", CONFIG_SERVICIOS);
     expect(r.ok && r.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/renovaciones/solicitudes");

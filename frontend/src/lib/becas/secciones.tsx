@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
+import { CondicionesPermanencia } from "@/components/becas/secciones/CondicionesPermanencia";
+import { ROLES_SECCION_PERMANENCIA } from "@/lib/permanencia/becario";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -49,4 +51,5 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
+  { id: "permanencia", pestana: "mi-beca", orden: 20, roles: ROLES_SECCION_PERMANENCIA, componente: (ctx) => <CondicionesPermanencia ctx={ctx} /> }, // RF-25, mostrar-permanencia
 ];
