@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
+import { CompromisoBeca, avisoCompromiso } from "@/components/becas/secciones/CompromisoBeca";
+import { ROLES_COMPROMISO } from "@/lib/ofertas/compromiso";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -48,5 +50,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     columna: "lateral",
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
+  // mostrar-ofertas-compromiso-historial (HU-17.2): compromiso del becario y su firma desde el aviso de la franja.
+  { id: "compromiso", pestana: "mi-beca", orden: 20, roles: ROLES_COMPROMISO, componente: (ctx) => <CompromisoBeca ctx={ctx} />, aviso: avisoCompromiso },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
 ];

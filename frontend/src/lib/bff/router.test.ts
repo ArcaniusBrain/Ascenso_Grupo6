@@ -79,7 +79,7 @@ describe("Enrutamiento BFF y protección de fronteras privadas (ADR-28)", () => 
 
   it("filtra la navegación según el rol del usuario", () => {
     const navBecario = filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id);
-    expect(navBecario).toEqual(["inicio", "becas", "consentimientos"]);
+    expect(navBecario).toEqual(["inicio", "becas", "ofertas", "consentimientos"]);
 
     const navDir = filtrarNavegacionPorRoles(["DIRECCION"]).map((x) => x.id);
     expect(navDir).toContain("programas");
@@ -112,5 +112,28 @@ describe("consulta dentro de la ruta (páginas del servidor)", () => {
 
     expect(desembolsos.ok && desembolsos.urlDestino).toBe("http://s4.interno:5104/api/v1/desembolsos?desde=2026-12-01&hasta=2026-12-31");
     expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
+});
+
+describe("Rutas nuevas de mostrar-ofertas-compromiso-historial", () => {
+  it("envía «Mis ofertas», las candidatas y el compromiso a S4", () => {
+    const mias = resolverDestinoBackend("/api/v1/ofertas/mias", "", CONFIG_SERVICIOS);
+    const candidatas = resolverDestinoBackend("/api/v1/ofertas/candidatas", "?programaId=p1", CONFIG_SERVICIOS);
+    const compromiso = resolverDestinoBackend("/api/v1/becas/b1/compromiso/firmar", "", CONFIG_SERVICIOS);
+
+    expect(mias.ok && mias.urlDestino).toBe("http://s4.interno:5104/api/v1/ofertas/mias");
+    expect(candidatas.ok && candidatas.urlDestino).toBe("http://s4.interno:5104/api/v1/ofertas/candidatas?programaId=p1");
+    expect(compromiso.ok && compromiso.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/b1/compromiso/firmar");
+  });
+
+  it("muestra «Ofertas» al postulante, al becario y a la coordinación, e «Historial» solo a coordinación y Dirección", () => {
+    const postulante = filtrarNavegacionPorRoles(["POSTULANTE"]).map((x) => x.id);
+    expect(postulante).toContain("ofertas");
+    expect(postulante).not.toContain("historial-becas");
+    expect(filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id)).not.toContain("historial-becas");
+    const coordinador = filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id);
+    expect(coordinador).toEqual(expect.arrayContaining(["ofertas", "historial-becas"]));
+    const direccion = filtrarNavegacionPorRoles(["DIRECCION"]).map((x) => x.id);
+    expect(direccion).toContain("historial-becas");
+    expect(direccion).not.toContain("ofertas");
   });
 });
