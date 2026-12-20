@@ -152,6 +152,7 @@ public sealed class ReferenciasSeguimientoEfCore(SeguimientoDbContext db)
     public async Task<IReadOnlyList<ReporteMatriculaNoReconocida>> ListarMatriculaNoReconocidaAsync(
         IReadOnlyCollection<Guid>? programaIds,
         Guid? universidadId,
+        Guid? programaId,
         string? codigoPeriodo,
         CancellationToken ct = default)
     {
@@ -170,6 +171,11 @@ public sealed class ReferenciasSeguimientoEfCore(SeguimientoDbContext db)
         consulta = universidadId is { } universidad
             ? consulta.Where(x => x.Reporte.UniversidadOrigenId == universidad)
             : consulta.Where(x => programaIds!.Contains(x.Beca.ProgramaId));
+
+        if (programaId is { } programa)
+        {
+            consulta = consulta.Where(x => x.Beca.ProgramaId == programa);
+        }
 
         if (codigoPeriodo is not null)
         {

@@ -4386,6 +4386,7 @@ components:
       required:
       - reporteId
       - becaId
+      - programaId
       - codigoPeriodo
       - nombreBecario
       - estadoMatricula
@@ -4395,6 +4396,8 @@ components:
         reporteId:
           $ref: '#/components/schemas/Id'
         becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
           $ref: '#/components/schemas/Id'
         codigoPeriodo:
           $ref: '#/components/schemas/CodigoPeriodo'
@@ -9629,11 +9632,18 @@ paths:
       - S5
       summary: Reportes por API con un estado de matrícula no reconocido (HU-24.3, ADR-29)
       operationId: ListarAlertasMatriculaNoReconocida
-      description: El coordinador ve los de sus programas y el enlace, los de su universidad. Solo informa; no cambia el
-        reporte ni aplica consecuencias.
+      description: El coordinador ve los de sus programas y el enlace, los de su universidad. Ambos pueden filtrar por
+        programa; el coordinador solo por uno que coordina (403 PROGRAMA_NO_ASIGNADO). Solo informa; no cambia el reporte
+        ni aplica consecuencias.
       security:
       - BearerAuth: []
       parameters:
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          type: string
+          format: uuid
       - in: query
         name: periodo
         required: false

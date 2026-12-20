@@ -76,14 +76,17 @@ public sealed class SeguimientoController(ISender sender) : ControllerBase
 
     /// <summary>
     /// Reportes por API con un estado de matrícula no reconocido: el coordinador ve los de sus programas y el enlace, los
-    /// de su universidad (HU-24.3, ADR-29).
+    /// de su universidad (HU-24.3, ADR-29). Ambos pueden filtrar por programa; el coordinador, solo por uno suyo.
     /// </summary>
     [HttpGet("alertas-matricula-no-reconocida")]
     [ProducesResponseType(typeof(IReadOnlyList<AlertaMatriculaNoReconocidaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> ListarAlertasMatricula([FromQuery] string? periodo, CancellationToken ct) =>
-        Ok(await sender.Send(new ListarAlertasMatriculaQuery(ResolutorActor.Resolver(this), periodo), ct));
+    public async Task<IActionResult> ListarAlertasMatricula(
+        [FromQuery] Guid? programaId,
+        [FromQuery] string? periodo,
+        CancellationToken ct) =>
+        Ok(await sender.Send(new ListarAlertasMatriculaQuery(ResolutorActor.Resolver(this), periodo, programaId), ct));
 
     /// <summary>Alertas de entrega tardía de los programas del coordinador (HU-24.1 E3).</summary>
     [HttpGet("alertas-entrega-tardia")]

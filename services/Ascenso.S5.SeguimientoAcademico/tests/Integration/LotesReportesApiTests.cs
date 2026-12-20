@@ -377,6 +377,26 @@ public sealed class LotesReportesApiTests : IAsyncLifetime
         Assert.Empty(ajenas.EnumerateArray());
     }
 
+    [Fact]
+    public async Task MatriculaNoReconocida_TraeElProgramaYSeFiltraPorEl()
+    {
+        await EnviarYProcesarAsync(reportes: Reporte(matricula: "Trámite especial"));
+        const string ruta = "/api/v1/seguimiento/alertas-matricula-no-reconocida";
+
+        var deIngenieria = await Coordinador().GetAsync($"{ruta}?programaId={Datos.BecasIngenieria}&periodo=2026-2");
+        Assert.Equal(HttpStatusCode.OK, deIngenieria.StatusCode);
+        var alerta = Assert.Single((await LeerJson(deIngenieria)).EnumerateArray());
+        Assert.Equal(Datos.BecasIngenieria, alerta.GetProperty("programaId").GetGuid());
+
+        var ajeno = await Coordinador().GetAsync($"{ruta}?programaId={Datos.BecasArte}");
+        Assert.Equal(HttpStatusCode.Forbidden, ajeno.StatusCode);
+        Assert.Equal("PROGRAMA_NO_ASIGNADO", (await LeerJson(ajeno)).GetProperty("code").GetString());
+
+        var delEnlace = Assert.Single((await LeerJson(await EnlaceNorte().GetAsync(ruta))).EnumerateArray());
+        Assert.Equal(Datos.BecasIngenieria, delEnlace.GetProperty("programaId").GetGuid());
+        Assert.Empty((await LeerJson(await EnlaceNorte().GetAsync($"{ruta}?programaId={Datos.BecasArte}"))).EnumerateArray());
+    }
+
     // ── Credencial de la universidad ─────────────────────────────────────────
 
     public static TheoryData<string> CredencialesInvalidas() =>

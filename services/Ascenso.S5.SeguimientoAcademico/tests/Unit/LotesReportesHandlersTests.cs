@@ -385,6 +385,86 @@ public sealed class LotesReportesHandlersTests
             () => handler.Handle(new ListarAlertasMatriculaQuery(Escenario.Lucia(), null), CancellationToken.None));
     }
 
+    // ── Matrícula no reconocida por programa (mostrar-reportes-academicos D9) ──
+
+    private static readonly ReferenciaBeca BecaArteLucia = Escenario.BecaLucia with
+    {
+        BecaId = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000003"),
+        ProgramaId = Escenario.BecasArte
+    };
+
+    private static readonly ReferenciaBeca BecaArtePedro = Escenario.BecaPedro with
+    {
+        BecaId = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000004"),
+        ProgramaId = Escenario.BecasArte
+    };
+
+    /// <summary>Reportes por API con matrícula no reconocida: Lucía en Ingeniería y Arte (Norte) y Pedro en Arte (Sur).</summary>
+    private void SembrarMatriculasNoReconocidas()
+    {
+        _referencias.Becas.Add(BecaArteLucia);
+        _referencias.Becas.Add(BecaArtePedro);
+        foreach (var (becaId, universidad) in new[]
+                 {
+                     (Escenario.BecaLucia.BecaId, Escenario.UniversidadNorte),
+                     (BecaArteLucia.BecaId, Escenario.UniversidadNorte),
+                     (BecaArtePedro.BecaId, Escenario.UniversidadSur)
+                 })
+        {
+            _repositorios.Reportes.Add(ReporteAcademico.Registrar(
+                Guid.NewGuid(), becaId, new CodigoPeriodo("2026-2"), 15m, 5, 0, "En trámite especial",
+                OrigenReporte.API_UNIVERSIDAD, universidad, Guid.NewGuid(), null, _reloj.AhoraUtc,
+                new ClasificadorEstadoMatricula()));
+        }
+    }
+
+    [Fact]
+    public async Task HU24_3_ElCoordinadorFiltraPorPrograma()
+    {
+        SembrarMatriculasNoReconocidas();
+        var laura = new ActorActual(Escenario.Coordinador, "COORDINADOR", [Escenario.BecasIngenieria, Escenario.BecasArte]);
+        var handler = new ListarAlertasMatriculaHandler(_repositorios, _referencias);
+
+        var todas = await handler.Handle(new ListarAlertasMatriculaQuery(laura, null), CancellationToken.None);
+        var deIngenieria = await handler.Handle(
+            new ListarAlertasMatriculaQuery(laura, "2026-2", Escenario.BecasIngenieria), CancellationToken.None);
+
+        Assert.Equal(3, todas.Count);
+        var alerta = Assert.Single(deIngenieria);
+        Assert.Equal(Escenario.BecasIngenieria, alerta.ProgramaId);
+        Assert.Equal(Escenario.BecaLucia.BecaId, alerta.BecaId);
+        Assert.Equal("En trámite especial", alerta.EstadoMatricula);
+    }
+
+    [Fact]
+    public async Task HU24_3_UnCoordinadorFiltraPorUnProgramaQueNoCoordina()
+    {
+        SembrarMatriculasNoReconocidas();
+        var handler = new ListarAlertasMatriculaHandler(_repositorios, _referencias);
+
+        var ex = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => handler.Handle(
+            new ListarAlertasMatriculaQuery(Escenario.CoordinadorIngenieria(), null, Escenario.BecasArte),
+            CancellationToken.None));
+
+        Assert.Equal("PROGRAMA_NO_ASIGNADO", ex.Codigo);
+    }
+
+    [Fact]
+    public async Task HU24_3_ElEnlaceVeSoloLasDeSuUniversidad()
+    {
+        SembrarMatriculasNoReconocidas();
+        var handler = new ListarAlertasMatriculaHandler(_repositorios, _referencias);
+
+        var delNorte = await handler.Handle(new ListarAlertasMatriculaQuery(Escenario.EnlaceNorte(), null), CancellationToken.None);
+        var delNorteEnArte = await handler.Handle(
+            new ListarAlertasMatriculaQuery(Escenario.EnlaceNorte(), null, Escenario.BecasArte), CancellationToken.None);
+
+        Assert.Equal(
+            [Escenario.BecaLucia.BecaId, BecaArteLucia.BecaId],
+            delNorte.Select(a => a.BecaId).Order());
+        Assert.Equal(BecaArteLucia.BecaId, Assert.Single(delNorteEnArte).BecaId);
+    }
+
     [Fact]
     public async Task ResultadoDeUnLoteInexistenteODeOtraUniversidad_NoSeMuestra()
     {
