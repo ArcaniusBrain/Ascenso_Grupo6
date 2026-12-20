@@ -110,6 +110,9 @@ public static class DependencyInjection
         services.AddScoped<VigilarPausasJob>();
         services.AddHostedService<ConsumidorEventosBecaRabbitMqWorker>();
 
+        // mostrar-gestion-estado-beca (RF-21, HU-21.3): bandeja de suspensiones vigentes del coordinador.
+        services.AddScoped<IConsultaSuspensionesBeca, ConsultasSuspensionesEfCore>();
+
         services.AddS4TareasProgramadas(configuration);
 
         return services;

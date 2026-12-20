@@ -4,14 +4,14 @@
 
 ## 1. Backend mínimo en S4 (hueco H1, design D7)
 
-- [ ] 1.1 Application: `ListarSuspensionesVigentesQuery` con su handler delgado, el puerto `IConsultaSuspensionesBeca` y el DTO `SuspensionVigenteProgramaDto`. El handler autoriza con `ExigirProgramasCoordinados` y pasa `IRelojNegocio.HoyCaracas`. Verificación: pruebas unitarias en `tests/Unit` (coordinador con programas recibe la lista del puerto; becario, Finanzas y coordinador sin programas reciben `ACCESO_DENEGADO_BECA`; el handler pasa el día de UTC-4 del reloj falso).
-- [ ] 1.2 Infrastructure: `ConsultasSuspensionesEfCore`, registrado en `DependencyInjection.cs`, con el molde de `ConsultasPausasEfCore.ListarBecasEnPausaAsync`. Verificación: prueba de persistencia en `tests/Integration` con PostgreSQL. Cubre:
+- [x] 1.1 Application: `ListarSuspensionesVigentesQuery` con su handler delgado, el puerto `IConsultaSuspensionesBeca` y el DTO `SuspensionVigenteProgramaDto`. El handler autoriza con `ExigirProgramasCoordinados` y pasa `IRelojNegocio.HoyCaracas`. Verificación: pruebas unitarias en `tests/Unit` (coordinador con programas recibe la lista del puerto; becario, Finanzas y coordinador sin programas reciben `ACCESO_DENEGADO_BECA`; el handler pasa el día de UTC-4 del reloj falso).
+- [x] 1.2 Infrastructure: `ConsultasSuspensionesEfCore`, registrado en `DependencyInjection.cs`, con el molde de `ConsultasPausasEfCore.ListarBecasEnPausaAsync`. Verificación: prueba de persistencia en `tests/Integration` con PostgreSQL. Cubre:
   - solo suspensiones abiertas de tipo `Suspension` de becas *Suspendida* de los programas pedidos (excluye pausas, becas reanudadas y otros programas: HU-21.3 E4 y E6);
   - `RevisionAlcanzada` falsa con `hoyCaracas` = 14/11/2026 y verdadera con 15/11/2026 (HU-21.3 E1 y E5);
   - indefinida sin `RevisionAlcanzada` (HU-21.3 E3);
   - nombre del becario y del programa desde las referencias locales.
-- [ ] 1.3 Api: `GET /api/v1/becas/suspensiones/vigentes` (`200`, `401` y `403`), sin chocar con `{becaId:guid}`. Verificación: prueba de API en `SuspensionBecaApiTests.cs` (coordinador con `X-Actor-Programas`: `200` y la lista; becario: `403`; sin actor: `401`).
-- [ ] 1.4 Contrato: ruta y esquema `SuspensionVigentePrograma` en `contracts/openapi.yaml`. Verificación: el lint de Redocly no suma errores a los de `main`, y `dotnet test services/Ascenso.S4.Becas` en verde.
+- [x] 1.3 Api: `GET /api/v1/becas/suspensiones/vigentes` (`200`, `401` y `403`), sin chocar con `{becaId:guid}`. Verificación: prueba de API en `SuspensionBecaApiTests.cs` (coordinador con `X-Actor-Programas`: `200` y la lista; becario: `403`; sin actor: `401`).
+- [x] 1.4 Contrato: ruta y esquema `SuspensionVigentePrograma` en `contracts/openapi.yaml`. Verificación: el lint de Redocly no suma errores a los de `main`, y `dotnet test services/Ascenso.S4.Becas` en verde.
 
 ## 2. Contratos y navegación (frontend)
 
