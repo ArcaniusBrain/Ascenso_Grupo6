@@ -112,5 +112,30 @@ describe("consulta dentro de la ruta (páginas del servidor)", () => {
 
     expect(desembolsos.ok && desembolsos.urlDestino).toBe("http://s4.interno:5104/api/v1/desembolsos?desde=2026-12-01&hasta=2026-12-31");
     expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
+});
+
+describe("Rutas de mostrar-renovacion (RF-26)", () => {
+  it("la renovación de una beca, sus solicitudes, ventanas y excepciones van a S4, no al prefijo /api/v1/renovaciones de S5", () => {
+    const rutas = [
+      "/api/v1/becas/b1/renovacion",
+      "/api/v1/becas/b1/renovaciones",
+      "/api/v1/becas/b1/renovaciones/s1/aprobar",
+      "/api/v1/becas/b1/renovaciones/excepciones",
+      "/api/v1/becas/renovaciones/ventanas",
+      "/api/v1/becas/renovaciones/ventanas/v1/becas-sin-solicitud",
+    ];
+    for (const ruta of rutas) {
+      const r = resolverDestinoBackend(ruta, "", CONFIG_SERVICIOS);
+      expect(r.ok && r.servicio).toBe("S4");
+    }
+    const s5 = resolverDestinoBackend("/api/v1/renovaciones", "", CONFIG_SERVICIOS);
+    expect(s5.ok && s5.servicio).toBe("S5");
+  });
+
+  it("el presupuesto, los programas y los periodos que usa la pantalla van a S2", () => {
+    for (const ruta of ["/api/v1/programas/p1/presupuesto", "/api/v1/programas", "/api/v1/periodos"]) {
+      const r = resolverDestinoBackend(ruta, "", CONFIG_SERVICIOS);
+      expect(r.ok && r.servicio).toBe("S2");
+    }
   });
 });

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
+import { RenovacionSeccion, avisoRenovacion } from "@/components/becas/secciones/RenovacionSeccion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -49,4 +50,13 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
+  {
+    // RF-26 (mostrar-renovacion): S4 solo responde al becario titular y al coordinador del programa.
+    id: "renovacion",
+    pestana: "renovacion",
+    orden: 10,
+    roles: ["BECARIO", "COORDINADOR"],
+    componente: (ctx) => <RenovacionSeccion ctx={ctx} />,
+    aviso: (ctx) => avisoRenovacion(ctx),
+  },
 ];
