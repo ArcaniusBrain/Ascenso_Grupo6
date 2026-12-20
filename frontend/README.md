@@ -35,6 +35,25 @@ Abre `http://localhost:3000`.
 4. **Cero reglas de negocio o cálculos financieros en el frontend:** los montos, cupos, estados y validaciones autoritativas vienen siempre del backend.
 5. **Reutiliza el sistema visual:** importa los componentes de `src/components/ui/` y el shell `FranjaEstado` de `src/components/layout/`.
 
+## Medidas relativas y pantallas angostas (`preparar-base-frontend-becas`)
+
+1. **Todo en `rem`, nunca en `px`:** usa los tokens de `globals.css` (`text-cuerpo`, `text-h2`, `max-w-contenido`, `rounded-[var(--radius-md)]`) y la escala de Tailwind (`h-11`, `gap-4`). Una medida que no esté en la escala va en `rem` (`w-[35rem]`). `src/lib/unidades.test.ts` falla si aparece un valor en `px` mayor que 2 (los bordes de 1 y 2 px sí se permiten).
+2. **Desde 20 rem (320 px):** cada vista se usa sin desplazamiento horizontal. La barra se pliega en «Menú» por debajo de `lg`.
+3. **Componentes nuevos en `src/components/ui/`:**
+   - `TablaResponsive`: una tabla que se vuelve tarjetas por debajo de `md`.
+   - `CampoArea` y `CampoFecha`.
+   - `EscaleraDesembolsos`: la escalera de la franja de «Mi beca».
+   - `AvisoFranja`: un aviso a todo el ancho que lleva la única acción primaria.
+   - `ConfirmacionConCodigo`: el panel «Confirmar con código» de las operaciones sensibles, con selector de canal y variante de peligro.
+4. **«Mi beca» por secciones:** cada bloque agrega una entrada en `src/lib/becas/secciones.tsx` y su componente en `src/components/becas/secciones/`. No se edita `DetalleBeca`.
+5. **Sesión con alcance:** el BFF envía a cada servicio:
+   - `X-Actor-Cedula` (becario);
+   - `X-Actor-Universidad-Id` (enlace);
+   - `X-Actor-Programas` (coordinación);
+   - `X-Actor-Nombre`, codificado con `encodeURIComponent`.
+
+   Una cookie anterior obliga a iniciar sesión de nuevo.
+
 ## Comandos de verificación
 
 ```bash

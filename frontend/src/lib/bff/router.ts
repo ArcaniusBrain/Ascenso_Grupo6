@@ -40,6 +40,7 @@ const PREFIJOS_SERVICIOS: Array<{ prefijo: string; servicio: CodigoServicioBacke
   // S6 · Comunicaciones y Reportería
   { prefijo: "/api/v1/consentimientos-donantes", servicio: "S6" },
   { prefijo: "/api/v1/reportes", servicio: "S6" },
+  { prefijo: "/api/v1/lineas-tiempo", servicio: "S6" },
   { prefijo: "/api/v1/notificaciones", servicio: "S6" },
   { prefijo: "/api/v1/consultas", servicio: "S6" },
   { prefijo: "/api/v1/indicadores", servicio: "S6" },

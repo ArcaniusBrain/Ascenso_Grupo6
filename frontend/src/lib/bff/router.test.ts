@@ -89,3 +89,18 @@ describe("Enrutamiento BFF y protección de fronteras privadas (ADR-28)", () => 
     expect(obtenerIniciales("Luis Herrera")).toBe("LH");
   });
 });
+
+describe("Rutas nuevas de preparar-base-frontend-becas", () => {
+  it("envía la línea de tiempo a S6 y el resumen de beca a S4", () => {
+    const linea = resolverDestinoBackend("/api/v1/lineas-tiempo/becas/b1", "?pagina=2", CONFIG_SERVICIOS);
+    const beca = resolverDestinoBackend("/api/v1/becas/b1", "", CONFIG_SERVICIOS);
+
+    expect(linea.ok && linea.urlDestino).toBe("http://s6.interno:5106/api/v1/lineas-tiempo/becas/b1?pagina=2");
+    expect(beca.ok && beca.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/b1");
+  });
+
+  it("las rutas de renovación de una beca van a S4, no al prefijo de renovaciones de S5", () => {
+    const r = resolverDestinoBackend("/api/v1/becas/renovaciones/solicitudes", "", CONFIG_SERVICIOS);
+    expect(r.ok && r.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/renovaciones/solicitudes");
+  });
+});

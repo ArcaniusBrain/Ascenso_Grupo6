@@ -6,6 +6,7 @@ import { llamarBackendDesdeBff } from "@/lib/bff/proxy";
 import { cargarListaPeriodosServidor } from "@/lib/bff/periodo";
 import { UsuariosVista } from "@/components/usuarios/UsuariosVista";
 import type { TipoUsuarioDto, UsuarioDto } from "@/lib/contratos/s1";
+import type { ProgramaResumenDto } from "@/lib/contratos/s2";
 
 export const metadata: Metadata = {
   title: "Usuarios y roles",
@@ -17,11 +18,18 @@ export default async function UsuariosPage() {
     redirect("/login");
   }
 
-  const [respUsuarios, respTipos, listaPeriodos] = await Promise.all([
+  const esDireccion = sesion.roles.some((r) => r.toUpperCase() === "DIRECCION");
+  const [respUsuarios, respTipos, listaPeriodos, respProgramas] = await Promise.all([
     llamarBackendDesdeBff({ ruta: "/api/v1/usuarios" }),
     llamarBackendDesdeBff({ ruta: "/api/v1/tipos-usuario" }),
     cargarListaPeriodosServidor(),
+    esDireccion ? llamarBackendDesdeBff({ ruta: "/api/v1/programas" }) : null,
   ]);
+
+  let programas: { id: string; nombre: string }[] = [];
+  if (respProgramas?.ok && respProgramas.bodyText) {
+    programas = (JSON.parse(respProgramas.bodyText) as ProgramaResumenDto[]).map((p) => ({ id: p.id, nombre: p.nombre }));
+  }
 
   let usuarios: UsuarioDto[] = [];
   let tipos: TipoUsuarioDto[] = [];
@@ -49,6 +57,7 @@ export default async function UsuariosPage() {
       tiposIniciales={tipos}
       periodoActual={listaPeriodos?.periodoActual ?? null}
       errorCarga={errorCarga}
+      programas={programas}
     />
   );
 }

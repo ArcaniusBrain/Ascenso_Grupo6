@@ -5,7 +5,7 @@ import {
   leerDesafio2FaPendiente,
   limpiarDesafio2FaPendiente,
 } from "@/lib/auth/cookies";
-import { extraerUsuarioPublico, type SesionSellada } from "@/lib/auth/session";
+import { crearSesionSellada, extraerUsuarioPublico, type SesionBackend } from "@/lib/auth/session";
 
 interface VerificarBody {
   codigo?: string;
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const sesion = JSON.parse(resp.bodyText) as SesionSellada;
+  const sesion = crearSesionSellada(JSON.parse(resp.bodyText) as SesionBackend);
   await limpiarDesafio2FaPendiente();
   await guardarSesionServidor(sesion);
 

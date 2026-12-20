@@ -4,6 +4,9 @@ import {
   enmascararCorreo,
   extraerUsuarioPublico,
   normalizarCanalCodigo,
+  crearSesionSellada,
+  sesionEsCompatible,
+  VERSION_SESION,
   sellarPayload,
   sesionEstaVigente,
   type SesionSellada,
@@ -58,5 +61,35 @@ describe("Sesión BFF sellada con AES-256-GCM (ADR-28)", () => {
     expect(enmascararCorreo("coordinador@fundacionascenso.org")).toBe("c•••••@fundacionascenso.org");
     expect(normalizarCanalCodigo(2)).toBe("SMS");
     expect(normalizarCanalCodigo("CORREO")).toBe("CORREO");
+  });
+});
+
+describe("Sesión con el alcance de la persona (preparar-base-frontend-becas)", () => {
+  const futura = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+  it("guarda cédula, universidad y programas de S1 y marca la versión", () => {
+    const sesion = crearSesionSellada({
+      ...crearSesionEjemplo(futura()),
+      cedula: "V-12345678",
+      universidadId: "u1",
+      programasAsignados: ["p1", "p2"],
+    });
+
+    expect(sesion.version).toBe(VERSION_SESION);
+    expect(sesion.cedula).toBe("V-12345678");
+    expect(extraerUsuarioPublico(sesion).universidadId).toBe("u1");
+    expect("cedula" in extraerUsuarioPublico(sesion)).toBe(false);
+  });
+
+  it("sin datos de alcance quedan vacíos, nunca indefinidos", () => {
+    const sesion = crearSesionSellada(crearSesionEjemplo(futura()));
+    expect(sesion.programasAsignados).toEqual([]);
+    expect(sesion.cedula).toBeNull();
+    expect(sesion.universidadId).toBeNull();
+  });
+
+  it("una cookie de la versión anterior obliga a iniciar sesión de nuevo", () => {
+    expect(sesionEsCompatible(crearSesionEjemplo(futura()))).toBe(false);
+    expect(sesionEsCompatible(crearSesionSellada(crearSesionEjemplo(futura())))).toBe(true);
   });
 });

@@ -1,0 +1,86 @@
+import Link from "next/link";
+import { FranjaEstado, type TonoFranja } from "@/components/layout/FranjaEstado";
+import { Estado } from "@/components/ui/Estado";
+import { entradasVisibles, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
+import { etiquetaEstadoBeca, fraseResumen, tonoEstadoBeca } from "@/lib/becas/presentacion";
+import { SECCIONES_BECA, type ContextoSeccion } from "@/lib/becas/secciones";
+import type { UsuarioSesionPublico } from "@/lib/auth/session";
+import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
+
+function tonoFranja(estado: string): TonoFranja {
+  const e = estado.trim().toUpperCase();
+  if (e === "ACTIVA" || e === "RENOVADA" || e === "CONCLUIDA") {
+    return "logrado";
+  }
+  return e === "OTORGADA" ? "proceso" : "inicio";
+}
+
+/**
+ * «Mi beca» (Figma 09, nodo 26:642): franja con el estado y las acciones secundarias, un solo aviso con la acción
+ * primaria, pestañas y las secciones que declara cada bloque en `SECCIONES_BECA` (design §6 y §10).
+ */
+export async function DetalleBeca({
+  beca,
+  usuario,
+  periodoActual,
+  pestanaPedida,
+}: {
+  beca: ResumenBecaDto;
+  usuario: UsuarioSesionPublico;
+  periodoActual: string | null;
+  pestanaPedida?: string;
+}) {
+  const esTitular = usuario.roles.some((r) => ["BECARIO", "POSTULANTE"].includes(r.toUpperCase()));
+  const ctx: ContextoSeccion = { beca, usuario, esTitular };
+  const visibles = entradasVisibles(SECCIONES_BECA, usuario.roles);
+  const pestanas = pestanasVisibles(visibles);
+  const activa = pestanaActiva(pestanaPedida, pestanas);
+
+  const [acciones, avisos, franjas, contenidos] = await Promise.all([
+    Promise.all(visibles.map((e) => (e.accionFranja ? e.accionFranja(ctx) : null))),
+    Promise.all(visibles.map((e) => (e.aviso ? e.aviso(ctx) : null))),
+    Promise.all(visibles.map((e) => (e.franja ? e.franja(ctx) : null))),
+    Promise.all(visibles.filter((e) => e.pestana === activa).map(async (e) => ({ id: e.id, nodo: await e.componente(ctx) }))),
+  ]);
+
+  const accionesFranja = acciones.filter(Boolean);
+  const contenidoFranja = franjas.filter(Boolean);
+
+  return (
+    <FranjaEstado
+      tono={tonoFranja(beca.estado)}
+      usuario={usuario}
+      periodoActual={periodoActual}
+      titulo={esTitular ? "Mi beca" : (beca.nombreTitular ?? "Beca")}
+      estadoBadge={<Estado texto={etiquetaEstadoBeca(beca.estado)} tono={tonoEstadoBeca(beca.estado)} />}
+      subtitulo={fraseResumen(beca, esTitular)}
+      acciones={accionesFranja.length > 0 ? <>{accionesFranja}</> : undefined}
+      cifras={contenidoFranja.length > 0 ? <>{contenidoFranja}</> : undefined}
+      aviso={primerAviso(avisos)}
+    >
+      {pestanas.length > 1 ? (
+        <nav aria-label="Secciones de la beca" className="-mt-4 mb-10 flex gap-6 overflow-x-auto border-b border-[var(--color-border-default)]">
+          {pestanas.map((p) => (
+            <Link
+              key={p.id}
+              href={`?pestana=${p.id}`}
+              aria-current={p.id === activa ? "page" : undefined}
+              className={`ascenso-focus shrink-0 border-b-2 pb-3 text-etiqueta font-medium whitespace-nowrap ${
+                p.id === activa
+                  ? "border-[var(--color-bg-brand)] text-[var(--color-text-primary)]"
+                  : "border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+              }`}
+            >
+              {p.etiqueta}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      <div className="flex flex-col gap-12">
+        {contenidos.map((c) => (
+          <div key={c.id}>{c.nodo}</div>
+        ))}
+      </div>
+    </FranjaEstado>
+  );
+}

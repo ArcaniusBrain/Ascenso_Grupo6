@@ -96,9 +96,10 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     id: "becas",
     etiqueta: "Becas",
     href: "/becas",
-    rolesPermitidos: ["BECARIO", "COORDINADOR", "DIRECCION", "FINANZAS"],
-    descripcion: "Gestión de becas activas, desembolsos y consentimiento a donantes.",
-    rf: "RF-17 / RF-33",
+    // Finanzas no tiene lista de becas: trabaja desde la bandeja de desembolsos (design §14).
+    rolesPermitidos: ["BECARIO", "POSTULANTE", "COORDINADOR", "DIRECCION"],
+    descripcion: "Tu beca o las becas de los programas que gestionas, con sus desembolsos, reportes y renovación.",
+    rf: "RF-17 a RF-28",
   },
 ];
 
@@ -111,6 +112,11 @@ export function filtrarNavegacionPorRoles(rolesUsuario: readonly string[]): Item
     }
     return item.rolesPermitidos.some((rol) => normalizados.has(rol.toUpperCase()));
   });
+}
+
+/** Una sección está activa en su ruta y en sus subrutas; «Inicio» solo en la suya. */
+export function esSeccionActiva(pathname: string, href: string): boolean {
+  return pathname === href || (href !== "/inicio" && pathname.startsWith(`${href}/`));
 }
 
 export function obtenerIniciales(nombreCompleto: string): string {

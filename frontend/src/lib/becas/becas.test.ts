@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import {
+  SIN_PROGRAMAS,
+  consultaHistorial,
+  criterioListaBecas,
+  fraseResumen,
+  tonoEstadoBeca,
+} from "@/lib/becas/presentacion";
+import { entradasVisibles, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
+
+describe("lista de becas según el rol (HU-18.1)", () => {
+  it("el becario ve sus becas por su cédula", () => {
+    const criterio = criterioListaBecas(["BECARIO"], { cedula: "V-12345678" });
+    expect(criterio).toEqual({ tipo: "cedula", cedula: "V-12345678" });
+    expect(consultaHistorial(criterio)).toBe("?cedula=V-12345678");
+  });
+
+  it("el postulante que aceptó la oferta también ve su beca (todavía no es BECARIO en S1)", () => {
+    expect(criterioListaBecas(["POSTULANTE"], { cedula: "V-1" }).tipo).toBe("cedula");
+  });
+
+  it("la coordinadora ve solo un programa asignado y no puede pedir otro", () => {
+    expect(criterioListaBecas(["COORDINADOR"], { programasAsignados: ["p1", "p2"] }, "p2")).toEqual({
+      tipo: "programa",
+      programaId: "p2",
+    });
+    expect(criterioListaBecas(["COORDINADOR"], { programasAsignados: ["p1"] }, "ajeno")).toEqual({
+      tipo: "programa",
+      programaId: "p1",
+    });
+  });
+
+  it("una coordinadora sin programas asignados no ve becas", () => {
+    expect(criterioListaBecas(["COORDINADOR"], { programasAsignados: [] })).toEqual({
+      tipo: "sinAcceso",
+      mensaje: SIN_PROGRAMAS,
+    });
+  });
+
+  it("Dirección elige el programa y Finanzas va a su bandeja", () => {
+    expect(criterioListaBecas(["DIRECCION"], {}).tipo).toBe("elegirPrograma");
+    expect(consultaHistorial(criterioListaBecas(["DIRECCION"], {}, "p9"))).toBe("?programaId=p9");
+    expect(criterioListaBecas(["FINANZAS"], {})).toEqual({ tipo: "redirigir", ruta: "/desembolsos" });
+  });
+});
+
+describe("presentación de la beca", () => {
+  const beca = {
+    becaId: "b1",
+    programaId: "p1",
+    nombrePrograma: "Becas Ingeniería",
+    universidadId: null,
+    postulanteId: "x",
+    nombreTitular: "María Rodríguez",
+    codigoPeriodo: "2026-2",
+    estado: "Activa",
+    montoAprobado: 2000,
+    montoRecibido: 1500,
+    moneda: "USD",
+  };
+
+  it("la franja dice cuánto recibió del monto aprobado (Figma 09)", () => {
+    const frase = fraseResumen(beca, true);
+    expect(frase.startsWith("Becas Ingeniería, periodo 2026-2. Recibiste $ 1")).toBe(true);
+    expect(frase).toContain("de $ 2");
+    expect(fraseResumen(beca, false)).toContain("Recibió");
+  });
+
+  it("el color del estado sube con el avance y ámbar o rojo solo avisan", () => {
+    expect(tonoEstadoBeca("Activa")).toBe("exito");
+    expect(tonoEstadoBeca("SUSPENDIDA")).toBe("alerta");
+    expect(tonoEstadoBeca("Revocada")).toBe("peligro");
+    expect(tonoEstadoBeca("Inactiva")).toBe("neutro");
+  });
+});
+
+describe("secciones y pestañas de «Mi beca»", () => {
+  const entradas = [
+    { id: "pausa", pestana: "mi-beca" as const, orden: 30, roles: ["BECARIO", "COORDINADOR"] },
+    { id: "resumen", pestana: "mi-beca" as const, orden: 10, roles: ["BECARIO", "COORDINADOR", "DIRECCION"] },
+    { id: "datos", pestana: "datos-pago" as const, orden: 10, roles: ["BECARIO"] },
+  ];
+
+  it("cada rol ve solo sus secciones, en orden", () => {
+    expect(entradasVisibles(entradas, ["becario"]).map((e) => e.id)).toEqual(["resumen", "pausa", "datos"]);
+    expect(entradasVisibles(entradas, ["DIRECCION"]).map((e) => e.id)).toEqual(["resumen"]);
+  });
+
+  it("solo aparecen las pestañas con contenido y se respeta la pedida si es visible", () => {
+    const visibles = pestanasVisibles(entradasVisibles(entradas, ["BECARIO"]));
+    expect(visibles.map((p) => p.id)).toEqual(["mi-beca", "datos-pago"]);
+    expect(pestanaActiva("datos-pago", visibles)).toBe("datos-pago");
+    expect(pestanaActiva("renovacion", visibles)).toBe("mi-beca");
+    expect(pestanaActiva(undefined, [])).toBeNull();
+  });
+
+  it("muestra un solo aviso: el primero con contenido", () => {
+    expect(primerAviso([null, "renovación", "otro"])).toBe("renovación");
+    expect(primerAviso([null, undefined])).toBeNull();
+  });
+});

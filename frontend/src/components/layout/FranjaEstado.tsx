@@ -24,6 +24,7 @@ export function FranjaEstado({
   estadoBadge,
   acciones,
   cifras,
+  aviso,
   children,
 }: {
   tono?: TonoFranja;
@@ -34,24 +35,26 @@ export function FranjaEstado({
   estadoBadge?: ReactNode;
   acciones?: ReactNode;
   cifras?: ReactNode;
+  /** Franja de aviso a todo el ancho entre la franja de estado y el contenido (Figma 22:61). */
+  aviso?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg-surface)]">
       <div className={`${FONDO_FRANJA[tono]} w-full px-6 pt-6 lg:px-16`}>
-        <div className="mx-auto max-w-[1312px]">
+        <div className="mx-auto max-w-contenido">
           <BarraNavegacion usuario={usuario} periodoActual={periodoActual} />
 
           <div className="flex flex-col justify-between gap-6 pb-12 pt-14 lg:flex-row lg:items-end lg:gap-8">
             <div className="flex min-w-0 flex-1 flex-col gap-4">
-              <h1 className="font-display text-[44px] font-bold leading-[48px] tracking-[-0.03em] text-[var(--color-text-on-brand)] lg:text-[64px] lg:leading-[64px]">
+              <h1 className="font-display text-display font-bold leading-[3rem] tracking-[-0.03em] text-[var(--color-text-on-brand)] lg:text-portada lg:leading-[4rem]">
                 {titulo}
               </h1>
               {estadoBadge || subtitulo ? (
                 <div className="flex flex-wrap items-center gap-3">
                   {estadoBadge}
                   {subtitulo ? (
-                    <p className="text-[14px] leading-[22px] text-[var(--color-text-on-brand-muted)]">
+                    <p className="text-cuerpo leading-[1.375rem] text-[var(--color-text-on-brand-muted)]">
                       {subtitulo}
                     </p>
                   ) : null}
@@ -63,12 +66,14 @@ export function FranjaEstado({
             ) : null}
           </div>
 
-          {cifras ? <div className="pb-12">{cifras}</div> : null}
+          {cifras ? <div className="pb-12 md:pb-0">{cifras}</div> : null}
         </div>
       </div>
 
+      {aviso}
+
       {children ? (
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-6 py-12 lg:px-16">
+        <main className="mx-auto w-full max-w-pagina flex-1 px-6 py-12 lg:px-16">
           {children}
         </main>
       ) : null}

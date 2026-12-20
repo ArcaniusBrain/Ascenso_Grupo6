@@ -13,6 +13,7 @@ import { Modal } from "@/components/ui/Modal";
 import { SeccionPanel } from "@/components/ui/SeccionPanel";
 import { ErrorApiAscenso, llamarApiBff } from "@/lib/bff/client";
 import {
+  esCuentaCoordinacion,
   etiquetaCanalPreferido,
   etiquetaEstadoUsuario,
   type TipoUsuarioDto,
@@ -26,10 +27,13 @@ export function UsuariosVista({
   tiposIniciales,
   periodoActual,
   errorCarga,
+  programas = [],
 }: {
   usuario: UsuarioSesionPublico;
   usuariosIniciales: UsuarioDto[];
   tiposIniciales: TipoUsuarioDto[];
+  /** Programas de S2 para asignar a las cuentas de coordinación (solo Dirección). */
+  programas?: { id: string; nombre: string }[];
   periodoActual: string | null;
   errorCarga?: string | null;
 }) {
@@ -61,6 +65,11 @@ export function UsuariosVista({
 
   // Campos cambio de roles
   const [rolesSeleccionados, setRolesSeleccionados] = useState<string[]>([]);
+
+  // Programas asignados a una cuenta de coordinación (solo Dirección)
+  const [modalProgramas, setModalProgramas] = useState<UsuarioDto | null>(null);
+  const [programasSeleccionados, setProgramasSeleccionados] = useState<string[]>([]);
+  const puedeAsignarProgramas = usuario.roles.some((r) => r.toUpperCase() === "DIRECCION");
 
   const [guardando, setGuardando] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -219,6 +228,28 @@ export function UsuariosVista({
     }
   }
 
+  async function guardarProgramasUsuario(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!modalProgramas) return;
+    setErrorMsg(null);
+    setGuardando(true);
+    try {
+      await llamarApiBff(`/api/v1/usuarios/${modalProgramas.id}/programas`, {
+        method: "PUT",
+        body: { programaIds: programasSeleccionados },
+      });
+      setModalProgramas(null);
+      setExitoMsg("Programas asignados actualizados. La persona los verá al iniciar sesión de nuevo.");
+      await recargarTodo();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ErrorApiAscenso ? err.message : "No se pudieron actualizar los programas asignados."
+      );
+    } finally {
+      setGuardando(false);
+    }
+  }
+
   return (
     <FranjaEstado
       tono="inicio"
@@ -266,10 +297,10 @@ export function UsuariosVista({
         {errorMsg ? <Aviso tono="peligro">{errorMsg}</Aviso> : null}
         {exitoMsg ? <Aviso tono="exito">{exitoMsg}</Aviso> : null}
 
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_420px]">
+        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_26.25rem]">
           <SeccionPanel titulo="Usuarios registrados">
             {usuarios.length === 0 ? (
-              <p className="py-8 text-[14px] text-[var(--color-text-secondary)]">
+              <p className="py-8 text-cuerpo text-[var(--color-text-secondary)]">
                 No hay usuarios registrados en S1 todavía.
               </p>
             ) : (
@@ -281,7 +312,7 @@ export function UsuariosVista({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+                        <span className="text-[0.9375rem] font-semibold text-[var(--color-text-primary)]">
                           {u.nombreCompleto}
                         </span>
                         <Estado
@@ -292,7 +323,7 @@ export function UsuariosVista({
                           <Estado texto="2FA obligatorio" tono="acento" />
                         ) : null}
                       </div>
-                      <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+                      <p className="mt-1 text-etiqueta text-[var(--color-text-secondary)]">
                         {u.cedula} · {u.correo} · {u.telefono} · Canal{" "}
                         {etiquetaCanalPreferido(u.canalPreferido)}
                       </p>
@@ -303,18 +334,33 @@ export function UsuariosVista({
                       </div>
                     </div>
 
-                    <Boton
-                      variante="secundario"
-                      icono={<UserCog className="size-4" aria-hidden="true" />}
-                      onClick={() => {
-                        setErrorMsg(null);
-                        setRolesSeleccionados(u.tipoUsuarioIds);
-                        setModalRoles(u);
-                      }}
-                      className="h-[38px] px-3 text-[13px]"
-                    >
-                      Roles
-                    </Boton>
+                    <div className="flex flex-wrap gap-2">
+                      {puedeAsignarProgramas && esCuentaCoordinacion(u) ? (
+                        <Boton
+                          variante="secundario"
+                          onClick={() => {
+                            setErrorMsg(null);
+                            setProgramasSeleccionados(u.programasAsignados ?? []);
+                            setModalProgramas(u);
+                          }}
+                          className="h-9.5 px-3 text-etiqueta"
+                        >
+                          Programas
+                        </Boton>
+                      ) : null}
+                      <Boton
+                        variante="secundario"
+                        icono={<UserCog className="size-4" aria-hidden="true" />}
+                        onClick={() => {
+                          setErrorMsg(null);
+                          setRolesSeleccionados(u.tipoUsuarioIds);
+                          setModalRoles(u);
+                        }}
+                        className="h-9.5 px-3 text-etiqueta"
+                      >
+                        Roles
+                      </Boton>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -324,7 +370,7 @@ export function UsuariosVista({
           <aside>
             <SeccionPanel titulo="Tipos de usuario">
               {tipos.length === 0 ? (
-                <p className="py-6 text-[14px] text-[var(--color-text-secondary)]">
+                <p className="py-6 text-cuerpo text-[var(--color-text-secondary)]">
                   Sin tipos de usuario configurados.
                 </p>
               ) : (
@@ -332,7 +378,7 @@ export function UsuariosVista({
                   {tipos.map((t) => (
                     <div key={t.id} className="flex flex-col gap-2 py-4">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+                        <span className="text-[0.9375rem] font-semibold text-[var(--color-text-primary)]">
                           {t.nombre}
                         </span>
                         <div className="flex items-center gap-1">
@@ -342,7 +388,7 @@ export function UsuariosVista({
                           {t.esPredefinido ? <Estado texto="Predefinido" tono="neutro" /> : null}
                         </div>
                       </div>
-                      <p className="text-[12px] text-[var(--color-text-secondary)]">
+                      <p className="text-pequeno text-[var(--color-text-secondary)]">
                         Permisos: {t.permisos.join(", ") || "Sin permisos"}
                       </p>
                       <div className="flex items-center gap-2 pt-1">
@@ -354,7 +400,7 @@ export function UsuariosVista({
                             setTFinanciero(t.accesoFinancieroODecision);
                             setModalEditarPermisos(t);
                           }}
-                          className="h-[34px] px-2 text-[13px]"
+                          className="h-8.5 px-2 text-etiqueta"
                         >
                           Editar permisos
                         </Boton>
@@ -364,7 +410,7 @@ export function UsuariosVista({
                             icono={<Trash2 className="size-3.5" aria-hidden="true" />}
                             onClick={() => eliminarTipo(t.id)}
                             disabled={guardando}
-                            className="h-[34px] px-2 text-[13px] text-[var(--color-text-danger)] hover:bg-[var(--color-bg-danger-soft)]"
+                            className="h-8.5 px-2 text-etiqueta text-[var(--color-text-danger)] hover:bg-[var(--color-bg-danger-soft)]"
                           >
                             Eliminar
                           </Boton>
@@ -400,7 +446,7 @@ export function UsuariosVista({
             onChange={(e) => setTPermisos(e.target.value)}
             required
           />
-          <label className="flex items-center gap-2 text-[13px] text-[var(--color-text-secondary)]">
+          <label className="flex items-center gap-2 text-etiqueta text-[var(--color-text-secondary)]">
             <input
               type="checkbox"
               checked={tFinanciero}
@@ -408,7 +454,7 @@ export function UsuariosVista({
             />
             <span>Acceso financiero o de decisión (activa 2FA obligatorio)</span>
           </label>
-          <label className="flex items-center gap-2 text-[13px] text-[var(--color-text-secondary)]">
+          <label className="flex items-center gap-2 text-etiqueta text-[var(--color-text-secondary)]">
             <input
               type="checkbox"
               checked={tEnlace}
@@ -440,7 +486,7 @@ export function UsuariosVista({
             onChange={(e) => setTPermisos(e.target.value)}
             required
           />
-          <label className="flex items-center gap-2 text-[13px] text-[var(--color-text-secondary)]">
+          <label className="flex items-center gap-2 text-etiqueta text-[var(--color-text-secondary)]">
             <input
               type="checkbox"
               checked={tFinanciero}
@@ -518,14 +564,14 @@ export function UsuariosVista({
           </div>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-[13px] font-medium text-[var(--color-text-secondary)]">
+            <legend className="text-etiqueta font-medium text-[var(--color-text-secondary)]">
               Roles asignados
             </legend>
             <div className="flex flex-wrap gap-2">
               {tipos.map((t) => (
                 <label
                   key={t.id}
-                  className="inline-flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3 py-2 text-[13px]"
+                  className="inline-flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3 py-2 text-etiqueta"
                 >
                   <input
                     type="checkbox"
@@ -540,7 +586,7 @@ export function UsuariosVista({
             </div>
           </fieldset>
 
-          <label className="flex items-center gap-2 text-[13px] text-[var(--color-text-secondary)]">
+          <label className="flex items-center gap-2 text-etiqueta text-[var(--color-text-secondary)]">
             <input
               type="checkbox"
               checked={uEsExterno}
@@ -572,7 +618,7 @@ export function UsuariosVista({
             {tipos.map((t) => (
               <label
                 key={t.id}
-                className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3 py-2.5 text-[14px]"
+                className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3 py-2.5 text-cuerpo"
               >
                 <span className="flex items-center gap-2">
                   <input
@@ -594,6 +640,44 @@ export function UsuariosVista({
             </Boton>
             <Boton type="submit" variante="primario" cargando={guardando}>
               Guardar roles
+            </Boton>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal: Programas asignados a la coordinación */}
+      <Modal
+        abierto={Boolean(modalProgramas)}
+        onCerrar={() => setModalProgramas(null)}
+        titulo={`Programas que coordina · ${modalProgramas?.nombreCompleto ?? ""}`}
+        descripcion="La coordinación solo ve y gestiona las becas de los programas que marques aquí."
+      >
+        <form onSubmit={guardarProgramasUsuario} className="flex flex-col gap-4">
+          {programas.length === 0 ? (
+            <p className="text-cuerpo text-[var(--color-text-secondary)]">No hay programas registrados.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {programas.map((p) => (
+                <label
+                  key={p.id}
+                  className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-default)] px-3 py-2.5 text-cuerpo"
+                >
+                  <input
+                    type="checkbox"
+                    checked={programasSeleccionados.includes(p.id)}
+                    onChange={() => setProgramasSeleccionados((prev) => alternarId(prev, p.id))}
+                  />
+                  <span className="font-medium text-[var(--color-text-primary)]">{p.nombre}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="mt-2 flex justify-end gap-3">
+            <Boton variante="secundario" onClick={() => setModalProgramas(null)}>
+              Cancelar
+            </Boton>
+            <Boton type="submit" variante="primario" cargando={guardando}>
+              Guardar programas
             </Boton>
           </div>
         </form>
