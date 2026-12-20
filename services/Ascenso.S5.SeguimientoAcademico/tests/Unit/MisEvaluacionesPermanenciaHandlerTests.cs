@@ -79,6 +79,35 @@ public sealed class MisEvaluacionesPermanenciaHandlerTests
     }
 
     [Fact]
+    public async Task HU25_2_E5_BecarioQueCumple_VeCadaCondicionCumplida()
+    {
+        AgregarEvaluacion(Escenario.BecaPedro.BecaId, cumple: true);
+
+        var resultado = await Handler().Handle(
+            new ListarMisEvaluacionesPermanenciaQuery(Escenario.Pedro(), Escenario.BecaPedro.BecaId), CancellationToken.None);
+
+        var item = Assert.Single(resultado);
+        var condicion = Assert.Single(item.Resultados);
+        Assert.Equal(new ResultadoCondicionDto("Promedio mínimo 14", true), condicion);
+    }
+
+    [Fact]
+    public async Task HU25_2_E4_CondicionIncumplida_VeResultadoPorCondicion()
+    {
+        AgregarEvaluacion(Escenario.BecaLucia.BecaId, cumple: false, Consecuencia.SUSPENSION);
+
+        var resultado = await Handler().Handle(
+            new ListarMisEvaluacionesPermanenciaQuery(Escenario.Lucia(), Escenario.BecaLucia.BecaId), CancellationToken.None);
+
+        var item = Assert.Single(resultado);
+        Assert.Equal([new ResultadoCondicionDto("Promedio mínimo 14", false)], item.Resultados);
+        // El resultado por condición tampoco expone la justificación interna (Anexo B HU-25.2 #2).
+        Assert.Equal(
+            ["Condicion", "Cumple"],
+            typeof(ResultadoCondicionDto).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray());
+    }
+
+    [Fact]
     public async Task HU25_2_E6_PedroNoVeLaBecaDeLucia()
     {
         AgregarEvaluacion(Escenario.BecaLucia.BecaId, cumple: false, Consecuencia.SUSPENSION);

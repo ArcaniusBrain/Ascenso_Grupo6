@@ -8,7 +8,8 @@ namespace Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.EvaluacionesCum
 /// <summary>
 /// Resultado de una evaluación de permanencia que ve el becario (HU-25.2 E4, E5 y E9): el resultado, la condición
 /// incumplida con su periodo, la consecuencia y el siguiente paso. No incluye la justificación interna del
-/// coordinador (Anexo B HU-25.2 #2, provisional).
+/// coordinador (Anexo B HU-25.2 #2, provisional). <c>Resultados</c> trae cada condición evaluada con su resultado, en
+/// el orden en que se evaluó (Figma 09, HU-25.2 E5; cambio <c>mostrar-permanencia</c>, design §7).
 /// </summary>
 public sealed record EvaluacionPermanenciaBecarioDto(
     Guid EvaluacionId,
@@ -18,7 +19,8 @@ public sealed record EvaluacionPermanenciaBecarioDto(
     string? Consecuencia,
     string? SiguientePaso,
     string? Mensaje,
-    DateTimeOffset EvaluadoUtc);
+    DateTimeOffset EvaluadoUtc,
+    IReadOnlyList<ResultadoCondicionDto> Resultados);
 
 /// <summary>
 /// Evaluaciones de permanencia de una beca para su becario dueño (HU-25.2; design.md §7). Para cualquier otro actor la
@@ -61,7 +63,8 @@ public sealed class ListarMisEvaluacionesPermanenciaHandler(
             evaluacion.Consecuencia?.ToString(),
             evaluacion.SiguientePaso,
             Mensaje(evaluacion),
-            evaluacion.EvaluadoUtc);
+            evaluacion.EvaluadoUtc,
+            evaluacion.Resultados.Select(r => new ResultadoCondicionDto(r.Condicion, r.Cumple)).ToList());
 
     /// <summary>"Cumple" (E5) o revocación (E9, FA-5); los demás casos ya se explican con la consecuencia y el paso.</summary>
     private static string? Mensaje(EvaluacionCumplimiento evaluacion) =>

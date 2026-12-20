@@ -360,6 +360,31 @@ public sealed class EvaluacionCumplimientoApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task HU25_2_E4_E5_ElBecarioRecibeElResultadoDeCadaCondicion()
+    {
+        await EvaluarAsync(Datos.UsuarioPedro, Datos.BecaPedro, cumple: true);
+        var evaluacionLucia = await EvaluarAsync(Datos.UsuarioLucia, Datos.BecaLucia, cumple: false);
+        await AplicarConsecuenciaEnS4Async(evaluacionLucia, Datos.BecaLucia, "SUSPENSION", "Presentar plan de recuperación académica");
+
+        var pedro = Assert.Single((await LeerJson(
+            await Cliente(Datos.UsuarioPedro, "BECARIO").GetAsync($"{RutaMisEvaluaciones}?becaId={Datos.BecaPedro}"))).EnumerateArray());
+        var lucia = Assert.Single((await LeerJson(
+            await Cliente(Datos.UsuarioLucia, "BECARIO").GetAsync($"{RutaMisEvaluaciones}?becaId={Datos.BecaLucia}"))).EnumerateArray());
+
+        var condicionPedro = Assert.Single(pedro.GetProperty("resultados").EnumerateArray());
+        Assert.Equal("Promedio mínimo 14", condicionPedro.GetProperty("condicion").GetString());
+        Assert.True(condicionPedro.GetProperty("cumple").GetBoolean());
+        var condicionLucia = Assert.Single(lucia.GetProperty("resultados").EnumerateArray());
+        Assert.Equal("Promedio mínimo 14", condicionLucia.GetProperty("condicion").GetString());
+        Assert.False(condicionLucia.GetProperty("cumple").GetBoolean());
+
+        // Un becario ajeno sigue sin ver la beca, ni sus resultados (E6).
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await Cliente(Datos.UsuarioPedro, "BECARIO").GetAsync($"{RutaMisEvaluaciones}?becaId={Datos.BecaLucia}")).StatusCode);
+    }
+
+    [Fact]
     public async Task HU25_2_E6_PedroNoVeLaBecaDeLucia()
     {
         var evaluacionId = await EvaluarAsync(Datos.UsuarioLucia, Datos.BecaLucia, cumple: false);
