@@ -197,6 +197,7 @@ app.MapGet("/api/v1/lineas-tiempo/becas/{becaId:guid}", async (
     Guid becaId,
     int? pagina,
     int? tamanoPagina,
+    string? orden,
     HttpContext http,
     IMediator mediator,
     CancellationToken ct) =>
@@ -207,7 +208,7 @@ app.MapGet("/api/v1/lineas-tiempo/becas/{becaId:guid}", async (
         return NoAutenticado(http);
     }
 
-    var respuesta = await mediator.Send(new ObtenerLineaTiempoBecaQuery(actor, becaId, pagina, tamanoPagina), ct);
+    var respuesta = await mediator.Send(new ObtenerLineaTiempoBecaQuery(actor, becaId, pagina, tamanoPagina, orden), ct);
     return Results.Ok(respuesta);
 });
 

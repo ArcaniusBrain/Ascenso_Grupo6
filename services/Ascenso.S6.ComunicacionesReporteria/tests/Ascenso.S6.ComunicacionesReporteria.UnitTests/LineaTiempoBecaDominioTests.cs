@@ -166,6 +166,23 @@ public sealed class LineaTiempoBecaDominioTests
     }
 
     [Fact]
+    public void Orden_Descendente_Invierte_El_Orden_Total_Incluido_El_Empate_Otorgamiento_Activacion()
+    {
+        // mostrar-linea-tiempo D3: «Mi beca» pide los últimos eventos; el sentido descendente invierte el mismo orden.
+        var becaId = Guid.NewGuid();
+        var activacion = Evento(becaId, "ACTIVACION", Base, id: Guid.Parse("00000000-0000-0000-0000-000000000001"));
+        var otorgamiento = Evento(becaId, "OFERTA_ACEPTADA", Base, id: Guid.Parse("ffffffff-0000-0000-0000-000000000000"));
+        var pago = Evento(becaId, "PAGO_CONFIRMADO", Base.AddDays(10));
+
+        var ascendente = OrdenLineaTiempo.Ordenar([pago, activacion, otorgamiento], descendente: false);
+        var descendente = OrdenLineaTiempo.Ordenar([activacion, pago, otorgamiento], descendente: true);
+
+        Assert.Equal(new[] { "OFERTA_ACEPTADA", "ACTIVACION", "PAGO_CONFIRMADO" }, ascendente.Select(e => e.TipoDecision));
+        Assert.Equal(new[] { "PAGO_CONFIRMADO", "ACTIVACION", "OFERTA_ACEPTADA" }, descendente.Select(e => e.TipoDecision));
+        Assert.Equal(ascendente.Reverse().Select(e => e.RegistroDecisionId), descendente.Select(e => e.RegistroDecisionId));
+    }
+
+    [Fact]
     public void Orden_Fecha_De_Negocio_Se_Expresa_En_UTC_Menos_4()
     {
         var fecha = OrdenLineaTiempo.FechaNegocio(new DateTimeOffset(2026, 9, 2, 3, 30, 0, TimeSpan.Zero));

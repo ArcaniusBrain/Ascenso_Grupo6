@@ -52,12 +52,16 @@ public interface IConsultaLineaTiempo
         int tamanoPagina,
         CancellationToken ct = default);
 
-    /// <summary>Devuelve null si la beca no existe o está fuera del alcance.</summary>
+    /// <summary>
+    /// Devuelve null si la beca no existe o está fuera del alcance. Con <paramref name="descendente"/> pagina desde
+    /// el evento más reciente, con el mismo orden total invertido (mostrar-linea-tiempo, D3).
+    /// </summary>
     Task<PaginaLineaTiempoBeca?> ObtenerLineaTiempoAsync(
         AlcanceLineaTiempo alcance,
         Guid becaId,
         int pagina,
         int tamanoPagina,
+        bool descendente = false,
         CancellationToken ct = default);
 
     /// <summary>Devuelve null si el evento no existe, no es de esa beca o la beca está fuera del alcance.</summary>

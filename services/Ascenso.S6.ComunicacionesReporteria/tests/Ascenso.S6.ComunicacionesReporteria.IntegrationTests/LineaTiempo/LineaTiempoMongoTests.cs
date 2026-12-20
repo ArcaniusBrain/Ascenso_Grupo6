@@ -67,6 +67,33 @@ public sealed class LineaTiempoMongoTests(MongoLecturaFixture mongo)
     }
 
     [Fact]
+    public async Task Orden_Descendente_Con_Tamano_4_Trae_Los_4_Ultimos_Y_La_Pagina_2_Los_3_Primeros()
+    {
+        // mostrar-linea-tiempo D3: los últimos eventos sin recorrer el histórico, con el mismo índice compuesto.
+        var db = mongo.CrearBaseAislada("lt_desc");
+        await ColeccionesLineaTiempo.AsegurarIndicesAsync(db);
+        var proyeccion = new ProyeccionLineaTiempoMongo(db);
+        var consulta = new ConsultaLineaTiempoMongo(db);
+
+        var titular = Guid.NewGuid();
+        var becaId = Guid.NewGuid();
+        await proyeccion.GuardarCabeceraAsync(new CabeceraLineaTiempoBeca(becaId, Guid.NewGuid(), titular, Base, Base));
+        var fechas = Enumerable.Range(0, 7).Select(i => Base.AddDays(i * 10)).ToArray();
+        foreach (var fecha in fechas.Reverse())
+        {
+            await proyeccion.AgregarEventoSiNoExisteAsync(Evento(becaId, "PAGO_CONFIRMADO", fecha));
+        }
+
+        var alcance = PoliticaAccesoLineaTiempo.ResolverAlcance(titular, "BECARIO", null);
+        var pagina1 = await consulta.ObtenerLineaTiempoAsync(alcance, becaId, 1, 4, descendente: true);
+        var pagina2 = await consulta.ObtenerLineaTiempoAsync(alcance, becaId, 2, 4, descendente: true);
+
+        Assert.Equal(7, pagina1!.Total);
+        Assert.Equal(fechas.Reverse().Take(4), pagina1.Eventos.Select(e => e.OcurridoEnUtc));
+        Assert.Equal(fechas.Take(3).Reverse(), pagina2!.Eventos.Select(e => e.OcurridoEnUtc));
+    }
+
+    [Fact]
     public async Task Coordinador_Sin_El_Programa_Asignado_Obtiene_Lista_Vacia()
     {
         var db = mongo.CrearBaseAislada("lt_coord");
