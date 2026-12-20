@@ -21,6 +21,17 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  parameters:
+    XActorNombre:
+      in: header
+      name: X-Actor-Nombre
+      required: false
+      description: Nombre visible de quien actúa, codificado con encodeURIComponent porque una cabecera HTTP no admite
+        tildes (UTF-8 por porcentaje). Lo envía el BFF y S4 lo decodifica para guardar el autor del registro, la
+        confirmación, la marca, la resolución, la modificación o la consulta (HU-20.2, HU-20.3; mostrar-desembolsos-pagos D7).
+      schema:
+        type: string
+        example: Ana%20P%C3%A9rez
   schemas:
     Id:
       type: string
@@ -1258,6 +1269,132 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DesembolsoCalendarioDto'
+    PagoPendienteBandejaDto:
+      type: object
+      additionalProperties: false
+      description: Pago registrado pendiente de confirmar con código (HU-20.1 paso 4).
+      required:
+      - pagoId
+      - fecha
+      - monto
+      - moneda
+      - metodo
+      properties:
+        pagoId:
+          $ref: '#/components/schemas/Id'
+        fecha:
+          type: string
+          format: date
+        monto:
+          type: number
+          format: decimal
+        moneda:
+          type: string
+        metodo:
+          type: string
+    DesembolsoBandejaDto:
+      type: object
+      additionalProperties: false
+      description: Fila de la bandeja de desembolsos de Finanzas (Figma 10; HU-19.1, HU-20.1, HU-20.2).
+      required:
+      - desembolsoId
+      - becaId
+      - programaId
+      - programaNombre
+      - becarioNombre
+      - codigoPeriodo
+      - fechaPrevista
+      - monto
+      - moneda
+      - destinatario
+      - destinatarioNombre
+      - estado
+      - estadoBeca
+      properties:
+        desembolsoId:
+          $ref: '#/components/schemas/Id'
+        becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        programaNombre:
+          type: string
+        becarioNombre:
+          type: string
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        fechaPrevista:
+          type: string
+          format: date
+        monto:
+          type: number
+          format: decimal
+        moneda:
+          type: string
+        destinatario:
+          type: string
+          enum:
+          - Becario
+          - Universidad
+        destinatarioNombre:
+          type: string
+        estado:
+          type: string
+          enum:
+          - Programado
+          - Aplazado
+          - Pagado
+          - ConIncidencia
+          - Cancelado
+        estadoBeca:
+          type: string
+        tipoIncidencia:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Fallido
+          - Devuelto
+          - null
+        pagoPendiente:
+          oneOf:
+          - $ref: '#/components/schemas/PagoPendienteBandejaDto'
+          - type: 'null'
+    CalendarioBecaResumenDto:
+      type: object
+      additionalProperties: false
+      description: Beca con lo aprobado y lo programado (sin cancelados) de un periodo (HU-19.1 paso 1).
+      required:
+      - becaId
+      - programaId
+      - programaNombre
+      - becarioNombre
+      - estadoBeca
+      - codigoPeriodo
+      - montoAprobado
+      - totalProgramado
+      - moneda
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        programaNombre:
+          type: string
+        becarioNombre:
+          type: string
+        estadoBeca:
+          type: string
+        codigoPeriodo:
+          $ref: '#/components/schemas/CodigoPeriodo'
+        montoAprobado:
+          type: number
+          format: decimal
+        totalProgramado:
+          type: number
+          format: decimal
+        moneda:
+          type: string
     RevocacionValidacionRequest:
       type: object
       required:
@@ -2670,6 +2807,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ConsultaDatosPagoDto'
+        motivoNoModificable:
+          description: Texto del sistema cuando la beca no admite registrar ni modificar datos de pago (beca Revocada o
+            Concluida, HU-20.3 Escenarios 4 y 5); nulo si los admite.
+          type:
+          - string
+          - 'null'
     AplicarConsecuenciaCommand:
       type: object
       description: HU-25.2. El servidor solo acepta consecuencias contempladas en la PoliticaConsecuencias vigente
@@ -7763,6 +7906,61 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/JustificarCommand'
+  /api/v1/becas/calendarios:
+    get:
+      tags:
+      - S4
+      summary: Listar las becas con su calendario de un periodo para Finanzas (HU-19.1 paso 1)
+      description: Exclusivo para FINANZAS (global, o acotado a X-Actor-Programas si se informa). Una fila por beca con
+        tramo en el periodo, con lo aprobado y lo programado sin cancelados. Con soloIncompletos, solo becas Activa con
+        lo programado por debajo de lo aprobado. Solo lectura (mostrar-desembolsos-pagos D2).
+      operationId: S4getapiv1becascalendarios
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: periodo
+        required: true
+        schema:
+          $ref: '#/components/schemas/CodigoPeriodo'
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: soloIncompletos
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: Becas del periodo con lo aprobado y lo programado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CalendarioBecaResumenDto'
+        '400':
+          description: Periodo ausente (FILTRO_DESEMBOLSOS_INVALIDO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Solo Finanzas, y solo en sus programas (ACCESO_DENEGADO_CALENDARIO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/becas/historial:
     get:
       tags:
@@ -8519,6 +8717,7 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/XActorNombre'
       requestBody:
         required: true
         content:
@@ -8638,6 +8837,7 @@ paths:
         schema:
           type: string
           format: uuid
+      - $ref: '#/components/parameters/XActorNombre'
   /api/v1/becas/{becaId}/revocacion/validar:
     post:
       tags:
@@ -11263,6 +11463,7 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/XActorNombre'
       - in: query
         name: motivo
         required: false
@@ -11306,6 +11507,7 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/XActorNombre'
       requestBody:
         required: true
         content:
@@ -11589,6 +11791,73 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/desembolsos:
+    get:
+      tags:
+      - S4
+      summary: Listar los desembolsos de Finanzas por rango de fecha prevista (Figma 10; HU-20.1 paso 1, HU-20.2)
+      description: Exclusivo para FINANZAS (global, o acotado a X-Actor-Programas si se informa). Ordena por fecha
+        prevista y nombre del becario, y marca el pago registrado pendiente de confirmar. Solo lectura
+        (mostrar-desembolsos-pagos D2).
+      operationId: S4getapiv1desembolsos
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: desde
+        required: true
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: hasta
+        required: true
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: estado
+        required: false
+        schema:
+          type: string
+          enum:
+          - Programado
+          - Aplazado
+          - Pagado
+          - ConIncidencia
+          - Cancelado
+      responses:
+        '200':
+          description: Desembolsos del rango con becario, programa, destinatario y estado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DesembolsoBandejaDto'
+        '400':
+          description: Rango de fechas o estado inválido (FILTRO_DESEMBOLSOS_INVALIDO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Solo Finanzas, y solo en sus programas (ACCESO_DENEGADO_CALENDARIO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/desembolsos/{desembolsoId}/marcar-incidencia:
     post:
       tags:
@@ -11603,6 +11872,7 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/XActorNombre'
       requestBody:
         required: true
         content:
@@ -11672,6 +11942,7 @@ paths:
         required: true
         schema:
           $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/XActorNombre'
       requestBody:
         required: true
         content:
