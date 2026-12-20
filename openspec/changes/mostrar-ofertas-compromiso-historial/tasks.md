@@ -1,0 +1,56 @@
+# Tasks — `mostrar-ofertas-compromiso-historial` (RF-15, RF-16, RF-17, RF-18 · frontend)
+
+> **Requisito previo:** `preparar-base-frontend-becas` implementado (tokens `rem`, `TablaResponsive`, `CampoArea`, `CampoFecha`, sesión con `X-Actor-Cedula` y `X-Actor-Programas`, `/becas/[id]` con `lib/becas/secciones.ts`). Esta rama sale de ese plan y se rebasa sobre `main` cuando se fusione.
+>
+> Domain de S4 no cambia: no hay reglas nuevas (las consultas son de solo lectura). Las pruebas nombran el escenario de la spec que cubren.
+
+## 1. Backend mínimo en S4 — Application
+
+- [ ] 1.1 `ListarMisOfertasQuery` y su handler (design D4): ofertas del actor titular con `nombrePrograma`, estado visible (*Expirada* si venció a las 23:59 `UTC-4`) y `puedeResponder`; `403` para otro rol. Verificación: pruebas unitarias en `tests/Unit` («Postulante con una oferta pendiente», «Postulante sin ofertas», oferta vencida visible como *Expirada*, coordinador recibe `403`).
+- [ ] 1.2 `ListarPostulacionesCandidatasQuery` y su handler (design D4): seleccionadas del programa con su oferta pendiente o la más reciente, nombre y cédula opcionales y `puedeGenerarOferta`; `ExigirCoordinadorDePrograma`. Verificación: pruebas unitarias («Coordinador ve las postulaciones seleccionadas de su programa», «Una postulación con oferta pendiente no ofrece generar otra», «La oferta expirada aparece como expirada», «Coordinador de otro programa» con el literal).
+- [ ] 1.3 `DetalleOfertaDto` con `NombrePrograma` (de `IReferenciaProgramaOferta`). Verificación: prueba unitaria de `ConsultarOfertaHandler` que lo comprueba.
+
+## 2. Backend mínimo en S4 — Infrastructure
+
+- [ ] 2.1 Métodos de lectura en `OfertaRepositoryEfCore` (o una consulta `ConsultaOfertasEfCore` con `AsNoTracking`) para listar por `PostulanteId` y para unir `postulaciones_seleccionadas` + `ofertas` + `referencia_personas` + `referencia_programas`, todo en `s4_becas`. Sin migración (no cambia el modelo). Verificación: pruebas de integración de persistencia con PostgreSQL de pruebas (persona sin proyectar devuelve nombre nulo; dos ofertas de la misma postulación devuelven la pendiente).
+
+## 3. Backend mínimo en S4 — Api y contratos
+
+- [ ] 3.1 `OfertasController`: `GET mias` y `GET candidatas?programaId=` antes de la ruta `{ofertaId:guid}`, y `Aceptar` devuelve `OfertaAceptadaRespuesta` (`becaId`, `estadoBeca`, `siguientePaso`). Verificación: pruebas en `tests/Integration/OfertasApiTests.cs`: «Aceptación con compromiso exigido» (`siguientePaso = "Firmar compromiso"`, `estadoBeca = Otorgada`), «Aceptación sin compromiso» (`Activa`, sin siguiente paso), «Reintento de la misma aceptación» (mismo `becaId`), `mias` y `candidatas` con `200`/`403`.
+- [ ] 3.2 `contracts/openapi.yaml`: rutas `/api/v1/ofertas/mias` y `/api/v1/ofertas/candidatas`, esquemas `OfertaPropia`, `PostulacionCandidata` y `OfertaAceptadaRespuesta`, y `nombrePrograma` en `DetalleOfertaRespuesta`. Verificación: el lint de Redocly no agrega errores a los de `main`.
+- [ ] 3.3 `dotnet test` de S4 en verde. Verificación: salida del comando.
+
+## 4. Frontend — contratos y navegación
+
+- [ ] 4.1 `frontend/src/lib/contratos/s4-ofertas.ts`: tipos de `DetalleOfertaDto`, `OfertaPropiaDto`, `PostulacionCandidataDto`, `EmitirOfertaRequest`, `OfertaEmitidaRespuesta`, `OfertaAceptadaRespuesta`, `RechazarOfertaRequest`, `EstadoCompromisoBecaDto`, `CompromisoFirmadoDto` y `HistorialBecasResponse`, copiados de `contracts/openapi.yaml`. Verificación: `npm run typecheck`.
+- [ ] 4.2 `lib/navegacion.ts`: entradas `ofertas` y `historial-becas` (design D7) y `rf` de `convocatorias` sin `RF-15`; `lib/becas/secciones.ts`: entrada `compromiso`. Verificación: pruebas de navegación (un `POSTULANTE` ve «Ofertas» y no «Historial»; un `BECARIO` no ve «Historial»; `DIRECCION` ve «Historial») y de secciones por rol (`FINANZAS` no ve «Compromiso»). Caso en `router.test.ts`: `/api/v1/ofertas/mias` resuelve a S4.
+
+## 5. Frontend — lógica en `lib/` con pruebas
+
+- [ ] 5.1 `lib/ofertas/situacion.ts`: situación visible de cada fila («Sin oferta», «Pendiente hasta dd/MM/yyyy», «Aceptada», «Rechazada», «Expirada»), si se ofrece «Generar oferta» y las cifras de la franja. Verificación: pruebas nombradas por los escenarios del requisito «El coordinador elige a quién ofertar…».
+- [ ] 5.2 `lib/ofertas/emision.ts`: monto total, validación de la fecha límite en `UTC-4` y `operationId` estable por modal. Verificación: pruebas (fecha de ayer rechazada, hoy aceptada a las 23:00 `UTC-4`, mismo `operationId` en el reintento) y «Oferta generada desde la plataforma» (la solicitud no lleva código de un solo uso); los mensajes de «Programa sin condiciones de permanencia», «Presupuesto insuficiente», «Falla al guardar la carta» y «Postulación en un estado que no admite oferta» se muestran tal cual.
+- [ ] 5.3 `lib/ofertas/respuesta.ts`: botones según `puedeResponder` y rol, siguiente paso tras aceptar, `operationId` por oferta en `sessionStorage` (adaptador inyectable para probar en `node`), lectura de `ProblemDetails`. Verificación: pruebas «El postulante recibe la oferta», «Oferta expirada al abrirla», «El coordinador ve la oferta sin poder responderla», «Otra persona no abre la oferta» (`403` sin datos), «No confirma el rechazo», «Aceptación con compromiso exigido», «Aceptación sin compromiso», «Reintento de la misma aceptación», «Aceptación bloqueada por no doble beneficio» (`detail` tal cual).
+- [ ] 5.4 `lib/ofertas/compromiso.ts`: estado visible (pendiente, firmado con fecha, no exigido) y si se ofrece «Acepto y firmo». Verificación: pruebas de cada escenario de los dos requisitos de compromiso en `becas`.
+- [ ] 5.5 `lib/historial-becas/busqueda.ts`: un solo criterio, parámetros de URL, «Quitar filtro», columnas por modo, señal «Cuenta como activa» y enlace a la beca por rol y programa. Verificación: pruebas de cada escenario del requisito «Búsqueda del historial de becas desde la plataforma», incluidos los cuatro mensajes literales.
+
+## 6. Frontend — componentes y páginas
+
+- [ ] 6.1 `app/(app)/ofertas/page.tsx` + `components/ofertas/BandejaOfertasCoordinador.tsx` + `components/ofertas/ModalGenerarOferta.tsx` (design, «Coordinador — bandeja»). Verificación: `npm run build` y captura a 360 px y 1440 px.
+- [ ] 6.2 `components/ofertas/MisOfertas.tsx` en la misma página para `POSTULANTE`/`BECARIO`. Verificación: `npm run build` y captura.
+- [ ] 6.3 `app/(app)/ofertas/[id]/page.tsx` + `components/ofertas/DetalleOferta.tsx` + `components/ofertas/ModalRechazarOferta.tsx` (franja turquesa, «Qué sigue», «Aceptar» único primario, aviso del siguiente paso en verde). Verificación: `npm run build` y capturas de pendiente, expirada, aceptada con y sin compromiso, y vista del coordinador.
+- [ ] 6.4 `components/becas/secciones/CompromisoBeca.tsx` («Acepto y firmo» único primario mientras la beca está *Otorgada*; refresco de la página tras firmar). Verificación: `npm run build` y capturas como titular y como coordinador.
+- [ ] 6.5 `app/(app)/becas/historial/page.tsx` + `components/becas/HistorialBecasVista.tsx`. Verificación: `npm run build`, capturas de los tres modos y de un vacío, y comprobación de que `/becas/historial` no cae en `/becas/[id]`.
+- [ ] 6.6 Revisión contra Figma (`16:108`, `16:268`, `26:507`, `26:642`): paleta por avance, una superficie por idea, un primario por vista, sin `[Npx]` (prueba `unidades.test.ts` de la base). Verificación: capturas adjuntas al PR.
+
+## 7. Integración con el equipo
+
+- [ ] 7.1 `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`: sección del cambio con las rutas nuevas y los acuerdos pendientes H5 (S3), H6 (S6), H7 (S1), H8 (Firebase) y H9 (S1/S3), y el aviso al bloque de renovación sobre la acción primaria con la beca *Otorgada*. Verificación: revisión del diff.
+
+## 8. Recorrido manual y verificación
+
+- [ ] 8.1 Con `deploy/docker-compose.yml`, S2, S4 y el frontend en marcha y la proyección `postulaciones_seleccionadas` sembrada: como coordinador, generar una oferta (y provocar «Esta postulación ya tiene una oferta pendiente.»); como postulante, aceptar una oferta con compromiso, firmar desde la beca y ver la beca *Activa*; rechazar otra oferta cancelando primero; abrir una oferta vencida; como coordinador y Dirección, buscar el historial por cédula, programa y periodo; como becario, abrir `/becas/historial` por URL. Revisar también `/programas/[id]` «Compromiso del becario» (HU-17.1). Capturas a 360 px y 1440 px y con letra de 24 px. Verificación: capturas para el PR.
+- [ ] 8.2 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `dotnet test Ascenso.sln` y `openspec validate --all --strict` en verde. Verificación: salida de los comandos.
+
+## Workflow follow-up
+
+- Archivar el cambio en el mismo PR, antes de fusionarlo y después de `preparar-base-frontend-becas`.
