@@ -1,4 +1,5 @@
 import { llamarBackendDesdeBff } from "@/lib/bff/proxy";
+import { respuestaParaNavegador } from "@/lib/bff/respuestaProxy";
 
 async function manejarProxy(
   request: Request,
@@ -29,12 +30,8 @@ async function manejarProxy(
     return new Response(null, { status: 204 });
   }
 
-  return new Response(resp.bodyText, {
-    status: resp.status,
-    headers: {
-      "Content-Type": resp.contentType,
-    },
-  });
+  // Archivos byte a byte con su nombre; solo cabeceras de la lista blanca (design D7).
+  return respuestaParaNavegador(resp);
 }
 
 export const GET = manejarProxy;
