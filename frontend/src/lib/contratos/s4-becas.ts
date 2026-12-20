@@ -11,6 +11,8 @@ export interface ResumenBecaDto {
   montoAprobado: number;
   montoRecibido: number;
   moneda: string;
+  /** Periodos de los tramos, del primero al último (S4 no conoce el calendario). */
+  periodos?: string[];
 }
 
 /** Fila del historial de becas (`GET /api/v1/becas/historial`, HU-18.1). */

@@ -13,6 +13,8 @@ public sealed record ConsultarResumenBecaQuery(ActorActual? Actor, Guid BecaId) 
 /// <summary>
 /// Respuesta de <c>GET /api/v1/becas/{becaId}</c>. <c>CodigoPeriodo</c> es el periodo del último tramo,
 /// <c>MontoAprobado</c> la suma de los tramos y <c>MontoRecibido</c> la suma de los pagos confirmados.
+/// <c>Periodos</c> son todos los periodos de la beca, ordenados: S4 no conoce el calendario, así que el periodo en
+/// curso lo elige quien lo consulta en S2.
 /// </summary>
 public sealed record ResumenBecaDto(
     Guid BecaId,
@@ -25,7 +27,8 @@ public sealed record ResumenBecaDto(
     string Estado,
     decimal MontoAprobado,
     decimal MontoRecibido,
-    string? Moneda);
+    string? Moneda,
+    IReadOnlyList<string> Periodos);
 
 public sealed class ConsultarResumenBecaHandler(
     IBecaRepository repositorio,
@@ -52,6 +55,7 @@ public sealed class ConsultarResumenBecaHandler(
             beca.Estado.ToString(),
             montoAprobado?.Cantidad ?? 0m,
             beca.TotalDesembolsado,
-            montoAprobado?.Moneda ?? beca.Desembolsos.FirstOrDefault()?.Monto.Moneda);
+            montoAprobado?.Moneda ?? beca.Desembolsos.FirstOrDefault()?.Monto.Moneda,
+            beca.PeriodosOrdenados());
     }
 }

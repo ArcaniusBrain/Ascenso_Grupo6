@@ -15,6 +15,17 @@ public sealed partial class Beca
             .FirstOrDefault()?
             .Periodo;
 
+    /// <summary>
+    /// Periodos de la beca, del primero al último. La beca nace con todos sus tramos (R32), así que el último no es
+    /// necesariamente el periodo en curso: quien conoce el calendario (S2) elige cuál mostrar.
+    /// </summary>
+    public IReadOnlyList<string> PeriodosOrdenados() =>
+        _tramos
+            .Select(t => t.Periodo.Valor)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(p => p, StringComparer.Ordinal)
+            .ToList();
+
     /// <summary>Monto aprobado de la beca: la suma de los montos de todos sus tramos. Es nulo si no tiene tramos.</summary>
     public Dinero? MontoAprobadoTotal()
     {

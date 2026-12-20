@@ -11,7 +11,13 @@ import { Estado } from "@/components/ui/Estado";
 import { SeccionPanel } from "@/components/ui/SeccionPanel";
 import { TablaResponsive } from "@/components/ui/TablaResponsive";
 import { SelectorPrograma } from "@/components/becas/SelectorPrograma";
-import { consultaHistorial, criterioListaBecas, etiquetaEstadoBeca, tonoEstadoBeca } from "@/lib/becas/presentacion";
+import {
+  consultaHistorial,
+  criterioListaBecas,
+  etiquetaEstadoBeca,
+  tonoEstadoBeca,
+  unaFilaPorBeca,
+} from "@/lib/becas/presentacion";
 import { formatearMoneda } from "@/lib/formato";
 import type { BecaHistorialItemDto, HistorialBecasResponse } from "@/lib/contratos/s4-becas";
 import type { ProgramaResumenDto } from "@/lib/contratos/s2";
@@ -40,9 +46,13 @@ export default async function BecasPage({ searchParams }: { searchParams: Promis
     esTitular ? null : obtenerDelServicio<ProgramaResumenDto[]>("/api/v1/programas", "No se pudo consultar los programas."),
   ]);
 
+  const becas: BecaHistorialItemDto[] = historial?.ok
+    ? unaFilaPorBeca(historial.datos.items, listaPeriodos?.periodoActual ?? null)
+    : [];
+
   // Un becario con una sola beca va directo a «Mi beca» (Figma 09).
-  if (esTitular && historial?.ok && historial.datos.items.length === 1) {
-    redirect(`/becas/${historial.datos.items[0].becaId}`);
+  if (esTitular && becas.length === 1) {
+    redirect(`/becas/${becas[0].becaId}`);
   }
 
   const asignados = new Set(usuario.programasAsignados ?? []);
@@ -53,7 +63,6 @@ export default async function BecasPage({ searchParams }: { searchParams: Promis
           .map((p) => ({ id: p.id, nombre: p.nombre }))
       : [];
   const programaSeleccionado = criterio.tipo === "programa" ? criterio.programaId : null;
-  const becas: BecaHistorialItemDto[] = historial?.ok ? historial.datos.items : [];
 
   return (
     <FranjaEstado

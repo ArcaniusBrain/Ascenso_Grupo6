@@ -74,3 +74,16 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 2 | Publicación del evento desde los dos handlers de universidades (fila 12 de S5) | Jesús | El cambio vive en S2. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de S5.
+
+---
+
+## Periodo actual para el becario (`preparar-base-frontend-becas`, Sebas)
+
+- **Qué se vio en el recorrido:** `GET /api/v1/periodos` responde `403` «Solo el personal interno autorizado puede consultar el calendario académico.» al becario y al postulante. La barra de la plataforma no puede mostrar «Periodo 2026-2», que Figma 09 sí muestra, y «Mi beca» muestra el rango de periodos de la beca en lugar del periodo en curso.
+- **Qué no cambia:** este PR no toca S2. El frontend ya maneja el `403`: no muestra el periodo en la barra y usa el rango de la beca.
+
+### Acuerdos pendientes con el equipo
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Si S2 deja leer solo el periodo actual (por ejemplo `GET /api/v1/periodos/actual`) a cualquier persona autenticada | Jesús | Figma 09 muestra el periodo actual al becario; hoy solo el personal interno puede consultar el calendario. | **Pendiente** |

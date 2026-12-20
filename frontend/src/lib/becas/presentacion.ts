@@ -26,11 +26,23 @@ export function etiquetaEstadoBeca(estado: string): string {
   return limpio.charAt(0).toUpperCase() + limpio.slice(1);
 }
 
+/**
+ * Periodo a mostrar: el actual si la beca lo cubre (Figma 09: «periodo 2026-2»). Si no se conoce el periodo actual
+ * (S2 no da el calendario al becario) o la beca no lo cubre, el rango de la beca: S4 no sabe cuál está en curso.
+ */
+export function textoPeriodo(beca: Pick<ResumenBecaDto, "codigoPeriodo" | "periodos">, periodoActual: string | null): string {
+  const periodos = beca.periodos && beca.periodos.length > 0 ? beca.periodos : [beca.codigoPeriodo];
+  if (periodoActual && periodos.includes(periodoActual)) {
+    return `periodo ${periodoActual}`;
+  }
+  return periodos.length > 1 ? `periodos ${periodos[0]} a ${periodos[periodos.length - 1]}` : `periodo ${periodos[0]}`;
+}
+
 /** Frase de la franja de «Mi beca» (Figma 09): «Becas Ingeniería, periodo 2026-2. Recibiste $ 1.500 de $ 2.000.» */
-export function fraseResumen(beca: ResumenBecaDto, esTitular: boolean): string {
+export function fraseResumen(beca: ResumenBecaDto, esTitular: boolean, periodoActual: string | null = null): string {
   const programa = beca.nombrePrograma ?? "Programa sin nombre registrado";
   const verbo = esTitular ? "Recibiste" : "Recibió";
-  return `${programa}, periodo ${beca.codigoPeriodo}. ${verbo} ${formatearMoneda(beca.montoRecibido, beca.moneda)} de ${formatearMoneda(beca.montoAprobado, beca.moneda)}.`;
+  return `${programa}, ${textoPeriodo(beca, periodoActual)}. ${verbo} ${formatearMoneda(beca.montoRecibido, beca.moneda)} de ${formatearMoneda(beca.montoAprobado, beca.moneda)}.`;
 }
 
 export type CriterioListaBecas =
@@ -73,6 +85,24 @@ export function criterioListaBecas(
     return { tipo: "redirigir", ruta: "/desembolsos" };
   }
   return { tipo: "sinAcceso", mensaje: SIN_ACCESO_BECAS };
+}
+
+/**
+ * El historial de S4 trae una fila por periodo de cada beca (HU-18.1). La lista muestra una por beca: la del periodo
+ * actual si la tiene y, si no, la primera que llega (la más reciente).
+ */
+export function unaFilaPorBeca<T extends { becaId: string; periodo: string }>(
+  filas: readonly T[],
+  periodoActual: string | null
+): T[] {
+  const porBeca = new Map<string, T>();
+  for (const fila of filas) {
+    const elegida = porBeca.get(fila.becaId);
+    if (!elegida || (fila.periodo === periodoActual && elegida.periodo !== periodoActual)) {
+      porBeca.set(fila.becaId, fila);
+    }
+  }
+  return [...porBeca.values()];
 }
 
 /** Consulta del historial de S4 para el criterio, o null si no hay que consultar. */

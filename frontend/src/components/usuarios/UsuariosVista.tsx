@@ -378,11 +378,11 @@ export function UsuariosVista({
                 <div className="divide-y divide-[var(--color-border-default)]">
                   {tipos.map((t) => (
                     <div key={t.id} className="flex flex-col gap-2 py-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[0.9375rem] font-semibold text-[var(--color-text-primary)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0 break-words text-[0.9375rem] font-semibold text-[var(--color-text-primary)]">
                           {t.nombre}
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
                           {t.exigeSegundoFactor ? (
                             <Estado texto="2FA" tono="acento" />
                           ) : null}

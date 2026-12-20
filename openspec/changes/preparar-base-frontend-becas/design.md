@@ -62,6 +62,8 @@ Ver `proposal.md`. Hechos que condicionan el diseño:
     - opcionalmente `aviso`, la franja a todo el ancho con la **única** acción primaria de «Mi beca».
 
     `DetalleBeca` muestra un solo aviso: el primero que devuelva contenido según el orden de la entrada. La pestaña activa va en `?pestana=`. Así ningún bloque agrega un segundo botón primario ni toca `DetalleBeca`.
+
+    Ajuste tras el recorrido con Figma 09: el titular ve las pestañas **en la barra superior**, en lugar de las secciones de su rol (`FranjaEstado` y `BarraNavegacion` aceptan `navegacion`). La coordinación, Dirección y Finanzas ven las pestañas bajo la franja, porque Figma no tiene esa vista.
 11. **Fechas sin hora.** `formatearFechaCorta` hoy hace `new Date("2026-12-15")`, y en un navegador en UTC-4 muestra el día 14. Se corrige para que una fecha `AAAA-MM-DD` se formatee sin pasar por la zona horaria, y una fecha con hora se muestre en `America/Caracas` (R20). Lleva pruebas en tres zonas horarias. Arregla también las pantallas existentes que la usan.
 12. **Código de un solo uso en S1.**
     - `POST /api/v1/otp/challenges` hoy solo acepta `operacion` y `canal` como número, aunque `openapi.yaml` los declara como texto.
@@ -70,7 +72,12 @@ Ver `proposal.md`. Hechos que condicionan el diseño:
 13. **Más identidad hacia S4.**
     - El BFF envía también `X-Actor-Nombre` codificado con `encodeURIComponent`, y `ActorHttpHelper` de S4 lo decodifica. HU-20.2 y HU-20.3 piden el nombre del autor.
     - `X-Actor-Rol` sigue llevando un solo rol, el principal de la sesión. Una persona con varios roles queda como pregunta para el equipo.
-14. **Accesos según el rol.**
+14. **Periodo de la beca (ajuste tras el recorrido).**
+    - La beca nace con todos sus tramos (R32), así que el periodo del último tramo no es el periodo en curso, y S4 no conoce el calendario.
+    - El resumen agrega `periodos`, la lista ordenada de los periodos de los tramos; `codigoPeriodo` se conserva.
+    - El frontend muestra el periodo actual de S2 si la beca lo cubre. Si no lo conoce, muestra el rango («periodos 2026-2 a 2027-1»), porque S2 niega el calendario al becario.
+    - El historial de HU-18.1 trae una fila por periodo; `/becas` muestra una por beca, la del periodo actual si la tiene.
+15. **Accesos según el rol.**
     - El resumen de la beca admite al titular aunque siga con rol `POSTULANTE`, porque S1 todavía no cambia el rol al aceptar la oferta (acuerdo pendiente con Jesús).
     - Finanzas no tiene lista en `/becas`, porque el historial de HU-18.1 la excluye. Su entrada es `/desembolsos`, del bloque de desembolsos.
 

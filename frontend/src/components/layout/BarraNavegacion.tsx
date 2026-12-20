@@ -9,12 +9,22 @@ import { Avatar } from "@/components/ui/Avatar";
 import { esSeccionActiva, filtrarNavegacionPorRoles, obtenerIniciales } from "@/lib/navegacion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 
+/** Entrada de la barra cuando una vista la reemplaza (por ejemplo, las pestañas de «Mi beca» en Figma 09). */
+export interface EntradaBarra {
+  id: string;
+  etiqueta: string;
+  href: string;
+  activo: boolean;
+}
+
 export interface BarraNavegacionProps {
   usuario: UsuarioSesionPublico;
   periodoActual?: string | null;
+  /** Si llega, la barra muestra estas entradas en lugar de las secciones del rol. */
+  navegacion?: EntradaBarra[];
 }
 
-export function BarraNavegacion({ usuario, periodoActual }: BarraNavegacionProps) {
+export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNavegacionProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [cerrando, setCerrando] = useState(false);
@@ -38,7 +48,14 @@ export function BarraNavegacion({ usuario, periodoActual }: BarraNavegacionProps
     return () => window.removeEventListener("keydown", cerrarConEscape);
   }, [menuAbierto]);
 
-  const secciones = filtrarNavegacionPorRoles(usuario.roles);
+  const secciones: EntradaBarra[] =
+    navegacion ??
+    filtrarNavegacionPorRoles(usuario.roles).map((item) => ({
+      id: item.id,
+      etiqueta: item.etiqueta,
+      href: item.href,
+      activo: esSeccionActiva(pathname, item.href),
+    }));
   const iniciales = obtenerIniciales(usuario.nombreCompleto);
 
   async function cerrarSesion() {
@@ -61,7 +78,7 @@ export function BarraNavegacion({ usuario, periodoActual }: BarraNavegacionProps
 
         <nav aria-label="Navegación principal" className="hidden flex-wrap items-center gap-7 pt-2 lg:flex">
           {secciones.map((item) => {
-            const activo = esSeccionActiva(pathname, item.href);
+            const activo = item.activo;
 
             return (
               <Link
@@ -146,7 +163,7 @@ export function BarraNavegacion({ usuario, periodoActual }: BarraNavegacionProps
         >
           <ul className="flex flex-col">
             {secciones.map((item) => {
-              const activo = esSeccionActiva(pathname, item.href);
+              const activo = item.activo;
               return (
                 <li key={item.id}>
                   <Link

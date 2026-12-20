@@ -169,6 +169,9 @@ public sealed class ResumenBecaApiTests : IAsyncLifetime
         Assert.Equal(MariaId, raiz.GetProperty("postulanteId").GetGuid());
         Assert.Equal("María Gómez", raiz.GetProperty("nombreTitular").GetString());
         Assert.Equal("2026-2", raiz.GetProperty("codigoPeriodo").GetString());
+        Assert.Equal(
+            ["2026-1", "2026-2"],
+            raiz.GetProperty("periodos").EnumerateArray().Select(p => p.GetString() ?? string.Empty).ToArray());
         Assert.Equal("Activa", raiz.GetProperty("estado").GetString());
         Assert.Equal(2200m, raiz.GetProperty("montoAprobado").GetDecimal());
         Assert.Equal(400m, raiz.GetProperty("montoRecibido").GetDecimal());

@@ -10,6 +10,8 @@ export interface ContextoSeccion {
   usuario: UsuarioSesionPublico;
   /** La persona es la titular de la beca (rol becario o postulante que ya aceptó la oferta). */
   esTitular: boolean;
+  /** Periodo actual del calendario de S2, o null si la persona no puede consultarlo. */
+  periodoActual: string | null;
 }
 
 type Contenido = (ctx: ContextoSeccion) => ReactNode | Promise<ReactNode>;

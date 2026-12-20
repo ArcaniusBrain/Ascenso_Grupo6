@@ -31,7 +31,7 @@ export async function DetalleBeca({
   pestanaPedida?: string;
 }) {
   const esTitular = usuario.roles.some((r) => ["BECARIO", "POSTULANTE"].includes(r.toUpperCase()));
-  const ctx: ContextoSeccion = { beca, usuario, esTitular };
+  const ctx: ContextoSeccion = { beca, usuario, esTitular, periodoActual };
   const visibles = entradasVisibles(SECCIONES_BECA, usuario.roles);
   const pestanas = pestanasVisibles(visibles);
   const activa = pestanaActiva(pestanaPedida, pestanas);
@@ -53,12 +53,23 @@ export async function DetalleBeca({
       periodoActual={periodoActual}
       titulo={esTitular ? "Mi beca" : (beca.nombreTitular ?? "Beca")}
       estadoBadge={<Estado texto={etiquetaEstadoBeca(beca.estado)} tono={tonoEstadoBeca(beca.estado)} />}
-      subtitulo={fraseResumen(beca, esTitular)}
+      subtitulo={fraseResumen(beca, esTitular, periodoActual)}
       acciones={accionesFranja.length > 0 ? <>{accionesFranja}</> : undefined}
       cifras={contenidoFranja.length > 0 ? <>{contenidoFranja}</> : undefined}
       aviso={primerAviso(avisos)}
+      navegacion={
+        esTitular
+          ? pestanas.map((p) => ({
+              id: p.id,
+              etiqueta: p.etiqueta,
+              href: `/becas/${beca.becaId}?pestana=${p.id}`,
+              activo: p.id === activa,
+            }))
+          : undefined
+      }
     >
-      {pestanas.length > 1 ? (
+      {/* El titular ve las pestañas en la barra (Figma 09); la gestión, bajo la franja. */}
+      {!esTitular && pestanas.length > 1 ? (
         <nav aria-label="Secciones de la beca" className="-mt-4 mb-10 flex gap-6 overflow-x-auto border-b border-[var(--color-border-default)]">
           {pestanas.map((p) => (
             <Link

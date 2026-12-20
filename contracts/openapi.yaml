@@ -436,7 +436,9 @@ components:
     ResumenBecaResponse:
       type: object
       description: Resumen de la beca (HU-17.2, HU-18.1, HU-21.1). `codigoPeriodo` es el periodo del último tramo,
-        `montoAprobado` la suma de los tramos y `montoRecibido` la suma de los pagos confirmados.
+        `montoAprobado` la suma de los tramos y `montoRecibido` la suma de los pagos confirmados. `periodos` son
+        todos los periodos de la beca, ordenados; S4 no conoce el calendario, así que el periodo en curso lo elige
+        el cliente con el calendario de S2.
       required:
       - becaId
       - programaId
@@ -449,7 +451,13 @@ components:
       - montoAprobado
       - montoRecibido
       - moneda
+      - periodos
       properties:
+        periodos:
+          type: array
+          items:
+            type: string
+          description: Periodos de los tramos de la beca, del primero al último.
         becaId:
           $ref: '#/components/schemas/Id'
         programaId:

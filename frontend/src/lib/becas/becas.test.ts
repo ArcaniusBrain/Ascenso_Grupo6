@@ -4,7 +4,9 @@ import {
   consultaHistorial,
   criterioListaBecas,
   fraseResumen,
+  textoPeriodo,
   tonoEstadoBeca,
+  unaFilaPorBeca,
 } from "@/lib/becas/presentacion";
 import { entradasVisibles, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
 
@@ -97,5 +99,29 @@ describe("secciones y pestañas de «Mi beca»", () => {
   it("muestra un solo aviso: el primero con contenido", () => {
     expect(primerAviso([null, "renovación", "otro"])).toBe("renovación");
     expect(primerAviso([null, undefined])).toBeNull();
+  });
+});
+
+describe("periodos de la beca", () => {
+  const beca = { codigoPeriodo: "2027-1", periodos: ["2026-2", "2027-1"] };
+
+  it("muestra el periodo actual si la beca lo cubre y, si no, el rango", () => {
+    expect(textoPeriodo(beca, "2026-2")).toBe("periodo 2026-2");
+    expect(textoPeriodo(beca, null)).toBe("periodos 2026-2 a 2027-1");
+    expect(textoPeriodo(beca, "2028-1")).toBe("periodos 2026-2 a 2027-1");
+    expect(textoPeriodo({ codigoPeriodo: "2026-2" }, null)).toBe("periodo 2026-2");
+  });
+
+  it("la lista muestra una fila por beca, la del periodo actual si la tiene", () => {
+    const filas = [
+      { becaId: "b1", periodo: "2027-1" },
+      { becaId: "b1", periodo: "2026-2" },
+      { becaId: "b2", periodo: "2025-2" },
+    ];
+    expect(unaFilaPorBeca(filas, "2026-2")).toEqual([
+      { becaId: "b1", periodo: "2026-2" },
+      { becaId: "b2", periodo: "2025-2" },
+    ]);
+    expect(unaFilaPorBeca(filas, null).map((f) => f.periodo)).toEqual(["2027-1", "2025-2"]);
   });
 });

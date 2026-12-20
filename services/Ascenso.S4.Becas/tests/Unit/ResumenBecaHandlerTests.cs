@@ -84,6 +84,7 @@ public sealed class ResumenBecaHandlerTests
         Assert.Equal(MariaId, resumen.PostulanteId);
         Assert.Equal("María Gómez", resumen.NombreTitular);
         Assert.Equal("2026-2", resumen.CodigoPeriodo);
+        Assert.Equal(["2026-1", "2026-2"], resumen.Periodos);
         Assert.Equal("Activa", resumen.Estado);
         Assert.Equal(2200m, resumen.MontoAprobado);
         // Solo el pago confirmado cuenta como recibido

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BarraNavegacion } from "@/components/layout/BarraNavegacion";
+import { BarraNavegacion, type EntradaBarra } from "@/components/layout/BarraNavegacion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 
 export type TonoFranja = "inicio" | "proceso" | "logrado";
@@ -25,6 +25,7 @@ export function FranjaEstado({
   acciones,
   cifras,
   aviso,
+  navegacion,
   children,
 }: {
   tono?: TonoFranja;
@@ -37,13 +38,15 @@ export function FranjaEstado({
   cifras?: ReactNode;
   /** Franja de aviso a todo el ancho entre la franja de estado y el contenido (Figma 22:61). */
   aviso?: ReactNode;
+  /** Entradas que reemplazan a las del rol en la barra (Figma 09: pestañas de «Mi beca»). */
+  navegacion?: EntradaBarra[];
   children?: ReactNode;
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg-surface)]">
       <div className={`${FONDO_FRANJA[tono]} w-full px-6 pt-6 lg:px-16`}>
         <div className="mx-auto max-w-contenido">
-          <BarraNavegacion usuario={usuario} periodoActual={periodoActual} />
+          <BarraNavegacion usuario={usuario} periodoActual={periodoActual} navegacion={navegacion} />
 
           <div className="flex flex-col justify-between gap-6 pb-12 pt-14 lg:flex-row lg:items-end lg:gap-8">
             <div className="flex min-w-0 flex-1 flex-col gap-4">
