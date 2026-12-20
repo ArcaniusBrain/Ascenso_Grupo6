@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LineaTiempoSeccion } from "@/components/becas/secciones/LineaTiempo";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
@@ -48,5 +49,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     columna: "lateral",
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
+  // Línea de tiempo (RF-28 · HU-28.1, mostrar-linea-tiempo): solo los roles que S6 admite; Dirección y Finanzas recibirían 403.
+  { id: "linea-tiempo", pestana: "mi-beca", orden: 50, roles: ["BECARIO", "COORDINADOR"], componente: (ctx) => <LineaTiempoSeccion ctx={ctx} /> },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
 ];

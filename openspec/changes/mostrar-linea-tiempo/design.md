@@ -226,6 +226,7 @@ No hay migraciones. Orden: base fusionada → S6 con el parámetro `orden` (comp
 1. **Anexo B HU-28.1 #1** (depende de la pregunta 2 de permisos por rol): ¿el becario ve las justificaciones internas? La vista muestra lo que devuelve S6 con el valor provisional aceptado por el usuario el 17-dic-2026 (decisión 7 del backend). Si el cliente responde otra cosa, cambia la lista blanca de S6, no la vista.
 2. **Anexo B HU-28.1 #2**: ¿acceden el enlace de universidad, Finanzas y Dirección, y ven montos? Provisional: `403` en S6 y sección no declarada para esos roles. Si se habilitan, basta con agregar el rol en `secciones.ts`.
 3. **Equipo (decisión del usuario al revisar este plan):** ¿se amplía la lista blanca con la consecuencia por incumplimiento y la renovación (D9)? Sin respuesta, la tarea 4.2 no se aplica.
+   - *Estado al implementar (20-dic-2026):* **sigue abierta.** La lista blanca de S6 no se amplió; la decisión es de Sebas. Mientras tanto, esos eventos muestran su etiqueta, su fecha y, para el coordinador, la justificación. Registrada como acuerdo 9 en `INTEGRACION_EQUIPO.md` de S6.
 4. **Anexo B HU-28.1, interpretación 5 del backend** (cada paso de pago es un evento): la vista muestra los pasos que S6 devuelve. Si el cliente prefiere solo el confirmado, se cambia el catálogo de S6.
 
 ## Huecos del backend
