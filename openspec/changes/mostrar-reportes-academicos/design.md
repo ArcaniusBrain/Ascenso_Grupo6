@@ -202,6 +202,15 @@ La autoridad sigue siendo S5: si otro rol entra por dirección directa, la pági
 - Se actualiza `contracts/openapi.yaml` con el campo requerido `programaId` y el parámetro opcional.
 - *Alternativa descartada:* que el frontend cruce `becaId` con otra consulta para deducir el programa. Exigiría una ruta por cada alerta.
 
+### D10. Ajustes al implementar (sobre la base real de `preparar-base-frontend-becas`)
+
+- **Registro de secciones:** la entrada va en `lib/becas/secciones.tsx` (no `.ts`) con `pestana: "reporte-academico"`, `orden` y `roles: ["BECARIO", "COORDINADOR"]`, como define la base.
+- **«Entregar reporte académico» es secundario en la pestaña.** En la base, el `aviso` de la franja lleva la única acción primaria de «Mi beca» y se muestra en todas las pestañas (por ejemplo, «Solicitar renovación»). Se aplica la salida prevista en Riesgos («pasa a botón secundario») para no tener nunca dos primarios. En `/mi-universidad/[becaId]` «Registrar reporte académico» sí es el único primario.
+- **La pestaña es un Server Component:** carga los reportes y los periodos en el servidor y, al registrar, vuelve a pedirlos con `router.refresh()`. No hay esqueleto de carga propio: la página llega ya con los datos.
+- **Coordinador sin programas:** se reutiliza el texto de la base (`SIN_PROGRAMAS`: «No tienes programas asignados. Pide a Dirección que te asigne los programas que coordinas.»).
+- **Panel lateral:** `components/reportes-academicos/PanelLateral.tsx` reproduce el patrón de Figma 10 para el reporte y el código de estudiante, sin tocar `ConfirmacionConCodigo` (que es solo para código de un solo uso).
+- **Figma:** se confirmó que la página `16:2` solo tiene las pantallas 01 a 11; ninguna es propia de estas vistas (tarea 4.6).
+
 ## Risks / Trade-offs
 
 - **Archivos que tocan varios bloques:**
