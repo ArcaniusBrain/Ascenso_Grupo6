@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ReporteAcademicoSeccion } from "@/components/becas/secciones/ReporteAcademico";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
@@ -47,6 +48,14 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     roles: [...ROLES_TITULAR, ...ROLES_GESTION],
     columna: "lateral",
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
+  },
+  // RF-24 (mostrar-reportes-academicos): S5 solo da lectura al becario dueño y al coordinador del programa.
+  {
+    id: "reporte-academico",
+    pestana: "reporte-academico",
+    orden: 10,
+    roles: ["BECARIO", "COORDINADOR"],
+    componente: (ctx) => <ReporteAcademicoSeccion ctx={ctx} />,
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
 ];
