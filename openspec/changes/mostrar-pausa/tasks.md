@@ -4,29 +4,30 @@
 
 ## 1. Contratos y navegación
 
-- [ ] 1.1 Crear `frontend/src/lib/contratos/s4-pausas.ts` con los tipos del inventario (design D1), copiados de los DTO reales de `PausasBecaController` y de `ReporteAcademicoDto` de S5: `SolicitudPausaRequest`, `SolicitudPausaRegistrada`, `SolicitudPausa`, `PausasBeca`, `SolicitudPausaPendiente`, `BecaEnPausa`, `ResolverSolicitudPausaRequest`, `ReactivarTrasPausaRequest`, `OperacionBecaConfirmada` y `ReporteAcademico`. Verificación: `npm run typecheck` en verde.
-- [ ] 1.2 Agregar la entrada `pausas` («Pausas», `/pausas`, `rolesPermitidos: ["COORDINADOR"]`, `rf: "RF-27"`) en `lib/navegacion.ts`. Verificación: prueba de navegación: el `COORDINADOR` ve la entrada y `BECARIO`, `DIRECCION` y `FINANZAS` no (spec «Un becario no encuentra la sección»).
-- [ ] 1.3 Agregar la entrada `pausa` en `lib/becas/secciones.ts` (roles `BECARIO` y `COORDINADOR`, en «Mi beca»), con la acción de franja «Solicitar pausa» (design D2). Si la base no tiene `accionFranja`, agregar el campo opcional y pintarlo en `DetalleBeca`. Verificación: prueba de las secciones por rol: la sección no se declara para `DIRECCION` ni `FINANZAS`, y la acción de franja solo es visible para el becario con la beca *Activa*.
-- [ ] 1.4 Casos nuevos en `router.test.ts`: `/api/v1/becas/pausas/pendientes` y `/api/v1/becas/{id}/reactivar-tras-pausa` resuelven a S4, y `/api/v1/reportes-academicos?becaId=` a S5, con la query intacta. Verificación: `npm test`.
+- [x] 1.1 Crear `frontend/src/lib/contratos/s4-pausas.ts` con los tipos del inventario (design D1), copiados de los DTO reales de `PausasBecaController` y de `ReporteAcademicoDto` de S5: `SolicitudPausaRequest`, `SolicitudPausaRegistrada`, `SolicitudPausa`, `PausasBeca`, `SolicitudPausaPendiente`, `BecaEnPausa`, `ResolverSolicitudPausaRequest`, `ReactivarTrasPausaRequest`, `OperacionBecaConfirmada` y `ReporteAcademico`. Verificación: `npm run typecheck` en verde.
+- [x] 1.2 Agregar la entrada `pausas` («Pausas», `/pausas`, `rolesPermitidos: ["COORDINADOR"]`, `rf: "RF-27"`) en `lib/navegacion.ts`. Verificación: prueba de navegación: el `COORDINADOR` ve la entrada y `BECARIO`, `DIRECCION` y `FINANZAS` no (spec «Un becario no encuentra la sección»).
+- [x] 1.3 Agregar la entrada `pausa` en `lib/becas/secciones.ts` (roles `BECARIO` y `COORDINADOR`, en «Mi beca»), con la acción de franja «Solicitar pausa» (design D2). Si la base no tiene `accionFranja`, agregar el campo opcional y pintarlo en `DetalleBeca`. Verificación: prueba de las secciones por rol: la sección no se declara para `DIRECCION` ni `FINANZAS`, y la acción de franja solo es visible para el becario con la beca *Activa*.
+  - Hecho: `accionFranja` ya existía en la base (`lib/becas/secciones.tsx`, `DetalleBeca` la pinta); no se volvió a crear. Prueba: `lib/pausas/secciones-pausa.test.ts` y `puedeSolicitarPausa` en `lib/pausas/pausas.test.ts`.
+- [x] 1.4 Casos nuevos en `router.test.ts`: `/api/v1/becas/pausas/pendientes` y `/api/v1/becas/{id}/reactivar-tras-pausa` resuelven a S4, y `/api/v1/reportes-academicos?becaId=` a S5, con la query intacta. Verificación: `npm test`.
 
 ## 2. Lógica en `lib/pausas/` con pruebas Vitest
 
-- [ ] 2.1 `etiquetas.ts` y `formularios.ts` (design D4). Verificación, pruebas nombradas por escenario:
+- [x] 2.1 `etiquetas.ts` y `formularios.ts` (design D4). Verificación, pruebas nombradas por escenario:
   - HU-27.1 E9: un motivo vacío viaja como `null`.
   - D-3: una duración vacía viaja como `0`.
   - HU-27.1 E10 y HU-27.2 E2: una decisión o verificación sin elegir viaja como `null`.
   - Recorte de espacios en explicación y justificación.
-- [ ] 2.2 `vistaBecario.ts`. Verificación, pruebas nombradas:
+- [x] 2.2 `vistaBecario.ts`. Verificación, pruebas nombradas:
   - HU-27.1 E1 y E7: beca *Activa* → puede solicitar; una solicitud pendiente se muestra como pendiente.
   - HU-27.1 E3 y E8: beca *Suspendida* (por otro motivo o por pausa) → no puede solicitar y ve «Solo puedes pedir una pausa con una beca activa.»; con pausa vigente, ve la fecha de vencimiento.
   - HU-27.1 E4 y E6: la solicitud aprobada o rechazada muestra su justificación.
   - Beca *Activa* sin solicitudes → el panel no se muestra.
-- [ ] 2.3 `bandeja.ts`. Verificación, pruebas nombradas:
+- [x] 2.3 `bandeja.ts`. Verificación, pruebas nombradas:
   - Filas con el nombre del programa y, si S2 falló, con el identificador corto.
   - Orden de pendientes (de la más antigua a la más reciente) y de becas en pausa (por vencimiento).
   - HU-27.2 E8: «Vence hoy» solo cuando la fecha de vencimiento es hoy en UTC-4, con reloj inyectado. Se prueban los bordes de las 23:59 y las 00:00 UTC-4.
   - HU-27.2 E4, E5 y E7: la lista refleja tal cual lo que devuelve S4, sin agregar becas.
-- [ ] 2.4 `academico.ts` y `errores.ts`. Verificación, pruebas nombradas:
+- [x] 2.4 `academico.ts` y `errores.ts`. Verificación, pruebas nombradas:
   - HU-27.2 E1: elige el reporte más reciente por fecha de entrega.
   - Lista vacía → estado vacío.
   - Los `detail` de S4 se devuelven tal cual: HU-27.1 E2 «La pausa no puede superar la duración máxima del programa (4 meses).», E10 «Justifica la decisión sobre la pausa.», E11 «La beca ya no está activa. No se puede aplicar la pausa.» y HU-27.2 E2 «Debes verificar el estatus académico antes de reactivar.».
@@ -34,29 +35,35 @@
 
 ## 3. Componentes y páginas
 
-- [ ] 3.1 `components/becas/secciones/SeccionPausa.tsx`:
+- [x] 3.1 `components/becas/secciones/SeccionPausa.tsx`:
   - parte de servidor: carga `GET /pausas` y, para el becario, la duración máxima de S2, y pasa al cliente solo `duracionMaxPausaMeses`;
   - paneles de cliente `PanelPausaBecario` y `PanelPausaCoordinador`;
   - formulario `FormularioSolicitudPausa` en `Modal`, abierto con `?accion=solicitar-pausa` (design D2).
 
   Verificación: `npm run build` en verde y recorrido 6.1.
-- [ ] 3.2 `components/pausas/PanelResolverPausa.tsx` y `components/pausas/PanelReactivarPausa.tsx` (design D3): un solo primario por panel, opciones sin valor por defecto, `detail` literal y recarga al confirmar. El panel de reactivación trae los reportes de S5, con «Reintentar» si falla. Verificación: `npm run build` y recorrido 6.2.
-- [ ] 3.3 `app/(app)/pausas/page.tsx` y `components/pausas/BandejaPausas.tsx`:
+  - `npm run build` en verde. El recorrido se verifica en 6.1. La parte de servidor de la acción de franja es `accionSolicitarPausa` (mismo archivo); el formulario vive en `components/pausas/FormularioSolicitudPausa.tsx` y se abre en un panel lateral (`components/pausas/PanelLateral.tsx`, molde de Figma 10).
+- [x] 3.2 `components/pausas/PanelResolverPausa.tsx` y `components/pausas/PanelReactivarPausa.tsx` (design D3): un solo primario por panel, opciones sin valor por defecto, `detail` literal y recarga al confirmar. El panel de reactivación trae los reportes de S5, con «Reintentar» si falla. Verificación: `npm run build` y recorrido 6.2.
+  - `npm run build` en verde. El recorrido se verifica en 6.2.
+- [x] 3.3 `app/(app)/pausas/page.tsx` y `components/pausas/BandejaPausas.tsx`:
   - dos `SeccionPanel` con `TablaResponsive`;
   - estados vacíos, carga y `403` sin datos;
   - enlace de cada fila al detalle de la beca.
 
   Verificación: `npm run build` y recorrido 6.2 y 6.3.
+  - `npm run build` en verde. El recorrido se verifica en 6.2 y 6.3.
 - [ ] 3.4 Revisar contra Figma: franja de 09 (`26:642`) con «Solicitar pausa» secundario sobre color y un solo primario en la vista; bandeja según 07 (`16:268`) y 08 (`26:507`); sin `[Npx]` mayores de 2 px. Verificación: `unidades.test.ts` en verde y capturas para el PR.
+  - Pendiente: revisado contra Figma 09 (`26:642`) y 07 (`16:268`) con capturas de Figma, y `unidades.test.ts` en verde; faltan las capturas de la plataforma para el PR (recorrido de Sebas). 08 (`26:507`) no se revisó.
 
 ## 4. Backend mínimo
 
 - [ ] 4.1 Ninguno: no hay huecos que impidan las pantallas (design, «Huecos del backend»). Si el recorrido 6.2 muestra que YARP no enruta `/api/v1/reportes-academicos?becaId=`, se anota como acuerdo pendiente con el equipo; no se corrige en esta rama sin ese acuerdo. Verificación: resultado del recorrido anotado en el PR.
+  - Pendiente del recorrido: la configuración de YARP (`s5-reportes-academicos`, `/api/v1/reportes-academicos/{**catch-all}`) admite el resto vacío, así que `?becaId=` debería enrutarse; falta comprobarlo en el recorrido 6.2.
 
 ## 5. Acuerdos del equipo
 
-- [ ] 5.1 `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`, sección RF-27: la interfaz consume las seis rutas de pausa y no debe cambiar sus `detail` sin avisar. Anotar la observación del `403` de `GET /pausas` para Dirección y Finanzas (hueco 3). Verificación: revisión del diff.
-- [ ] 5.2 Avisar en el PR al bloque de consultas (RF-32) sobre `accionFranja` en `secciones.ts`, si este bloque lo agrega. Verificación: comentario enlazado en el PR.
+- [x] 5.1 `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`, sección RF-27: la interfaz consume las seis rutas de pausa y no debe cambiar sus `detail` sin avisar. Anotar la observación del `403` de `GET /pausas` para Dirección y Finanzas (hueco 3). Verificación: revisión del diff.
+- [x] 5.2 Avisar en el PR al bloque de consultas (RF-32) sobre `accionFranja` en `secciones.ts`, si este bloque lo agrega. Verificación: comentario enlazado en el PR.
+  - No aplica: la base ya trae `accionFranja`; este bloque no lo agrega.
 
 ## 6. Recorrido manual
 
@@ -79,7 +86,7 @@ Con `deploy/docker-compose.yml`, S2, S4, S5 y el frontend en marcha. Capturas a 
 
 ## 7. Verificación
 
-- [ ] 7.1 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` y `openspec validate --all --strict` en verde. Verificación: salida de los comandos en el PR.
+- [x] 7.1 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` y `openspec validate --all --strict` en verde. Verificación: salida de los comandos en el PR.
 
 ## Workflow follow-up
 

@@ -414,6 +414,13 @@ Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `H
 | 5 | Reutilizar `TipoDecision.PAUSA` con `fase` y `REACTIVACION` con `resultado` (sin tipos nuevos en el Shared Kernel) | Daniel (S6) | S6 filtra la auditoría y nombra los eventos de la línea de tiempo por esos campos de `DecisionRegistrada.v1`; no deben renombrarse (acuerdo 6 de `RF-28` en S6). | **Pendiente** |
 | 6 | Aviso al becario de la decisión sobre la pausa y aviso al coordinador del vencimiento desde S6 (`RF-29`) | Daniel (S6) | La HU pide avisar y la notificación le corresponde a S6. | **Pendiente** |
 
+### Interfaz de la pausa (`mostrar-pausa`, frontend, Sebas)
+
+- **Rutas que consume la plataforma:** las seis de `PausasBecaController` (`POST` y `GET /api/v1/becas/{becaId}/pausas`, `GET /api/v1/becas/pausas/pendientes`, `GET /api/v1/becas/pausas/vigentes`, `POST .../pausas/{solicitudId}/resolver` y `POST .../reactivar-tras-pausa`), además de `GET /api/v1/reportes-academicos?becaId=` de S5 (información académica antes de reactivar) y `GET /api/v1/programas` y `GET /api/v1/programas/{id}` de S2 (nombre del programa y nota informativa con la duración máxima).
+- **Mensajes:** la interfaz no valida reglas de negocio y muestra el `detail` de S4 tal cual (motivo vacío como `null`, duración vacía como `0`, decisión o verificación sin elegir como `null`). **No cambiar los `detail` de estas rutas sin avisar:** son los literales de HU-27.1 y HU-27.2 que ve la persona.
+- **Observación (sin cambio en esta rama):** `GET /api/v1/becas/{becaId}/pausas` con `DIRECCION` o `FINANZAS` responde `403` con «Solo el becario titular puede solicitar la pausa de su beca.», que no corresponde a una consulta. Hoy no afecta: la sección «Pausa» no se declara para esos roles. Si el Anexo B #2 la abre a ellos, corregir el mensaje en `ConsultarPausasBecaHandler`.
+- **Observación (rol del titular):** las rutas de pausa exigen el rol `BECARIO` (`ExigirBecarioDueno`), mientras que el resumen de la beca admite también `POSTULANTE` porque S1 todavía no cambia el rol al aceptar la oferta (acuerdo #3 del resumen, más abajo). Hasta que S1 lo cambie, un titular con rol `POSTULANTE` no ve «Solicitar pausa» ni el panel «Pausa».
+
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
 
 ---
