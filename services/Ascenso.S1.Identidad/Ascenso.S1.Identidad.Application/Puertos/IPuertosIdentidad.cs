@@ -10,6 +10,11 @@ public sealed record ResultadoValidacionCredenciales(
     string? AccessTokenPrimario = null,
     string? RefreshTokenPrimario = null);
 
+/// <summary>
+/// Sesión verificada que S1 entrega al BFF (HU-37.2). Lleva el alcance de la persona (HU-37.1):
+/// su cédula normalizada (titular en S4), la universidad aliada del enlace (S5) y los programas
+/// asignados al coordinador (vacía si no tiene).
+/// </summary>
 public sealed record SesionAutenticadaDto(
     Guid UsuarioId,
     string Correo,
@@ -19,7 +24,10 @@ public sealed record SesionAutenticadaDto(
     bool SegundoFactorVerificado,
     Guid SelloSeguridad,
     string AccessToken,
-    DateTimeOffset ExpiraEnUtc);
+    DateTimeOffset ExpiraEnUtc,
+    string Cedula,
+    Guid? UniversidadId,
+    IReadOnlyList<Guid> ProgramasAsignados);
 
 public sealed class ExcepcionEnvioCodigo : ExcepcionDeDominio
 {
