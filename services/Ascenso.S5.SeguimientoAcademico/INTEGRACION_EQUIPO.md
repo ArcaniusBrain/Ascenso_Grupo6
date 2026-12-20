@@ -172,3 +172,12 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 17 | Verificar el token en todas las rutas (ver el aviso de seguridad) | Jesús y todo el equipo | Afecta al gateway y a los seis servicios; va en otro cambio. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+---
+
+## `RF-25` · Resultado de cada condición en la vista del becario (`mostrar-permanencia`, `HU-25.2`, Sebas)
+
+- **Campo aditivo `resultados`** en `EvaluacionPermanenciaBecarioDto` (`GET /api/v1/seguimiento/mis-evaluaciones-permanencia?becaId=`): cada condición evaluada con `{condicion, cumple}`, en el orden de la evaluación. Reutiliza `ResultadoCondicionDto`. Sin cambios de dominio, migración, eventos, Shared Kernel ni `Ascenso.Contracts`; no incluye la justificación (Anexo B `HU-25.2` #2). Documentado en `contracts/openapi.yaml` (`EvaluacionPermanenciaBecario.resultados`).
+- **Quién lo consume:** la sección «Condiciones de permanencia» de «Mi beca» (`frontend/src/components/becas/secciones/CondicionesPermanencia.tsx`, Figma 09), una fila por condición con su chip «Cumple» o «No cumple». Solo para el rol `BECARIO` dueño; a cualquier otra persona S5 sigue respondiendo `404` (E6).
+- **Pruebas:** `MisEvaluacionesPermanenciaHandlerTests` (`HU25_2_E5_BecarioQueCumple_VeCadaCondicionCumplida`, `HU25_2_E4_CondicionIncumplida_VeResultadoPorCondicion`) y `EvaluacionCumplimientoApiTests` (`HU25_2_E4_E5_ElBecarioRecibeElResultadoDeCadaCondicion`).
+- **Frontend del coordinador:** la bandeja `/permanencia` lee `GET /api/v1/seguimiento/evaluaciones-cumplimiento/pendientes` y la pantalla `/permanencia/reportes/{reporteId}` lee y registra `…/evaluacion-cumplimiento`, sin cambios en S5.

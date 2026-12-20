@@ -437,3 +437,19 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 3 | El resumen admite al titular con rol `POSTULANTE` mientras S1 no cambie el rol a `BECARIO` al aceptar la oferta | Jesús (S1) y Leonel | Hoy la persona sigue con el rol de postulante después de aceptar (design §14). Cuando S1 lo cambie, se puede quitar `POSTULANTE`. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`).
+
+---
+
+## `RF-25` · Aplicar la consecuencia desde la plataforma (`mostrar-permanencia`, `HU-25.2`, Sebas)
+
+- **Sin cambios en el backend de S4.** El frontend consume las rutas de `aplicar-consecuencia-incumplimiento`: `GET /api/v1/becas/consecuencias/pendientes`, `GET …/{becaId}/consecuencias/opciones`, `POST …/{becaId}/consecuencias/validar` y `POST …/{becaId}/consecuencias`, más el resumen `GET /api/v1/becas/{becaId}` para el nombre del becario y el programa.
+- **Dónde viven las acciones:** solo en `/permanencia` (bandeja «Consecuencias por aplicar») y `/permanencia/consecuencias/{becaId}?evaluacion=…`. No se agregan botones a «Mi beca», para no duplicar las acciones de suspender y revocar de `RF-21` y `RF-22`.
+- **Revocación:** se valida sin código (`…/validar`) y se confirma con `ConfirmacionConCodigo` con `operacion: "APLICAR_CONSECUENCIA_REVOCATORIA"`, `recursoId` = `becaId` y `varianteConfirmar: "peligro"`. Los errores del código (`OTP_INVALIDO`, `OTP_BLOQUEADO`, `OTP_NO_DISPONIBLE`, `REVOCACION_NO_CONFIRMADA`) se muestran tal cual dentro del panel.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Las acciones de `RF-25` viven en `/permanencia` y no en «Mi beca»; el bloque de `RF-21`/`RF-22` usa `ConfirmacionConCodigo` con `REVOCAR_BECA` y este con `APLICAR_CONSECUENCIA_REVOCATORIA` | Leonel | Las dos pantallas suspenden o revocan la misma beca; así no se duplican botones ni se mezclan operaciones de código. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo.
