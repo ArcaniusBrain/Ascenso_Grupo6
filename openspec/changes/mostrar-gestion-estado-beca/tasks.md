@@ -15,27 +15,27 @@
 
 ## 2. Contratos y navegación (frontend)
 
-- [ ] 2.1 Tipos en `frontend/src/lib/contratos/s4-gestion-estado.ts`, copiados de `contracts/openapi.yaml` (design D6). Verificación: `npm run typecheck` en verde.
-- [ ] 2.2 Entrada `suspensiones` en `lib/navegacion.ts` («Suspensiones», `["COORDINADOR"]`, `RF-21`) y dos entradas en `lib/becas/secciones.ts`: `gestion-estado` (`COORDINADOR`) y `suspension-becario` (`BECARIO`) (design D2 y D8). Verificación: prueba de navegación (un `BECARIO` no ve «Suspensiones») y prueba de secciones por rol (`DIRECCION` y `FINANZAS` no ven ninguna de las dos).
+- [x] 2.1 Tipos en `frontend/src/lib/contratos/s4-gestion-estado.ts`, copiados de `contracts/openapi.yaml` (design D6). Verificación: `npm run typecheck` en verde.
+- [x] 2.2 Entrada `suspensiones` en `lib/navegacion.ts` («Suspensiones», `["COORDINADOR"]`, `RF-21`) y dos entradas en `lib/becas/secciones.ts`: `gestion-estado` (`COORDINADOR`) y `suspension-becario` (`BECARIO`) (design D2 y D8). Verificación: prueba de navegación (un `BECARIO` no ve «Suspensiones») y prueba de secciones por rol (`DIRECCION` y `FINANZAS` no ven ninguna de las dos).
 
 ## 3. Lógica en `lib/gestion-estado-beca/` con pruebas Vitest (design D3 a D6)
 
-- [ ] 3.1 `acciones.ts`: `armarAccionesGestion`. Verificación: pruebas nombradas por escenario:
+- [x] 3.1 `acciones.ts`: `armarAccionesGestion`. Verificación: pruebas nombradas por escenario:
   - *Activa*: «Suspender» y «Revocar», con «Revocar» en `peligro`.
   - HU-21.1 E8: *Suspendida*, «Reanudar» y «Revocar» sin notas.
   - HU-21.2 E3: pausa, con la nota de reactivación tras pausa.
   - HU-21.1 E4 y HU-22.1 E8: *Otorgada*, sin botones y con las notas.
   - HU-21.2 E4 y E5, HU-22.1 E5 y E9: *Revocada* y *Concluida*, con notas sin repetir.
   - `ReactivarTrasPausa` se ignora.
-- [ ] 3.2 `suspension.ts`. Verificación: pruebas de `armarSolicitudSuspension` (indefinida envía `fechaRevision: null`; nunca ambas), de `formatearFechaRevision("2026-11-15") === "15/11/2026"` sin depender de la zona del proceso (se prueba con `TZ` distinto), de `textoRevision` (HU-21.1 E5) y de `debeMostrarSuspensionBecario` (no con tipo `PAUSA` ni con beca *Activa*).
-- [ ] 3.3 `revocacion.ts`: máquina de pasos e interpretación de respuestas (design D5). Verificación: pruebas nombradas:
+- [x] 3.2 `suspension.ts`. Verificación: pruebas de `armarSolicitudSuspension` (indefinida envía `fechaRevision: null`; nunca ambas), de `formatearFechaRevision("2026-11-15") === "15/11/2026"` sin depender de la zona del proceso (se prueba con `TZ` distinto), de `textoRevision` (HU-21.1 E5) y de `debeMostrarSuspensionBecario` (no con tipo `PAUSA` ni con beca *Activa*).
+- [x] 3.3 `revocacion.ts`: máquina de pasos e interpretación de respuestas (design D5). Verificación: pruebas nombradas:
   - HU-22.1 E4 y E7: `422` de validar no pasa al paso del código y conserva el `detail` literal.
   - HU-22.1 E1: `204` → código → `200` → hecha.
   - HU-22.1 E3: `OTP_INVALIDO` con «El código no es válido. Solicita uno nuevo.».
   - FA-7: `429` deshabilita confirmar y reenviar.
   - R42: `REVOCACION_NO_CONFIRMADA` descarta el código y renueva el `operationId`.
   - `503` y `409` de estado.
-- [ ] 3.4 `bandeja.ts` y `errores.ts`. Verificación:
+- [x] 3.4 `bandeja.ts` y `errores.ts`. Verificación:
   - orden (pendientes por fecha, programadas, indefinidas) y etiqueta y tono de la columna Revisión (HU-21.3 E1, E3 y E5);
   - `403` sin filas;
   - lectura de `detail` y `code` de un `ProblemDetails`.

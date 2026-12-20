@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { GestionEstadoBeca } from "@/components/becas/secciones/GestionEstadoBeca";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
+import { SuspensionBecario } from "@/components/becas/secciones/SuspensionBecario";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -49,4 +51,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
+  // mostrar-gestion-estado-beca (RF-21, RF-22): suspensión del becario arriba y gestión del coordinador bajo los datos.
+  { id: "suspension-becario", pestana: "mi-beca", orden: 5, roles: ["BECARIO"], componente: (ctx) => <SuspensionBecario ctx={ctx} /> },
+  { id: "gestion-estado", pestana: "mi-beca", orden: 20, roles: ["COORDINADOR"], componente: (ctx) => <GestionEstadoBeca ctx={ctx} /> },
 ];
