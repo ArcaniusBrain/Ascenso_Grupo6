@@ -47,8 +47,9 @@ export function etiquetaEstadoUsuario(estado: number | string): string {
   return String(estado);
 }
 
+/** `CanalCodigo` de S1: `CORREO = 0`, `SMS = 1`; también puede llegar como texto. */
 export function etiquetaCanalPreferido(canal: number | string): string {
-  if (canal === 2 || String(canal).toUpperCase() === "SMS") {
+  if (canal === 1 || String(canal).toUpperCase() === "SMS") {
     return "SMS";
   }
   return "Correo";

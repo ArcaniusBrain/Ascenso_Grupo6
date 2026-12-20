@@ -28,7 +28,7 @@
 ## 4. Contratos, acuerdos y cierre
 
 - [x] 4.1 `contracts/openapi.yaml`: resumen de beca, sesión y programas del usuario. Verificación: el lint de Redocly mantiene los 7 errores que ya tenía `main` (3 `nullable` y 4 `security-defined` en auth).
-- [ ] 4.2 `INTEGRACION_EQUIPO.md` de S1 (Jesús: programas asignados, sesión y `/usuarios`), S4 (consulta nueva) y un aviso al equipo sobre `rem` y los componentes nuevos. Verificación: revisión del diff.
+- [x] 4.2 `INTEGRACION_EQUIPO.md` de S1 (Jesús: programas asignados, sesión y `/usuarios`), S4 (consulta nueva) y un aviso al equipo sobre `rem` y los componentes nuevos. Verificación: revisión del diff.
 - [ ] 4.3 Recorrido manual como becario, enlace, coordinador, Dirección y Finanzas, con letra de 16 px y 24 px y a 360 px de ancho. Verificación: capturas para el PR.
 - [ ] 4.4 Verificar todo. Verificación: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `dotnet test Ascenso.sln` y `openspec validate --all --strict` en verde.
 

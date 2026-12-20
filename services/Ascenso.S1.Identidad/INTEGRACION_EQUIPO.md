@@ -29,8 +29,10 @@ Este documento registra los cambios que otros integrantes hicieron en S1 para co
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo.
 
-### Observaciones para Jesús (fuera de este cambio)
+### Corregido en el frontend de este cambio (para que Jesús lo revise)
 
-- `UsuariosVista.tsx` envía `canalPreferido: 2` para SMS y `1` para correo, pero el enum es `CORREO = 0`, `SMS = 1`. Con el texto ya aceptado, la pantalla puede enviar `"SMS"`/`"CORREO"`.
-- Por la misma razón, `normalizarCanalCodigo` y `etiquetaCanalPreferido` del frontend leen `2` como SMS, pero S1 responde `canalEnviado: 1` para SMS, que hoy se muestra como correo.
-- Los nombres de los tipos de usuario son «Dirección», «Coordinador», «Finanzas»… y la sesión los devuelve así en `roles`. S4 y el frontend comparan con `DIRECCION`, `COORDINADOR`, `FINANZAS` (sin tilde), así que «Dirección» no coincide con `DIRECCION`. Conviene acordar quién normaliza el rol (S1 en la sesión o el BFF al armar `X-Actor-Rol`).
+| # | Qué se corrigió | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 5 | `UsuariosVista.tsx` envía `canalPreferido` como texto (`"CORREO"`/`"SMS"`), y `normalizarCanalCodigo` y `etiquetaCanalPreferido` leen `1` como SMS | Jesús (dueño de `/usuarios` y del flujo de acceso) | El enum es `CORREO = 0`, `SMS = 1`: la pantalla guardaba SMS al elegir correo, mandaba `2` (que no existe) al elegir SMS y mostraba como correo un `canalEnviado: 1`. | **Pendiente** |
+| 6 | El BFF guarda en la sesión el código del rol: mayúsculas, sin tildes y con `_` en lugar de espacios (`normalizarRol`) | Jesús (dueño de S1) | S1 arma `roles` con `TipoUsuario.Nombre`. El sembrador de desarrollo usa `DIRECCION`, pero un tipo creado como «Dirección» no coincidiría con `DIRECCION`, que es lo que comparan S2, S4, S6 y la navegación. Queda por decidir si S1 también debe devolver `NombreNormalizado`. | **Pendiente** |
+

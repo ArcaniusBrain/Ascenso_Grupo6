@@ -5,6 +5,7 @@ import {
   extraerUsuarioPublico,
   normalizarCanalCodigo,
   crearSesionSellada,
+  normalizarRol,
   sesionEsCompatible,
   VERSION_SESION,
   sellarPayload,
@@ -59,7 +60,9 @@ describe("Sesión BFF sellada con AES-256-GCM (ADR-28)", () => {
     const vencida = new Date(Date.now() - 5000).toISOString();
     expect(sesionEstaVigente({ expiraEnUtc: vencida })).toBe(false);
     expect(enmascararCorreo("coordinador@fundacionascenso.org")).toBe("c•••••@fundacionascenso.org");
-    expect(normalizarCanalCodigo(2)).toBe("SMS");
+    // CanalCodigo de S1: CORREO = 0, SMS = 1.
+    expect(normalizarCanalCodigo(1)).toBe("SMS");
+    expect(normalizarCanalCodigo(0)).toBe("CORREO");
     expect(normalizarCanalCodigo("CORREO")).toBe("CORREO");
   });
 });
@@ -91,5 +94,17 @@ describe("Sesión con el alcance de la persona (preparar-base-frontend-becas)", 
   it("una cookie de la versión anterior obliga a iniciar sesión de nuevo", () => {
     expect(sesionEsCompatible(crearSesionEjemplo(futura()))).toBe(false);
     expect(sesionEsCompatible(crearSesionSellada(crearSesionEjemplo(futura())))).toBe(true);
+  });
+});
+
+describe("roles de la sesión", () => {
+  it("guarda el código del rol aunque S1 devuelva el nombre visible", () => {
+    expect(normalizarRol("Dirección")).toBe("DIRECCION");
+    expect(normalizarRol(" Enlace universidad ")).toBe("ENLACE_UNIVERSIDAD");
+    const sesion = crearSesionSellada({
+      ...crearSesionEjemplo(new Date(Date.now() + 3600000).toISOString()),
+      roles: ["Coordinador", "COORDINADOR"],
+    });
+    expect(sesion.roles).toEqual(["COORDINADOR"]);
   });
 });

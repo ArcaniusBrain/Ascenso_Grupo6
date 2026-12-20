@@ -183,7 +183,8 @@ export function UsuariosVista({
           correo: uCorreo.trim(),
           telefono: uTelefono.trim(),
           tipoUsuarioIds: uTiposSeleccionados,
-          canalPreferido: uCanal === "SMS" ? 2 : 1,
+          // S1 acepta el canal como texto (design §12).
+          canalPreferido: uCanal,
           esEvaluadorExterno: uEsExterno,
           contrasenaTemporal: uClaveTemp.trim() || null,
         },

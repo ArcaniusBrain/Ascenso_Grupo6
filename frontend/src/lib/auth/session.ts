@@ -110,10 +110,24 @@ export interface SesionBackend extends Omit<SesionSellada, "version"> {
   programasAsignados?: string[];
 }
 
+/**
+ * S1 devuelve el nombre visible del tipo de usuario («Dirección»), pero los servicios y la navegación comparan con el
+ * código (`DIRECCION`). El BFF lo normaliza una sola vez: mayúsculas, sin tildes y con `_` en lugar de espacios.
+ */
+export function normalizarRol(rol: string): string {
+  return rol
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "_");
+}
+
 /** Arma la sesión sellada de esta versión con lo que devuelve S1, con listas vacías en lugar de nulos. */
 export function crearSesionSellada(dto: SesionBackend): SesionSellada {
   return {
     ...dto,
+    roles: [...new Set((dto.roles ?? []).map(normalizarRol))],
     cedula: dto.cedula ?? null,
     universidadId: dto.universidadId ?? null,
     programasAsignados: dto.programasAsignados ?? [],
@@ -151,8 +165,9 @@ export function enmascararCorreo(correo: string): string {
   return `${local[0]}•••••${dominio}`;
 }
 
+/** `CanalCodigo` de S1: `CORREO = 0`, `SMS = 1`; también puede llegar como texto. */
 export function normalizarCanalCodigo(canal: unknown): "CORREO" | "SMS" {
-  if (canal === 2 || String(canal).toUpperCase() === "SMS") {
+  if (canal === 1 || String(canal).toUpperCase() === "SMS") {
     return "SMS";
   }
   return "CORREO";
