@@ -15,3 +15,14 @@ public sealed record SolicitarReporteImpactoRequest(
 public sealed record SolicitarReporteInstitucionalRequest(
     TipoDesglose Desglose = TipoDesglose.NINGUNO,
     string? Valor = null);
+
+/// <summary>Cuerpo de la solicitud de exportación del estado financiero (RF-23 · HU-23.1).</summary>
+public sealed record SolicitarExportacionFinancieraRequest(
+    Guid? SnapshotId = null,
+    string? Formato = null);
+
+/// <summary>Cuerpo de la solicitud de exportación para auditorías externas (RF-36 · HU-36.1).</summary>
+public sealed record SolicitarExportacionAuditoriaRequest(
+    string? Tipo = null,
+    string? ProgramaId = null,
+    string? Formato = null);

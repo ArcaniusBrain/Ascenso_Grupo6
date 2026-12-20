@@ -15,6 +15,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddComunicacionesReporteriaService(builder.Configuration);
 builder.Services.AddHostedService<ProcesadorReportesImpactoWorker>();
 builder.Services.AddHostedService<ProcesadorReportesInstitucionalesWorker>();
+builder.Services.AddHostedService<ProcesadorExportacionesFinancierasWorker>();
+builder.Services.AddHostedService<ProcesadorExportacionesAuditoriaWorker>();
 
 var app = builder.Build();
 
@@ -32,6 +34,7 @@ app.UsarManejadorExcepcionesComunicaciones();
 app.MapGet("/health", () => Results.Ok(new { status = "Healthy", service = "Ascenso.S6.ComunicacionesReporteria" }));
 app.MapReportesImpactoEndpoints();
 app.MapLineaTiempoYInstitucionalEndpoints();
+app.MapEstadoFinancieroYAuditoriaEndpoints();
 
 app.Run();
 

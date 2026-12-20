@@ -4,7 +4,9 @@ using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Consentimientos
 using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Repositorios;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.Auditoria;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.ConsolidadoInstitucional;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.EstadoFinanciero;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.LineaTiempo;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Mensajeria;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia;
@@ -51,6 +53,8 @@ public static class DependencyInjection
         services.AddLecturaMongo(configuration);
         services.AddLineaTiempoBeca();
         services.AddConsolidadoInstitucional(configuration);
+        services.AddEstadoFinanciero(configuration);
+        services.AddAuditoria(configuration);
 
         services.AddScoped<IConsentimientoDonanteRepository, ConsentimientoDonanteRepositoryEfCore>();
         services.AddScoped<ISolicitudReporteImpactoRepository, SolicitudReporteImpactoRepositoryEfCore>();
