@@ -55,6 +55,24 @@ Ver `proposal.md`. Hechos que condicionan el diseño:
    - La usan RF-20 (pago, resolución y datos de pago), RF-22 (revocar) y RF-25 (consecuencia revocatoria).
 8. **`EscaleraDesembolsos`** (Figma 09): un peldaño por desembolso, de altura creciente. Los pagados van en superficie y el programado en verde. En pantallas angostas se muestra como lista.
 9. **Router del BFF:** `/api/v1/lineas-tiempo` → S6, con su prueba en `router.test.ts`.
+10. **Pestañas, aviso y acciones de la franja** (Figma 09). Cada entrada de `secciones.ts` declara:
+    - `pestana`: `mi-beca`, `desembolsos`, `reporte-academico`, `renovacion`, `datos-pago` o `consultas`;
+    - `orden`, `roles` y `componente`;
+    - opcionalmente `accionFranja`, un botón **secundario** sobre color en la franja (por ejemplo «Solicitar pausa»);
+    - opcionalmente `aviso`, la franja a todo el ancho con la **única** acción primaria de «Mi beca».
+
+    `DetalleBeca` muestra un solo aviso: el primero que devuelva contenido según el orden de la entrada. La pestaña activa va en `?pestana=`. Así ningún bloque agrega un segundo botón primario ni toca `DetalleBeca`.
+11. **Fechas sin hora.** `formatearFechaCorta` hoy hace `new Date("2026-12-15")`, y en un navegador en UTC-4 muestra el día 14. Se corrige para que una fecha `AAAA-MM-DD` se formatee sin pasar por la zona horaria, y una fecha con hora se muestre en `America/Caracas` (R20). Lleva pruebas en tres zonas horarias. Arregla también las pantallas existentes que la usan.
+12. **Código de un solo uso en S1.**
+    - `POST /api/v1/otp/challenges` hoy solo acepta `operacion` y `canal` como número, aunque `openapi.yaml` los declara como texto.
+    - S1 registra `JsonStringEnumConverter`, que acepta texto y sigue aceptando números (acuerdo con Jesús).
+    - `ConfirmacionConCodigo` envía texto, deja elegir el canal (correo o SMS, R4a) y admite `varianteConfirmar: "peligro"` para las acciones irreversibles.
+13. **Más identidad hacia S4.**
+    - El BFF envía también `X-Actor-Nombre` codificado con `encodeURIComponent`, y `ActorHttpHelper` de S4 lo decodifica. HU-20.2 y HU-20.3 piden el nombre del autor.
+    - `X-Actor-Rol` sigue llevando un solo rol, el principal de la sesión. Una persona con varios roles queda como pregunta para el equipo.
+14. **Accesos según el rol.**
+    - El resumen de la beca admite al titular aunque siga con rol `POSTULANTE`, porque S1 todavía no cambia el rol al aceptar la oferta (acuerdo pendiente con Jesús).
+    - Finanzas no tiene lista en `/becas`, porque el historial de HU-18.1 la excluye. Su entrada es `/desembolsos`, del bloque de desembolsos.
 
 ## Risks / Trade-offs
 

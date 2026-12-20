@@ -7,16 +7,22 @@
 - [ ] 1.3 `BarraNavegacion` con menú plegable por debajo de `lg` y `FranjaEstado` adaptable (design §3). Verificación: prueba de la lógica del menú (abrir, cerrar con Escape y foco) y capturas a 360 px y a 1440 px.
 - [ ] 1.4 Componentes `TablaResponsive`, `CampoArea`, `CampoFecha`, `EscaleraDesembolsos` y `ConfirmacionConCodigo` (design §3, §7 y §8), con su lógica en `lib/`. Verificación: pruebas Vitest del armado de columnas y tarjetas, de los peldaños y del flujo del código (pedir, reenviar, error tal cual y confirmar).
 
+- [ ] 1.5 `formatearFechaCorta` sin desfase de zona horaria (design §11). Verificación: pruebas con `TZ` en UTC, en `America/Caracas` y en `Asia/Tokyo`.
+
 ## 2. Sesión con alcance
 
 - [ ] 2.1 S1: `ProgramasAsignados` en `Usuario` con su migración `AgregarProgramasAsignados`, ruta `PUT /api/v1/usuarios/{id}/programas` solo para Dirección, y `Cedula`, `UniversidadId` y `ProgramasAsignados` en `SesionAutenticadaDto`. Verificación: pruebas unitarias y de integración de S1, incluido que un coordinador no puede asignarse programas.
 - [ ] 2.2 BFF: guardar los tres datos en la cookie sellada con versión, enviar `X-Actor-Cedula`, `X-Actor-Universidad-Id` y `X-Actor-Programas`, y obligar a iniciar sesión de nuevo con una cookie de versión vieja. Verificación: pruebas de `session.test.ts` y del armado de cabeceras.
 - [ ] 2.3 Selector de programas para el rol coordinador en `/usuarios`. Verificación: prueba de la lógica del formulario y captura.
 
+- [ ] 2.4 S1 acepta `operacion` y `canal` como texto en `POST /api/v1/otp/challenges` (`JsonStringEnumConverter`), y `ConfirmacionConCodigo` permite elegir el canal y confirmar en variante de peligro (design §12). Verificación: prueba de integración de S1 con texto y con número, y prueba de la lógica del componente.
+- [ ] 2.5 El BFF envía `X-Actor-Nombre` codificado y `ActorHttpHelper` de S4 lo decodifica (design §13). Verificación: pruebas del armado de cabeceras y prueba unitaria de S4 con un nombre con tildes.
+
 ## 3. Becas
 
 - [ ] 3.1 S4: `GET /api/v1/becas/{becaId}` con su consulta, autorización y prueba de cada rol. Verificación: pruebas de integración de S4 (titular, coordinador del programa, Dirección, Finanzas y persona ajena con `404`).
 - [ ] 3.2 Router del BFF: `/api/v1/lineas-tiempo` → S6. Verificación: caso nuevo en `router.test.ts`.
+- [ ] 3.4 Pestañas, aviso único y acciones de la franja en `secciones.ts` y `DetalleBeca` (design §10), y el resumen de beca aceptado para el titular con rol `POSTULANTE` (design §14). Verificación: pruebas de la selección del aviso, de la pestaña por rol y de la autorización del resumen.
 - [ ] 3.3 `/becas` (lista por rol con `TablaResponsive`) y `/becas/[id]` (`DetalleBeca` con franja de estado, escalera y secciones declaradas en `lib/becas/secciones.ts`; design §5 y §6). Verificación: pruebas de la lógica de la lista y de las secciones por rol; capturas a 360 px y 1440 px contra Figma 09.
 
 ## 4. Contratos, acuerdos y cierre
