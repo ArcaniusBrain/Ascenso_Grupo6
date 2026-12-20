@@ -42,6 +42,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-17 a RF-28",
   },
   {
+    id: "estado-financiero",
+    etiqueta: "Estado financiero",
+    href: "/estado-financiero",
+    rolesPermitidos: ["FINANZAS", "DIRECCION"],
+    descripcion: "Presupuesto, comprometido, desembolsado y disponible de cada programa, con su exportación para el donante.",
+    rf: "RF-23",
+  },
+  {
     id: "programas",
     etiqueta: "Programas",
     href: "/programas",
@@ -88,6 +96,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rolesPermitidos: ["DIRECCION"],
     descripcion: "Reporte consolidado de todos los programas por periodo, universidad y carrera.",
     rf: "RF-34",
+  },
+  {
+    id: "auditoria",
+    etiqueta: "Auditoría",
+    href: "/auditoria",
+    rolesPermitidos: ["DIRECCION"],
+    descripcion: "Exportación del uso de los fondos y del registro de decisiones para auditorías externas.",
+    rf: "RF-36",
   },
   {
     id: "usuarios",

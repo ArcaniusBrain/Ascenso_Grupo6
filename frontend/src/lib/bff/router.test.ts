@@ -112,5 +112,36 @@ describe("consulta dentro de la ruta (páginas del servidor)", () => {
 
     expect(desembolsos.ok && desembolsos.urlDestino).toBe("http://s4.interno:5104/api/v1/desembolsos?desde=2026-12-01&hasta=2026-12-31");
     expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
+});
+
+describe("Estado financiero y auditoría (mostrar-estado-financiero-auditoria, RF-23 y RF-36)", () => {
+  it("las rutas del estado financiero y de la auditoría van a S6", () => {
+    const financiero = resolverDestinoBackend(
+      "/api/v1/reportes/financiero/exportaciones/e1/archivo",
+      "",
+      CONFIG_SERVICIOS
+    );
+    const auditoria = resolverDestinoBackend("/api/v1/reportes/auditoria/exportaciones", "", CONFIG_SERVICIOS);
+
+    expect(financiero.ok && financiero.urlDestino).toBe(
+      "http://s6.interno:5106/api/v1/reportes/financiero/exportaciones/e1/archivo"
+    );
+    expect(auditoria.ok && auditoria.urlDestino).toBe("http://s6.interno:5106/api/v1/reportes/auditoria/exportaciones");
+  });
+
+  it("un coordinador no ve ninguna de las dos secciones (HU-23.1 FA-4, HU-36.1 Escenario 8)", () => {
+    const nav = filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id);
+    expect(nav).not.toContain("estado-financiero");
+    expect(nav).not.toContain("auditoria");
+  });
+
+  it("Finanzas ve «Estado financiero» y no «Auditoría»; Dirección ve las dos", () => {
+    const finanzas = filtrarNavegacionPorRoles(["FINANZAS"]).map((x) => x.id);
+    expect(finanzas).toContain("estado-financiero");
+    expect(finanzas).not.toContain("auditoria");
+
+    const direccion = filtrarNavegacionPorRoles(["DIRECCION"]).map((x) => x.id);
+    expect(direccion).toContain("estado-financiero");
+    expect(direccion).toContain("auditoria");
   });
 });
