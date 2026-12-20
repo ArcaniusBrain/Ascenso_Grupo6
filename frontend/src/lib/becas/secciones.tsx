@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
+import { accionSolicitarPausa, SeccionPausa } from "@/components/becas/secciones/SeccionPausa";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -47,6 +48,16 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     roles: [...ROLES_TITULAR, ...ROLES_GESTION],
     columna: "lateral",
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
+  },
+  {
+    // mostrar-pausa (RF-27): panel «Pausa» en «Mi beca» y «Solicitar pausa» en la franja (Figma 09). Dirección y
+    // Finanzas no la ven: S4 solo autoriza al titular y al coordinador del programa (Anexo B #2 abierto).
+    id: "pausa",
+    pestana: "mi-beca",
+    orden: 30,
+    roles: ["BECARIO", "COORDINADOR"],
+    componente: (ctx) => <SeccionPausa ctx={ctx} />,
+    accionFranja: (ctx) => accionSolicitarPausa(ctx),
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
 ];

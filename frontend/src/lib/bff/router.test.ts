@@ -114,3 +114,22 @@ describe("consulta dentro de la ruta (páginas del servidor)", () => {
     expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
   });
 });
+
+describe("Rutas de la pausa (mostrar-pausa, RF-27)", () => {
+  it("las bandejas y la reactivación van a S4 y los reportes académicos a S5 con la query intacta", () => {
+    const pendientes = resolverDestinoBackend("/api/v1/becas/pausas/pendientes", "", CONFIG_SERVICIOS);
+    const reactivar = resolverDestinoBackend("/api/v1/becas/b1/reactivar-tras-pausa", "", CONFIG_SERVICIOS);
+    const reportes = resolverDestinoBackend("/api/v1/reportes-academicos", "?becaId=b1", CONFIG_SERVICIOS);
+
+    expect(pendientes.ok && pendientes.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/pausas/pendientes");
+    expect(reactivar.ok && reactivar.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/b1/reactivar-tras-pausa");
+    expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
+  });
+
+  it("solo el coordinador ve «Pausas» en la navegación", () => {
+    expect(filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id)).toContain("pausas");
+    for (const rol of ["BECARIO", "DIRECCION", "FINANZAS", "POSTULANTE"]) {
+      expect(filtrarNavegacionPorRoles([rol]).map((x) => x.id)).not.toContain("pausas");
+    }
+  });
+});
