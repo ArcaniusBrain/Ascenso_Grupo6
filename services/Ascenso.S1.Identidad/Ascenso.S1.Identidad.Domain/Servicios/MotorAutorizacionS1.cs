@@ -65,6 +65,25 @@ public static class MotorAutorizacionS1
     }
 
     /// <summary>
+    /// Solo Dirección (permiso usuarios.gestionar) asigna o retira programas a un coordinador (HU-37.1).
+    /// Un coordinador no puede asignarse programas a sí mismo.
+    /// </summary>
+    public static void ValidarAsignacionDeProgramas(
+        Guid actorUsuarioId,
+        IEnumerable<TipoUsuario> tiposDelActor,
+        Guid usuarioObjetivoId)
+    {
+        if (actorUsuarioId == Guid.Empty || !TienePermiso(tiposDelActor, CatalogoPermisos.UsuariosGestionar))
+        {
+            var mensaje = actorUsuarioId == usuarioObjetivoId
+                ? "No puedes asignarte programas."
+                : "Solo Dirección puede asignar programas a los coordinadores.";
+
+            throw new ExcepcionDeDominio(mensaje, "ACCESO_DENEGADO_IDENTIDAD");
+        }
+    }
+
+    /// <summary>
     /// Impide que el equipo financiero u otros roles sin permiso modifiquen rúbricas (HU-37.1 E5).
     /// </summary>
     public static void ValidarModificacionRubrica(IEnumerable<TipoUsuario> tiposDelActor)

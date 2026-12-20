@@ -252,6 +252,9 @@ components:
       additionalProperties: false
     ChallengeRequest:
       type: object
+      description: S1 acepta `operacion` y `canal` como texto (forma recomendada) y, por compatibilidad, como el número
+        del enum (`operacion` 0 CONFIRMAR_PAGO, 1 RESOLVER_PAGO, 2 MODIFICAR_DATOS_PAGO, 3 REVOCAR_BECA,
+        4 APLICAR_CONSECUENCIA_REVOCATORIA; `canal` 0 CORREO, 1 SMS). Las respuestas de S1 no cambian.
       required:
       - operacion
       - resourceId
@@ -272,6 +275,226 @@ components:
           enum:
           - CORREO
           - SMS
+    SesionAutenticada:
+      type: object
+      description: Sesión verificada que S1 entrega al BFF (HU-37.2) con el alcance de la persona (HU-37.1). El BFF la
+        guarda en la cookie sellada y no expone `accessToken` al navegador (ADR-28).
+      required:
+      - usuarioId
+      - correo
+      - nombreCompleto
+      - roles
+      - permisos
+      - segundoFactorVerificado
+      - selloSeguridad
+      - accessToken
+      - expiraEnUtc
+      - cedula
+      - universidadId
+      - programasAsignados
+      properties:
+        usuarioId:
+          $ref: '#/components/schemas/Id'
+        correo:
+          type: string
+        nombreCompleto:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        permisos:
+          type: array
+          items:
+            type: string
+        segundoFactorVerificado:
+          type: boolean
+        selloSeguridad:
+          type: string
+          format: uuid
+        accessToken:
+          type: string
+        expiraEnUtc:
+          type: string
+          format: date-time
+        cedula:
+          type: string
+          description: Cédula normalizada de la persona (titular de la beca en S4, X-Actor-Cedula).
+        universidadId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Universidad aliada del enlace de universidad (S5, X-Actor-Universidad-Id); nula en otros roles.
+        programasAsignados:
+          type: array
+          description: Programas asignados al coordinador (X-Actor-Programas); vacía si no tiene.
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    ResultadoInicioSesion:
+      type: object
+      required:
+      - requiereSegundoFactor
+      properties:
+        requiereSegundoFactor:
+          type: boolean
+        desafioId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        canalEnviado:
+          type:
+          - integer
+          - 'null'
+          description: Canal del segundo factor como número del enum (0 CORREO, 1 SMS).
+        expiraEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        sesion:
+          description: Solo cuando el rol no exige segundo factor (200).
+          oneOf:
+          - $ref: '#/components/schemas/SesionAutenticada'
+          - type: 'null'
+        mensaje:
+          type:
+          - string
+          - 'null'
+    AsignarProgramasRequest:
+      type: object
+      description: Lista completa de programas del coordinador; reemplaza la anterior. Una lista vacía retira todos.
+      required:
+      - programaIds
+      properties:
+        programaIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    UsuarioIdentidad:
+      type: object
+      required:
+      - id
+      - cedula
+      - nombreCompleto
+      - correo
+      - telefono
+      - canalPreferido
+      - estado
+      - esEvaluadorExterno
+      - tipoUsuarioIds
+      - nombresRoles
+      - requiereSegundoFactor
+      - programasAsignados
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        cedula:
+          type: string
+        nombreCompleto:
+          type: string
+        correo:
+          type: string
+        telefono:
+          type: string
+        canalPreferido:
+          type: integer
+          description: Número del enum (0 CORREO, 1 SMS).
+        estado:
+          type: integer
+          description: Número del enum (0 ACTIVO, 1 DESACTIVADO).
+        esEvaluadorExterno:
+          type: boolean
+        universidadId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        tipoUsuarioIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        nombresRoles:
+          type: array
+          items:
+            type: string
+        requiereSegundoFactor:
+          type: boolean
+        programasAsignados:
+          type: array
+          description: Programas asignados al coordinador (HU-37.1); vacía en los demás roles.
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    ResumenBecaResponse:
+      type: object
+      description: Resumen de la beca (HU-17.2, HU-18.1, HU-21.1). `codigoPeriodo` es el periodo del último tramo,
+        `montoAprobado` la suma de los tramos y `montoRecibido` la suma de los pagos confirmados.
+      required:
+      - becaId
+      - programaId
+      - nombrePrograma
+      - universidadId
+      - postulanteId
+      - nombreTitular
+      - codigoPeriodo
+      - estado
+      - montoAprobado
+      - montoRecibido
+      - moneda
+      properties:
+        becaId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        nombrePrograma:
+          type:
+          - string
+          - 'null'
+          description: Nombre en la proyección local de programas de S4; nulo si aún no llegó.
+        universidadId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        postulanteId:
+          $ref: '#/components/schemas/Id'
+        nombreTitular:
+          type:
+          - string
+          - 'null'
+          description: Nombre en la proyección local de personas de S4; nulo si aún no llegó.
+        codigoPeriodo:
+          type:
+          - string
+          - 'null'
+        estado:
+          type: string
+          enum:
+          - Otorgada
+          - Activa
+          - Suspendida
+          - Renovada
+          - Inactiva
+          - Concluida
+          - Revocada
+        montoAprobado:
+          type: number
+        montoRecibido:
+          type: number
+        moneda:
+          type:
+          - string
+          - 'null'
+          description: Moneda ISO de los tramos; nula solo si la beca no tiene tramos.
+      additionalProperties: false
     ChallengeResponse:
       type: object
       required:
@@ -4593,6 +4816,12 @@ paths:
       responses:
         '200':
           description: Listado de usuarios registrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsuarioIdentidad'
         '401':
           description: Error estructurado RFC 9457
           content:
@@ -4614,7 +4843,12 @@ paths:
       - BearerAuth: []
       responses:
         '201':
-          description: Usuario creado con su rol y vinculado a Keycloak
+          description: Usuario creado con su rol y vinculado a Keycloak. El cuerpo acepta `programasAsignados` (lista
+            de UUID), válida solo si uno de los roles es Coordinador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioIdentidad'
         '401':
           description: Error estructurado RFC 9457
           content:
@@ -4662,6 +4896,59 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/usuarios/{usuarioId}/programas:
+    put:
+      tags:
+      - S1
+      summary: Asignar o retirar los programas de un coordinador (solo Dirección, HU-37.1)
+      description: Reemplaza la lista completa de programas asignados. S1 guarda los identificadores sin validarlos
+        contra S2 (ADR-02). El cambio se aplica a partir de la siguiente sesión del coordinador.
+      operationId: S1putapiv1usuariosprogramas
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: usuarioId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AsignarProgramasRequest'
+      responses:
+        '200':
+          description: Programas asignados actualizados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioIdentidad'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Quien asigna no es Dirección (incluido un coordinador que intenta asignarse programas)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Usuario inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: El usuario no tiene el rol de coordinador o un identificador de programa está vacío
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/auth/login:
     post:
       tags:
@@ -4671,8 +4958,16 @@ paths:
       responses:
         '200':
           description: Sesión abierta directamente para roles exentos de 2FA
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultadoInicioSesion'
         '202':
           description: Contraseña válida; segundo factor obligatorio enviado (sin emitir token de sesión)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultadoInicioSesion'
         '401':
           description: Credenciales inválidas
           content:
@@ -4700,6 +4995,10 @@ paths:
       responses:
         '200':
           description: Segundo factor verificado y sesión abierta con permisos del rol
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionAutenticada'
         '401':
           description: Código inválido, vencido (> 15 min) o ya usado
           content:
@@ -7854,6 +8153,44 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '422':
           description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/becas/{becaId}:
+    get:
+      tags:
+      - S4
+      summary: Resumen de la beca para su titular, el coordinador de su programa, Dirección y Finanzas (HU-17.2, HU-18.1,
+        HU-21.1)
+      description: El titular se reconoce por su cédula (X-Actor-Cedula) con rol BECARIO o POSTULANTE, porque S1 aún no
+        cambia el rol al aceptar la oferta. Finanzas tiene alcance global o acotado a sus programas si se informan. Para
+        cualquier otra persona responde 404 con el mismo mensaje que una beca inexistente.
+      operationId: S4getapiv1becasbecaId
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: becaId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Resumen de la beca
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenBecaResponse'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: La beca no existe o la persona no tiene acceso a ella ("La beca no existe.")
           content:
             application/problem+json:
               schema:

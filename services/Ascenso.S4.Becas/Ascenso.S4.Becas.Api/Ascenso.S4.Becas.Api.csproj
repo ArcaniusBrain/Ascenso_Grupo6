@@ -7,4 +7,7 @@
     <ProjectReference Include="..\Ascenso.S4.Becas.Application\Ascenso.S4.Becas.Application.csproj" />
     <ProjectReference Include="..\Ascenso.S4.Becas.Infrastructure\Ascenso.S4.Becas.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ascenso.S4.Becas.IntegrationTests" />
+  </ItemGroup>
 </Project>

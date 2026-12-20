@@ -214,4 +214,79 @@ public sealed class IdentidadDominioTests
         Assert.False(cliente.PuedeEnviarPor(ucabId));
         Assert.Equal(1, cliente.Version);
     }
+
+    [Fact]
+    public void HU37_1_AsignarProgramas_Reemplaza_La_Lista_Sin_Duplicados_Y_Sube_La_Version()
+    {
+        var tipoCoord = TipoUsuario.Crear("Coordinador", new[] { CatalogoPermisos.BecasDecidir });
+        var ingenieria = Guid.NewGuid();
+        var medicina = Guid.NewGuid();
+        var laura = Usuario.Crear(
+            new Cedula("V-15223344"),
+            "Laura Coordinadora",
+            new Contacto("laura@ascenso.org", "+584149998877"),
+            new[] { tipoCoord.Id },
+            programasAsignados: new[] { ingenieria });
+        var versionInicial = laura.Version;
+        var selloInicial = laura.SelloSeguridad;
+
+        laura.AsignarProgramas(new[] { medicina, ingenieria, medicina }, new[] { tipoCoord });
+
+        Assert.Equal(new[] { ingenieria, medicina }.OrderBy(x => x), laura.ProgramasAsignados.OrderBy(x => x));
+        Assert.Equal(versionInicial + 1, laura.Version);
+        // El cambio se aplica en la siguiente sesión: no fuerza el cierre de la sesión actual
+        Assert.Equal(selloInicial, laura.SelloSeguridad);
+
+        laura.AsignarProgramas(Array.Empty<Guid>(), new[] { tipoCoord });
+        Assert.Empty(laura.ProgramasAsignados);
+    }
+
+    [Fact]
+    public void HU37_1_AsignarProgramas_Rechaza_Identificador_Vacio_Y_Usuario_Sin_Rol_Coordinador()
+    {
+        var tipoCoord = TipoUsuario.Crear("Coordinador", new[] { CatalogoPermisos.BecasDecidir });
+        var tipoFinanzas = TipoUsuario.Crear("Finanzas", new[] { CatalogoPermisos.FinanzasConsultar });
+        var laura = Usuario.Crear(
+            new Cedula("V-15223344"),
+            "Laura Coordinadora",
+            new Contacto("laura@ascenso.org", "+584149998877"),
+            new[] { tipoCoord.Id });
+        var pablo = Usuario.Crear(
+            new Cedula("V-15223355"),
+            "Pablo Finanzas",
+            new Contacto("pablo@ascenso.org", "+584149998866"),
+            new[] { tipoFinanzas.Id });
+
+        var exVacio = Assert.Throws<ExcepcionDeDominio>(() =>
+            laura.AsignarProgramas(new[] { Guid.Empty }, new[] { tipoCoord }));
+        Assert.Equal("PROGRAMA_ID_INVALIDO", exVacio.Codigo);
+
+        var exRol = Assert.Throws<ExcepcionDeDominio>(() =>
+            pablo.AsignarProgramas(new[] { Guid.NewGuid() }, new[] { tipoFinanzas, tipoCoord }));
+        Assert.Equal("PROGRAMAS_SOLO_COORDINADOR", exRol.Codigo);
+        Assert.Equal(Usuario.MensajeProgramasSoloCoordinador, exRol.Message);
+
+        // Retirar todos los programas siempre es válido
+        pablo.AsignarProgramas(Array.Empty<Guid>(), new[] { tipoFinanzas });
+        Assert.Empty(pablo.ProgramasAsignados);
+    }
+
+    [Fact]
+    public void HU37_1_Solo_Direccion_Asigna_Programas_Y_El_Coordinador_No_Se_Los_Asigna()
+    {
+        var direccion = TipoUsuario.Crear("Dirección", new[] { CatalogoPermisos.UsuariosGestionar });
+        var coordinador = TipoUsuario.Crear("Coordinador", new[] { CatalogoPermisos.BecasDecidir });
+        var lauraId = Guid.NewGuid();
+
+        MotorAutorizacionS1.ValidarAsignacionDeProgramas(Guid.NewGuid(), new[] { direccion }, lauraId);
+
+        var exPropio = Assert.Throws<ExcepcionDeDominio>(() =>
+            MotorAutorizacionS1.ValidarAsignacionDeProgramas(lauraId, new[] { coordinador }, lauraId));
+        Assert.Equal("ACCESO_DENEGADO_IDENTIDAD", exPropio.Codigo);
+        Assert.Equal("No puedes asignarte programas.", exPropio.Message);
+
+        var exAjeno = Assert.Throws<ExcepcionDeDominio>(() =>
+            MotorAutorizacionS1.ValidarAsignacionDeProgramas(Guid.NewGuid(), new[] { coordinador }, lauraId));
+        Assert.Equal("ACCESO_DENEGADO_IDENTIDAD", exAjeno.Codigo);
+    }
 }

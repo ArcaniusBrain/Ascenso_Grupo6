@@ -390,6 +390,128 @@ public sealed class IdentidadApiIntegracionTests
     }
 
     [Fact]
+    public async Task HU37_1_Direccion_Asigna_Programas_Al_Coordinador_Y_La_Sesion_Lleva_El_Alcance()
+    {
+        await using var factory = new IdentidadWebAppFactory();
+        await factory.InicializarBaseAsync();
+        var client = factory.CreateClient();
+
+        var ingenieria = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
+        var medicina = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000002");
+        var derecho = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000003");
+        var universidadNorte = Guid.NewGuid();
+
+        // Alta de una coordinadora con un programa
+        var respLaura = await client.SendAsync(ConActor(HttpMethod.Post, "/api/v1/usuarios", factory.DireccionUsuarioId,
+            new CrearUsuarioInternoRequest(
+                "v-18.111.222", "Laura Coordinadora", "laura@ascenso.org", "+584141112233",
+                new[] { SemillaIdentidadBase.TipoCoordinadorId }, CanalCodigo.CORREO,
+                ProgramasAsignados: new[] { ingenieria }, ContrasenaTemporal: "LauraPass2026!")));
+        Assert.Equal(HttpStatusCode.Created, respLaura.StatusCode);
+        var laura = await respLaura.Content.ReadFromJsonAsync<UsuarioDto>(JsonOptions);
+        Assert.Equal(new[] { ingenieria }, laura!.ProgramasAsignados);
+
+        // Programas en el alta de un rol que no es coordinador -> 422
+        var respFinanzasConProgramas = await client.SendAsync(ConActor(HttpMethod.Post, "/api/v1/usuarios", factory.DireccionUsuarioId,
+            new CrearUsuarioInternoRequest(
+                "V-18000002", "Pablo Finanzas", "pablo@ascenso.org", "+584140000002",
+                new[] { SemillaIdentidadBase.TipoFinanzasId }, ProgramasAsignados: new[] { ingenieria })));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, respFinanzasConProgramas.StatusCode);
+        var probFinanzas = await respFinanzasConProgramas.Content.ReadFromJsonAsync<ProblemDetails>(JsonOptions);
+        Assert.Equal(Usuario.MensajeProgramasSoloCoordinador, probFinanzas!.Detail);
+
+        var pablo = await (await client.SendAsync(ConActor(HttpMethod.Post, "/api/v1/usuarios", factory.DireccionUsuarioId,
+            new CrearUsuarioInternoRequest(
+                "V-18000002", "Pablo Finanzas", "pablo@ascenso.org", "+584140000002",
+                new[] { SemillaIdentidadBase.TipoFinanzasId }))))
+            .Content.ReadFromJsonAsync<UsuarioDto>(JsonOptions);
+
+        // Dirección reemplaza la lista: sin duplicados
+        var respAsignar = await client.SendAsync(ConActor(HttpMethod.Put, $"/api/v1/usuarios/{laura.Id}/programas", factory.DireccionUsuarioId,
+            new AsignarProgramasRequest(new[] { medicina, derecho, medicina })));
+        Assert.Equal(HttpStatusCode.OK, respAsignar.StatusCode);
+        var lauraActualizada = await respAsignar.Content.ReadFromJsonAsync<UsuarioDto>(JsonOptions);
+        Assert.Equal(new[] { medicina, derecho }.OrderBy(x => x), lauraActualizada!.ProgramasAsignados);
+
+        // Escenario «Otro rol no asigna programas»: la coordinadora no puede asignarse programas
+        var respAutoAsignar = await client.SendAsync(ConActor(HttpMethod.Put, $"/api/v1/usuarios/{laura.Id}/programas", laura.Id,
+            new AsignarProgramasRequest(new[] { ingenieria })));
+        Assert.Equal(HttpStatusCode.Forbidden, respAutoAsignar.StatusCode);
+        var probAuto = await respAutoAsignar.Content.ReadFromJsonAsync<ProblemDetails>(JsonOptions);
+        Assert.Equal("No puedes asignarte programas.", probAuto!.Detail);
+
+        // Finanzas tampoco puede asignar programas a otro usuario
+        var respFinanzasAsigna = await client.SendAsync(ConActor(HttpMethod.Put, $"/api/v1/usuarios/{laura.Id}/programas", pablo!.Id,
+            new AsignarProgramasRequest(new[] { ingenieria })));
+        Assert.Equal(HttpStatusCode.Forbidden, respFinanzasAsigna.StatusCode);
+
+        // Usuario sin el rol de coordinador -> 422; una lista vacía sí es válida
+        var respNoCoordinador = await client.SendAsync(ConActor(HttpMethod.Put, $"/api/v1/usuarios/{pablo.Id}/programas", factory.DireccionUsuarioId,
+            new AsignarProgramasRequest(new[] { ingenieria })));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, respNoCoordinador.StatusCode);
+        var probNoCoordinador = await respNoCoordinador.Content.ReadFromJsonAsync<ProblemDetails>(JsonOptions);
+        Assert.Equal(Usuario.MensajeProgramasSoloCoordinador, probNoCoordinador!.Detail);
+
+        var respVacia = await client.SendAsync(ConActor(HttpMethod.Put, $"/api/v1/usuarios/{pablo.Id}/programas", factory.DireccionUsuarioId,
+            new AsignarProgramasRequest(Array.Empty<Guid>())));
+        Assert.Equal(HttpStatusCode.OK, respVacia.StatusCode);
+
+        // Identificador vacío -> 422; usuario inexistente -> 404
+        var respVacio = await client.SendAsync(ConActor(HttpMethod.Put, $"/api/v1/usuarios/{laura.Id}/programas", factory.DireccionUsuarioId,
+            new AsignarProgramasRequest(new[] { Guid.Empty })));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, respVacio.StatusCode);
+
+        var respInexistente = await client.SendAsync(ConActor(HttpMethod.Put, $"/api/v1/usuarios/{Guid.NewGuid()}/programas", factory.DireccionUsuarioId,
+            new AsignarProgramasRequest(new[] { ingenieria })));
+        Assert.Equal(HttpStatusCode.NotFound, respInexistente.StatusCode);
+
+        // El listado de usuarios muestra los programas asignados
+        var lista = await (await client.SendAsync(ConActor<object?>(HttpMethod.Get, "/api/v1/usuarios", factory.DireccionUsuarioId, null)))
+            .Content.ReadFromJsonAsync<List<UsuarioDto>>(JsonOptions);
+        Assert.Equal(new[] { medicina, derecho }.OrderBy(x => x), lista!.Single(u => u.Id == laura.Id).ProgramasAsignados);
+
+        // La siguiente sesión de Laura lleva su cédula normalizada y sus programas (nombres JSON exactos)
+        var lauraP1 = await (await client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("laura@ascenso.org", "LauraPass2026!")))
+            .Content.ReadFromJsonAsync<ResultadoInicioSesionPaso1>(JsonOptions);
+        var respSesionLaura = await client.PostAsJsonAsync("/api/v1/auth/2fa/verificar",
+            new Verificar2FaRequest(lauraP1!.DesafioId!.Value, factory.CanalEnvio.Envios[^1].Codigo));
+        Assert.Equal(HttpStatusCode.OK, respSesionLaura.StatusCode);
+        using (var json = JsonDocument.Parse(await respSesionLaura.Content.ReadAsStringAsync()))
+        {
+            var raiz = json.RootElement;
+            Assert.Equal("V-18111222", raiz.GetProperty("cedula").GetString());
+            Assert.Equal(JsonValueKind.Null, raiz.GetProperty("universidadId").ValueKind);
+            var programas = raiz.GetProperty("programasAsignados").EnumerateArray().Select(e => e.GetGuid()).ToArray();
+            Assert.Equal(new[] { medicina, derecho }.OrderBy(x => x), programas);
+        }
+
+        // Escenario «Enlace de universidad»: la sesión lleva su universidad y ningún programa
+        await client.SendAsync(ConActor(HttpMethod.Post, "/api/v1/usuarios", factory.DireccionUsuarioId,
+            new CrearUsuarioInternoRequest("V-18000004", "Andrea Enlace", "andrea@unorte.edu", "+584140000004",
+                new[] { SemillaIdentidadBase.TipoEnlaceUniversidadId }, CanalCodigo.CORREO,
+                UniversidadId: universidadNorte, ContrasenaTemporal: "PassAndrea!")));
+        var andreaP1 = await (await client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("andrea@unorte.edu", "PassAndrea!")))
+            .Content.ReadFromJsonAsync<ResultadoInicioSesionPaso1>(JsonOptions);
+        var sesionAndrea = await (await client.PostAsJsonAsync("/api/v1/auth/2fa/verificar",
+                new Verificar2FaRequest(andreaP1!.DesafioId!.Value, factory.CanalEnvio.Envios[^1].Codigo)))
+            .Content.ReadFromJsonAsync<SesionAutenticadaDto>(JsonOptions);
+        Assert.Equal(universidadNorte, sesionAndrea!.UniversidadId);
+        Assert.Equal("V-18000004", sesionAndrea.Cedula);
+        Assert.Empty(sesionAndrea.ProgramasAsignados);
+
+        // Un rol sin segundo factor recibe la sesión en el paso 1 con su cédula
+        await client.SendAsync(ConActor(HttpMethod.Post, "/api/v1/usuarios", factory.DireccionUsuarioId,
+            new CrearUsuarioInternoRequest("V-26000020", "María Becaria", "maria@ascenso.org", "+584140000020",
+                new[] { SemillaIdentidadBase.TipoPostulanteId }, ContrasenaTemporal: "PassMaria!")));
+        var respMaria = await client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("maria@ascenso.org", "PassMaria!"));
+        Assert.Equal(HttpStatusCode.OK, respMaria.StatusCode);
+        var mariaP1 = await respMaria.Content.ReadFromJsonAsync<ResultadoInicioSesionPaso1>(JsonOptions);
+        Assert.Equal("V-26000020", mariaP1!.Sesion!.Cedula);
+        Assert.Null(mariaP1.Sesion.UniversidadId);
+        Assert.Empty(mariaP1.Sesion.ProgramasAsignados);
+    }
+
+    [Fact]
     public async Task ProveedorIdentidadKeycloakHttp_Envia_Grant_Password_Y_Maneja_401_Y_200()
     {
         var handler = new StubHttpMessageHandler(req =>

@@ -12,6 +12,7 @@ using MediatR;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -193,6 +194,27 @@ app.MapPut("/api/v1/usuarios/{usuarioId:guid}/roles", async (
     return Results.Ok(actualizado);
 });
 
+// HU-37.1: Dirección fija o reemplaza los programas asignados a un coordinador (S1 no valida contra S2, ADR-02)
+app.MapPut("/api/v1/usuarios/{usuarioId:guid}/programas", async (
+    Guid usuarioId,
+    HttpContext http,
+    AsignarProgramasRequest body,
+    IMediator mediator,
+    CancellationToken ct) =>
+{
+    var actorId = ResolverActorUsuarioId(http);
+    if (actorId is null)
+    {
+        return Results.Problem(title: "No autenticado", detail: "Se requiere usuario autenticado.", statusCode: StatusCodes.Status401Unauthorized);
+    }
+
+    var actualizado = await mediator.Send(
+        new AsignarProgramasUsuarioCommand(actorId.Value, usuarioId, body.ProgramaIds),
+        ct);
+
+    return Results.Ok(actualizado);
+});
+
 // ── Autenticación y verificación en dos pasos (HU-37.2, ADR-09) ───────────────
 app.MapPost("/api/v1/auth/login", async (LoginRequest body, IMediator mediator, CancellationToken ct) =>
 {
@@ -325,22 +347,28 @@ public sealed record CrearUsuarioInternoRequest(
     string Correo,
     string Telefono,
     IReadOnlyCollection<Guid>? TipoUsuarioIds,
-    CanalCodigo CanalPreferido = CanalCodigo.CORREO,
+    [property: JsonConverter(typeof(JsonStringEnumConverter))] CanalCodigo CanalPreferido = CanalCodigo.CORREO,
     IReadOnlyCollection<Guid>? ProgramasAsignados = null,
     Guid? UniversidadId = null,
     bool EsEvaluadorExterno = false,
     string? ContrasenaTemporal = null);
 
 public sealed record CambiarRolesRequest(IReadOnlyCollection<Guid> TipoUsuarioIds);
+public sealed record AsignarProgramasRequest(IReadOnlyCollection<Guid>? ProgramaIds);
 public sealed record LoginRequest(string Correo, string Contrasena);
 public sealed record Verificar2FaRequest(Guid DesafioId, string? Codigo);
 public sealed record Reenviar2FaRequest(Guid UsuarioId);
 public sealed record Recuperar2FaRequest(string Correo);
-public sealed record ChallengeRequest(TipoOperacionSensible Operacion, string ResourceId, CanalCodigo Canal);
+// Los enums de entrada aceptan texto ("REVOCAR_BECA", "CORREO") o número (design §12). Solo se aplica a los
+// cuerpos de entrada: las respuestas de S1 siguen emitiendo los enums como número.
+public sealed record ChallengeRequest(
+    [property: JsonConverter(typeof(JsonStringEnumConverter))] TipoOperacionSensible Operacion,
+    string ResourceId,
+    [property: JsonConverter(typeof(JsonStringEnumConverter))] CanalCodigo Canal);
 public sealed record ChallengeResponse(Guid ChallengeId, DateTimeOffset ExpiraEnUtc);
 public sealed record OtpInternoCommandRequest(
     Guid UsuarioId,
-    TipoOperacionSensible Operacion,
+    [property: JsonConverter(typeof(JsonStringEnumConverter))] TipoOperacionSensible Operacion,
     string RecursoId,
     Guid ChallengeId,
     string Codigo,

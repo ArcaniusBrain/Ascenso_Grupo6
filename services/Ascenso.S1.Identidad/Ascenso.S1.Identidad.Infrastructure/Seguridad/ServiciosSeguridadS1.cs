@@ -68,7 +68,10 @@ public sealed class ServicioSesionAutenticadaJwt(
             SegundoFactorVerificado: segundoFactorVerificado,
             SelloSeguridad: usuario.SelloSeguridad,
             AccessToken: token,
-            ExpiraEnUtc: expira);
+            ExpiraEnUtc: expira,
+            Cedula: usuario.Cedula.Numero,
+            UniversidadId: usuario.UniversidadId,
+            ProgramasAsignados: usuario.ProgramasAsignados.OrderBy(p => p).ToArray());
 
         return Task.FromResult(dto);
     }

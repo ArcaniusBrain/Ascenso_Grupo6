@@ -134,14 +134,20 @@ public sealed class IdentidadDbContext : DbContext
                     guidSetComparer)
                 .IsRequired();
 
+            // HU-37.1: programas asignados del coordinador en la tabla hija usuarios_programas.
             builder.Ignore(x => x.ProgramasAsignados);
-            builder.Property<HashSet<Guid>>("_programasAsignados")
-                .HasColumnName("programas_asignados_json")
-                .HasConversion(
-                    v => JsonSerializer.Serialize(v, JsonOptions),
-                    s => JsonSerializer.Deserialize<HashSet<Guid>>(s, JsonOptions) ?? new HashSet<Guid>(),
-                    guidSetComparer)
-                .IsRequired();
+            builder.OwnsMany(x => x.Programas, programa =>
+            {
+                programa.ToTable("usuarios_programas");
+                programa.WithOwner().HasForeignKey("UsuarioId");
+                programa.Property<Guid>("UsuarioId").HasColumnName("usuario_id");
+                programa.Property(p => p.ProgramaId).HasColumnName("programa_id").ValueGeneratedNever();
+                programa.HasKey("UsuarioId", nameof(ProgramaAsignado.ProgramaId));
+                programa.HasIndex(p => p.ProgramaId).HasDatabaseName("ix_usuarios_programas_programa");
+            });
+            builder.Navigation(x => x.Programas)
+                .HasField("_programas")
+                .UsePropertyAccessMode(PropertyAccessMode.Field);
 
             builder.HasIndex(x => x.Cedula)
                 .IsUnique()

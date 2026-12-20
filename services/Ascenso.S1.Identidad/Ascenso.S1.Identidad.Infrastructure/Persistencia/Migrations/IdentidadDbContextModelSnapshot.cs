@@ -411,11 +411,6 @@ namespace Ascenso.S1.Identidad.Infrastructure.Persistencia.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("version");
 
-                    b.Property<string>("_programasAsignados")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("programas_asignados_json");
-
                     b.Property<string>("_tipoUsuarioIds")
                         .IsRequired()
                         .HasColumnType("text")
@@ -503,6 +498,27 @@ namespace Ascenso.S1.Identidad.Infrastructure.Persistencia.Migrations
 
             modelBuilder.Entity("Ascenso.S1.Identidad.Domain.Agregados.Usuario", b =>
                 {
+                    b.OwnsMany("Ascenso.S1.Identidad.Domain.Agregados.ProgramaAsignado", "Programas", b1 =>
+                        {
+                            b1.Property<Guid>("UsuarioId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("usuario_id");
+
+                            b1.Property<Guid>("ProgramaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("programa_id");
+
+                            b1.HasKey("UsuarioId", "ProgramaId");
+
+                            b1.HasIndex("ProgramaId")
+                                .HasDatabaseName("ix_usuarios_programas_programa");
+
+                            b1.ToTable("usuarios_programas", "s1_identidad");
+
+                            b1.WithOwner()
+                                .HasForeignKey("UsuarioId");
+                        });
+
                     b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Contacto", "Contacto", b1 =>
                         {
                             b1.Property<Guid>("UsuarioId")
@@ -534,6 +550,8 @@ namespace Ascenso.S1.Identidad.Infrastructure.Persistencia.Migrations
 
                     b.Navigation("Contacto")
                         .IsRequired();
+
+                    b.Navigation("Programas");
                 });
 
             modelBuilder.Entity("Ascenso.SharedKernel.Trazabilidad.RegistroDecision", b =>

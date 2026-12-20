@@ -278,6 +278,54 @@ public sealed class OtpOperacionApiIntegracionTests
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => ctx2.SaveChangesAsync());
     }
 
+    [Fact]
+    public async Task Design12_Challenge_Acepta_Operacion_Y_Canal_Como_Texto_O_Numero()
+    {
+        await using var factory = new OtpWebAppFactory();
+        await factory.InicializarAsync();
+        var client = factory.CreateClient();
+
+        // Texto, como lo declara contracts/openapi.yaml y como lo envía la interfaz
+        var becaId = Guid.NewGuid().ToString("D");
+        var respTexto = await SolicitarChallengeCrudoAsync(
+            client,
+            factory.PabloFinanzasId,
+            $$"""{"operacion":"REVOCAR_BECA","resourceId":"{{becaId}}","canal":"CORREO"}""");
+        Assert.Equal(HttpStatusCode.OK, respTexto.StatusCode);
+        var chTexto = await respTexto.Content.ReadFromJsonAsync<ChallengeResponse>(JsonOptions);
+        Assert.NotEqual(Guid.Empty, chTexto!.ChallengeId);
+        Assert.Equal(CanalCodigo.CORREO, factory.CanalEnvio.Envios[^1].Canal);
+
+        // Número, como lo enviaban los clientes existentes (3 = REVOCAR_BECA, 1 = SMS)
+        var desembolsoId = Guid.NewGuid().ToString("D");
+        var respNumero = await SolicitarChallengeCrudoAsync(
+            client,
+            factory.PabloFinanzasId,
+            $$"""{"operacion":3,"resourceId":"{{desembolsoId}}","canal":1}""");
+        Assert.Equal(HttpStatusCode.OK, respNumero.StatusCode);
+        var chNumero = await respNumero.Content.ReadFromJsonAsync<ChallengeResponse>(JsonOptions);
+        Assert.Equal(CanalCodigo.SMS, factory.CanalEnvio.Envios[^1].Canal);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IdentidadDbContext>();
+        var desafioTexto = await db.DesafiosOtpOperacion.SingleAsync(d => d.Id == chTexto.ChallengeId);
+        var desafioNumero = await db.DesafiosOtpOperacion.SingleAsync(d => d.Id == chNumero!.ChallengeId);
+        Assert.Equal(TipoOperacionSensible.REVOCAR_BECA, desafioTexto.Operacion);
+        Assert.Equal(CanalCodigo.CORREO, desafioTexto.Canal);
+        Assert.Equal(TipoOperacionSensible.REVOCAR_BECA, desafioNumero.Operacion);
+        Assert.Equal(CanalCodigo.SMS, desafioNumero.Canal);
+    }
+
+    private static Task<HttpResponseMessage> SolicitarChallengeCrudoAsync(HttpClient client, Guid actorId, string json)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/otp/challenges")
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json")
+        };
+        req.Headers.Add("X-Actor-Usuario-Id", actorId.ToString("D"));
+        return client.SendAsync(req);
+    }
+
     private static Task<HttpResponseMessage> SolicitarChallengeAsync(HttpClient client, Guid actorId, ChallengeRequest body)
     {
         var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/otp/challenges")
