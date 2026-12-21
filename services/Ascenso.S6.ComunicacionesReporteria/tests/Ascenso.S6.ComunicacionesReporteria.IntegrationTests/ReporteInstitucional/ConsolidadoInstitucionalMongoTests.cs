@@ -216,6 +216,41 @@ public sealed class ConsolidadoInstitucionalMongoTests
         Assert.Equal(2_000m, Assert.Single(general.PresupuestoGestionado!).Monto);
     }
 
+    [Fact]
+    public async Task Proyector_EventosDentroDelSobre_ProyectanBecaPagoPeriodoYCifras()
+    {
+        var becaId = Guid.NewGuid();
+        var postulanteId = Guid.NewGuid();
+        var programaId = Guid.NewGuid();
+        var pagoId = Guid.NewGuid();
+
+        await ProcesarEnSobre("PeriodoMarcadoActual.v1", new PeriodoMarcadoActualV1(Guid.NewGuid(), "2026-1", null), T0, "S2");
+        await ProcesarEnSobre("BecaActivada.v1", new BecaActivadaV1(becaId, postulanteId, programaId, "2026-1"), T0.AddDays(1));
+        await ProcesarEnSobre("PagoConfirmado.v1",
+            new PagoConfirmadoV1(becaId, programaId, Guid.NewGuid(), pagoId, 750m, "USD", "Ana", new DateOnly(2026, 3, 2), "2026-1"),
+            T0.AddDays(2));
+        // S2 publica AporteRegistrado.v1 sin sobre; el proyector acepta las dos formas.
+        await Procesar(Guid.NewGuid(), "AporteRegistrado.v1",
+            Json(new AporteRegistradoV1(Guid.NewGuid(), Guid.NewGuid(), "Fundación Horizonte", programaId, "2026-1", 2_000m, "USD", T0)));
+
+        var beca = await _c.BecasCol.Find(b => b.BecaId == becaId.ToString()).SingleAsync();
+        Assert.Equal(postulanteId.ToString(), beca.PostulanteId);
+        Assert.Equal(programaId.ToString(), beca.ProgramaId);
+        var transicion = Assert.Single(beca.Transiciones);
+        Assert.Equal(("Activa", "2026-1"), (transicion.Estado, transicion.CodigoPeriodo));
+
+        var pago = await _c.PagosCol.Find(p => p.PagoId == pagoId.ToString()).SingleAsync();
+        Assert.Equal((becaId.ToString(), programaId.ToString(), "2026-1", 750m, "USD", true),
+            (pago.BecaId, pago.ProgramaId, pago.CodigoPeriodo, pago.Monto, pago.Moneda, pago.Confirmado));
+        Assert.True(await _lectura.ExistePeriodoAsync("2026-1"));
+
+        var r = CalculadoraConsolidadoInstitucional.Calcular(
+            await _lectura.CargarHechosAsync(CriterioDesglose.VistaGeneral), CriterioDesglose.VistaGeneral, PoliticaConteoConsolidado.Provisional);
+        Assert.Equal(1, r.BecariosActivos);
+        Assert.Equal(new MontoPorMoneda("USD", 750m), Assert.Single(r.PresupuestoDesembolsado!));
+        Assert.Equal(new MontoPorMoneda("USD", 2_000m), Assert.Single(r.PresupuestoGestionado!));
+    }
+
     // ── 4.4 Despacho y consumidor ──
 
     [Fact]
@@ -247,6 +282,12 @@ public sealed class ConsolidadoInstitucionalMongoTests
 
     private Task<ResultadoConsumoEvento> Procesar(Guid eventId, string tipo, string json, DateTimeOffset? ocurrido = null) =>
         _proyector.ProcesarEventoAsync(eventId, tipo, json, ocurrido ?? T0);
+
+    private Task<ResultadoConsumoEvento> ProcesarEnSobre(string tipo, object evento, DateTimeOffset ocurrido, string productor = "S4")
+    {
+        var eventId = Guid.NewGuid();
+        return Procesar(eventId, tipo, SobreEventoPrueba.Serializar(eventId, tipo, evento, ocurrido, productor), ocurrido);
+    }
 
     private static string Json<T>(T evento) => JsonSerializer.Serialize(evento, Web);
 }
