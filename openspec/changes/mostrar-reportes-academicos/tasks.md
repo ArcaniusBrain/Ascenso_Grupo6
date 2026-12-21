@@ -34,7 +34,7 @@
 ## 3. Lógica en `lib/reportes-academicos/` con pruebas (design D6 y D7)
 
 - [x] 3.1 `formulario.ts`: lee el promedio con coma o punto y las materias como enteros, y arma el cuerpo con `null` en lo ausente. Si falta algo, devuelve «Completa promedio, materias aprobadas, materias reprobadas y estado de matrícula.» y no envía. Verificación: pruebas «HU-24.1 Escenario 2» (sin estado de matrícula), «HU-24.2 Escenario 6» (sin materias reprobadas) y «HU-24.1 Escenario 1» (`16,5` se envía como `16.5`).
-- [x] 3.2 `fechas.ts`: fecha con hora en UTC-4 (`America/Caracas`) y `DateOnly` sin corrimiento, con el sufijo «, 23:59 (UTC-4)» en la fecha límite. Verificación:
+- [x] 3.2 Fechas con los formateadores de la base (`formatearFechaHora` y `formatearFechaCorta` de `lib/formato.ts`; antes `fechas.ts`): fecha con hora en UTC-4 (`America/Caracas`) y `DateOnly` sin corrimiento, con el sufijo «, 23:59 (UTC-4)» en la fecha límite (`plazos.ts`). Verificación:
   - `2027-02-21T04:05:00Z` se lee «21 feb 2027, 00:05» (Escenario 8);
   - `2027-02-20` se lee «20 feb 2027» aunque el proceso corra con `TZ=America/Los_Angeles`.
 - [x] 3.3 `presentacion.ts`: filas de reportes (origen tal cual; «Entrega tardía» o «A tiempo»; sin acciones de fila), de alertas (mensaje tal cual y programa) y de becarios (nombre nulo como «becario sin nombre registrado»; «Sin código»; nombre de programa o identificador corto si S2 no respondió). Verificación:
@@ -74,7 +74,7 @@
 - [ ] 4.6 Revisión contra Figma («ASCENSO — Diseño mejorado»):
   - paleta azul → turquesa → verde, con ámbar solo en la entrega tardía y en las alertas;
   - una superficie por idea y un primario por vista;
-  - confirmar que la página `16:2` no tiene una pantalla propia para estas vistas (design, Context). Si la tiene, ajustar a ella.
+  - confirmar que la página `16:2` no tiene una pantalla propia para estas vistas (design, Context). Si la tiene, ajustar a ella. **Hecho (20-dic-2026):** se diseñaron la 22 (`78:1584`) y la 23 (`78:1585`); el código se ajustó a ellas (design D11) y se comparó con su contexto de diseño. Faltan las capturas y el visto bueno.
 
   Verificación: capturas adjuntas al PR y visto bueno del usuario.
 

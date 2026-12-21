@@ -30,6 +30,7 @@
   - **Componentes** (`2:2`): Botón, Estado, Aviso, Campo, Modal y Franja.
   - No hay una pantalla propia para el contenido de la pestaña «Reporte académico», la bandeja del coordinador ni las pantallas del enlace. Se componen con los componentes y los principios (color que sube con el avance, ámbar y rojo solo para avisos, una superficie por idea, un botón primario por vista).
   - Al planificar se llegó al límite de llamadas del servidor de Figma, así que no se pudo listar de nuevo la página `16:2`. La tarea 4.6 confirma en el recorrido que no existe una pantalla propia; si aparece, manda Figma.
+  - **Actualización (20-dic-2026):** se diseñaron **22 · Coordinador — Seguimiento académico** (`78:1584`) y **23 · Enlace — Mi universidad** (`78:1585`), con los componentes locales «Bloque/Fila de alerta» (`78:2145`) y «Bloque/Fila de becario» (`78:2154`). Mandan sobre lo dicho arriba; los ajustes están en D11.
 
 ## Goals / Non-Goals
 
@@ -156,7 +157,7 @@ Verificado en `SeguimientoController.cs`, `ReportesAcademicosController.cs`, sus
   - `409`: muestra «Ese código de estudiante ya está asignado a otro becario de la universidad.» y conserva el código anterior.
   - `422`: muestra «Indica el código de estudiante.».
   - Éxito: el código vale para todas las becas de esa persona en la universidad (DDD-23), así que se vuelve a cargar la lista completa y no solo la fila.
-- **Superficie «Matrícula no reconocida»:** `Aviso` ámbar con la lista de alertas de su universidad (`mensaje` tal cual). Solo aparece si hay alertas.
+- **Aviso «Matrícula no reconocida»:** `AvisoFranja` ámbar a todo el ancho bajo la franja, con un `mensaje` de S5 por línea, sin título ni botón (Figma 23, D11). Solo aparece si hay alertas.
 - **Página `[becaId]`:**
   - Busca la beca en la lista de S5. Si no está, muestra `notFound()`; cubre `HU-24.2` E3 por dirección directa.
   - Muestra `FilaDato` con el becario, el programa, el periodo y el código.
@@ -167,8 +168,7 @@ Verificado en `SeguimientoController.cs`, `ReportesAcademicosController.cs`, sus
 
 ### D6. Fechas y números
 
-- Las fechas con hora (`entregadoUtc`) se formatean con `Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas" })`. Ese huso es UTC-4 fijo, sin horario de verano, y cumple `R20`.
-- La fecha límite (`DateOnly`) se arma desde sus partes, sin `new Date(iso)`. Así no se corre un día en navegadores con otro huso. `formatearFechaCorta` sí se corre; no se cambia, para no tocar pantallas ajenas.
+- Se usan los formateadores de la base (`lib/formato.ts`): `formatearFechaHora` para las fechas con hora (`entregadoUtc`), en `America/Caracas` (UTC-4 fijo, sin horario de verano, `R20`), y `formatearFechaCorta` para la fecha límite (`DateOnly`), que se arma desde sus partes y no se corre un día en navegadores con otro huso. El formateador propio `fechas.ts` se retiró al adoptar la base.
 - Se muestra siempre «, 23:59 (UTC-4)» después de la fecha límite.
 - El promedio se muestra con coma decimal. Al enviarlo se convierte a número; `16,5` pasa a `16.5`.
 
@@ -178,8 +178,7 @@ Verificado en `SeguimientoController.cs`, `ReportesAcademicosController.cs`, sus
 |---|---|
 | `formulario.ts` | Lee y valida los cuatro datos, arma el cuerpo con `null` en los ausentes y devuelve el mensaje literal de `HU-24.1` FA-1 |
 | `presentacion.ts` | Filas de la tabla de reportes (origen, estado tardío, fecha en UTC-4), filas de alertas y de becarios (nombre de programa o identificador corto si S2 no respondió; «Sin código»; nombre nulo) |
-| `fechas.ts` | Formato de `DateOnly` y de fecha con hora en UTC-4 (D6) |
-| `plazos.ts` | Interpreta la consulta de la fecha límite: `200` muestra la fecha, `404` muestra el formulario, `403` y otros errores muestran el `detail` |
+| `plazos.ts` | Muestra la fecha límite con «, 23:59 (UTC-4)» (D6) e interpreta su consulta: `200` muestra la fecha, `404` muestra el formulario, `403` y otros errores muestran el `detail` |
 | `respuestas.ts` | Traduce `ProblemDetails` a lo que muestra la vista: `401` redirige, `403` y `404` sin datos y con el `detail`, `409` y `422` con el `detail` en el formulario |
 
 Los componentes solo conectan esta lógica con el estado de React.
@@ -208,8 +207,20 @@ La autoridad sigue siendo S5: si otro rol entra por dirección directa, la pági
 - **«Entregar reporte académico» es secundario en la pestaña.** En la base, el `aviso` de la franja lleva la única acción primaria de «Mi beca» y se muestra en todas las pestañas (por ejemplo, «Solicitar renovación»). Se aplica la salida prevista en Riesgos («pasa a botón secundario») para no tener nunca dos primarios. En `/mi-universidad/[becaId]` «Registrar reporte académico» sí es el único primario. **Decisión de Sebas (20-dic-2026): secundario siempre**, haya o no aviso en la franja.
 - **La pestaña es un Server Component:** carga los reportes y los periodos en el servidor y, al registrar, vuelve a pedirlos con `router.refresh()`. No hay esqueleto de carga propio: la página llega ya con los datos.
 - **Coordinador sin programas:** se reutiliza el texto de la base (`SIN_PROGRAMAS`: «No tienes programas asignados. Pide a Dirección que te asigne los programas que coordinas.»).
-- **Panel lateral:** `components/reportes-academicos/PanelLateral.tsx` reproduce el patrón de Figma 10 para el reporte y el código de estudiante, sin tocar `ConfirmacionConCodigo` (que es solo para código de un solo uso).
-- **Figma:** se confirmó que la página `16:2` solo tiene las pantallas 01 a 11; ninguna es propia de estas vistas (tarea 4.6).
+- **Panel lateral:** el reporte y el código de estudiante usan el `PanelLateral` de la base (`components/ui/PanelLateral.tsx`, Figma 10). El panel propio del bloque se retiró al adoptar la base.
+- **Figma:** al implementar, la página `16:2` solo tenía las pantallas 01 a 11. Después se diseñaron la 22 y la 23 (D11).
+
+### D11. Ajustes a Figma 22 y 23 (20-dic-2026)
+
+- **Franja:** `/seguimiento-academico`, `/mi-universidad` y `/mi-universidad/[becaId]` usan la franja turquesa (`tono="proceso"`). El detalle del becario no tiene el estado de la beca en S5, así que no usa `tonoFranjaBeca`.
+- **Pantalla 22:**
+  - Dos columnas desde `lg`: las alertas en la ancha y «Fecha límite de reportes» en la lateral de 22,5 rem. Por debajo de `lg`, la fecha límite va después de las alertas.
+  - La fecha límite apila Programa, Periodo académico, el aviso, la fecha y «Registrar fecha límite» a todo el ancho.
+  - Los filtros de cada tabla van a la derecha de su título (`accion` de `SeccionPanel`) y bajan a la línea siguiente cuando no caben. Desde 84 rem, la columna lateral baja lo que miden los filtros para alinear los tres encabezados como en Figma.
+  - Anchos de columna de Figma: Programa 10,5 rem y Entregado 9,5 rem.
+- **Pantalla 23:** el aviso de matrícula no reconocida va con `AvisoFranja tono="alerta"` en el hueco `aviso` de `FranjaEstado`: un mensaje por línea, sin título y sin botón.
+- **Botones:** «Ver beca» y «Abrir» son enlaces con el aspecto del botón secundario (`EnlaceBoton`); «Volver a los becarios», con el del terciario. «Asignar código» y «Corregir código» son `Boton` secundarios.
+- **`SeccionPanel`:** su encabezado admite salto de línea (`flex-wrap`) para que los filtros no aprieten el título en pantallas estrechas.
 
 ## Risks / Trade-offs
 
