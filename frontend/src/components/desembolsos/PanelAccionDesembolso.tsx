@@ -9,7 +9,7 @@ import { CampoFecha } from "@/components/ui/CampoFecha";
 import { ConfirmacionConCodigo } from "@/components/ui/ConfirmacionConCodigo";
 import { FilaDato } from "@/components/ui/SeccionPanel";
 import { Modal } from "@/components/ui/Modal";
-import { PanelLateral } from "@/components/desembolsos/PanelLateral";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { llamarApiBff } from "@/lib/bff/client";
 import { mensajeDeError } from "@/lib/otp/confirmacion";
 import { hoyNegocio } from "@/lib/desembolsos/bandeja";
@@ -27,7 +27,7 @@ import {
   type FormularioPago,
   type FormularioResolucion,
 } from "@/lib/desembolsos/pagos";
-import { formatearFechaCorta, formatearMoneda } from "@/lib/formato";
+import { formatearFechaCorta, formatearFechaHora, formatearMoneda } from "@/lib/formato";
 import type {
   DesembolsoResueltoRespuesta,
   IncidenciaRegistradaRespuesta,
@@ -40,7 +40,9 @@ import type {
 export type AccionPanel = "registrar" | "confirmar" | "resolver" | "marcar";
 
 /**
- * Flujos de Finanzas sobre un desembolso (HU-20.1, HU-20.2; D3 y D4), iguales en la bandeja y en la beca:
+ * Flujos de Finanzas sobre un desembolso (HU-20.1, HU-20.2; D3 y D4), iguales en la bandeja y en la beca. Los que
+ * llevan formulario usan el `PanelLateral` de la base (Figma 10, decisión del 20-dic-2026) y marcan el paso del código
+ * con «Paso 2 de 2 · Código»; la marca de incidencia es una confirmación corta y sigue en `Modal`:
  * - registrar → el mismo panel pasa a «Confirmar desembolso» con código (`CONFIRMAR_PAGO`);
  * - confirmar un pago ya registrado;
  * - resolver una incidencia: formulario y luego código (`RESOLVER_PAGO`), un solo `POST`;
@@ -83,12 +85,23 @@ interface PropsFlujo {
   onTerminado: () => void;
 }
 
-function FlujoConfirmar({ desembolso, pago, onCerrar, onTerminado }: PropsFlujo & { pago: PagoPendienteBandejaDto }) {
+/** Rótulos del panel cuando hay un formulario antes del código (Figma 10 y 20). */
+const PASO_FORMULARIO = "Paso 1 de 2 · Datos";
+const PASO_CODIGO = "Paso 2 de 2 · Código";
+
+function FlujoConfirmar({
+  desembolso,
+  pago,
+  paso,
+  onCerrar,
+  onTerminado,
+}: PropsFlujo & { pago: PagoPendienteBandejaDto; paso?: string }) {
   const [operationId] = useState(nuevoOperationId);
   return (
     <ConfirmacionConCodigo
       abierto
       titulo="Confirmar desembolso"
+      paso={paso}
       resumen={resumenConfirmacion(desembolso, pago)}
       operacion="CONFIRMAR_PAGO"
       recursoId={desembolso.id}
@@ -162,6 +175,7 @@ function FlujoRegistrar({ desembolso, onCerrar, onTerminado }: PropsFlujo) {
       <FlujoConfirmar
         desembolso={desembolso}
         pago={{ pagoId: registrado.pagoId, fecha: registrado.fecha, monto: registrado.monto, moneda: registrado.moneda, metodo: form.metodo.trim() }}
+        paso={PASO_CODIGO}
         onCerrar={onCerrar}
         onTerminado={onTerminado}
       />
@@ -191,7 +205,28 @@ function FlujoRegistrar({ desembolso, onCerrar, onTerminado }: PropsFlujo) {
   }
 
   return (
-    <PanelLateral abierto titulo="Registrar pago" onCerrar={onCerrar} bloqueado={enviando}>
+    <PanelLateral
+      abierto
+      titulo="Registrar pago"
+      antetitulo={PASO_FORMULARIO}
+      onCerrar={onCerrar}
+      bloquearCierre={enviando}
+      pie={
+        <>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <Boton variante="secundario" anchoCompleto onClick={onCerrar} disabled={enviando}>
+              Cancelar
+            </Boton>
+            <Boton anchoCompleto cargando={enviando} onClick={guardar}>
+              Registrar y confirmar
+            </Boton>
+          </div>
+          <p className="text-pequeno text-[var(--color-text-muted)]">
+            El pago queda registrado y pendiente hasta que lo confirmes con el código que te enviaremos.
+          </p>
+        </>
+      }
+    >
       <div className="border-t-2 border-[var(--color-border-strong)] pt-2">
         <FilaDato etiqueta="Becario" valor={desembolso.becarioNombre} />
         <FilaDato etiqueta="Fecha prevista" valor={formatearFechaCorta(desembolso.fechaPrevista)} />
@@ -202,17 +237,6 @@ function FlujoRegistrar({ desembolso, onCerrar, onTerminado }: PropsFlujo) {
         <CamposPago form={form} errores={errores} onCambio={setForm} deshabilitado={enviando} />
       </div>
       {error ? <Aviso tono="peligro">{error}</Aviso> : null}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
-        <Boton variante="secundario" anchoCompleto onClick={onCerrar} disabled={enviando}>
-          Cancelar
-        </Boton>
-        <Boton anchoCompleto cargando={enviando} onClick={guardar}>
-          Registrar y confirmar
-        </Boton>
-      </div>
-      <p className="text-pequeno text-[var(--color-text-muted)]">
-        El pago queda registrado y pendiente hasta que lo confirmes con el código que te enviaremos.
-      </p>
     </PanelLateral>
   );
 }
@@ -228,6 +252,7 @@ function FlujoResolver({ desembolso, onCerrar, onTerminado }: PropsFlujo) {
       <ConfirmacionConCodigo
         abierto
         titulo="Confirmar resolución"
+        paso={PASO_CODIGO}
         resumen={[
           ...resumenConfirmacion(desembolso, {
             fecha: form.fecha,
@@ -265,7 +290,22 @@ function FlujoResolver({ desembolso, onCerrar, onTerminado }: PropsFlujo) {
   }
 
   return (
-    <PanelLateral abierto titulo="Resolver desembolso" onCerrar={onCerrar}>
+    <PanelLateral
+      abierto
+      titulo="Resolver desembolso"
+      antetitulo={PASO_FORMULARIO}
+      onCerrar={onCerrar}
+      pie={
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <Boton variante="secundario" anchoCompleto onClick={onCerrar}>
+            Cancelar
+          </Boton>
+          <Boton anchoCompleto onClick={continuar}>
+            Continuar
+          </Boton>
+        </div>
+      }
+    >
       <div className="border-t-2 border-[var(--color-border-strong)] pt-2">
         <FilaDato etiqueta="Becario" valor={desembolso.becarioNombre} />
         <FilaDato etiqueta="Fecha prevista" valor={formatearFechaCorta(desembolso.fechaPrevista)} />
@@ -279,14 +319,6 @@ function FlujoResolver({ desembolso, onCerrar, onTerminado }: PropsFlujo) {
           onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
         />
         <CamposPago form={form} errores={errores} onCambio={setForm} deshabilitado={false} />
-      </div>
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
-        <Boton variante="secundario" anchoCompleto onClick={onCerrar}>
-          Cancelar
-        </Boton>
-        <Boton anchoCompleto onClick={continuar}>
-          Continuar
-        </Boton>
       </div>
     </PanelLateral>
   );
@@ -339,7 +371,7 @@ function ModalMarcarIncidencia({ desembolso, onCerrar, onTerminado }: PropsFlujo
         {marca ? (
           <Aviso tono="exito">
             Marca registrada{marca.autorNombre ? ` por ${marca.autorNombre}` : ""}
-            {marca.fechaIncidenciaUtc ? ` el ${formatearFechaCorta(marca.fechaIncidenciaUtc)}` : ""}.
+            {marca.fechaIncidenciaUtc ? ` el ${formatearFechaHora(marca.fechaIncidenciaUtc)}` : ""}.
           </Aviso>
         ) : (
           <>

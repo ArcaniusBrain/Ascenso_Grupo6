@@ -7,7 +7,7 @@ import { Campo } from "@/components/ui/Campo";
 import { ConfirmacionConCodigo } from "@/components/ui/ConfirmacionConCodigo";
 import { FilaDato, SeccionPanel } from "@/components/ui/SeccionPanel";
 import { TablaResponsive } from "@/components/ui/TablaResponsive";
-import { PanelLateral } from "@/components/desembolsos/PanelLateral";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { ErrorApiAscenso, llamarApiBff } from "@/lib/bff/client";
 import { mensajeDeError } from "@/lib/otp/confirmacion";
 import { nuevoOperationId } from "@/lib/desembolsos/pagos";
@@ -22,7 +22,7 @@ import {
   type ConsultaDatosPago,
   type FormularioDatosPago,
 } from "@/lib/desembolsos/datosPago";
-import { formatearFechaCorta } from "@/lib/formato";
+import { formatearFechaHora } from "@/lib/formato";
 import type { ConsultaDatosPagoDto, DatosPagoDto } from "@/lib/contratos/s4-desembolsos";
 
 function DatosVigentes({ datos, tituloHistorial }: { datos: DatosPagoDto; tituloHistorial: string }) {
@@ -39,7 +39,7 @@ function DatosVigentes({ datos, tituloHistorial }: { datos: DatosPagoDto; titulo
         ) : null}
         <FilaDato
           etiqueta="Última actualización"
-          valor={`${datos.ultimaActualizacionPorNombre}, ${formatearFechaCorta(datos.ultimaActualizacionEnUtc)}`}
+          valor={`${datos.ultimaActualizacionPorNombre}, ${formatearFechaHora(datos.ultimaActualizacionEnUtc)}`}
         />
       </div>
       {tituloHistorial ? (
@@ -52,7 +52,7 @@ function DatosVigentes({ datos, tituloHistorial }: { datos: DatosPagoDto; titulo
             vacio="Nadie del personal ha consultado estos datos."
             columnas={[
               { id: "quien", encabezado: "Quién", principal: true, celda: (c) => c.usuarioNombre },
-              { id: "cuando", encabezado: "Fecha", anchoRem: 9, celda: (c) => formatearFechaCorta(c.consultadoEnUtc) },
+              { id: "cuando", encabezado: "Fecha", anchoRem: 10, celda: (c) => formatearFechaHora(c.consultadoEnUtc) },
               { id: "motivo", encabezado: "Motivo", anchoRem: 16, celda: (c) => c.motivo },
             ]}
           />
@@ -168,55 +168,60 @@ export function DatosPagoBeca({
         ) : null}
       </div>
 
-      <PanelLateral abierto={form !== null && !pidiendoCodigo} titulo={modificar ? "Modificar datos de pago" : "Registrar datos de pago"} onCerrar={cancelar}>
+      <PanelLateral
+        abierto={form !== null && !pidiendoCodigo}
+        titulo={modificar ? "Modificar datos de pago" : "Registrar datos de pago"}
+        antetitulo="Paso 1 de 2 · Datos"
+        onCerrar={cancelar}
+        pie={
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <Boton variante="secundario" anchoCompleto onClick={cancelar}>
+              Cancelar
+            </Boton>
+            <Boton anchoCompleto onClick={continuar}>
+              Continuar
+            </Boton>
+          </div>
+        }
+      >
         {form ? (
-          <>
-            <div className="flex flex-col gap-4">
-              <Campo etiqueta="Titular de la cuenta" value={form.titular} error={errores.titular} onChange={(e) => setForm({ ...form, titular: e.target.value })} />
-              <Campo
-                etiqueta="Cédula del titular"
-                ayuda="Si la dejas vacía, se usa tu cédula."
-                value={form.cedulaTitular}
-                onChange={(e) => setForm({ ...form, cedulaTitular: e.target.value })}
-              />
-              <Campo etiqueta="Banco" value={form.banco} error={errores.banco} onChange={(e) => setForm({ ...form, banco: e.target.value })} />
-              <Campo
-                etiqueta="Tipo de cuenta"
-                placeholder="Por ejemplo, ahorro o corriente"
-                value={form.tipoCuenta}
-                error={errores.tipoCuenta}
-                onChange={(e) => setForm({ ...form, tipoCuenta: e.target.value })}
-              />
-              <Campo
-                etiqueta="Número de cuenta"
-                inputMode="numeric"
-                autoComplete="off"
-                ayuda={consulta?.tipo === "datos" ? `La cuenta vigente es ${consulta.datos.numeroCuentaEnmascarado}. Escribe la nueva completa.` : undefined}
-                value={form.numeroCuenta}
-                error={errores.numeroCuenta}
-                onChange={(e) => setForm({ ...form, numeroCuenta: e.target.value })}
-              />
-              <Campo
-                etiqueta="Teléfono de pago móvil (opcional)"
-                inputMode="tel"
-                value={form.telefonoPagoMovil}
-                onChange={(e) => setForm({ ...form, telefonoPagoMovil: e.target.value })}
-              />
-              <Campo
-                etiqueta="Banco de pago móvil (opcional)"
-                value={form.bancoPagoMovil}
-                onChange={(e) => setForm({ ...form, bancoPagoMovil: e.target.value })}
-              />
-            </div>
-            <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              <Boton variante="secundario" anchoCompleto onClick={cancelar}>
-                Cancelar
-              </Boton>
-              <Boton anchoCompleto onClick={continuar}>
-                Continuar
-              </Boton>
-            </div>
-          </>
+          <div className="flex flex-col gap-4">
+            <Campo etiqueta="Titular de la cuenta" value={form.titular} error={errores.titular} onChange={(e) => setForm({ ...form, titular: e.target.value })} />
+            <Campo
+              etiqueta="Cédula del titular"
+              ayuda="Si la dejas vacía, se usa tu cédula."
+              value={form.cedulaTitular}
+              onChange={(e) => setForm({ ...form, cedulaTitular: e.target.value })}
+            />
+            <Campo etiqueta="Banco" value={form.banco} error={errores.banco} onChange={(e) => setForm({ ...form, banco: e.target.value })} />
+            <Campo
+              etiqueta="Tipo de cuenta"
+              placeholder="Por ejemplo, ahorro o corriente"
+              value={form.tipoCuenta}
+              error={errores.tipoCuenta}
+              onChange={(e) => setForm({ ...form, tipoCuenta: e.target.value })}
+            />
+            <Campo
+              etiqueta="Número de cuenta"
+              inputMode="numeric"
+              autoComplete="off"
+              ayuda={consulta?.tipo === "datos" ? `La cuenta vigente es ${consulta.datos.numeroCuentaEnmascarado}. Escribe la nueva completa.` : undefined}
+              value={form.numeroCuenta}
+              error={errores.numeroCuenta}
+              onChange={(e) => setForm({ ...form, numeroCuenta: e.target.value })}
+            />
+            <Campo
+              etiqueta="Teléfono de pago móvil (opcional)"
+              inputMode="tel"
+              value={form.telefonoPagoMovil}
+              onChange={(e) => setForm({ ...form, telefonoPagoMovil: e.target.value })}
+            />
+            <Campo
+              etiqueta="Banco de pago móvil (opcional)"
+              value={form.bancoPagoMovil}
+              onChange={(e) => setForm({ ...form, bancoPagoMovil: e.target.value })}
+            />
+          </div>
         ) : null}
       </PanelLateral>
 
@@ -224,6 +229,7 @@ export function DatosPagoBeca({
         <ConfirmacionConCodigo
           abierto={pidiendoCodigo}
           titulo={modificar ? "Confirmar cambio" : "Confirmar registro"}
+          paso="Paso 2 de 2 · Código"
           resumen={[
             { etiqueta: "Titular", valor: form.titular.trim() },
             { etiqueta: "Banco", valor: form.banco.trim() },

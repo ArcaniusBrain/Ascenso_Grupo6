@@ -14,6 +14,7 @@ import { CampoSelect } from "@/components/ui/CampoSelect";
 import { Estado } from "@/components/ui/Estado";
 import { TablaResponsive } from "@/components/ui/TablaResponsive";
 import { BandejaDesembolsosVista } from "@/components/desembolsos/BandejaDesembolsosVista";
+import { EnlaceTerciario } from "@/components/desembolsos/EnlaceTerciario";
 import {
   OPCIONES_ESTADO,
   claveMes,
@@ -54,7 +55,9 @@ function enlaceMes(mes: MesBandeja, p: Parametros): string {
 }
 
 /**
- * Entrada de Finanzas (Figma 10, nodo 29:629; design §14 de la base y D1 de mostrar-desembolsos-pagos):
+ * Entrada de Finanzas (Figma 10, nodo 29:629, y Figma 15, nodo 78:916; design §14 de la base y D1 de
+ * mostrar-desembolsos-pagos). Las pestañas de vista, la casilla y la fila de calendario siguen los bloques 78:1209,
+ * 78:1210 y 78:1175. Ninguna de las dos vistas tiene botón primario: las acciones son por fila.
  * - «Desembolsos»: los del mes de sus programas, con Registrar pago, Confirmar, Resolver y Ver detalle;
  * - «Calendarios»: becas de un periodo con lo aprobado y lo programado, para abrir la beca y definir su calendario.
  * Otro rol que abra la dirección recibe el mensaje de S4 sin datos (HU-20.1 FA-7).
@@ -110,7 +113,7 @@ export default async function DesembolsosPage({ searchParams }: { searchParams: 
 
   return (
     <FranjaEstado tono="logrado" usuario={usuario} periodoActual={periodoActual} titulo="Desembolsos" subtitulo={subtitulo}>
-      <nav aria-label="Vistas de desembolsos" className="-mt-4 mb-10 flex gap-6 overflow-x-auto border-b border-[var(--color-border-default)]">
+      <nav aria-label="Vistas de desembolsos" className="mb-8 flex gap-6 overflow-x-auto border-b border-[var(--color-border-default)]">
         {(
           [
             { id: "desembolsos", etiqueta: "Desembolsos", href: "/desembolsos" },
@@ -152,20 +155,14 @@ export default async function DesembolsosPage({ searchParams }: { searchParams: 
               </Boton>
             </form>
             <div className="flex items-center justify-between gap-4">
-              <Link
-                href={enlaceMes(desplazarMes(mes, -1), p)}
-                className="ascenso-focus inline-flex items-center gap-1 text-etiqueta font-semibold text-[var(--color-text-brand)] hover:underline"
-              >
-                <ChevronLeft className="size-4" aria-hidden="true" />
+              <EnlaceTerciario href={enlaceMes(desplazarMes(mes, -1), p)}>
+                <ChevronLeft className="size-[1.125rem]" aria-hidden="true" />
                 {nombreMes(desplazarMes(mes, -1))}
-              </Link>
-              <Link
-                href={enlaceMes(desplazarMes(mes, 1), p)}
-                className="ascenso-focus inline-flex items-center gap-1 text-etiqueta font-semibold text-[var(--color-text-brand)] hover:underline"
-              >
+              </EnlaceTerciario>
+              <EnlaceTerciario href={enlaceMes(desplazarMes(mes, 1), p)}>
                 {nombreMes(desplazarMes(mes, 1))}
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </Link>
+                <ChevronRight className="size-[1.125rem]" aria-hidden="true" />
+              </EnlaceTerciario>
             </div>
             {bandeja && !bandeja.ok ? (
               <Aviso tono="peligro">{bandeja.mensaje}</Aviso>
@@ -184,8 +181,14 @@ export default async function DesembolsosPage({ searchParams }: { searchParams: 
                 opciones={(listaPeriodos?.periodos ?? []).map((x) => ({ valor: x.codigo, etiqueta: x.codigo }))}
               />
               <CampoSelect etiqueta="Programa" name="programa" defaultValue={programaId ?? ""} placeholder="Todos" opciones={opcionesPrograma} />
-              <label className="flex h-11 items-center gap-2 text-cuerpo text-[var(--color-text-secondary)]">
-                <input type="checkbox" name="incompletos" value="1" defaultChecked={soloIncompletos} />
+              <label className="flex h-11 cursor-pointer items-center gap-2 text-cuerpo whitespace-nowrap text-[var(--color-text-secondary)]">
+                <input
+                  type="checkbox"
+                  name="incompletos"
+                  value="1"
+                  defaultChecked={soloIncompletos}
+                  className="ascenso-focus size-[1.125rem] shrink-0 cursor-pointer accent-[var(--color-bg-brand)]"
+                />
                 Solo becas activas por programar
               </label>
               <Boton type="submit" variante="secundario">
@@ -209,17 +212,28 @@ export default async function DesembolsosPage({ searchParams }: { searchParams: 
                     anchoRem: 8,
                     celda: (c) => <Estado texto={etiquetaEstadoBeca(c.estadoBeca)} tono={tonoEstadoBeca(c.estadoBeca)} />,
                   },
-                  { id: "aprobado", encabezado: "Aprobado", anchoRem: 7, alineacion: "fin", celda: (c) => formatearMoneda(c.montoAprobado, c.moneda) },
-                  { id: "programado", encabezado: "Programado", anchoRem: 7, alineacion: "fin", celda: (c) => formatearMoneda(c.totalProgramado, c.moneda) },
+                  {
+                    id: "aprobado",
+                    encabezado: "Aprobado",
+                    anchoRem: 7,
+                    alineacion: "fin",
+                    celda: (c) => (
+                      <span className="whitespace-nowrap text-[var(--color-text-primary)]">{formatearMoneda(c.montoAprobado, c.moneda)}</span>
+                    ),
+                  },
+                  {
+                    id: "programado",
+                    encabezado: "Programado",
+                    anchoRem: 7,
+                    alineacion: "fin",
+                    celda: (c) => (
+                      <span className="font-semibold whitespace-nowrap text-[var(--color-text-primary)]">
+                        {formatearMoneda(c.totalProgramado, c.moneda)}
+                      </span>
+                    ),
+                  },
                 ]}
-                acciones={(c) => (
-                  <Link
-                    href={`/becas/${encodeURIComponent(c.becaId)}?pestana=desembolsos`}
-                    className="ascenso-focus inline-flex h-11 items-center rounded-[var(--radius-md)] px-4 text-cuerpo font-semibold text-[var(--color-text-brand)] hover:bg-[var(--color-bg-brand-soft)]"
-                  >
-                    Abrir beca
-                  </Link>
-                )}
+                acciones={(c) => <EnlaceTerciario href={`/becas/${encodeURIComponent(c.becaId)}?pestana=desembolsos`}>Abrir beca</EnlaceTerciario>}
               />
             ) : null}
           </>

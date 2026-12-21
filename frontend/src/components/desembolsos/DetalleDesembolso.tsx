@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Estado } from "@/components/ui/Estado";
 import { FilaDato } from "@/components/ui/SeccionPanel";
 import { presentacionEstado, textoDestinatario, type DesembolsoVista } from "@/lib/desembolsos/estados";
-import { formatearFechaCorta, formatearMoneda } from "@/lib/formato";
+import { formatearFechaCorta, formatearFechaHora, formatearMoneda } from "@/lib/formato";
 import type { PagoDesembolsoDto } from "@/lib/contratos/s4-desembolsos";
 
 const ESTADO_PAGO: Record<PagoDesembolsoDto["estado"], string> = {
@@ -16,7 +16,7 @@ function quienYCuando(accion: string, nombre: string | null, fecha: string | nul
   if (!nombre && !fecha) {
     return null;
   }
-  return `${accion}${nombre ? ` por ${nombre}` : ""}${fecha ? ` el ${formatearFechaCorta(fecha)}` : ""}.`;
+  return `${accion}${nombre ? ` por ${nombre}` : ""}${fecha ? ` el ${formatearFechaHora(fecha)}` : ""}.`;
 }
 
 /**
@@ -71,7 +71,7 @@ export function DetalleDesembolso({
               ) : p.tipoIncidencia ? (
                 <p className="text-pequeno text-[var(--color-text-danger)]">
                   {p.tipoIncidencia === "Fallido" ? "El pago falló" : "El pago fue devuelto"}
-                  {p.incidenciaRegistradaEnUtc ? ` (registrado el ${formatearFechaCorta(p.incidenciaRegistradaEnUtc)})` : ""}.
+                  {p.incidenciaRegistradaEnUtc ? ` (registrado el ${formatearFechaHora(p.incidenciaRegistradaEnUtc)})` : ""}.
                 </p>
               ) : null}
             </li>

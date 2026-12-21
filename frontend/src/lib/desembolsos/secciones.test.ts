@@ -36,4 +36,10 @@ describe("navegación de la bandeja de desembolsos (HU-20.1 FA-7)", () => {
     expect(filtrarNavegacionPorRoles(["BECARIO"]).map((i) => i.id)).not.toContain("desembolsos");
     expect(filtrarNavegacionPorRoles(["DIRECCION"]).map((i) => i.id)).not.toContain("desembolsos");
   });
+
+  it("sigue el orden global de la base: después de «Inicio» y antes de la configuración del catálogo", () => {
+    const ids = filtrarNavegacionPorRoles(["FINANZAS"]).map((i) => i.id);
+    expect(ids.slice(0, 2)).toEqual(["inicio", "desembolsos"]);
+    expect(ids.indexOf("desembolsos")).toBeLessThan(ids.indexOf("programas"));
+  });
 });

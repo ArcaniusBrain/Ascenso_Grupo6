@@ -57,9 +57,17 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     pestana: "desembolsos",
     orden: 10,
     roles: ROLES_SECCION_DESEMBOLSOS,
+    columna: "principal",
     componente: (ctx) => <SeccionDesembolsos ctx={ctx} />,
     franja: (ctx) => FranjaDesembolsos({ ctx }),
   },
-  { id: "datos-pago", pestana: "datos-pago", orden: 10, roles: ROLES_SECCION_DATOS_PAGO, componente: (ctx) => <SeccionDatosPago ctx={ctx} /> },
+  {
+    id: "datos-pago",
+    pestana: "datos-pago",
+    orden: 10,
+    roles: ROLES_SECCION_DATOS_PAGO,
+    columna: "principal",
+    componente: (ctx) => <SeccionDatosPago ctx={ctx} />,
+  },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
 ];
