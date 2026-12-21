@@ -124,6 +124,71 @@ public sealed class ProyectorEventosImpactoTests
         }
     }
 
+    [Fact]
+    public async Task ProyectorEventosImpacto_DesenvuelveIntegrationEventEnvelopeDeS4_YOmiteEventosNoRelevantes()
+    {
+        SQLitePCL.Batteries_V2.Init();
+        var dbPath = Path.Combine(Path.GetTempPath(), $"ascenso_s6_env_{Guid.NewGuid():N}.db");
+
+        try
+        {
+            var options = new DbContextOptionsBuilder<ComunicacionesDbContext>()
+                .UseSqlite($"Data Source={dbPath}")
+                .Options;
+
+            await using var db = new ComunicacionesDbContext(options);
+            await db.Database.EnsureCreatedAsync();
+
+            var reloj = new RelojFijo(new DateTimeOffset(2026, 12, 19, 12, 0, 0, TimeSpan.Zero));
+            var proyector = new ProyectorEventosImpacto(db, reloj);
+
+            var pagoId = Guid.NewGuid();
+            var programaId = Guid.NewGuid();
+            var envelope = new
+            {
+                eventId = Guid.NewGuid(),
+                eventType = ProyectorEventosImpacto.EventoPagoConfirmado,
+                schemaVersion = 1,
+                occurredAtUtc = reloj.AhoraUtc,
+                payload = new PagoConfirmadoV1(
+                    Guid.NewGuid(),
+                    programaId,
+                    Guid.NewGuid(),
+                    pagoId,
+                    3250m,
+                    "USD",
+                    "UCAB",
+                    new DateOnly(2026, 11, 20))
+            };
+
+            var resEnvuelto = await proyector.ProcesarEventoAsync(
+                Guid.NewGuid(),
+                ProyectorEventosImpacto.EventoPagoConfirmado,
+                JsonSerializer.Serialize(envelope, JsonOptions));
+
+            Assert.Equal(ResultadoConsumoEvento.PROCESADO, resEnvuelto);
+
+            var resNoRelevante = await proyector.ProcesarEventoAsync(
+                Guid.NewGuid(),
+                "EventoAjeno.v1",
+                "{}");
+            Assert.Equal(ResultadoConsumoEvento.EVENTO_NO_RELEVANTE, resNoRelevante);
+
+            var desembolso = Assert.Single(await db.ProyeccionDesembolsos.ToListAsync());
+            Assert.Equal(pagoId, desembolso.Id);
+            Assert.Equal(3250m, desembolso.Monto);
+            Assert.Equal("2026-2", desembolso.CodigoPeriodo);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                try { File.Delete(dbPath); } catch { }
+            }
+        }
+    }
+
     private sealed class RelojFijo(DateTimeOffset ahoraUtc) : IRelojNegocio
     {
         public DateTimeOffset AhoraUtc => ahoraUtc;
