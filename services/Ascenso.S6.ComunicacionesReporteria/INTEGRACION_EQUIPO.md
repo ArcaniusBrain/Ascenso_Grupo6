@@ -49,7 +49,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
 - **Idempotencia:** *upsert* por `registroDecisionId`. La cabecera solo completa valores nulos, y la marca en `lt_inbox` se escribe **después** del efecto, porque MongoDB standalone no tiene transacciones de varios documentos. Es el mismo patrón que RF-34.
 - **Rutas públicas** (solo GET; otros verbos responden `405`), publicadas por YARP con la ruta `s6-lineas-tiempo`:
   - `GET /api/v1/lineas-tiempo/becas?programaId=&pagina=&tamanoPagina=`: becas consultables.
-  - `GET /api/v1/lineas-tiempo/becas/{becaId}?pagina=&tamanoPagina=`: línea de tiempo paginada (50 por defecto y 200 como máximo).
+  - `GET /api/v1/lineas-tiempo/becas/{becaId}?pagina=&tamanoPagina=&orden=`: línea de tiempo paginada (50 por defecto y 200 como máximo). `orden` es `asc` (por defecto) o `desc` (`mostrar-linea-tiempo`); otro valor responde `400` `PAGINACION_INVALIDA` «El orden debe ser asc o desc.».
   - `GET /api/v1/lineas-tiempo/becas/{becaId}/eventos/{eventoId}`: detalle de un evento.
 - **Acceso:**
   - `BECARIO`: sus becas, por `propietarioUsuarioId`.
@@ -57,6 +57,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
   - Otros roles: `403`.
   - Una beca ajena o inexistente responde `404` con el mismo mensaje. Sin MongoDB configurado, responde `503` (`LECTURA_NO_DISPONIBLE`) con el mensaje genérico «La información no está disponible en este momento. Intenta más tarde.», el mismo que usa RF-34.
 - **Detalle por audiencia:** lista blanca de campos por tipo. El becario no ve las justificaciones internas, salvo el motivo de la suspensión. Es provisional (Anexo B HU-28.1 #1 y #2); el usuario lo aceptó provisionalmente el 17-dic-2026.
+- **Vista en la plataforma (`mostrar-linea-tiempo`, Sebas):** la sección «Línea de tiempo» de «Mi beca» pide `orden=desc&tamanoPagina=4` para mostrar los últimos cuatro eventos sin recorrer el histórico (Anexo A HU-28.1). Con `desc` se invierte el mismo orden total (fecha, rango de categoría e id) en `OrdenLineaTiempo.Ordenar(eventos, descendente)` y en `ConsultaLineaTiempoMongo` (el índice `ix_linea_tiempo_beca_fecha` se recorre hacia atrás). Sin el parámetro nada cambia. No toca proyecciones, colecciones ni eventos.
 - **Pausa y reactivación (`distinguir-fases-pausa-linea-tiempo`):** la etiqueta distingue «Pausa solicitada», «Pausa aprobada», «Pausa rechazada» y «Verificación académica no favorable» con `fase` y `resultado` de `DatosResumenJson` (RF-27). Se calcula al consultar, así que también corrige los eventos ya proyectados.
 
 ### Acuerdos pendientes con el equipo (antes de fusionar el PR)
@@ -69,6 +70,9 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
 | 4 | Cola propia `s6.linea-tiempo-beca`, independiente del futuro consumidor de `registro_decisiones` (HU-35.2) | Jesús (RF-35) | Los dos consumen `DecisionRegistradaV1` y no deben pisarse. | **Acordado (18-dic-2026, Jesús)** |
 | 5 | Reproyección de las decisiones publicadas antes de desplegar los consumidores de S6: hoy se pierden, porque la cola aún no existe | Jesús y Leonel | Afecta también a HU-35.2 y a RF-36. | **Acordado (18-dic-2026, Jesús; 19-dic-2026, Leonel)** |
 | 6 | `fase` (`PAUSA`) y `resultado` (`REACTIVACION`) de `DatosResumenJson` son parte del contrato: S6 los usa para la etiqueta de la línea de tiempo. Es el mismo acuerdo 5 de `RF-27` en S4 | Daniel (S6) | Si S4 los renombra, la línea de tiempo vuelve a mostrar una pausa rechazada como «Pausa». | **Pendiente** |
+| 7 | Parámetro `orden` (`asc` o `desc`) en `GET /api/v1/lineas-tiempo/becas/{becaId}` (`Program.cs`, `ObtenerLineaTiempoBecaQuery`, `IConsultaLineaTiempo`) y en `contracts/openapi.yaml` (`mostrar-linea-tiempo`) | Daniel y Diego (base de S6) | `Program.cs` y el puerto son de la base de S6; el cambio es compatible (sin el parámetro, todo sigue igual). | **Pendiente** |
+| 8 | Hueco H3 de `mostrar-linea-tiempo`: `estadoActual` de `GET /api/v1/lineas-tiempo/becas` toma el último `estadoNuevo`, que en los desembolsos es el estado del pago (`Registrado`, `Confirmado`), no el de la beca. La plataforma no usa esa ruta; se corrige en un `fix/` aparte | Sebas (S6) | Quien use esa lista vería «Confirmado» como estado de una beca. | **Pendiente** |
+| 9 | Hueco H2 de `mostrar-linea-tiempo` (pregunta abierta 3): `CONSECUENCIA_APLICADA` y `RENOVACION_*` no tienen lista blanca en `PoliticaDetalleEventoLineaTiempo`, así que el becario solo ve su etiqueta y su fecha. **No se amplió**: lo decide Sebas | Sebas (S6) | HU-28.1 pide «fecha, tipo y detalle» en cada evento. | **Pendiente de decisión** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
 
@@ -128,6 +132,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 4 | Reutilización de `LecturaMongo` (`ascenso_lectura`), consumo de `Renovacion*` (`ExcedeDuracionOriginal`) y `BecaInactivada.v1` sin liberar comprometido (`RF-26`/`RF-27`), y estrategia común de reproyección histórica de eventos anteriores al despliegue (mismo punto que `RF-28`, `RF-34`, `RF-35` y `RF-36`). | **Sebas** (`LecturaMongo`, S4 `RF-26`/`RF-27`) y **Jesús** (`RF-35`) | `S6 Infrastructure/Lectura/EstadoFinanciero/` y `S6 Infrastructure/Mensajeria/ProyectorEstadoFinanciero.cs` | **Pendiente (revisión en PR)** |
 | 5 | **Anexo B `HU-23.1` #3 / P19 + `D3` (Firebase Storage):** exportación provisional en `CSV` (UTF-8 con BOM) y `JSON`, guardada en MongoDB (`ef_archivos_exportacion`) detrás del puerto `IAlmacenamientoExportacionFinanciera`. Cuando se resuelva `D3`, solo se reemplaza ese adaptador sin tocar dominio ni casos de uso. | **Todo el equipo** | `S6 Application/Puertos/PuertosEstadoFinanciero.cs` (`IAlmacenamientoExportacionFinanciera`) y `S6 Infrastructure/Lectura/EstadoFinanciero/ProyeccionEstadoFinancieroMongo.cs` | **Provisional (aviso para PR)** |
 | 6 | **Anexo B `HU-23.1` #4 (desglose por donante):** **no** se exige ni se implementa desglose de aportes por donante en este cambio (solo totales del programa y desglose por estado de becas/ofertas/renovaciones). `AporteRegistradoV1` ya trae `DonanteId`/`NombreDonante` por si el cliente lo pide luego. | **Todo el equipo** | `S6 Domain/EstadoFinanciero/CalculadoraEstadoFinanciero.cs` y `openspec/changes/archive/2026-12-19-generar-reporte-financiero/design.md` | **Provisional (aviso para PR)** |
+| 7 | **Pantalla `/estado-financiero` (`mostrar-estado-financiero-auditoria`, frontend de becas):** consume las cuatro rutas de `RF-23` por el BFF, para `FINANZAS` y `DIRECCION`. Exporta **siempre** con el `snapshotId` de las cifras en pantalla (nunca sin él; ante `404 SNAPSHOT_NO_ENCONTRADO` ofrece volver a consultar) y descarga el archivo byte a byte (el BFF ahora reenvía `Content-Disposition` y la marca UTF-8 del CSV). Las exportaciones se siguen con un registro de la sesión de la pestaña porque S6 no lista las exportaciones de una persona (**hueco H2**); si el cliente decide conservar los archivos (**Anexo B `HU-23.1` #3**), hace falta una consulta `GET` de exportaciones por usuario. El acuerdo #1 (`ProgramaCreado.v1`) se ve en pantalla como cifras en `0` para un programa recién creado en S2. | **Leonel** (dueño de `RF-23`) y **Jesús** (#1) | `frontend/src/app/(app)/estado-financiero/`, `frontend/src/components/fondos-auditoria/`, `frontend/src/lib/fondos-auditoria/`, `frontend/src/lib/bff/respuestaProxy.ts` | **Pendiente (aviso para PR)** |
 
 ### Conexiones por compañero
 
@@ -161,6 +166,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 4 | Nuevas rutas `/api/v1/reportes/auditoria/...`, worker `ProcesadorExportacionesAuditoriaWorker`, cola `s6.auditoria-exportacion` y autorización exclusiva `DIRECCION` (**provisional Anexo B `HU-36.1` #2**). | **Daniel y Diego** (base S6) | `S6 Api/Program.cs`, `S6 Api/Workers/ProcesadorExportacionesAuditoriaWorker.cs`, `S6 Infrastructure/DependencyInjection.cs` | **Pendiente (revisión en PR)** |
 | 5 | Ampliación aditiva de `ef_pagos` (`desembolsoId`, `fechaPago`, `destinatario`, `codigoPeriodo`) reutilizando `LecturaMongo` (`ascenso_lectura`), y estrategia común de reproyección histórica de eventos previos al despliegue (mismo punto que `RF-28 #5`, `RF-34` y `RF-23`). | **Sebas** (`LecturaMongo` / S4) | `S6 Infrastructure/Lectura/EstadoFinanciero/DocumentosEstadoFinanciero.cs` y `ProyeccionEstadoFinancieroMongo.cs` | **Pendiente (revisión en PR)** |
 | 6 | **Anexo B `HU-36.1` #1, #4 y #5 + `D3` (Firebase Storage):** formato provisional `CSV` (UTF-8 con BOM) por defecto y `JSON` opcional, guardados temporalmente en MongoDB (`aud_archivos_exportacion`) detrás de `IAlmacenamientoExportacionAuditoria`, y detalle limitado a identificadores opacos (cero datos socioeconómicos, cédulas ni cuentas bancarias). | **Todo el equipo** | `S6 Domain/Auditoria/SanitizadorAuditoria.cs`, `FormateadorExportacionAuditoria.cs`, `S6 Application/Puertos/PuertosAuditoria.cs` | **Provisional (aviso para PR)** |
+| 7 | **Pantalla `/auditoria` (`mostrar-estado-financiero-auditoria`, frontend de becas):** consume las tres rutas de `RF-36` por el BFF; solo `DIRECCION` la ve en la navegación y el `403` de S6 se muestra tal cual a cualquier otro rol que abra la dirección. Muestra tal cual «No hay decisiones registradas para exportar.», «El programa indicado no existe.» y «No se pudo generar la exportación. Intenta de nuevo.», sin ofrecer archivo. Igual que en `RF-23`, S6 no lista las exportaciones de una persona (**hueco H2**, **Anexo B `HU-36.1` #4**): la pantalla usa el registro de la sesión de la pestaña. El acuerdo #1 (`ProgramaCreado.v1`) se ve como «El programa indicado no existe.» al elegir un programa recién creado en S2. | **Leonel** (dueño de `RF-36`) y **Jesús** (#1) | `frontend/src/app/(app)/auditoria/`, `frontend/src/components/fondos-auditoria/AuditoriaVista.tsx`, `frontend/src/lib/fondos-auditoria/auditoria.ts` | **Pendiente (aviso para PR)** |
 
 ### Conexiones por compañero
 
@@ -169,3 +175,17 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | **Jesús** (`S2` / `RF-35`) | `DecisionRegistradaV1`, ausencia de `ProgramaCreado.v1`, cola independiente de `HU-35.2` y `metodo` en pagos | `UnidadAtomicaDecisiones.cs`, `ComandosPrograma.cs`, `ProyectorAuditoriaDecisiones.cs` | Acuerdos #1, #2 y #3. |
 | **Sebas** (`LecturaMongo` / `S4`) | `LecturaMongo` (`ascenso_lectura`), `ef_pagos` ampliado y reproyección histórica | `DocumentosEstadoFinanciero.cs`, `ProyeccionEstadoFinancieroMongo.cs` | Acuerdo #5. |
 | **Daniel y Diego** (base `S6`) | `Program.cs`, `DependencyInjection.cs`, worker y autorización exclusiva `DIRECCION` | `Ascenso.S6.ComunicacionesReporteria.Api/Program.cs`, `ProcesadorExportacionesAuditoriaWorker.cs` | Acuerdo #4. |
+
+---
+
+## Correo de oferta emitida (`mostrar-ofertas-compromiso-historial`, RF-15, HU-15.1 Escenario 5, RF-29)
+
+Sin cambios de código en S6. El postulante entra a su oferta desde «Mis ofertas»; falta el correo que avisa que la oferta se emitió (detalle en `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`).
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | S6 consume `OfertaEmitida.v1` y envía el correo con el enlace `/ofertas/{ofertaId}` (H6) | Daniel (S6) y Leonel (S4) | `HU-15.1` Escenario 5: «abre el correo y entra a la oferta». | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** aquí y en `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`.

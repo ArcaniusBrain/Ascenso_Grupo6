@@ -58,6 +58,8 @@ public static class DependencyInjection
         services.AddScoped<IConsultaCostoMatricula, ConsultaCostoMatriculaEfCore>();
         services.AddScoped<IBecaPorOfertaRepository, BecaPorOfertaRepositoryEfCore>();
         services.AddScoped<IUnidadTrabajoOfertas, UnidadTrabajoOfertasEfCore>();
+        // mostrar-ofertas-compromiso-historial: «Mis ofertas» y bandeja del coordinador (solo lectura).
+        services.AddScoped<IConsultaListadosOfertas, ConsultaListadosOfertasEfCore>();
         services.AddScoped<IConsultaPostulacionSeleccionada, ConsultaPostulacionSeleccionadaEfCore>();
         services.TryAddScoped<IConsultaEstadoPostulacion, ConsultaPostulacionSeleccionadaEfCore>();
         services.TryAddScoped<IAlmacenamientoArchivos, AlmacenamientoArchivosSimulado>();
@@ -81,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();
         services.AddScoped<IConsultaReferenciasCalendario, ConsultaReferenciasCalendarioEfCore>();
+        services.AddScoped<IConsultaBandejaDesembolsos, ConsultaBandejaDesembolsosEfCore>();
         services.AddScoped<IConsultaReferenciasResumenBeca, ConsultaReferenciasResumenBecaEfCore>();
         services.AddScoped<IConsultaPresupuestoProgramaDesembolso, ConsultaPresupuestoProgramaDesembolsoEfCore>();
         services.TryAddSingleton<ICifradorDatosPago, CifradorDatosPagoAesGcm>();
@@ -114,6 +117,9 @@ public static class DependencyInjection
         services.AddScoped<ProcesadorCondicionesPrograma>();
         services.AddScoped<VigilarPausasJob>();
         services.AddHostedService<ConsumidorEventosBecaRabbitMqWorker>();
+
+        // mostrar-gestion-estado-beca (RF-21, HU-21.3): bandeja de suspensiones vigentes del coordinador.
+        services.AddScoped<IConsultaSuspensionesBeca, ConsultasSuspensionesEfCore>();
 
         services.AddS4TareasProgramadas(configuration);
 

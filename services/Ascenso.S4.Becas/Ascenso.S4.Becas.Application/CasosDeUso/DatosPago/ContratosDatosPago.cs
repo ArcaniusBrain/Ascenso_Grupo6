@@ -28,14 +28,16 @@ public sealed record DatosPagoDto(
     DateTimeOffset UltimaActualizacionEnUtc,
     bool PuedeModificar,
     int Version,
-    IReadOnlyList<ConsultaDatosPagoDto> Consultas);
+    IReadOnlyList<ConsultaDatosPagoDto> Consultas,
+    string? MotivoNoModificable = null);
 
 internal static class DatosPagoMapper
 {
     public static DatosPagoDto Mapear(
         Domain.Agregados.DatosPago datos,
         Guid becaId,
-        bool puedeModificar)
+        bool puedeModificar,
+        string? motivoNoModificable = null)
     {
         var consultas = datos.Consultas
             .OrderBy(c => c.ConsultadoEnUtc)
@@ -65,6 +67,7 @@ internal static class DatosPagoMapper
             datos.UltimaActualizacionEnUtc,
             puedeModificar,
             datos.Version,
-            consultas);
+            consultas,
+            motivoNoModificable);
     }
 }

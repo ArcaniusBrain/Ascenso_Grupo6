@@ -85,11 +85,12 @@ public interface IConsultaReportesSeguimiento
 
     /// <summary>
     /// Reportes recibidos por API con un estado de matrícula sin clasificar (ADR-29 §4, HU-24.3), de los programas
-    /// indicados o de la universidad indicada.
+    /// indicados o de la universidad indicada; con <paramref name="programaId"/>, solo los de ese programa.
     /// </summary>
     Task<IReadOnlyList<ReporteMatriculaNoReconocida>> ListarMatriculaNoReconocidaAsync(
         IReadOnlyCollection<Guid>? programaIds,
         Guid? universidadId,
+        Guid? programaId,
         string? codigoPeriodo,
         CancellationToken ct = default);
 }

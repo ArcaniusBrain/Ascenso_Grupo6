@@ -295,6 +295,19 @@ public sealed class OfertasApiTests : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<BecaDbContext>();
         var beca = await db.Becas.FirstAsync(b => b.OfertaId == oferta.Id);
         Assert.Equal(EstadoBeca.Otorgada, beca.Estado);
+
+        // HU-16.1 Escenario 1 (OfertaAceptadaRespuesta): la beca Otorgada y el siguiente paso.
+        Assert.Equal(beca.Id, json.GetProperty("becaId").GetGuid());
+        Assert.Equal("Otorgada", json.GetProperty("estadoBeca").GetString());
+        Assert.Equal("Firmar compromiso", json.GetProperty("siguientePaso").GetString());
+
+        // HU-16.1 Escenario 7: el reintento de la misma aceptación devuelve la misma beca y el mismo siguiente paso.
+        var reintento = await PostAsync($"/api/v1/ofertas/{oferta.Id}/aceptar", new { operationId = opId }, Maria, "POSTULANTE");
+        Assert.Equal(HttpStatusCode.OK, reintento.StatusCode);
+        var jsonReintento = await reintento.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(beca.Id, jsonReintento.GetProperty("becaId").GetGuid());
+        Assert.Equal("Firmar compromiso", jsonReintento.GetProperty("siguientePaso").GetString());
+        Assert.Equal(1, await db.Becas.CountAsync(b => b.OfertaId == oferta.Id));
     }
 
     [Fact]
@@ -305,6 +318,10 @@ public sealed class OfertasApiTests : IAsyncLifetime
         var resp = await PostAsync($"/api/v1/ofertas/{oferta.Id}/aceptar", new { operationId = Guid.NewGuid() }, Luis, "POSTULANTE");
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        // HU-16.1 Escenario 2: la beca queda Activa y no hay paso de firma.
+        var json = await resp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Activa", json.GetProperty("estadoBeca").GetString());
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("siguientePaso").ValueKind);
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<BecaDbContext>();
         var beca = await db.Becas.FirstAsync(b => b.OfertaId == oferta.Id);
@@ -431,6 +448,7 @@ public sealed class OfertasApiTests : IAsyncLifetime
         var detalleVigente = await respGetTitular.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(detalleVigente.GetProperty("estaExpirada").GetBoolean());
         Assert.True(detalleVigente.GetProperty("puedeResponder").GetBoolean());
+        Assert.Equal("Becas Ingeniería", detalleVigente.GetProperty("nombrePrograma").GetString());
 
         var respGetTercero = await GetAsync($"/api/v1/ofertas/{ofertaId}", Pedro, "POSTULANTE");
         Assert.Equal(HttpStatusCode.Forbidden, respGetTercero.StatusCode);
@@ -443,6 +461,59 @@ public sealed class OfertasApiTests : IAsyncLifetime
         Assert.True(detalleExpirada.GetProperty("estaExpirada").GetBoolean());
         Assert.False(detalleExpirada.GetProperty("puedeResponder").GetBoolean());
         Assert.Equal("Esta oferta expiró el 15/10/2026.", detalleExpirada.GetProperty("mensajeEstado").GetString());
+    }
+
+    [Fact]
+    public async Task MisOfertas_TitularVeLasSuyasYOtroRolRecibe403()
+    {
+        var oferta = await SembrarOfertaAsync(Maria, Ingenieria);
+        await SembrarOfertaAsync(Pedro, Salud);
+
+        var resp = await GetAsync("/api/v1/ofertas/mias", Maria, "POSTULANTE");
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var lista = await resp.Content.ReadFromJsonAsync<JsonElement>();
+        var fila = Assert.Single(lista.EnumerateArray());
+        Assert.Equal(oferta.Id, fila.GetProperty("ofertaId").GetGuid());
+        Assert.Equal("Becas Ingeniería", fila.GetProperty("nombrePrograma").GetString());
+        Assert.Equal("2026-2", fila.GetProperty("codigoPeriodo").GetString());
+        Assert.Equal("2026-10-15", fila.GetProperty("fechaLimite").GetString());
+        Assert.Equal("Pendiente", fila.GetProperty("estado").GetString());
+        Assert.True(fila.GetProperty("puedeResponder").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await GetAsync("/api/v1/ofertas/mias", Coordinador, "COORDINADOR", Ingenieria.ToString())).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await GetAsync("/api/v1/ofertas/mias", null, null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Candidatas_CoordinadorDelProgramaVeLaSituacionYOtroRecibe403ConLiteral()
+    {
+        var postulacionId = await SembrarSeleccionAsync(Maria, Ingenieria);
+        var emitida = await PostAsync(
+            "/api/v1/ofertas",
+            new { postulacionId, fechaLimite = "2026-10-15", operationId = Guid.NewGuid() },
+            Coordinador, "COORDINADOR", Ingenieria.ToString());
+        Assert.Equal(HttpStatusCode.Created, emitida.StatusCode);
+        var otraPostulacion = await SembrarSeleccionAsync(Pedro, Ingenieria);
+
+        var resp = await GetAsync($"/api/v1/ofertas/candidatas?programaId={Ingenieria}", Coordinador, "COORDINADOR", Ingenieria.ToString());
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var filas = (await resp.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
+        Assert.Equal(2, filas.Count);
+        var maria = filas.Single(f => f.GetProperty("postulacionId").GetGuid() == postulacionId);
+        Assert.Equal("Pendiente", maria.GetProperty("oferta").GetProperty("estado").GetString());
+        Assert.Equal("2026-10-15", maria.GetProperty("oferta").GetProperty("fechaLimite").GetString());
+        Assert.False(maria.GetProperty("puedeGenerarOferta").GetBoolean());
+        var pedro = filas.Single(f => f.GetProperty("postulacionId").GetGuid() == otraPostulacion);
+        Assert.Equal(JsonValueKind.Null, pedro.GetProperty("oferta").ValueKind);
+        Assert.True(pedro.GetProperty("puedeGenerarOferta").GetBoolean());
+
+        var respOtro = await GetAsync($"/api/v1/ofertas/candidatas?programaId={Ingenieria}", Coordinador, "COORDINADOR", Salud.ToString());
+        Assert.Equal(HttpStatusCode.Forbidden, respOtro.StatusCode);
+        var problema = await respOtro.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("No tienes permiso para gestionar este programa.", problema.GetProperty("detail").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await GetAsync($"/api/v1/ofertas/candidatas?programaId={Ingenieria}", Maria, "POSTULANTE")).StatusCode);
     }
 
     [Fact]

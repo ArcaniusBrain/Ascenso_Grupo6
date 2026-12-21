@@ -147,6 +147,67 @@ public sealed class PersistenciaSeguimientoTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MatriculaNoReconocida_FiltraPorProgramaYUniversidadEnLaConsulta()
+    {
+        var becaArteLucia = Guid.NewGuid();
+        var becaArtePedro = Guid.NewGuid();
+        await using (var db = _bd.CrearContexto())
+        {
+            db.ReferenciasBecas.AddRange(
+                new ReferenciaBecaSeguimiento
+                {
+                    BecaId = becaArteLucia, ProgramaId = Datos.BecasArte, UniversidadId = Datos.UniversidadNorte,
+                    PostulanteId = Datos.UsuarioLucia, PropietarioUsuarioId = Datos.UsuarioLucia, CodigoPeriodo = "2026-2"
+                },
+                new ReferenciaBecaSeguimiento
+                {
+                    BecaId = becaArtePedro, ProgramaId = Datos.BecasArte, UniversidadId = Datos.UniversidadSur,
+                    PostulanteId = Datos.UsuarioPedro, PropietarioUsuarioId = Datos.UsuarioPedro, CodigoPeriodo = "2026-2"
+                });
+            foreach (var (becaId, universidad) in new[]
+                     {
+                         (Datos.BecaLucia, Datos.UniversidadNorte),
+                         (becaArteLucia, Datos.UniversidadNorte),
+                         (Datos.BecaPedro, Datos.UniversidadSur),
+                         (becaArtePedro, Datos.UniversidadSur)
+                     })
+            {
+                db.ReportesAcademicos.Add(ReporteAcademico.Registrar(
+                    Guid.NewGuid(), becaId, new CodigoPeriodo("2026-2"), 15m, 5, 0, "En trámite especial",
+                    OrigenReporte.API_UNIVERSIDAD, universidad, Guid.NewGuid(), null,
+                    Datos.Caracas(2027, 2, 15, 10), new ClasificadorEstadoMatricula()));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = _bd.CrearContexto())
+        {
+            IConsultaReportesSeguimiento consultas = new ReferenciasSeguimientoEfCore(db);
+
+            var ingenieria = await consultas.ListarMatriculaNoReconocidaAsync(
+                [Datos.BecasIngenieria, Datos.BecasArte], null, Datos.BecasIngenieria, "2026-2");
+            Assert.All(ingenieria, r => Assert.Equal(Datos.BecasIngenieria, r.ProgramaId));
+            Assert.Equal(
+                new[] { Datos.BecaPedro, Datos.BecaLucia }.Order(),
+                ingenieria.Select(r => r.BecaId).Order());
+
+            Assert.Equal(4, (await consultas.ListarMatriculaNoReconocidaAsync(
+                [Datos.BecasIngenieria, Datos.BecasArte], null, null, null)).Count);
+
+            var delNorte = await consultas.ListarMatriculaNoReconocidaAsync(null, Datos.UniversidadNorte, null, null);
+            Assert.Equal(
+                new[] { Datos.BecaLucia, becaArteLucia }.Order(),
+                delNorte.Select(r => r.BecaId).Order());
+
+            var delNorteEnArte = Assert.Single(await consultas.ListarMatriculaNoReconocidaAsync(
+                null, Datos.UniversidadNorte, Datos.BecasArte, null));
+            Assert.Equal(becaArteLucia, delNorteEnArte.BecaId);
+            Assert.Equal(Datos.BecasArte, delNorteEnArte.ProgramaId);
+        }
+    }
+
+    [Fact]
     public async Task Consumidor_BecaActivadaSinUniversidad_ConUniversidadYDuplicado()
     {
         var becaNueva = Guid.NewGuid();

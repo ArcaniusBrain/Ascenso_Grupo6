@@ -102,3 +102,22 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
 | 1 | Si S2 deja leer solo el periodo actual (por ejemplo `GET /api/v1/periodos/actual`) a cualquier persona autenticada | Jesús | Figma 09 muestra el periodo actual al becario; hoy solo el personal interno puede consultar el calendario. | **Pendiente** |
+
+---
+
+## `RF-25` · Política de consecuencias en la vista del programa (`mostrar-permanencia`, `HU-25.1`, Sebas)
+
+- **Sin cambios en el backend de S2.** El frontend consume `GET` y `PUT /api/v1/programas/{programaId}/politica-consecuencias` (`definir-politica-consecuencias`).
+- **Sección propia:** `frontend/src/components/programas/PoliticaConsecuenciasSeccion.tsx` («Política de consecuencias», con su modal y el primario «Guardar política»). Solo la reciben el coordinador del programa y Dirección: con `403` o `404` la página no la pinta (E7).
+- **Cambios mínimos en la vista de Jesús** (`frontend/src/components/programas/ProgramaDetalleVista.tsx` y `frontend/src/app/(app)/programas/[id]/page.tsx`): una prop y un `id`, sin cambios de estado ni de estilos.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Prop `seccionesAdicionales?: ReactNode` en `ProgramaDetalleVista`, pintada en la columna principal después de «Compromiso del becario». Es genérica: cualquier bloque (por ejemplo la ventana de renovación de `RF-26`) pasa su sección en un fragmento | Jesús (frontend de S2) | La vista es de Jesús; la política vive en la configuración del programa (`HU-25.1` paso 1) sin reescribir su vista. | **Pendiente** |
+| 2 | `id="condiciones-permanencia"` en un `div` que envuelve su panel «Condiciones de permanencia» | Jesús | Con un programa sin condiciones, la sección remite a ellas con el ancla (`HU-25.1` E9). | **Pendiente** |
+| 3 | `programas/[id]/page.tsx` carga en paralelo `GET …/politica-consecuencias` y pasa la sección por `seccionesAdicionales` | Jesús | Una sexta llamada en el `Promise.all` de su página. Con `403` o `404` no se pasa nada. | **Pendiente** |
+| 4 | `rutaConfiguracionPrograma` del DTO es una ruta de la API y no de la interfaz: el frontend no la usa y remite con el ancla del punto 2 | Jesús | Si Jesús prefiere que S2 devuelva una ruta de la interfaz, se cambia el enlace. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo.

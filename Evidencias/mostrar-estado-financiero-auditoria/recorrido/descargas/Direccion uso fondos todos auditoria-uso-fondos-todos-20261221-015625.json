@@ -1,0 +1,96 @@
+{
+  "versionEsquema": 1,
+  "tipo": "USO_FONDOS",
+  "programaId": null,
+  "generadoEnUtc": "2026-12-21T01:56:25.9627379+00:00",
+  "programas": [
+    {
+      "programaId": "1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+      "moneda": "USD",
+      "presupuestoTotal": 10000,
+      "comprometido": 10000.00,
+      "comprometidoBecas": 6000.0,
+      "comprometidoOfertasPendientes": 4000.00,
+      "comprometidoRenovacionesPendientes": 0,
+      "desembolsado": 1000,
+      "disponible": 0,
+      "desgloseBecas": {
+        "activas": 4,
+        "suspendidas": 3,
+        "inactivas": 0,
+        "revocadas": 0,
+        "ofertasPendientesCantidad": 4,
+        "renovacionesPendientesCantidad": 2
+      },
+      "sinDesembolsosRegistrados": false,
+      "mensajeDesembolsos": null,
+      "desembolsos": [
+        {
+          "programaId": "1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+          "becaId": "40000000-0000-4000-8000-000000000001",
+          "desembolsoId": "40000000-0000-4000-8000-0000000000d1",
+          "pagoId": "40000000-0000-4000-8000-0000000000e1",
+          "fechaPago": "2026-10-01",
+          "monto": 250,
+          "moneda": "USD",
+          "metodo": "Transferencia bancaria",
+          "destinatario": "Becario",
+          "estado": "CONFIRMADO",
+          "codigoPeriodo": "2026-2"
+        },
+        {
+          "programaId": "1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+          "becaId": "40000000-0000-4000-8000-000000000002",
+          "desembolsoId": "44000000-0000-4000-8000-000000000021",
+          "pagoId": "45000000-0000-4000-8000-000000000021",
+          "fechaPago": "2026-10-02",
+          "monto": 250,
+          "moneda": "USD",
+          "metodo": "Transferencia bancaria",
+          "destinatario": "Becario",
+          "estado": "CONFIRMADO",
+          "codigoPeriodo": "2026-2"
+        },
+        {
+          "programaId": "1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+          "becaId": "40000000-0000-4000-8000-000000000003",
+          "desembolsoId": "44000000-0000-4000-8000-000000000031",
+          "pagoId": "45000000-0000-4000-8000-000000000031",
+          "fechaPago": "2026-10-02",
+          "monto": 250,
+          "moneda": "USD",
+          "metodo": "Transferencia bancaria",
+          "destinatario": "Becario",
+          "estado": "CONFIRMADO",
+          "codigoPeriodo": "2026-2"
+        },
+        {
+          "programaId": "1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+          "becaId": "40000000-0000-4000-8000-000000000005",
+          "desembolsoId": "44000000-0000-4000-8000-000000000051",
+          "pagoId": "45000000-0000-4000-8000-000000000051",
+          "fechaPago": "2026-10-02",
+          "monto": 250,
+          "moneda": "USD",
+          "metodo": "Transferencia bancaria",
+          "destinatario": "Becario",
+          "estado": "CONFIRMADO",
+          "codigoPeriodo": "2026-2"
+        },
+        {
+          "programaId": "1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+          "becaId": "40000000-0000-4000-8000-000000000003",
+          "desembolsoId": "44000000-0000-4000-8000-000000000032",
+          "pagoId": "8fd87691-6c41-4348-b175-c961f9011466",
+          "fechaPago": "2026-12-05",
+          "monto": 250.0,
+          "moneda": "USD",
+          "metodo": "Transferencia bancaria",
+          "destinatario": "Becario",
+          "estado": "FALLIDO",
+          "codigoPeriodo": "2026-2"
+        }
+      ]
+    }
+  ]
+}

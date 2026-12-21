@@ -376,6 +376,29 @@ Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `H
 | 4 | Aviso al becario de la inactivación (`HU-29.1`) con `BecaInactivada.v1` | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
 | 5 | Proyección de `BecaInactivada.v1` en S3, sin cambios de contrato | Daniel y Diego (S3) | S3 ya lo consume; ahora se publica de verdad. | **Pendiente** |
 
+### Frontend de RF-26 (`mostrar-renovacion`, Sebas)
+
+- **Pantallas:** aviso de la ventana en «Mi beca» con la única acción primaria «Solicitar renovación» (Figma 09) y pestaña «Renovación» (becario titular y coordinador del programa); bandeja `/renovaciones`, detalle `/renovaciones/{becaId}/{solicitudId}` y `/renovaciones/ventanas` (solo `COORDINADOR`).
+- **Rutas de S4 que usa (sin cambios en el servicio):**
+  1. `GET /api/v1/becas/{becaId}/renovacion`;
+  2. `POST /api/v1/becas/{becaId}/renovaciones`;
+  3. `GET /api/v1/becas/renovaciones/ventanas?programaId&codigoPeriodo`;
+  4. `POST /api/v1/becas/renovaciones/ventanas` (lee `ventanaExistente` del `409 VENTANA_YA_DEFINIDA`);
+  5. `GET /api/v1/becas/renovaciones/ventanas/{ventanaId}/becas-sin-solicitud`;
+  6. `POST /api/v1/becas/{becaId}/renovaciones/excepciones`;
+  7. `GET /api/v1/becas/renovaciones/solicitudes?programaId&estado`;
+  8. `GET /api/v1/becas/{becaId}/renovaciones/{solicitudId}`;
+  9. `POST …/{solicitudId}/aprobar`;
+  10. `POST …/{solicitudId}/rechazar`.
+
+  Además lee el resumen `GET /api/v1/becas/{becaId}` de la base.
+- **S2 (Jesús, sin cambios, solo lectura):** `GET /api/v1/periodos` (selector de periodo), `GET /api/v1/programas` (nombres de los programas asignados) y `GET /api/v1/programas/{programaId}/presupuesto` (disponible y renovaciones pendientes en el detalle; si falla, la decisión sigue disponible).
+- **Prefijo `/api/v1/renovaciones`:** en el BFF y en YARP sigue apuntando a S5 (acuerdo 6 de RF-26) y el frontend no lo usa; `router.test.ts` fija que las rutas de renovación bajo `/api/v1/becas` van a S4.
+- **Observaciones (no bloquean):**
+  - **H1:** no hay listado de las ventanas de un programa; el coordinador elige programa y periodo (HU-26.1 FA-2). Si se pide ver todas, se agrega una consulta de solo lectura en otro cambio.
+  - **H2:** el detalle de la solicitud no trae el nombre del becario; la pantalla lo toma del resumen de la beca.
+  - **H3:** `RenovacionBecaDto.mensaje` sin ventana dice «tu programa» también al coordinador; se muestra tal cual.
+
 ---
 
 ## `RF-27` · Pausar y reactivar una beca (`pausar-y-reactivar-beca`, `HU-27.1`, `HU-27.2`, Sebas)
@@ -413,6 +436,13 @@ Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `H
 | 4 | `Beca` como `partial`, entidad `SolicitudPausa`, métodos de pausa y reprogramación parcial de desembolsos `Aplazado` (Anexo B #12 abierto) | Leonel | El agregado `Beca` y el calendario de desembolsos son compartidos. | **Acordado (19-dic-2026, Leonel)** |
 | 5 | Reutilizar `TipoDecision.PAUSA` con `fase` y `REACTIVACION` con `resultado` (sin tipos nuevos en el Shared Kernel) | Daniel (S6) | S6 filtra la auditoría y nombra los eventos de la línea de tiempo por esos campos de `DecisionRegistrada.v1`; no deben renombrarse (acuerdo 6 de `RF-28` en S6). | **Pendiente** |
 | 6 | Aviso al becario de la decisión sobre la pausa y aviso al coordinador del vencimiento desde S6 (`RF-29`) | Daniel (S6) | La HU pide avisar y la notificación le corresponde a S6. | **Pendiente** |
+
+### Interfaz de la pausa (`mostrar-pausa`, frontend, Sebas)
+
+- **Rutas que consume la plataforma:** las seis de `PausasBecaController` (`POST` y `GET /api/v1/becas/{becaId}/pausas`, `GET /api/v1/becas/pausas/pendientes`, `GET /api/v1/becas/pausas/vigentes`, `POST .../pausas/{solicitudId}/resolver` y `POST .../reactivar-tras-pausa`), además de `GET /api/v1/reportes-academicos?becaId=` de S5 (información académica antes de reactivar) y `GET /api/v1/programas` y `GET /api/v1/programas/{id}` de S2 (nombre del programa y nota informativa con la duración máxima).
+- **Mensajes:** la interfaz no valida reglas de negocio y muestra el `detail` de S4 tal cual (motivo vacío como `null`, duración vacía como `0`, decisión o verificación sin elegir como `null`). **No cambiar los `detail` de estas rutas sin avisar:** son los literales de HU-27.1 y HU-27.2 que ve la persona.
+- **Observación (sin cambio en esta rama):** `GET /api/v1/becas/{becaId}/pausas` con `DIRECCION` o `FINANZAS` responde `403` con «Solo el becario titular puede solicitar la pausa de su beca.», que no corresponde a una consulta. Hoy no afecta: la sección «Pausa» no se declara para esos roles. Si el Anexo B #2 la abre a ellos, corregir el mensaje en `ConsultarPausasBecaHandler`.
+- **Observación (rol del titular):** las rutas de pausa exigen el rol `BECARIO` (`ExigirBecarioDueno`), mientras que el resumen de la beca admite también `POSTULANTE` porque S1 todavía no cambia el rol al aceptar la oferta (acuerdo #3 del resumen, más abajo). Hasta que S1 lo cambie, un titular con rol `POSTULANTE` no ve «Solicitar pausa» ni el panel «Pausa».
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
 
@@ -457,3 +487,68 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 3 | El resumen admite al titular con rol `POSTULANTE` mientras S1 no cambie el rol a `BECARIO` al aceptar la oferta | Jesús (S1) y Leonel | Hoy la persona sigue con el rol de postulante después de aceptar (design §14). Cuando S1 lo cambie, se puede quitar `POSTULANTE`. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`).
+
+---
+
+## `RF-15` a `RF-18` · Pantallas de ofertas, compromiso e historial (`mostrar-ofertas-compromiso-historial`, frontend de Leonel)
+
+- **Rutas nuevas (solo lectura, sin `RegistroDecision` ni Outbox, sin migración ni cambios de dominio):**
+  - `GET /api/v1/ofertas/mias` → `ListarMisOfertasQuery` (`CasosDeUso/Ofertas/ListarOfertas.cs`): ofertas del titular (`POSTULANTE` o `BECARIO`) con `nombrePrograma`, estado visible (`Expirada` si venció a las 23:59 UTC-4 aunque Hangfire no la haya procesado) y `puedeResponder`; pendientes primero y luego por fecha límite descendente. Otro rol: `403` «No tienes permiso para consultar estas ofertas.» (texto de interfaz).
+  - `GET /api/v1/ofertas/candidatas?programaId=` → `ListarPostulacionesCandidatasQuery`: postulaciones de `postulaciones_seleccionadas` del programa con su oferta (la pendiente o, si no hay, la de fecha límite más reciente), nombre y cédula de `referencia_personas` (null si no están) y `puedeGenerarOferta` (En evaluación, sin oferta `Pendiente` ni `Aceptada`, igual que `EmitirOfertaHandler`). Autorización: `OfertasComun.ExigirCoordinadorDePrograma` (`403` «No tienes permiso para gestionar este programa.»).
+- **Respuestas ampliadas (aditivas):**
+  - `POST /api/v1/ofertas/{id}/aceptar` devuelve `OfertaAceptadaRespuesta` (`OperacionConfirmada` + `becaId`, `estadoBeca`, `siguientePaso`), que `ResultadoOperacionOferta` ya calculaba.
+  - `DetalleOfertaDto` agrega `nombrePrograma` (`ConsultarOfertaHandler` recibe `IReferenciaProgramaOferta`).
+- **Puerto nuevo:** `IConsultaListadosOfertas` / `ConsultaListadosOfertasEfCore` (todo en `s4_becas`, `AsNoTracking`).
+- **Contrato:** `contracts/openapi.yaml` (rutas `/api/v1/ofertas/mias` y `/api/v1/ofertas/candidatas`; esquemas `OfertaPropia`, `OfertaDePostulacion`, `PostulacionCandidata`, `OfertaAceptadaRespuesta`; `nombrePrograma` en `DetalleOfertaRespuesta`). Sin cambios en `Ascenso.Contracts` ni en eventos.
+- **Pruebas:** `tests/Unit/OfertasListadosTests.cs`, `tests/Integration/ConsultaListadosOfertasEfCoreTests.cs` (SQLite, como el resto de la persistencia de S4) y casos nuevos en `tests/Integration/OfertasApiTests.cs`.
+## `RF-19` / `RF-20` · Pantallas de desembolsos y datos de pago (`mostrar-desembolsos-pagos`, `HU-19.1`, `HU-20.1`, `HU-20.2`, `HU-20.3`, Sebas)
+
+- **Consultas nuevas de solo lectura** (`BandejaDesembolsosController`, handlers delgados en `Application/CasosDeUso/Desembolsos/BandejaDesembolsos.cs`, puerto `IConsultaBandejaDesembolsos` y `Infrastructure/Persistencia/ConsultaBandejaDesembolsosEfCore.cs`, con `AsNoTracking` y las proyecciones locales de persona, programa y universidad; no cargan el agregado):
+  - `GET /api/v1/desembolsos?desde&hasta&programaId&estado`: bandeja de Finanzas por rango de fecha prevista, con becario, programa, destinatario, estado, tipo de incidencia y el pago registrado pendiente de confirmar (`DesembolsoBandejaDto`).
+  - `GET /api/v1/becas/calendarios?periodo&programaId&soloIncompletos`: una fila por beca con tramo en el periodo, con lo aprobado y lo programado sin cancelados (`CalendarioBecaResumenDto`). Con `soloIncompletos=true`, solo becas *Activa* por debajo de lo aprobado.
+  - **Acceso:** `PoliticaAutorizacionCalendarioDesembolsos.ExigirAlcanceFinanzas`: solo `FINANZAS`, global sin `X-Actor-Programas` o acotado a esos programas. Otro rol, o pedir un programa fuera del alcance, da `403 ACCESO_DENEGADO_CALENDARIO`. Un rango o estado inválido da `400 FILTRO_DESEMBOLSOS_INVALIDO` (nuevo en `Program.cs`).
+- **`MotivoNoModificable` en `DatosPagoDto`:** el texto de `MensajesBeca` cuando la beca está *Revocada* o *Concluida* (`DatosPago.MotivoNoModificable`, la misma regla de `ValidarEstadoBecaParaModificar`), `null` si se pueden modificar.
+- **Corrección de dominio (D8):** `Beca.ProgramarDesembolsos` ya no borra el desembolso *Programado* que tiene un pago *Registrado* pendiente de confirmar; lo conserva y lo cuenta en el tope del periodo. Antes se perdía el pago sin ninguna decisión que lo anulara. Sin migración.
+- **Pruebas:** `tests/Unit/CalendarioDesembolsosDominioTests.cs` (escenario «Edición con un pago pendiente de confirmar», escrito antes de la corrección y que fallaba), `tests/Unit/BandejaDesembolsosHandlersTests.cs`, `tests/Unit/DatosPagoHandlersTests.cs` (motivo), `tests/Integration/ConsultaBandejaDesembolsosEfCoreTests.cs`, `tests/Integration/BandejaDesembolsosApiTests.cs` y, en `PagosYDatosPagoApiTests.cs`, la marca con `X-Actor-Nombre: Ana%20P%C3%A9rez` que deja «Ana Pérez» como autor.
+- **Ya resuelto en la base (`preparar-base-frontend-becas`):** la decodificación de `X-Actor-Nombre` y el formato de texto de `POST /api/v1/otp/challenges` en S1 (huecos H3 y H6 del plan).
+## Gestión del estado de la beca en el frontend y bandeja de suspensiones (`mostrar-gestion-estado-beca`, `RF-21`, `RF-22`, `HU-21.1`, `HU-21.2`, `HU-21.3`, `HU-22.1`, Sebas)
+
+- **Consulta nueva (hueco H1 del design):** `GET /api/v1/becas/suspensiones/vigentes` en `GestionBecaController` (ruta absoluta, fuera de `{becaId:guid}`). `ListarSuspensionesVigentesQuery` con handler delgado: autoriza con `PoliticaAutorizacionGestionBeca.ExigirProgramasCoordinados` (solo `COORDINADOR` con programas; otro rol, `403` «Solo el coordinador del programa de esta beca puede gestionarla.») y pasa `IRelojNegocio.HoyCaracas` al puerto `IConsultaSuspensionesBeca` (`Puertos/PuertosSuspensiones.cs`).
+- **Lectura:** `ConsultasSuspensionesEfCore` une `suspensiones_beca` abiertas de tipo `Suspension` (no pausas) con las becas *Suspendida* de esos programas, más `referencia_personas` y `referencia_programas` de `s4_becas`, sin cargar el agregado. `revisionAlcanzada = fechaRevision <= hoyCaracas`, el mismo criterio que el proceso programado de HU-21.3 (R20); una indefinida nunca la alcanza. Sin migración, sin eventos, sin `RegistroDecision` (es una consulta) y sin cambios de dominio.
+- **Contrato:** ruta y esquema `SuspensionVigentePrograma` en `contracts/openapi.yaml`. El lint de Redocly sigue en 7 errores (los de `main`).
+- **Pruebas:** `tests/Unit/ListarSuspensionesVigentesHandlerTests.cs`, `tests/Integration/ConsultasSuspensionesEfCoreTests.cs` (SQLite, como el resto de pruebas de persistencia de S4) y tres casos nuevos en `tests/Integration/SuspensionBecaApiTests.cs`.
+- **Frontend:** sección «Estado de la beca» del coordinador y «Tu suspensión» del becario en `/becas/[id]`, ventanas de suspender, reanudar y revocar (con `ConfirmacionConCodigo`, operación `REVOCAR_BECA`, botón de peligro) y la bandeja `/suspensiones`. Tipos de S4 en `frontend/src/lib/contratos/s4-gestion-estado.ts`.
+## `RF-25` · Aplicar la consecuencia desde la plataforma (`mostrar-permanencia`, `HU-25.2`, Sebas)
+
+- **Sin cambios en el backend de S4.** El frontend consume las rutas de `aplicar-consecuencia-incumplimiento`: `GET /api/v1/becas/consecuencias/pendientes`, `GET …/{becaId}/consecuencias/opciones`, `POST …/{becaId}/consecuencias/validar` y `POST …/{becaId}/consecuencias`, más el resumen `GET /api/v1/becas/{becaId}` para el nombre del becario y el programa.
+- **Dónde viven las acciones:** solo en `/permanencia` (bandeja «Consecuencias por aplicar») y `/permanencia/consecuencias/{becaId}?evaluacion=…`. No se agregan botones a «Mi beca», para no duplicar las acciones de suspender y revocar de `RF-21` y `RF-22`.
+- **Revocación:** se valida sin código (`…/validar`) y se confirma con `ConfirmacionConCodigo` con `operacion: "APLICAR_CONSECUENCIA_REVOCATORIA"`, `recursoId` = `becaId` y `varianteConfirmar: "peligro"`. Los errores del código (`OTP_INVALIDO`, `OTP_BLOQUEADO`, `OTP_NO_DISPONIBLE`, `REVOCACION_NO_CONFIRMADA`) se muestran tal cual dentro del panel.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Rutas `mias` y `candidatas`, `OfertaAceptadaRespuesta` y `nombrePrograma` en el detalle (cambios aditivos en `OfertasController` y `contracts/openapi.yaml`) | Leonel (RF-15 y RF-16) | El controlador y el contrato de ofertas son suyos. | **Pendiente** |
+| 2 | S3 publica `PostulacionSeleccionada.v1` y los cambios a *Retirada*, y muestra el ranking y la lista de espera (H5; `HU-15.2` Escenarios 2, 3 y 7) | Diego y Daniel (S3) | Sin esa proyección la bandeja del coordinador queda vacía en entornos reales (hoy muestra un aviso de dependencia). | **Pendiente** |
+| 3 | S6 envía el correo de oferta emitida con el enlace `/ofertas/{ofertaId}` (H6; `HU-15.1` Escenario 5, `RF-29`) | Daniel (S6) | «Abre el correo y entra a la oferta». Mientras tanto, «Mis ofertas» lo mitiga. | **Pendiente** |
+| 4 | S1 cambia el tipo de usuario de `POSTULANTE` a `BECARIO` al aceptar la oferta (H7) | Jesús (S1) | La entrada «Becas» de la barra es la del becario. Mitigación: la sección «Compromiso» y el resumen de beca admiten `POSTULANTE` como titular. | **Pendiente** |
+| 5 | S1 y S3 alimentan `referencia_personas` (cédula y nombre) en S4 (H9) | Jesús (S1), Diego y Daniel (S3), Leonel (consumidor en S4) | El historial omite becas sin persona proyectada y la bandeja muestra «—» como nombre. | **Pendiente** |
+| 6 | Enlace firmado para descargar la carta de otorgamiento con el adaptador real de Firebase (H8, `ADR-06`) | Leonel | Hoy la oferta muestra «Carta de otorgamiento: Guardada» sin enlace. | **Pendiente** |
+| 7 | Mientras la beca está *Otorgada*, el bloque de renovación no declara otra acción primaria en «Mi beca», para que «Leer y firmar» del compromiso sea la única | Bloque `mostrar-renovacion` | Un primario por vista (Figma). El compromiso declara su `aviso` con orden 20 en la pestaña «Mi beca». | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`, `services/Ascenso.S3.PostulacionEvaluacion/INTEGRACION_EQUIPO.md`, `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`).
+| 1 | Las dos consultas nuevas de Finanzas, `ExigirAlcanceFinanzas` en la política del calendario y `MotivoNoModificable` en `DatosPagoDto` | Leonel (RF-19 y RF-20) | Son rutas y DTO de su servicio; el cambio es aditivo y de solo lectura. | **Pendiente** |
+| 2 | Corrección de `Beca.ProgramarDesembolsos`: conservar el desembolso con un pago registrado pendiente de confirmar (D8) | Leonel (`Beca` compartido) | Es una regla más estricta en su agregado; sin ella, editar el calendario borra un pago registrado (HU-20.1 paso 2). | **Pendiente** |
+| 3 | `CalendarioDesembolsosDto` entrega al becario los nombres del personal que registró, confirmó o marcó cada pago (H8) | Leonel y el equipo | La vista del becario no los muestra; si el equipo prefiere no enviarlos, se omiten en el DTO cuando consulta el titular. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo.
+| 1 | Ruta nueva `GET /api/v1/becas/suspensiones/vigentes` en `GestionBecaController` (solo lectura, sin cambios en `Beca`) | Leonel (controlador y `BecaDbContext` compartidos) | Cambio aditivo en un archivo compartido. | **Pendiente** |
+| 2 | `POST /api/v1/otp/challenges` acepta `operacion` y `canal` como texto (H2 del design) | Jesús (S1) | La revocación pide el código desde `ConfirmacionConCodigo` con `REVOCAR_BECA` y `CORREO`/`SMS`. Ya lo resolvió la base (`preparar-base-frontend-becas`, acuerdo #4 de `services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`); aquí solo depende de que ese acuerdo se cierre. | **Pendiente (depende de la base)** |
+| 3 | Correo de suspensión al becario (`BecaSuspendida.v1`) y aviso de revisión al coordinador (`RevisionSuspensionAlcanzada.v1`) con enlace a `/becas/{becaId}` (H3) | Daniel (S6, RF-29) | HU-21.1 E1 y E5, HU-21.3 E1 y paso 6. Mientras no exista, la bandeja `/suspensiones` muestra la revisión pendiente en la plataforma. | **Pendiente** |
+| 4 | Consumidor de `BecaRevocada.v1` en S2 para liberar presupuesto y cupo (H4, recordatorio de `RF-22`) | Jesús (S2) | HU-22.2 E1 y E4; el disponible se ve en `/programas/[id]`. | **Pendiente** |
+| 5 | Los bloques de pausas (RF-27) y de permanencia (RF-25) importan `AccionesBecaResponse` y `SuspensionVigenteResponse` de `frontend/src/lib/contratos/s4-gestion-estado.ts` en vez de duplicarlos | Bloques `mostrar-*` de pausas y permanencia | Las mismas rutas `acciones` y `suspension` sirven a los tres bloques. Quien se fusione después rebasa. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+| 1 | Las acciones de `RF-25` viven en `/permanencia` y no en «Mi beca»; el bloque de `RF-21`/`RF-22` usa `ConfirmacionConCodigo` con `REVOCAR_BECA` y este con `APLICAR_CONSECUENCIA_REVOCATORIA` | Leonel | Las dos pantallas suspenden o revocan la misma beca; así no se duplican botones ni se mezclan operaciones de código. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo.

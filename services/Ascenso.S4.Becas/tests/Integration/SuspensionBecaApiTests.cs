@@ -377,6 +377,66 @@ public sealed class SuspensionBecaApiTests : IAsyncLifetime
         Assert.Equal(Arte, (await PayloadOutbox(db, "RevisionSuspensionAlcanzada.v1")).GetProperty("programaId").GetGuid());
     }
 
+    // ── HU-21.3 · Bandeja de suspensiones del coordinador (mostrar-gestion-estado-beca D7) ──────────────────────
+
+    [Fact]
+    public async Task HU21_3_E1_BandejaDelCoordinador_MarcaLaRevisionPendienteEnUtcMenos4()
+    {
+        await Suspender(_becaPedro, "Constancia de matrícula pendiente", "Entregar la constancia de matrícula", "2026-11-15");
+        await Suspender(_becaLucia, "Reporte académico pendiente", "Entregar el reporte", null, indefinida: true);
+
+        _reloj.Actual = new DateTimeOffset(2026, 11, 14, 23, 0, 0, TimeSpan.FromHours(-4));
+        var antes = await SuspensionesVigentes(CoordinadorHeaders());
+        Assert.Equal(HttpStatusCode.OK, antes.StatusCode);
+        var filasAntes = (await Json(antes)).EnumerateArray().ToList();
+        Assert.Equal(2, filasAntes.Count);
+        Assert.All(filasAntes, f => Assert.False(f.GetProperty("revisionAlcanzada").GetBoolean()));
+
+        _reloj.Actual = new DateTimeOffset(2026, 11, 15, 0, 5, 0, TimeSpan.FromHours(-4));
+        var filas = (await Json(await SuspensionesVigentes(CoordinadorHeaders()))).EnumerateArray().ToList();
+
+        var pedro = filas.Single(f => f.GetProperty("becaId").GetGuid() == _becaPedro);
+        Assert.True(pedro.GetProperty("revisionAlcanzada").GetBoolean());
+        Assert.Equal("2026-11-15", pedro.GetProperty("fechaRevision").GetString());
+        Assert.Equal("Constancia de matrícula pendiente", pedro.GetProperty("motivo").GetString());
+        Assert.Equal("Pedro Pérez", pedro.GetProperty("nombreBecario").GetString());
+        Assert.Equal("Becas Ingeniería", pedro.GetProperty("nombrePrograma").GetString());
+
+        // HU-21.3 E3: la indefinida nunca queda pendiente de revisión.
+        var lucia = filas.Single(f => f.GetProperty("becaId").GetGuid() == _becaLucia);
+        Assert.True(lucia.GetProperty("indefinida").GetBoolean());
+        Assert.False(lucia.GetProperty("revisionAlcanzada").GetBoolean());
+
+        // La pausa de Lucía no es una suspensión de RF-21.
+        Assert.DoesNotContain(filas, f => f.GetProperty("becaId").GetGuid() == _becaLuciaPausa);
+    }
+
+    [Fact]
+    public async Task HU21_3_E6_BandejaDeOtroPrograma_NoVeLaBeca()
+    {
+        await Suspender(_becaPedro, "Constancia de matrícula pendiente", "Entregar la constancia", "2026-11-15");
+
+        var resp = await SuspensionesVigentes(CoordinadorHeaders(CoordinadorArte, Arte));
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.Empty((await Json(resp)).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Bandeja_BecarioRecibe403_YSinActor401()
+    {
+        await AssertProblema(
+            await SuspensionesVigentes(Becario("V-10000002")),
+            HttpStatusCode.Forbidden,
+            "Solo el coordinador del programa de esta beca puede gestionarla.");
+
+        var sinActor = await Enviar(HttpMethod.Get, "/api/v1/becas/suspensiones/vigentes", []);
+        Assert.Equal(HttpStatusCode.Unauthorized, sinActor.StatusCode);
+    }
+
+    private Task<HttpResponseMessage> SuspensionesVigentes(Dictionary<string, string> headers) =>
+        Enviar(HttpMethod.Get, "/api/v1/becas/suspensiones/vigentes", headers);
+
     // ── Utilidades ───────────────────────────────────────────────────────────
 
     private static Guid Sembrar(BecaDbContext db, Guid personaId, Guid programaId, EstadoBeca estado, IEnumerable<Suspension>? suspensiones = null)

@@ -11,10 +11,19 @@ public static class OrdenLineaTiempo
 {
     public static IComparer<EventoLineaTiempo> Comparador { get; } = Comparer<EventoLineaTiempo>.Create(Comparar);
 
-    public static IReadOnlyList<EventoLineaTiempo> Ordenar(IEnumerable<EventoLineaTiempo> eventos)
+    public static IReadOnlyList<EventoLineaTiempo> Ordenar(IEnumerable<EventoLineaTiempo> eventos) =>
+        Ordenar(eventos, descendente: false);
+
+    /// <summary>
+    /// Ordena en el sentido pedido. El descendente invierte el mismo orden total (fecha, rango de categoría e id):
+    /// en un empate el otorgamiento queda después de la activación, coherente al leer la línea de tiempo al revés.
+    /// </summary>
+    public static IReadOnlyList<EventoLineaTiempo> Ordenar(IEnumerable<EventoLineaTiempo> eventos, bool descendente)
     {
         ArgumentNullException.ThrowIfNull(eventos);
-        return eventos.Order(Comparador).ToArray();
+        return descendente
+            ? eventos.OrderDescending(Comparador).ToArray()
+            : eventos.Order(Comparador).ToArray();
     }
 
     public static int Comparar(EventoLineaTiempo? a, EventoLineaTiempo? b)

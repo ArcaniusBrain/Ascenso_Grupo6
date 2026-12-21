@@ -14,6 +14,7 @@ public sealed record ConsultarOfertaQuery(
 
 public sealed class ConsultarOfertaHandler(
     IOfertaRepository ofertas,
+    IReferenciaProgramaOferta programas,
     IRelojNegocio reloj) : IRequestHandler<ConsultarOfertaQuery, DetalleOfertaDto>
 {
     public async Task<DetalleOfertaDto> Handle(ConsultarOfertaQuery request, CancellationToken cancellationToken)
@@ -27,12 +28,9 @@ public sealed class ConsultarOfertaHandler(
 
         var ahoraUtc = reloj.AhoraUtc;
         var expirada = oferta.EstaExpirada(ahoraUtc);
-        var esTitular = request.Actor!.UsuarioId == oferta.PostulanteId
-            && (OfertasComun.TieneRol(request.Actor, "POSTULANTE") || OfertasComun.TieneRol(request.Actor, "BECARIO"));
-
-        var estadoVisible = expirada && oferta.Estado == EstadoOferta.Pendiente
-            ? nameof(EstadoOferta.Expirada)
-            : oferta.Estado.ToString();
+        var esTitular = OfertasComun.EsTitularDe(request.Actor!, oferta.PostulanteId);
+        var estadoVisible = OfertasComun.EstadoVisible(oferta, ahoraUtc);
+        var programa = await programas.ObtenerAsync(oferta.ProgramaId, cancellationToken);
 
         var puedeResponder = !expirada && oferta.Estado == EstadoOferta.Pendiente && esTitular;
         string? mensajeEstado = expirada
@@ -44,6 +42,7 @@ public sealed class ConsultarOfertaHandler(
             oferta.PostulacionId,
             oferta.PostulanteId,
             oferta.ProgramaId,
+            programa?.Nombre,
             oferta.UniversidadId,
             oferta.CicloId,
             oferta.ReservaId,

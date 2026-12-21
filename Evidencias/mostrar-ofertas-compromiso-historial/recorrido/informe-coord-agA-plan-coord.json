@@ -1,0 +1,561 @@
+[
+  {
+    "ruta": "/ofertas/087fb653-1a8d-4261-8fcd-a2a7e22605cd",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinadora 08 Oferta de Valeria vista por la coordinacion 1440.png",
+    "url": "/ofertas/087fb653-1a8d-4261-8fcd-a2a7e22605cd",
+    "h1": "Becas Ingeniería 2027-1",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Ofertas"
+    ],
+    "botones": [
+      "Volver a ofertas"
+    ],
+    "texto": "Volver a ofertas\nLa oferta\nMonto por periodo\n$ 500\nDuración\n2 periodos\nMonto total\n$ 1.000\nExige compromiso\nNo\nFecha límite\n30 dic 2026, 23:59\nCarta de otorgamiento\nGuardada\nCondiciones de permanencia\nPromedio mínimo\n14\nHoras de servicio\n40 horas\nReportes exigidos\nConstancia de notas; Constancia de inscripción\nQué sigue\n\nLa oferta espera la respuesta de la persona hasta el 30 dic 2026 a las 23:59 (hora de Venezuela)."
+  },
+  {
+    "ruta": "/ofertas/087fb653-1a8d-4261-8fcd-a2a7e22605cd",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinadora 08 Oferta de Valeria vista por la coordinacion 360.png",
+    "url": "/ofertas/087fb653-1a8d-4261-8fcd-a2a7e22605cd",
+    "h1": "Becas Ingeniería 2027-1",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Ofertas"
+    ],
+    "botones": [
+      "Volver a ofertas"
+    ],
+    "texto": "Volver a ofertas\nLa oferta\nMonto por periodo\n$ 500\nDuración\n2 periodos\nMonto total\n$ 1.000\nExige compromiso\nNo\nFecha límite\n30 dic 2026, 23:59\nCarta de otorgamiento\nGuardada\nCondiciones de permanencia\nPromedio mínimo\n14\nHoras de servicio\n40 horas\nReportes exigidos\nConstancia de notas; Constancia de inscripción\nQué sigue\n\nLa oferta espera la respuesta de la persona hasta el 30 dic 2026 a las 23:59 (hora de Venezuela)."
+  },
+  {
+    "ruta": "/ofertas/087fb653-1a8d-4261-8fcd-a2a7e22605cd",
+    "variante": "1440-letra24",
+    "status": 200,
+    "archivo": "Coordinadora 08 Oferta de Valeria vista por la coordinacion 1440-letra24.png",
+    "url": "/ofertas/087fb653-1a8d-4261-8fcd-a2a7e22605cd",
+    "h1": "Becas Ingeniería 2027-1",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Ofertas"
+    ],
+    "botones": [
+      "Volver a ofertas"
+    ],
+    "texto": "Volver a ofertas\nLa oferta\nMonto por periodo\n$ 500\nDuración\n2 periodos\nMonto total\n$ 1.000\nExige compromiso\nNo\nFecha límite\n30 dic 2026, 23:59\nCarta de otorgamiento\nGuardada\nCondiciones de permanencia\nPromedio mínimo\n14\nHoras de servicio\n40 horas\nReportes exigidos\nConstancia de notas; Constancia de inscripción\nQué sigue\n\nLa oferta espera la respuesta de la persona hasta el 30 dic 2026 a las 23:59 (hora de Venezuela)."
+  },
+  {
+    "ruta": "/historial-becas",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinadora 09 Historial sin criterio 1440.png",
+    "url": "/historial-becas",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nCédula\nBuscar"
+  },
+  {
+    "ruta": "/historial-becas",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinadora 09 Historial sin criterio 360.png",
+    "url": "/historial-becas",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nCédula\nBuscar"
+  },
+  {
+    "ruta": "/historial-becas?cedula=V-19222333",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinadora 10 Historial por cedula 1440.png",
+    "url": "/historial-becas?cedula=V-19222333",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar",
+      "Quitar filtro",
+      "Abrir beca",
+      "Abrir beca"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nCédula\nBuscar\nQuitar filtro\nJosé Antonio Pérez · V-19222333\nPrograma\tPeriodo\tMonto del periodo\tMarca\tEstado\tBeca activa\t\nAcciones\n\nBecas Ingeniería\t2026-2\t$ 500\tCompleto\t\nActiva\n\t\nCuenta como activa\n\t\nAbrir beca"
+  },
+  {
+    "ruta": "/historial-becas?cedula=V-19222333",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinadora 10 Historial por cedula 360.png",
+    "url": "/historial-becas?cedula=V-19222333",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar",
+      "Quitar filtro",
+      "Abrir beca",
+      "Abrir beca"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nCédula\nBuscar\nQuitar filtro\nJosé Antonio Pérez · V-19222333\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nMonto del periodo\n$ 500\nMarca\nCompleto\nEstado\nActiva\nBeca activa\nCuenta como activa\nAbrir beca"
+  },
+  {
+    "ruta": "/historial-becas?cedula=V-19222333",
+    "variante": "1440-letra24",
+    "status": 200,
+    "archivo": "Coordinadora 10 Historial por cedula 1440-letra24.png",
+    "url": "/historial-becas?cedula=V-19222333",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar",
+      "Quitar filtro",
+      "Abrir beca",
+      "Abrir beca"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nCédula\nBuscar\nQuitar filtro\nJosé Antonio Pérez · V-19222333\nPrograma\tPeriodo\tMonto del periodo\tMarca\tEstado\tBeca activa\t\nAcciones\n\nBecas Ingeniería\t2026-2\t$ 500\tCompleto\t\nActiva\n\t\nCuenta como activa\n\t\nAbrir beca"
+  },
+  {
+    "ruta": "/historial-becas?programaId=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinadora 11 Historial por programa 1440.png",
+    "url": "/historial-becas?programaId=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar",
+      "Quitar filtro",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nPrograma\nElige un programa\nBecas Ingeniería\nBuscar\nQuitar filtro\nBecas encontradas\nPersona\tPrograma\tPeriodo\tEstado\t\nAcciones\n\n\nMaría Fernanda Rojas\nV-18111222\n\tBecas Ingeniería\t2027-1\t\nActiva\n\t\nAbrir beca\n\n\nMaría Fernanda Rojas\nV-18111222\n\tBecas Ingeniería\t2026-2\t\nActiva\n\t\nAbrir beca\n\n\nJosé Antonio Pérez\nV-19222333\n\tBecas Ingeniería\t2026-2\t\nActiva\n\t\nAbrir beca\n\n\nGabriela Torres\nV-20333444\n\tBecas Ingeniería\t2026-2\t\nActiva\n\t\nAbrir beca\n\n\nAna Lucía Méndez\nV-21444555\n\tBecas Ingeniería\t2026-2\t\nSuspendida\n\t\nAbrir beca\n\n\nLuis Eduardo Gómez\nV-22555666\n\tBecas Ingeniería\t2026-2\t\nSuspendida\n\t\nAbrir beca\n\n\nCarla Valentina Ruiz\nV-23666777\n\tBecas Ingeniería\t2026-2\t\nSuspe"
+  },
+  {
+    "ruta": "/historial-becas?programaId=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinadora 11 Historial por programa 360.png",
+    "url": "/historial-becas?programaId=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar",
+      "Quitar filtro",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nPrograma\nElige un programa\nBecas Ingeniería\nBuscar\nQuitar filtro\nBecas encontradas\nPersona\nMaría Fernanda Rojas\nV-18111222\nPrograma\nBecas Ingeniería\nPeriodo\n2027-1\nEstado\nActiva\nAbrir beca\nPersona\nMaría Fernanda Rojas\nV-18111222\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nActiva\nAbrir beca\nPersona\nJosé Antonio Pérez\nV-19222333\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nActiva\nAbrir beca\nPersona\nGabriela Torres\nV-20333444\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nActiva\nAbrir beca\nPersona\nAna Lucía Méndez\nV-21444555\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nSuspendida\nAbrir beca\nPersona\nLuis Eduardo Gómez\nV-22555666\nPrograma\nBecas Ingeni"
+  },
+  {
+    "ruta": "/historial-becas?periodo=2026-2",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinadora 12 Historial por periodo 1440.png",
+    "url": "/historial-becas?periodo=2026-2",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar",
+      "Quitar filtro",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nPeriodo\nElige un periodo\n2026-2 (actual)\n2027-1\nBuscar\nQuitar filtro\nBecas encontradas\nPersona\tPrograma\tPeriodo\tEstado\t\nAcciones\n\n\nMaría Fernanda Rojas\nV-18111222\n\tBecas Ingeniería\t2026-2\t\nActiva\n\t\nAbrir beca\n\n\nJosé Antonio Pérez\nV-19222333\n\tBecas Ingeniería\t2026-2\t\nActiva\n\t\nAbrir beca\n\n\nGabriela Torres\nV-20333444\n\tBecas Ingeniería\t2026-2\t\nActiva\n\t\nAbrir beca\n\n\nAna Lucía Méndez\nV-21444555\n\tBecas Ingeniería\t2026-2\t\nSuspendida\n\t\nAbrir beca\n\n\nLuis Eduardo Gómez\nV-22555666\n\tBecas Ingeniería\t2026-2\t\nSuspendida\n\t\nAbrir beca\n\n\nCarla Valentina Ruiz\nV-23666777\n\tBecas Ingeniería\t2026-2\t\nSuspendida\n\t\nAbrir beca\n\n\nPedro José Salazar\nV-24777888\n\tBecas Ingeniería\t2026-2\t"
+  },
+  {
+    "ruta": "/historial-becas?periodo=2026-2",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinadora 12 Historial por periodo 360.png",
+    "url": "/historial-becas?periodo=2026-2",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar",
+      "Quitar filtro",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca",
+      "Abrir beca"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nPeriodo\nElige un periodo\n2026-2 (actual)\n2027-1\nBuscar\nQuitar filtro\nBecas encontradas\nPersona\nMaría Fernanda Rojas\nV-18111222\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nActiva\nAbrir beca\nPersona\nJosé Antonio Pérez\nV-19222333\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nActiva\nAbrir beca\nPersona\nGabriela Torres\nV-20333444\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nActiva\nAbrir beca\nPersona\nAna Lucía Méndez\nV-21444555\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nSuspendida\nAbrir beca\nPersona\nLuis Eduardo Gómez\nV-22555666\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nSuspendida\nAbrir beca\nPersona\nCarla Valentina Ruiz\nV-23666777\nPrograma\nBeca"
+  },
+  {
+    "ruta": "/historial-becas?cedula=V-99999999",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinadora 13 Historial sin resultados 1440.png",
+    "url": "/historial-becas?cedula=V-99999999",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [
+      "No se encontró a una persona con la identificación V-99999999."
+    ],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar",
+      "Quitar filtro"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nCédula\nBuscar\nQuitar filtro\nNo se encontró a una persona con la identificación V-99999999."
+  },
+  {
+    "ruta": "/historial-becas?cedula=V-99999999",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinadora 13 Historial sin resultados 360.png",
+    "url": "/historial-becas?cedula=V-99999999",
+    "h1": "Historial de becas",
+    "desborde": 0,
+    "avisos": [
+      "No se encontró a una persona con la identificación V-99999999."
+    ],
+    "activos": [
+      "Historial"
+    ],
+    "botones": [
+      "Cédula",
+      "Programa",
+      "Periodo",
+      "Buscar",
+      "Quitar filtro"
+    ],
+    "texto": "Buscar por\nCédula\nPrograma\nPeriodo\nCédula\nBuscar\nQuitar filtro\nNo se encontró a una persona con la identificación V-99999999."
+  },
+  {
+    "ruta": "/programas/1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinadora 14 Programa compromiso del becario 1440.png",
+    "url": "/programas/1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "h1": "Becas Ingeniería",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Programas"
+    ],
+    "botones": [
+      "Volver a programas",
+      "Asociar donante",
+      "Configurar elegibilidad",
+      "Configurar condiciones",
+      "Configurar compromiso",
+      "Configurar política"
+    ],
+    "texto": "Volver a programas\nAportes por donante\nAsociar donante\nFundación Amigos de la Ingeniería\nAportes registrados\n$ 10.000\nElegibilidad\nConfigurar elegibilidad\n\nSin restricción de universidad ni carrera\n\nCondiciones de permanencia\nConfigurar condiciones\nPromedio mínimo exigido\n14\nHoras de servicio\n40 horas\nDuración máxima de pausa\n6 meses\nReportes exigidos\nConstancia de notas, Constancia de inscripción\n\nRenovación: Renovación semestral sujeta a mantener el promedio mínimo y entregar los reportes.\n\nCompromiso del becario\nConfigurar compromiso\n\nEste programa no exige firmar compromiso; al aceptar la oferta la beca pasa directamente a estado Activa.\n\nPolítica de consecuencias\nConfigurar política\nLlamado de atención\nSuspensión\nRevocación\n\nLlamado de atención, suspensión o revocación según la gravedad del incumplimiento.\n\nCupos\nCupo del programa\n4 de 10 becarios\nCupos disponibles\n6 nuevos\nDesembolsado acumulado\n$ 0\nAcumulación\nNo permitida\n\nUna beca Inactiva mantiene ocupados su cupo y su presupuesto; una beca revocada los libera."
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinador 01 Beca de Ana seccion linea de tiempo 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004",
+    "h1": "Ana Lucía Méndez",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas",
+      "Mi beca"
+    ],
+    "botones": [
+      "Mi beca",
+      "Desembolsos",
+      "Reporte académico",
+      "Renovación",
+      "Reanudar",
+      "Revocar",
+      "Otorgamiento, periodo 2026-210 sep 2026",
+      "Activación10 sep 2026",
+      "Suspensión20 dic 2026",
+      "Reporte académico, periodo 2026-120 dic 2026",
+      "Ver todo"
+    ],
+    "texto": "Mi beca\nDesembolsos\nReporte académico\nRenovación\nEstado de la beca\nMotivo\nInasistencia reiterada a las tutorías obligatorias del programa.\nLo que el becario debe resolver\nPresentar constancia de asistencia a tutorías.\nFecha de revisión\n15 dic 2026\nSuspendida desde\n20 nov 2026\nReanudar\nRevocar\nDatos de la beca\nBecario\nAna Lucía Méndez\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nSuspendida\nMonto aprobado\n$ 500\nRecibido\n$ 0\nLínea de tiempo\nOtorgamiento, periodo 2026-2\n10 sep 2026\nActivación\n10 sep 2026\nSuspensión\n20 dic 2026\nReporte académico, periodo 2026-1\n20 dic 2026\nVer todo"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinador 02 Linea de tiempo de Ana 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "h1": "Línea de tiempo",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la beca",
+      "Otorgamiento, periodo 2026-210 sep 2026, 11:30",
+      "Activación10 sep 2026, 11:30",
+      "Suspensión20 dic 2026, 21:02",
+      "Reporte académico, periodo 2026-120 dic 2026, 21:58"
+    ],
+    "texto": "Volver a la beca\n\nActualizado: 20 dic 2026, 21:58\n\nEventos\n4 eventos\nOtorgamiento, periodo 2026-2\n10 sep 2026, 11:30\nActivación\n10 sep 2026, 11:30\nSuspensión\n20 dic 2026, 21:02\nReporte académico, periodo 2026-1\n20 dic 2026, 21:58"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinador 02 Linea de tiempo de Ana 360.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "h1": "Línea de tiempo",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la beca",
+      "Otorgamiento, periodo 2026-210 sep 2026, 11:30",
+      "Activación10 sep 2026, 11:30",
+      "Suspensión20 dic 2026, 21:02",
+      "Reporte académico, periodo 2026-120 dic 2026, 21:58"
+    ],
+    "texto": "Volver a la beca\n\nActualizado: 20 dic 2026, 21:58\n\nEventos\n4 eventos\nOtorgamiento, periodo 2026-2\n10 sep 2026, 11:30\nActivación\n10 sep 2026, 11:30\nSuspensión\n20 dic 2026, 21:02\nReporte académico, periodo 2026-1\n20 dic 2026, 21:58"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinador 03 Detalle de la suspension de Ana 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "h1": "Suspensión",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la línea de tiempo"
+    ],
+    "texto": "Volver a la línea de tiempo\n\nActualizado: 20 dic 2026, 21:58\n\nDetalle del evento\nTipo\nSuspensión\nFecha\n20 dic 2026, 21:02\nEstado anterior de la beca\nActiva\nEstado de la beca\nSuspendida\nMotivo\nInasistencia reiterada a las tutorías obligatorias del programa.\nRegistrado por\nCoordinación del programa\nAcción requerida\nPresentar constancia de asistencia a tutorías.\nFecha de revisión\n21 dic 2026\nSuspensión indefinida\nNo"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinador 03 Detalle de la suspension de Ana 360.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "h1": "Suspensión",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la línea de tiempo"
+    ],
+    "texto": "Volver a la línea de tiempo\n\nActualizado: 20 dic 2026, 21:58\n\nDetalle del evento\nTipo\nSuspensión\nFecha\n20 dic 2026, 21:02\nEstado anterior de la beca\nActiva\nEstado de la beca\nSuspendida\nMotivo\nInasistencia reiterada a las tutorías obligatorias del programa.\nRegistrado por\nCoordinación del programa\nAcción requerida\nPresentar constancia de asistencia a tutorías.\nFecha de revisión\n21 dic 2026\nSuspensión indefinida\nNo"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000001/linea-tiempo",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinador 04 Linea de tiempo de Maria 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000001/linea-tiempo",
+    "h1": "Línea de tiempo",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la beca",
+      "Otorgamiento, periodo 2026-210 sep 2026, 11:30",
+      "Activación10 sep 2026, 11:30",
+      "Desembolso registrado, $ 25001 oct 2026, 10:00",
+      "Desembolso confirmado, $ 25001 oct 2026, 11:00",
+      "Reporte académico, periodo 2026-220 dic 2026, 21:04",
+      "Evaluación de cumplimiento, periodo 2026-220 dic 2026, 21:04"
+    ],
+    "texto": "Volver a la beca\n\nActualizado: 20 dic 2026, 21:04\n\nEventos\n6 eventos\nOtorgamiento, periodo 2026-2\n10 sep 2026, 11:30\nActivación\n10 sep 2026, 11:30\nDesembolso registrado, $ 250\n01 oct 2026, 10:00\nDesembolso confirmado, $ 250\n01 oct 2026, 11:00\nReporte académico, periodo 2026-2\n20 dic 2026, 21:04\nEvaluación de cumplimiento, periodo 2026-2\n20 dic 2026, 21:04"
+  },
+  {
+    "ruta": "/estado-financiero?programa=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinador 01 Estado financiero por direccion directa 1440.png",
+    "url": "/estado-financiero?programa=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "h1": "Estado financiero",
+    "desborde": 0,
+    "avisos": [
+      "Acceso denegadoSolo el personal financiero o de Dirección puede consultar o exportar el estado financiero."
+    ],
+    "activos": [],
+    "botones": [],
+    "texto": "Acceso denegado\n\nSolo el personal financiero o de Dirección puede consultar o exportar el estado financiero."
+  },
+  {
+    "ruta": "/estado-financiero?programa=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinador 01 Estado financiero por direccion directa 360.png",
+    "url": "/estado-financiero?programa=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "h1": "Estado financiero",
+    "desborde": 0,
+    "avisos": [
+      "Acceso denegadoSolo el personal financiero o de Dirección puede consultar o exportar el estado financiero."
+    ],
+    "activos": [],
+    "botones": [],
+    "texto": "Acceso denegado\n\nSolo el personal financiero o de Dirección puede consultar o exportar el estado financiero."
+  },
+  {
+    "ruta": "/auditoria",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Coordinador 02 Auditoria por direccion directa 1440.png",
+    "url": "/auditoria",
+    "h1": "Exportación para auditoría",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [],
+    "botones": [
+      "Exportar"
+    ],
+    "texto": "Qué exportar\nInformación\nUso de los fondos\nRegistro de decisiones\nPrograma\nTodos los programas\nBecas Ingeniería\nFormato\nCSV (hoja de cálculo)\nJSON\nExportar\nExportaciones de esta sesión\nTodavía no pediste exportaciones en esta sesión."
+  },
+  {
+    "ruta": "/auditoria",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Coordinador 02 Auditoria por direccion directa 360.png",
+    "url": "/auditoria",
+    "h1": "Exportación para auditoría",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [],
+    "botones": [
+      "Exportar"
+    ],
+    "texto": "Qué exportar\nInformación\nUso de los fondos\nRegistro de decisiones\nPrograma\nTodos los programas\nBecas Ingeniería\nFormato\nCSV (hoja de cálculo)\nJSON\nExportar\nExportaciones de esta sesión\nTodavía no pediste exportaciones en esta sesión."
+  }
+]

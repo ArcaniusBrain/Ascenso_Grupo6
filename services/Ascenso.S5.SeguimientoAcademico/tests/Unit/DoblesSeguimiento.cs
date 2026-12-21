@@ -124,6 +124,7 @@ internal sealed class RepositoriosEnMemoria(ReferenciasEnMemoria referencias)
     public Task<IReadOnlyList<ReporteMatriculaNoReconocida>> ListarMatriculaNoReconocidaAsync(
         IReadOnlyCollection<Guid>? programaIds,
         Guid? universidadId,
+        Guid? programaId,
         string? codigoPeriodo,
         CancellationToken ct = default)
     {
@@ -133,6 +134,7 @@ internal sealed class RepositoriosEnMemoria(ReferenciasEnMemoria referencias)
             where r.Origen == OrigenReporte.API_UNIVERSIDAD
                   && r.Matricula.Clasificacion == EstadoMatricula.NO_RECONOCIDO
                   && (universidadId is null ? programaIds!.Contains(b.ProgramaId) : r.UniversidadOrigenId == universidadId)
+                  && (programaId == null || b.ProgramaId == programaId)
                   && (codigoPeriodo == null || r.Periodo.Valor == codigoPeriodo)
             select new ReporteMatriculaNoReconocida(
                 r.Id, r.BecaId, b.ProgramaId, b.PostulanteId, r.Periodo.Valor, r.Matricula.TextoOriginal, r.EntregadoUtc);

@@ -54,6 +54,45 @@ public sealed class LineaTiempoHandlersTests
     }
 
     [Fact]
+    public async Task Orden_Por_Defecto_Es_Ascendente_Y_Desc_Trae_Los_Ultimos_Primero()
+    {
+        // mostrar-linea-tiempo D3: la sección de «Mi beca» pide orden=desc&tamanoPagina=4.
+        var pedro = Guid.NewGuid();
+        var beca = _consulta.AgregarBeca(Guid.NewGuid(), pedro, Base);
+        string[] tipos = ["OFERTA_ACEPTADA", "PAGO_CONFIRMADO", "PAGO_CONFIRMADO", "REPORTE_ACADEMICO", "SUSPENSION", "PAGO_CONFIRMADO"];
+        for (var i = 0; i < tipos.Length; i++)
+        {
+            _consulta.AgregarEvento(LineaTiempoBecaDominioTests.Evento(beca, tipos[i], Base.AddDays(i * 10)));
+        }
+
+        var handler = new ObtenerLineaTiempoBecaHandler(_consulta);
+        var porDefecto = await handler.Handle(new ObtenerLineaTiempoBecaQuery(Becario(pedro), beca, null, null), default);
+        var asc = await handler.Handle(new ObtenerLineaTiempoBecaQuery(Becario(pedro), beca, null, null, "asc"), default);
+        var desc = await handler.Handle(new ObtenerLineaTiempoBecaQuery(Becario(pedro), beca, 1, 4, "desc"), default);
+
+        Assert.Equal(tipos, porDefecto.Eventos.Select(e => e.Tipo));
+        Assert.Equal(tipos, asc.Eventos.Select(e => e.Tipo));
+        Assert.Equal(new[] { "PAGO_CONFIRMADO", "SUSPENSION", "REPORTE_ACADEMICO", "PAGO_CONFIRMADO" }, desc.Eventos.Select(e => e.Tipo));
+        Assert.True(desc.Eventos.Zip(desc.Eventos.Skip(1)).All(p => p.First.OcurridoEn >= p.Second.OcurridoEn));
+        Assert.Equal(6, desc.Total);
+    }
+
+    [Theory]
+    [InlineData("x")]
+    [InlineData("descendente")]
+    public async Task Orden_Distinto_De_Asc_O_Desc_Da_Error_De_Validacion(string orden)
+    {
+        var pedro = Guid.NewGuid();
+        var beca = _consulta.AgregarBeca(Guid.NewGuid(), pedro, Base);
+
+        var ex = await Assert.ThrowsAsync<ExcepcionDeDominio>(() => new ObtenerLineaTiempoBecaHandler(_consulta)
+            .Handle(new ObtenerLineaTiempoBecaQuery(Becario(pedro), beca, null, null, orden), default));
+
+        Assert.Equal(PaginacionLineaTiempo.CodigoPaginacionInvalida, ex.Codigo);
+        Assert.Equal("El orden debe ser asc o desc.", ex.Message);
+    }
+
+    [Fact]
     public async Task Beca_Ajena_Da_No_Encontrado()
     {
         var beca = _consulta.AgregarBeca(Guid.NewGuid(), Guid.NewGuid(), Base);
@@ -194,7 +233,7 @@ public sealed class LineaTiempoHandlersTests
         }
 
         public Task<PaginaLineaTiempoBeca?> ObtenerLineaTiempoAsync(
-            AlcanceLineaTiempo alcance, Guid becaId, int pagina, int tamanoPagina, CancellationToken ct = default)
+            AlcanceLineaTiempo alcance, Guid becaId, int pagina, int tamanoPagina, bool descendente = false, CancellationToken ct = default)
         {
             var cabecera = Visible(alcance, becaId);
             if (cabecera is null)
@@ -202,7 +241,7 @@ public sealed class LineaTiempoHandlersTests
                 return Task.FromResult<PaginaLineaTiempoBeca?>(null);
             }
 
-            var eventos = OrdenLineaTiempo.Ordenar(_eventos.Where(e => e.BecaId == becaId));
+            var eventos = OrdenLineaTiempo.Ordenar(_eventos.Where(e => e.BecaId == becaId), descendente);
             var pag = eventos.Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina).ToArray();
             return Task.FromResult<PaginaLineaTiempoBeca?>(new PaginaLineaTiempoBeca(cabecera, pag, eventos.Count));
         }

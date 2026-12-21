@@ -1,0 +1,70 @@
+[
+  {
+    "opciones": [
+      [
+        "USO_FONDOS",
+        "Uso de los fondos"
+      ],
+      [
+        "REGISTRO_DECISIONES",
+        "Registro de decisiones"
+      ]
+    ],
+    "progs": [
+      [
+        "todos",
+        "Todos los programas"
+      ],
+      [
+        "1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+        "Becas Ingeniería"
+      ]
+    ]
+  },
+  {
+    "paso": "Direccion uso fondos programa",
+    "alertas": [
+      "La exportación de auditoría está lista para descarga.",
+      ""
+    ]
+  },
+  {
+    "paso": "Direccion uso fondos programa descarga",
+    "archivo": "Direccion uso fondos programa auditoria-uso-fondos-1ac4cb69ff034f4fab0fac0ecb8b450d-20261221-015622.csv",
+    "bytes": 1466,
+    "primeros": "ef bb bf",
+    "texto": "﻿tipo_fila,programa_id,moneda,presupuesto_total,comprometido,desembolsado,disponible,observacion,beca_id,desembolso_id,pago_id,fecha_pago,monto,metodo,destinatario,estado,codigo_periodo\r\nRESUMEN_PROGRAMA,1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,USD,10000.00,10000.00,1000.00,0.00,,,,,,,,,,\r\nDESEMBOLSO,1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,USD,,,,,,40000000-0000-4000-8000-000000000001,40000000-0000-4000-8000-0000000000d1,40000000-0000-4000-8000-0000000000e1,2026-10-01,250.00,Transferencia bancaria,Becario,CONFIRMADO,2026-2\r\nDESEMBOLSO,1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,USD,,,,,,40000000-0000-4000-8000-000000000002,44000000-0000-4000-8000-000000000021,45000000-0000-4000-8000-000000000021,2026-10-02,250.00,Transferencia bancaria,Becario,CONFIRMADO,2026-2\r\nDESEMBOLSO,1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,USD,,,,,,40000000-0000-4000-8000-000000000003,44000000-0000-4000-8000-000000000031,45000000-0"
+  },
+  {
+    "paso": "Direccion uso fondos todos",
+    "alertas": [
+      "La exportación de auditoría está lista para descarga.",
+      ""
+    ]
+  },
+  {
+    "paso": "Direccion uso fondos todos descarga",
+    "archivo": "Direccion uso fondos todos auditoria-uso-fondos-todos-20261221-015625.json",
+    "bytes": 3464,
+    "primeros": "7b 0d 0a",
+    "texto": "{\r\n  \"versionEsquema\": 1,\r\n  \"tipo\": \"USO_FONDOS\",\r\n  \"programaId\": null,\r\n  \"generadoEnUtc\": \"2026-12-21T01:56:25.9627379+00:00\",\r\n  \"programas\": [\r\n    {\r\n      \"programaId\": \"1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d\",\r\n      \"moneda\": \"USD\",\r\n      \"presupuestoTotal\": 10000,\r\n      \"comprometido\": 10000.00,\r\n      \"comprometidoBecas\": 6000.0,\r\n      \"comprometidoOfertasPendientes\": 4000.00,\r\n      \"comprometidoRenovacionesPendientes\": 0,\r\n      \"desembolsado\": 1000,\r\n      \"disponible\": 0,\r\n      \"desgloseBecas\": {\r\n        \"activas\": 4,\r\n        \"suspendidas\": 3,\r\n        \"inactivas\": 0,\r\n        \"revocadas\": 0,\r\n        \"ofertasPendientesCantidad\": 4,\r\n        \"renovacionesPendientesCantidad\": 2\r\n      },\r\n      \"sinDesembolsosRegistrados\": false,\r\n      \"mensajeDesembolsos\": null,\r\n      \"desembolsos\": [\r\n        {\r\n          \"programaId\": \"1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d\",\r\n     "
+  },
+  {
+    "paso": "Direccion decisiones programa",
+    "alertas": [
+      "La exportación de auditoría está lista para descarga.",
+      ""
+    ]
+  },
+  {
+    "paso": "Direccion decisiones programa descarga",
+    "archivo": "Direccion decisiones programa auditoria-decisiones-1ac4cb69ff034f4fab0fac0ecb8b450d-20261221-015629.csv",
+    "bytes": 15220,
+    "primeros": "ef bb bf",
+    "texto": "﻿registro_decision_id,tipo_decision,tipo_sujeto,sujeto_id,programa_id,actor,actor_rol,actor_es_sistema,ocurrido_en_utc,justificacion,estado_anterior,estado_nuevo,servicio_origen\r\n141437a0-24bf-4a6b-b101-234ee54d7cf6,OFERTA_ACEPTADA,POSTULACION,42000000-0000-4000-8000-000000000002,1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,99d4047b-7dae-4b64-964d-e72b03db8700,POSTULANTE,false,2026-09-10T15:30:00.0000000+00:00,Aceptación formal de la oferta de beca por el postulante titular.,Pendiente,Aceptada,S4\r\n1b67464f-a5c6-4a22-9f14-96fbf3b1e679,OFERTA_ACEPTADA,POSTULACION,42000000-0000-4000-8000-000000000001,1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,fb5eb1f0-1506-46c6-9d88-31c00fb5db0b,POSTULANTE,false,2026-09-10T15:30:00.0000000+00:00,Aceptación formal de la oferta de beca por el postulante titular.,Pendiente,Aceptada,S4\r\n2481b08e-f84c-4022-8864-03949afa05f0,OFERTA_ACEPTADA,POSTULACION,42000000-0000-4000-8000-"
+  },
+  {
+    "paso": "lista",
+    "texto": "Qué exportar\nInformación\nUso de los fondos\nRegistro de decisiones\nPrograma\nTodos los programas\nBecas Ingeniería\nFormato\nCSV (hoja de cálculo)\nJSON\nExportar\nExportaciones de esta sesión\nLa exportación de auditoría está lista para descarga.\nSolicitada\tInformación\tPrograma\tFormato\tEstado\t\nAcciones\n\n20 dic 2026, 21:56\tRegistro de decisiones\tBecas Ingeniería\tCSV\t\nLista\nLa exportación de auditoría está lista para descarga.\n\t\nDescargar\n\n20 dic 2026, 21:56\tUso de los fondos\tTodos los programas\tJSON\t\nLista\nLa exportación de auditoría está lista para descarga.\n\t\nDescargar\n\n20 dic 2026, 21:56\tUso de los fondos\tBecas Ingeniería\tCSV\t\nLista\nLa exportación de auditoría está lista para descarga.\n\t\nDescargar"
+  }
+]
