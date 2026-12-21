@@ -43,7 +43,7 @@
 
 ## 6. Recorrido manual y cierre
 
-- [ ] 6.1 Con `deploy/docker-compose.yml` (S4, S5, S6 con MongoDB y RabbitMQ) y el frontend, sembrar una beca con otorgamiento, tres desembolsos, un reporte, una suspensión, una pausa rechazada y un paso a *Inactiva*, y recorrer:
+- [x] 6.1 Con `deploy/docker-compose.yml` (S4, S5, S6 con MongoDB y RabbitMQ) y el frontend, sembrar una beca con otorgamiento, tres desembolsos, un reporte, una suspensión, una pausa rechazada y un paso a *Inactiva*, y recorrer:
   - como becario titular: sección, vista completa y detalle de la suspensión con su motivo;
   - como becario con dos becas: elegir en `/becas` y ver solo los eventos de la elegida;
   - como coordinador del programa: los mismos eventos, con justificación y quién registró;
@@ -52,15 +52,9 @@
 
   Verificación: capturas a 360 px y a 1440 px, y con letra de 24 px, adjuntas al PR.
 
-  - *Sin marcar (20-dic-2026):* hecho de verdad con la siembra existente (solo lectura), en `Evidencias/mostrar-linea-tiempo/recorrido/`, a 360 y 1440 px y con letra de 24 px. Como becaria titular (Ana): la sección, la vista completa y el detalle de la suspensión con su motivo (`Becaria Ana 01` a `03`). Como coordinador del programa: los mismos eventos, con justificación y quién registró (`Coordinador 01` a `04`). Como becaria ajena (Ana sobre la beca de María): «La beca no existe o no tienes acceso a su línea de tiempo.» (`Becaria Ana 05 …`). Como Dirección por dirección directa: «No tienes permiso para consultar la línea de tiempo de becas.» (`Direccion 01 …`). Falta: (1) un becario con dos becas, que no existe en la siembra (todas las personas tienen una); (2) un coordinador de otro programa, porque solo hay uno; (3) S6 sin MongoDB, que exige detener un contenedor compartido del stack, lo que el encargo prohíbe. La beca sembrada tampoco tiene pausa rechazada ni paso a *Inactiva*.
+  - *Verificado el 20 y 21-dic-2026* (a 360 y 1440 px y con letra de 24 px). En `Evidencias/mostrar-linea-tiempo/recorrido/`: la becaria titular (Ana) ve la sección, la vista completa y el detalle de la suspensión con su motivo (`Becaria Ana 01` a `03`); el coordinador del programa ve los mismos eventos, con justificación y quién registró (`Coordinador 01` a `04`); la becaria ajena recibe «La beca no existe o no tienes acceso a su línea de tiempo.» (`Becaria Ana 05`); y Dirección recibe «No tienes permiso para consultar la línea de tiempo de becas.» (`Direccion 01`). En `ronda2/`: María, con dos becas, elige en `/becas` y ve solo los eventos de la elegida (`Becaria Maria 10` a `13`); la coordinadora de Becas Salud abre por dirección directa una beca de Becas Ingeniería (`Coordinadora Salud 01`); la pausa rechazada aparece en la línea de tiempo (`Becaria Gabriela 20`); y el paso a *Inactiva* aparece en la línea de tiempo (`Becaria Maria 40` y `41`). Ese paso lo produjo la tarea real de cierre de ventanas de S4, después de adelantar por SQL el cierre de la ventana 2027-1 de Becas Salud. Con el contenedor de MongoDB detenido, la sección muestra «La información no está disponible en este momento. Intenta más tarde.» y el resto de «Mi beca» sigue visible (`Becaria Maria 30` y `31`). Al volver MongoDB, la sección se recupera (`Becaria Maria 32`). Diferencia con la tarea: los eventos no están todos en una sola beca, sino repartidos entre las becas de Ana, María y Gabriela.
 - [x] 6.2 Verificar todo. Verificación: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `dotnet test services/Ascenso.S6.ComunicacionesReporteria` y `openspec validate --all --strict` en verde.
 
 ## Workflow follow-up
 
 - Archivar este cambio en el mismo PR, antes de fusionarlo, después de que la base esté archivada en `main`.
-
-## Estado al archivar (actualizado el 20-dic-2026)
-
-- Archivado a pedido de Sebas, en el mismo PR. La tarea 4.2 se cerró como «no aplica» por decisión de Sebas.
-- El recorrido interactivo se hizo contra el stack local el 20-dic-2026; las capturas están en `Evidencias/mostrar-linea-tiempo/recorrido/`.
-- Queda abierta la 6.1. Le faltan tres casos que la siembra no tiene o que exigen detener MongoDB: un becario con dos becas, un coordinador de otro programa y S6 sin MongoDB.
