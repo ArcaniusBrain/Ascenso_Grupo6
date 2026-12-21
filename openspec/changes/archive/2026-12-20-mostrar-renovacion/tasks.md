@@ -40,19 +40,19 @@
 
   Verificado el 20-dic-2026: capturas a 1440 y 360 px y con letra de 24 px del aviso con la ventana abierta («La ventana de renovación está abierta hasta el 15 ene 2027, 23:59…») y su único primario, y de la solicitud de María desde el aviso, que recarga la vista y queda pendiente para 2027-1 (`Evidencias/mostrar-renovacion/Becaria Maria 50 …`, `Evidencias/mostrar-renovacion/Becaria Maria 51 …`; comparadas con Figma 09 al archivar en `Becaria 09 Aviso de renovacion`).
 
-- [ ] 3.2 `components/becas/secciones/Renovacion.tsx`: ventana con su estado, solicitud o motivo (design §3), «Solicitar renovación» para el becario y «Revisar solicitud» para el coordinador cuando hay una pendiente. Verificación: `npm run build` y recorrido de HU-26.1 E3, E4, E5 y E6 (tarea 6.1).
+- [x] 3.2 `components/becas/secciones/Renovacion.tsx`: ventana con su estado, solicitud o motivo (design §3), «Solicitar renovación» para el becario y «Revisar solicitud» para el coordinador cuando hay una pendiente. Verificación: `npm run build` y recorrido de HU-26.1 E3, E4, E5 y E6 (tarea 6.1).
 
   Implementado en `components/becas/secciones/RenovacionSeccion.tsx`. Con la ventana abierta, el botón vive solo en el aviso (un primario por vista). `npm run build` en verde.
 
-  Recorrido del 20-dic-2026 en `Evidencias/mostrar-renovacion/`: E4, solicitud dentro de la ventana, pendiente para 2027-1 (`Becaria Maria 51 …`, `Becaria Maria 52 …`); E6, beca suspendida: «Solo puedes solicitar la renovación con una beca activa.» y sin el botón (`Becario Pedro 56 …`); además, la solicitud rechazada de Gabriela (`Becaria Gabriela 57 …`) y la aprobada de José (`Becario Jose 54 …`). **Sigue abierta:** E3 (programa sin ventana) y E5 (ventana cerrada) no se pueden recorrer con los datos locales: S2 tiene un solo programa y la única ventana para 2027-1 está abierta del 15 dic 2026 al 15 ene 2027.
+  Recorrido del 20-dic-2026 en `Evidencias/mostrar-renovacion/`: E4, solicitud dentro de la ventana, pendiente para 2027-1 (`Becaria Maria 51 …`, `Becaria Maria 52 …`); E6, beca suspendida: «Solo puedes solicitar la renovación con una beca activa.» y sin el botón (`Becario Pedro 56 …`); además, la solicitud rechazada de Gabriela (`Becaria Gabriela 57 …`) y la aprobada de José (`Becario Jose 54 …`). Segunda ronda del 20-dic-2026, con «Becas Salud» (programa nuevo creado por la API de S2) y la segunda beca de María en ese programa, en `Evidencias/mostrar-renovacion/ronda2/`: E3, sin ventana: «Aún no hay una ventana de renovación definida para tu programa.» (`Becaria Maria 63 Becas Salud sin ventana de renovacion E3 1440.png`, `… 360.png` y `… 1440-letra24.png`); E5, ventana cerrada (2026-2, del 01 al 15 dic 2026): «La ventana de renovación para 2026-2 no está abierta.», estado «Cerrada» y sin el botón (`Becaria Maria 68 Renovacion de Becas Salud con ventana cerrada …`); y la ventana próxima (2027-1, del 05 al 20 ene 2027): «La ventana de renovación para 2027-1 no está abierta.», estado «Próxima»; S4 rechaza la solicitud por la API con el mismo literal (422 `VENTANA_NO_ABIERTA`, `Becaria Maria 74 Renovacion de Becas Salud con ventana proxima …`). La ventana cerrada es la de 2026-2 porque cada programa admite una ventana por periodo y la de 2027-1 se usó para la próxima.
 
-- [ ] 3.3 `app/(app)/renovaciones/page.tsx` (servidor: sesión, programas de S2 y primera carga de solicitudes) y `components/renovacion/SolicitudesRenovacionVista.tsx` (cliente: filtros y `TablaResponsive` con «Revisar»). Enlace secundario a «Ventanas de renovación». Verificación: `npm run build` y recorrido de HU-26.2 E9 con una coordinadora de otro programa.
+- [x] 3.3 `app/(app)/renovaciones/page.tsx` (servidor: sesión, programas de S2 y primera carga de solicitudes) y `components/renovacion/SolicitudesRenovacionVista.tsx` (cliente: filtros y `TablaResponsive` con «Revisar»). Enlace secundario a «Ventanas de renovación». Verificación: `npm run build` y recorrido de HU-26.2 E9 con una coordinadora de otro programa.
 
   Implementado con `components/renovacion/FiltrosSolicitudes.tsx` (cliente) en lugar de `SolicitudesRenovacionVista.tsx`: los filtros quedan en la dirección y la tabla la pinta el servidor. Comparado con Figma 26 (`78:807`) con `get_design_context`. `npm run build` en verde.
 
-  Recorrido del 20-dic-2026: la bandeja con filtros, evaluación de cada solicitud y «Revisar», y su estado tras decidir (`Evidencias/mostrar-renovacion/Coordinadora 30 …`, `Coordinadora 37 Bandeja tras decidir`, `Coordinadora 47 …`). **Sigue abierta:** la verificación pide HU-26.2 E9 con una coordinadora de otro programa, y en los datos locales no hay otro programa ni otra coordinadora.
+  Recorrido del 20-dic-2026: la bandeja con filtros, evaluación de cada solicitud y «Revisar», y su estado tras decidir (`Evidencias/mostrar-renovacion/Coordinadora 30 …`, `Coordinadora 37 Bandeja tras decidir`, `Coordinadora 47 …`). HU-26.2 E9, segunda ronda del 20-dic-2026, con Sofía, coordinadora de «Becas Salud» creada por la API de S1: su bandeja dice «No hay solicitudes de renovación pendientes en tus programas.» y no muestra la solicitud pendiente de María en «Becas Ingeniería»; por dirección directa, esa solicitud muestra «La beca no existe.», y aprobarla por la API responde 403 «Solo el coordinador del programa de esta beca puede gestionarla.» (`Evidencias/mostrar-renovacion/ronda2/Coordinadora Salud 60 Solicitudes sin las de Becas Ingenieria E9 …`, `Coordinadora Salud 61 Solicitud de Maria en Becas Ingenieria E9 …`).
 
-- [ ] 3.4 `app/(app)/renovaciones/[becaId]/[solicitudId]/page.tsx` y `components/renovacion/ResolverRenovacionVista.tsx`:
+- [x] 3.4 `app/(app)/renovaciones/[becaId]/[solicitudId]/page.tsx` y `components/renovacion/ResolverRenovacionVista.tsx`:
   - resumen de la base y detalle de la solicitud;
   - presupuesto de S2, degradado si falla;
   - `CampoArea` de justificación;
@@ -67,9 +67,9 @@
   - E2: Gabriela, con «No cumple» de 2026-2, no se aprueba: «El becario no tiene una evaluación de cumplimiento favorable.» (`Coordinadora 31 …`, `Coordinadora 33 …`); sin justificación, «La justificación es obligatoria y debe tener al menos 3 caracteres.» (`Coordinadora 32 …`);
   - E13: Gabriela rechazada con «El becario concluye su carrera en 2026-2» y la beca sigue *Activa* (`Coordinadora 34 …`);
   - E1: José aprobado con «Cumple condiciones y hay fondos», la solicitud *Aprobada* y la beca *Renovada* (`Coordinadora 35 Solicitud de Jose con evaluacion Cumple`, `Coordinadora 36 Renovacion de Jose aprobada …`, `Becario Jose 53 …`). La siembra lo dejó sin evaluación de cumplimiento y el primer intento dio el mismo mensaje de E2 (`Coordinadora 36a …`); se evaluó su reporte de 2026-2 (promedio 15,20, inscrito) desde «Permanencia» y se aprobó (`Coordinadora 38 …`, `Coordinadora 39 …`).
-  - **Sigue abierta:** E8 (beca revocada con la solicitud pendiente) no se pudo recorrer: no queda ninguna solicitud pendiente de una beca que este recorrido pueda revocar (la de María es de otro agente).
+  - E8, segunda ronda del 20-dic-2026: con la solicitud de María para 2027-1 pendiente (`Evidencias/mostrar-renovacion/ronda2/Coordinadora 80 Solicitud de Maria pendiente con la beca Activa 1440.png`, ya con el ajuste de las cifras), la coordinadora revocó su beca de «Becas Ingeniería» con motivo, incumplimiento grave y código de un solo uso (`Coordinadora 81 …`, `Coordinadora 82 Beca de Maria revocada 1440.png`). Al aprobar la solicitud, S4 responde 409 «La beca ya no está activa; no se puede renovar.» y la vista lo muestra tal cual (`Coordinadora 83 Solicitud pendiente de una beca revocada E8 …`, `Coordinadora 84 Aprobar renovacion de beca revocada E8 1440.png` y `… 360.png`).
 
-- [ ] 3.5 `app/(app)/renovaciones/ventanas/page.tsx` y `components/renovacion/VentanasRenovacionVista.tsx`:
+- [x] 3.5 `app/(app)/renovaciones/ventanas/page.tsx` y `components/renovacion/VentanasRenovacionVista.tsx`:
   - selectores de programa (los asignados) y periodo (S2);
   - consulta de la ventana; si no existe (`404`), formulario con `CampoFecha` y «Guardar ventana»;
   - debajo, las becas sin solicitud con `PanelLateral` y `CampoArea` para «Registrar excepción» (antes `Modal`; toda acción con formulario va en el panel).
@@ -78,10 +78,10 @@
 
   Implementado en `components/renovacion/VentanasRenovacionVista.tsx`. `npm run build` en verde.
 
-  Recorrido del 20-dic-2026 en `Evidencias/mostrar-renovacion/`: E10, ventana ya definida para 2027-1 en vez del formulario (`Coordinadora 40 …`); E2, fechas incoherentes en 2026-2: «La fecha de cierre debe ser posterior a la de apertura.» y no se guarda (`Coordinadora 44 …` a `Coordinadora 46 …`); E12, excepción sin justificación: «Justifica la excepción.» (`Coordinadora 42 …`); E5, excepción de Pedro con su justificación: *Activa* y «Con excepción» (`Coordinadora 41 …`, `Coordinadora 43 …`). **Sigue abierta:**
-  - E1 (guardar una ventana nueva): los únicos periodos de S2 son 2026-2 y 2027-1, y 2027-1 ya tiene ventana. Guardar una ventana para 2026-2, el periodo en curso, haría que al cerrarla las becas activas sin solicitud del programa quedaran *Inactiva*, incluidas las de otros recorridos; no se hizo sin consultarlo.
-  - E6 (sin casos pendientes): Ana y Luis, de otros recorridos, siguen sin solicitud.
-  - E14: no hay coordinadora de otro programa.
+  Recorrido del 20-dic-2026 en `Evidencias/mostrar-renovacion/`: E10, ventana ya definida para 2027-1 en vez del formulario (`Coordinadora 40 …`); E2, fechas incoherentes en 2026-2: «La fecha de cierre debe ser posterior a la de apertura.» y no se guarda (`Coordinadora 44 …` a `Coordinadora 46 …`); E12, excepción sin justificación: «Justifica la excepción.» (`Coordinadora 42 …`); E5, excepción de Pedro con su justificación: *Activa* y «Con excepción» (`Coordinadora 41 …`, `Coordinadora 43 …`). Segunda ronda del 20-dic-2026, con «Becas Salud» y su coordinadora Sofía, en `Evidencias/mostrar-renovacion/ronda2/`:
+  - E1, ventana nueva: Sofía guardó la de 2026-2 (01 al 15 dic 2026, «Cerrada») y la de 2027-1 (05 al 20 ene 2027, «Próxima»); S4 respondió 201 y la vista muestra cada ventana en lugar del formulario (`Coordinadora Salud 64 …` a `Coordinadora Salud 67 …` y `Coordinadora Salud 70 …` a `Coordinadora Salud 73 …`, a 1440, 360 y 24 px). La ventana de «Becas Ingeniería» para 2027-1 sigue igual (abierta del 15 dic 2026 al 15 ene 2027). Ninguna de las dos inactiva becas: la beca de María en «Becas Salud» ya tiene el tramo de 2026-2 y la ventana de 2027-1 aún no cierra.
+  - E6, sin casos pendientes: con la ventana de 2026-2 cerrada, «Becas sin solicitud» muestra «Todas las becas activas del programa solicitaron la renovación.» (`Coordinadora Salud 66 Ventana 2026-2 guardada E1 1440.png`, `Coordinadora Salud 67 …`). Lo que deja la lista vacía es que la única beca activa del programa ya tiene su tramo de 2026-2; S4 la trata como un caso resuelto.
+  - E14: Sofía, por dirección directa, pide la ventana de «Becas Ingeniería»; la vista solo ofrece su programa («Becas Salud») y S4 responde 403 «No tienes permiso para gestionar este programa.» a la ventana y a las becas sin solicitud de «Becas Ingeniería» (`Coordinadora Salud 62 Ventanas pidiendo Becas Ingenieria E14 …`).
 
 - [x] 3.6 Comprobar las unidades: ningún `[Npx]` mayor de 2 en los archivos nuevos. Verificación: `unidades.test.ts` de la base en verde.
 
@@ -102,7 +102,7 @@
 
 ## 6. Recorrido manual
 
-- [ ] 6.1 Con `deploy/docker-compose.yml`, S1, S2, S4 y el frontend en marcha:
+- [x] 6.1 Con `deploy/docker-compose.yml`, S1, S2, S4 y el frontend en marcha:
   - **Como becario:** sin ventana; con ventana próxima, abierta (aviso y solicitud) y cerrada; con beca suspendida.
   - **Como coordinador:**
     - definir la ventana, con fechas incoherentes y con la ventana ya definida;
@@ -114,8 +114,8 @@
 
   Recorrido del 20-dic-2026 con los contenedores `ascenso-*`, S1 a S6 locales y el frontend, a 1440 y 360 px y con letra de 24 px, en `Evidencias/mostrar-renovacion/` (detalle en 3.1 a 3.5):
   - hecho: becario con la ventana abierta (aviso y solicitud) y con beca suspendida; coordinador con fechas incoherentes y con la ventana ya definida, revisar, aprobar y rechazar, y la excepción con y sin justificación;
-  - **sigue abierta** por falta de datos locales: becario sin ventana, con ventana próxima y con ventana cerrada (un solo programa y una sola ventana, abierta); definir una ventana nueva (ver 3.5, E1); coordinadora de otro programa (no existe).
-  - Las capturas de «Resolver renovación» a 1440 px con la solicitud ya decidida (`Coordinadora 34 …`, `Coordinadora 36 Renovacion de Jose aprobada …`) se repitieron después de quitar el `md:pb-12` de las cifras; las del estado pendiente (`Coordinadora 31 …` a `Coordinadora 33 …`, `Coordinadora 35 …`) son anteriores a ese ajuste y muestran 96 px bajo las cifras en lugar de 48.
+  - segunda ronda del 20-dic-2026, en `Evidencias/mostrar-renovacion/ronda2/`: becario sin ventana, con ventana próxima y con ventana cerrada (ver 3.2); definir una ventana nueva (ver 3.5, E1); coordinadora de otro programa con el acceso denegado (ver 3.3 y 3.5, E9 y E14); beca revocada con la solicitud pendiente (ver 3.4, E8).
+  - Las capturas de «Resolver renovación» a 1440 px con la solicitud ya decidida (`Coordinadora 34 …`, `Coordinadora 36 Renovacion de Jose aprobada …`) se repitieron después de quitar el `md:pb-12` de las cifras; las del estado pendiente (`Coordinadora 31 …` a `Coordinadora 33 …`, `Coordinadora 35 …`) son anteriores a ese ajuste y muestran 96 px bajo las cifras en lugar de 48. El estado pendiente con el ajuste está en `ronda2/Coordinadora 80 Solicitud de Maria pendiente con la beca Activa 1440.png`.
 
 ## 7. Verificación
 
@@ -125,7 +125,7 @@
 
 - Archivar este cambio en su propio PR, antes de fusionarlo, después de `preparar-base-frontend-becas`.
 
-## Estado al archivar (20-dic-2026)
+## Estado al archivar (actualizado el 20-dic-2026, segunda ronda)
 
-- Archivado a pedido de Sebas, en el mismo PR. El recorrido manual se hizo el 20-dic-2026 y sus capturas están en `Evidencias/mostrar-renovacion/`.
-- Quedan abiertas 3.2, 3.3, 3.4, 3.5 y 6.1 porque piden escenarios que los datos locales no permiten: otro programa y su coordinadora, ventanas sin definir, próximas o cerradas, una beca revocada con la solicitud pendiente y un programa sin becas pendientes de solicitud. Cada tarea dice qué falta. Ninguna se marcó sin su verificación.
+- Archivado a pedido de Sebas, en el mismo PR. Los recorridos se hicieron el 20-dic-2026; las capturas están en `Evidencias/mostrar-renovacion/` y las de la segunda ronda, con el programa «Becas Salud» y su coordinadora, en `Evidencias/mostrar-renovacion/ronda2/`.
+- Todas las tareas quedaron verificadas.
