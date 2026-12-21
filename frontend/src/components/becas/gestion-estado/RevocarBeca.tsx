@@ -1,12 +1,12 @@
 "use client";
 
-import { useReducer, useRef, type FormEvent } from "react";
+import { useId, useReducer, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/CampoArea";
 import { ConfirmacionConCodigo, type DatoResumen } from "@/components/ui/ConfirmacionConCodigo";
-import { Modal } from "@/components/ui/Modal";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { llamarApiBff } from "@/lib/bff/client";
 import type { OperacionConfirmada, RevocacionRequest } from "@/lib/contratos/s4-gestion-estado";
 import { mensajeDe, problemaDeError } from "@/lib/gestion-estado-beca/errores";
@@ -25,9 +25,14 @@ export interface DatosBecaRevocacion {
   estado: string;
 }
 
+/** Antetítulos de los dos pasos del panel (Figma 20 muestra «Paso 2 de 2 · Código»). */
+export const PASO_MOTIVO = "Paso 1 de 2 · Motivo";
+export const PASO_CODIGO = "Paso 2 de 2 · Código";
+
 /**
- * Revocación (HU-22.1, design D5): primero el motivo y el incumplimiento grave, que S4 valida sin enviar código; con
- * el visto bueno, el panel «Confirmar con código» (Figma 10) con la operación `REVOCAR_BECA` y el botón de peligro.
+ * Revocación en dos pasos (HU-22.1, design D5; Figma 20), los dos en panel lateral: primero el motivo y el
+ * incumplimiento grave, que S4 valida sin enviar código; con el visto bueno, «Confirmar con código» con la operación
+ * `REVOCAR_BECA`, la advertencia de revocación definitiva repetida junto al código y el botón de peligro.
  * El `operationId` se estrena con cada código y se reutiliza si se reintenta el mismo (R42).
  */
 export function RevocarBeca({
@@ -42,6 +47,7 @@ export function RevocarBeca({
   onCerrar: () => void;
 }) {
   const router = useRouter();
+  const formId = useId();
   const [estado, despachar] = useReducer(reducirRevocacion, ESTADO_INICIAL_REVOCACION);
   const operacion = useRef<{ challengeId: string; operationId: string } | null>(null);
   const ruta = `/api/v1/becas/${encodeURIComponent(becaId)}`;
@@ -117,8 +123,30 @@ export function RevocarBeca({
 
   return (
     <>
-      <Modal abierto={abierto && !panelCodigoAbierto(estado)} onCerrar={cerrar} titulo="Revocar beca">
-        <form onSubmit={continuar} className="flex flex-col gap-5" noValidate>
+      <PanelLateral
+        abierto={abierto && !panelCodigoAbierto(estado)}
+        onCerrar={cerrar}
+        titulo="Revocar beca"
+        antetitulo={PASO_MOTIVO}
+        bloquearCierre={estado.fase === "validando"}
+        pie={
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <Boton variante="secundario" anchoCompleto onClick={cerrar} disabled={estado.fase === "validando"}>
+              {editable || estado.fase === "validando" ? "Cancelar" : "Cerrar"}
+            </Boton>
+            <Boton
+              type="submit"
+              form={formId}
+              anchoCompleto
+              disabled={!editable && estado.fase !== "validando"}
+              cargando={estado.fase === "validando"}
+            >
+              Continuar
+            </Boton>
+          </div>
+        }
+      >
+        <form id={formId} onSubmit={continuar} className="flex flex-col gap-5" noValidate>
           <CampoArea
             etiqueta="Motivo de la revocación"
             value={estado.motivo}
@@ -139,22 +167,15 @@ export function RevocarBeca({
 
           <Aviso tono="alerta">{ADVERTENCIA_DEFINITIVA}</Aviso>
           {estado.error ? <Aviso tono="peligro">{estado.error}</Aviso> : null}
-
-          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={cerrar} disabled={estado.fase === "validando"}>
-              {editable || estado.fase === "validando" ? "Cancelar" : "Cerrar"}
-            </Boton>
-            <Boton type="submit" disabled={!editable && estado.fase !== "validando"} cargando={estado.fase === "validando"}>
-              Continuar
-            </Boton>
-          </div>
         </form>
-      </Modal>
+      </PanelLateral>
 
       <ConfirmacionConCodigo
         abierto={abierto && panelCodigoAbierto(estado)}
         onCerrar={cerrar}
         titulo="Revocar beca"
+        paso={PASO_CODIGO}
+        advertencia={ADVERTENCIA_DEFINITIVA}
         resumen={resumen}
         operacion="REVOCAR_BECA"
         recursoId={becaId}

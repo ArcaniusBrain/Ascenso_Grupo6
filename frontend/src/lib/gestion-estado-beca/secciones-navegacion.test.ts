@@ -12,7 +12,7 @@ function propiasVisibles(roles: string[]): string[] {
 }
 
 describe("secciones de «Mi beca» de mostrar-gestion-estado-beca (design D2)", () => {
-  it("el coordinador ve «Estado de la beca» y el becario «Tu suspensión», ambas en «Mi beca»", () => {
+  it("el coordinador ve «Estado de la beca» y el becario el aviso de suspensión, ambas en «Mi beca»", () => {
     expect(propiasVisibles(["COORDINADOR"])).toEqual(["gestion-estado"]);
     expect(propiasVisibles(["BECARIO"])).toEqual(["suspension-becario"]);
     expect(SECCIONES_BECA.filter((e) => PROPIAS.includes(e.id)).every((e) => e.pestana === "mi-beca")).toBe(true);
@@ -23,11 +23,23 @@ describe("secciones de «Mi beca» de mostrar-gestion-estado-beca (design D2)", 
     expect(propiasVisibles(["FINANZAS"])).toEqual([]);
   });
 
-  it("la suspensión del becario va antes de los datos de la beca y la gestión después", () => {
-    const becario = entradasVisibles(SECCIONES_BECA, ["BECARIO"]).map((e) => e.id);
-    expect(becario.indexOf("suspension-becario")).toBeLessThan(becario.indexOf("resumen"));
-    const coordinador = entradasVisibles(SECCIONES_BECA, ["COORDINADOR"]).map((e) => e.id);
-    expect(coordinador.indexOf("gestion-estado")).toBeGreaterThan(coordinador.indexOf("resumen"));
+  it("Figma 21: la suspensión del becario va en el hueco `aviso` (bajo la franja) y no pinta contenido", async () => {
+    const entrada = SECCIONES_BECA.find((e) => e.id === "suspension-becario");
+    expect(entrada?.aviso).toBeTypeOf("function");
+    expect(entrada?.componente({} as never)).toBeNull();
+  });
+
+  it("Figma 21: sin suspensión el aviso es `null` de verdad, para no tapar el aviso de otro bloque", async () => {
+    const entrada = SECCIONES_BECA.find((e) => e.id === "suspension-becario");
+    const ctx = { beca: { estado: "Activa", becaId: "b1" } } as never;
+    expect(await entrada?.aviso?.(ctx)).toBeNull();
+  });
+
+  it("Figma 19: «Estado de la beca» va en la columna principal y «Datos de la beca» en la lateral", () => {
+    const gestion = SECCIONES_BECA.find((e) => e.id === "gestion-estado");
+    const resumen = SECCIONES_BECA.find((e) => e.id === "resumen");
+    expect(gestion?.columna ?? "principal").toBe("principal");
+    expect(resumen?.columna).toBe("lateral");
   });
 });
 

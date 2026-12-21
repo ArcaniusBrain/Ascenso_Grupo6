@@ -1,21 +1,22 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/CampoArea";
-import { Modal } from "@/components/ui/Modal";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { llamarApiBff } from "@/lib/bff/client";
 import type { OperacionConfirmada } from "@/lib/contratos/s4-gestion-estado";
 import { mensajeDe, problemaDeError } from "@/lib/gestion-estado-beca/errores";
 
 /**
- * Ventana «Reanudar beca» (HU-21.2): la justificación. Si otro coordinador ya la reanudó, S4 responde 409 con su
+ * Panel lateral «Reanudar beca» (HU-21.2; toda acción con formulario va en `PanelLateral`): la justificación. Si otro coordinador ya la reanudó, S4 responde 409 con su
  * mensaje, que se muestra tal cual mientras se recargan las acciones (HU-21.2 E6).
  */
 export function ReanudarBeca({ becaId, abierto, onCerrar }: { becaId: string; abierto: boolean; onCerrar: () => void }) {
   const router = useRouter();
+  const formId = useId();
   const [justificacion, setJustificacion] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,8 +54,24 @@ export function ReanudarBeca({ becaId, abierto, onCerrar }: { becaId: string; ab
   }
 
   return (
-    <Modal abierto={abierto} onCerrar={cerrar} titulo="Reanudar beca" descripcion="La beca vuelve a estar activa.">
-      <form onSubmit={confirmar} className="flex flex-col gap-5" noValidate>
+    <PanelLateral
+      abierto={abierto}
+      onCerrar={cerrar}
+      titulo="Reanudar beca"
+      bloquearCierre={enviando}
+      pie={
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <Boton variante="secundario" anchoCompleto onClick={cerrar} disabled={enviando}>
+            Cancelar
+          </Boton>
+          <Boton type="submit" form={formId} anchoCompleto cargando={enviando}>
+            Confirmar reanudación
+          </Boton>
+        </div>
+      }
+    >
+      <form id={formId} onSubmit={confirmar} className="flex flex-col gap-5" noValidate>
+        <p className="text-cuerpo text-[var(--color-text-secondary)]">La beca vuelve a estar activa.</p>
         <CampoArea
           etiqueta="Justificación"
           value={justificacion}
@@ -66,16 +83,7 @@ export function ReanudarBeca({ becaId, abierto, onCerrar }: { becaId: string; ab
         />
 
         {error ? <Aviso tono="peligro">{error}</Aviso> : null}
-
-        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-          <Boton variante="secundario" onClick={cerrar} disabled={enviando}>
-            Cancelar
-          </Boton>
-          <Boton type="submit" cargando={enviando}>
-            Confirmar reanudación
-          </Boton>
-        </div>
       </form>
-    </Modal>
+    </PanelLateral>
   );
 }

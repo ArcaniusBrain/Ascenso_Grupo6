@@ -13,11 +13,14 @@ import { estadoBandeja } from "@/lib/gestion-estado-beca/bandeja";
 
 export const metadata: Metadata = { title: "Suspensiones" };
 
+/** Cifra de la franja con el estilo «Dato/Héroe» de Figma 18 (72 px = 4,5 rem), como las de Figma 07. */
 function Cifra({ etiqueta, valor }: { etiqueta: string; valor: number }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-etiqueta font-medium text-[var(--color-text-on-brand-muted)]">{etiqueta}</span>
-      <span className="font-display text-display font-bold leading-[3rem] tracking-[-0.02em] text-white">{valor}</span>
+      <span className="text-etiqueta font-medium leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">{etiqueta}</span>
+      <span className="font-display text-[4.5rem] font-bold leading-[4.5rem] tracking-[-0.03em] text-[var(--color-text-on-brand)]">
+        {valor}
+      </span>
     </div>
   );
 }
@@ -49,7 +52,7 @@ export default async function SuspensionesPage() {
       subtitulo="Becas suspendidas de tus programas. Abre cada una para reanudarla o revocarla."
       cifras={
         bandeja.error ? undefined : (
-          <div className="flex flex-wrap items-end gap-12">
+          <div className="flex flex-wrap items-start gap-12 md:pb-12">
             <Cifra etiqueta="Revisiones pendientes" valor={bandeja.pendientes} />
             <Cifra etiqueta="Becas suspendidas" valor={bandeja.filas.length} />
           </div>

@@ -18,7 +18,6 @@ import {
   TEXTO_INDEFINIDA_COORDINADOR,
   armarSolicitudSuspension,
   debeMostrarSuspensionBecario,
-  formatearFechaRevision,
   textoRevision,
 } from "@/lib/gestion-estado-beca/suspension";
 
@@ -112,19 +111,14 @@ describe("suspensión (HU-21.1, design D4)", () => {
     });
   });
 
-  it("formatea la fecha de revisión sin depender de la zona horaria del proceso", () => {
-    expect(formatearFechaRevision("2026-11-15")).toBe("15/11/2026");
-    expect(formatearFechaRevision("otra")).toBe("otra");
-
-    // Con una zona al oeste de UTC, `new Date("2026-11-15")` daría el día 14; partir el texto no se corre.
+  it("formatea la fecha de revisión con el formato único y sin depender de la zona horaria del proceso", () => {
+    // Con una zona al oeste de UTC, `new Date("2026-11-15")` daría el día 14; `formatearFechaCorta` no se corre.
     const anterior = process.env.TZ;
     try {
       for (const zona of ["America/Caracas", "Pacific/Honolulu", "Asia/Tokyo"]) {
         process.env.TZ = zona;
-        expect(formatearFechaRevision("2026-11-15")).toBe("15/11/2026");
+        expect(textoRevision({ fechaRevision: "2026-11-15", indefinida: false })).toBe("15 nov 2026");
       }
-      process.env.TZ = "America/Caracas";
-      expect(new Date("2026-11-15").getDate()).toBe(14);
     } finally {
       process.env.TZ = anterior;
     }
@@ -133,7 +127,7 @@ describe("suspensión (HU-21.1, design D4)", () => {
   it("HU-21.1 E5: la indefinida se dice con su frase según quién la lee", () => {
     expect(textoRevision({ fechaRevision: null, indefinida: true })).toBe(TEXTO_INDEFINIDA_BECARIO);
     expect(textoRevision({ fechaRevision: null, indefinida: true }, "coordinador")).toBe(TEXTO_INDEFINIDA_COORDINADOR);
-    expect(textoRevision({ fechaRevision: "2026-11-15", indefinida: false })).toBe("15/11/2026");
+    expect(textoRevision({ fechaRevision: "2026-11-15", indefinida: false })).toBe("15 nov 2026");
   });
 
   it("«Tu suspensión» no se pinta con una pausa ni con la beca Activa", () => {

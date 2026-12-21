@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/CampoArea";
 import { CampoFecha } from "@/components/ui/CampoFecha";
-import { Modal } from "@/components/ui/Modal";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { llamarApiBff } from "@/lib/bff/client";
 import type { OperacionConfirmada } from "@/lib/contratos/s4-gestion-estado";
 import { mensajeDe, problemaDeError } from "@/lib/gestion-estado-beca/errores";
@@ -17,11 +17,12 @@ import {
 } from "@/lib/gestion-estado-beca/suspension";
 
 /**
- * Ventana «Suspender beca» (HU-21.1, design D3): motivo, lo que el becario debe resolver y fecha de revisión o
- * indefinida. Envía tal cual lo escrito; S4 valida y su mensaje se muestra sin cerrar la ventana.
+ * Panel lateral «Suspender beca» (HU-21.1, design D3; toda acción con formulario va en `PanelLateral`): motivo, lo que el becario debe resolver y fecha de revisión o
+ * indefinida. Envía tal cual lo escrito; S4 valida y su mensaje se muestra sin cerrar el panel.
  */
 export function SuspenderBeca({ becaId, abierto, onCerrar }: { becaId: string; abierto: boolean; onCerrar: () => void }) {
   const router = useRouter();
+  const formId = useId();
   const [formulario, setFormulario] = useState<FormularioSuspension>(FORMULARIO_SUSPENSION_VACIO);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,8 +65,24 @@ export function SuspenderBeca({ becaId, abierto, onCerrar }: { becaId: string; a
   }
 
   return (
-    <Modal abierto={abierto} onCerrar={cerrar} titulo="Suspender beca" descripcion="El becario verá el motivo y lo que debe resolver.">
-      <form onSubmit={confirmar} className="flex flex-col gap-5" noValidate>
+    <PanelLateral
+      abierto={abierto}
+      onCerrar={cerrar}
+      titulo="Suspender beca"
+      bloquearCierre={enviando}
+      pie={
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <Boton variante="secundario" anchoCompleto onClick={cerrar} disabled={enviando}>
+            Cancelar
+          </Boton>
+          <Boton type="submit" form={formId} anchoCompleto cargando={enviando}>
+            Confirmar suspensión
+          </Boton>
+        </div>
+      }
+    >
+      <form id={formId} onSubmit={confirmar} className="flex flex-col gap-5" noValidate>
+        <p className="text-cuerpo text-[var(--color-text-secondary)]">El becario verá el motivo y lo que debe resolver.</p>
         <CampoArea
           etiqueta="Motivo de la suspensión"
           value={formulario.motivo}
@@ -95,16 +112,7 @@ export function SuspenderBeca({ becaId, abierto, onCerrar }: { becaId: string; a
         </label>
 
         {error ? <Aviso tono="peligro">{error}</Aviso> : null}
-
-        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-          <Boton variante="secundario" onClick={cerrar} disabled={enviando}>
-            Cancelar
-          </Boton>
-          <Boton type="submit" cargando={enviando}>
-            Confirmar suspensión
-          </Boton>
-        </div>
       </form>
-    </Modal>
+    </PanelLateral>
   );
 }

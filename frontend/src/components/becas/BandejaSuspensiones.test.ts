@@ -25,7 +25,7 @@ describe("bandeja de suspensiones (HU-21.3)", () => {
     const html = renderToStaticMarkup(createElement(BandejaSuspensiones, { filas: [pedro] }));
     expect(html).toContain("Pedro Pérez");
     expect(html).toContain("Constancia de matrícula pendiente");
-    expect(html).toContain("15/11/2026");
+    expect(html).toContain("15 nov 2026");
     expect(html).toContain("Revisión pendiente");
     expect(html).toContain('href="/becas/beca-pedro"');
   });
