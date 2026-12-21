@@ -56,6 +56,7 @@ export async function DetalleBeca({
       subtitulo={fraseResumen(beca, esTitular, periodoActual)}
       acciones={accionesFranja.length > 0 ? <>{accionesFranja}</> : undefined}
       cifras={contenidoFranja.length > 0 ? <>{contenidoFranja}</> : undefined}
+      cifrasAlBorde
       aviso={primerAviso(avisos)}
       navegacion={esTitular ? navegacionTitular(beca.becaId, SECCIONES_BECA, usuario.roles, activa) : undefined}
     >
