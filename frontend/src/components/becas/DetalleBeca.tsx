@@ -1,20 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { FranjaEstado, type TonoFranja } from "@/components/layout/FranjaEstado";
+import { FranjaEstado } from "@/components/layout/FranjaEstado";
 import { Estado } from "@/components/ui/Estado";
 import { entradasVisibles, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
-import { etiquetaEstadoBeca, fraseResumen, tonoEstadoBeca } from "@/lib/becas/presentacion";
+import { etiquetaEstadoBeca, fraseResumen, tonoEstadoBeca, tonoFranjaBeca } from "@/lib/becas/presentacion";
 import { SECCIONES_BECA, type ContextoSeccion } from "@/lib/becas/secciones";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
-
-function tonoFranja(estado: string): TonoFranja {
-  const e = estado.trim().toUpperCase();
-  if (e === "ACTIVA" || e === "RENOVADA" || e === "CONCLUIDA") {
-    return "logrado";
-  }
-  return e === "OTORGADA" ? "proceso" : "inicio";
-}
 
 /**
  * «Mi beca» (Figma 09, nodo 26:642): franja con el estado y las acciones secundarias, un solo aviso con la acción
@@ -53,7 +45,7 @@ export async function DetalleBeca({
 
   return (
     <FranjaEstado
-      tono={tonoFranja(beca.estado)}
+      tono={tonoFranjaBeca(beca.estado)}
       usuario={usuario}
       periodoActual={periodoActual}
       titulo={esTitular ? "Mi beca" : (beca.nombreTitular ?? "Beca")}

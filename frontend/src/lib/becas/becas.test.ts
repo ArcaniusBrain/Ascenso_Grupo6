@@ -6,6 +6,7 @@ import {
   fraseResumen,
   textoPeriodo,
   tonoEstadoBeca,
+  tonoFranjaBeca,
   unaFilaPorBeca,
 } from "@/lib/becas/presentacion";
 import { entradasVisibles, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
@@ -123,5 +124,13 @@ describe("periodos de la beca", () => {
       { becaId: "b2", periodo: "2025-2" },
     ]);
     expect(unaFilaPorBeca(filas, null).map((f) => f.periodo)).toEqual(["2027-1", "2025-2"]);
+  });
+});
+
+describe("color de la franja de una beca", () => {
+  it("verde si está lograda, turquesa si se otorga y azul si está suspendida", () => {
+    expect(tonoFranjaBeca("Activa")).toBe("logrado");
+    expect(tonoFranjaBeca("Otorgada")).toBe("proceso");
+    expect(tonoFranjaBeca("Suspendida")).toBe("inicio");
   });
 });

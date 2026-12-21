@@ -1,5 +1,6 @@
 import { formatearMoneda } from "@/lib/formato";
 import type { TonoEstado } from "@/components/ui/Estado";
+import type { TonoFranja } from "@/components/layout/FranjaEstado";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 
 /** Tono del estado de la beca: el color sube con el avance y ámbar o rojo solo para avisos (Figma, Fundamentos). */
@@ -18,6 +19,19 @@ export function tonoEstadoBeca(estado: string): TonoEstado {
     default:
       return "neutro";
   }
+}
+
+/**
+ * Color de la franja de una beca (Figma 09, 19 y 21): verde cuando está lograda, turquesa mientras se otorga y azul en
+ * los demás casos (suspendida, revocada…), porque el ámbar no tiene un tono oscuro legible con texto blanco. Lo usan
+ * «Mi beca» y todas las páginas que cuelgan de una beca (línea de tiempo, detalle de evento…).
+ */
+export function tonoFranjaBeca(estado: string): TonoFranja {
+  const e = estado.trim().toUpperCase();
+  if (e === "ACTIVA" || e === "RENOVADA" || e === "CONCLUIDA") {
+    return "logrado";
+  }
+  return e === "OTORGADA" ? "proceso" : "inicio";
 }
 
 /** «Activa», «Suspendida»: el estado como lo escribe la HU, con mayúscula inicial. */
