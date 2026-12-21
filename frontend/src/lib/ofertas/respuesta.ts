@@ -1,7 +1,7 @@
 import type { TonoFranja } from "@/components/layout/FranjaEstado";
 import { ErrorApiAscenso } from "@/lib/bff/client";
 import type { DetalleOfertaDto, OfertaAceptadaRespuesta } from "@/lib/contratos/s4-ofertas";
-import { fechaNumerica } from "@/lib/ofertas/situacion";
+import { formatearFechaCorta } from "@/lib/formato";
 
 /**
  * Detalle de la oferta y respuesta del titular (HU-15.1 Escenarios 5 y 6, HU-16.1, HU-16.2; design «Postulante o
@@ -92,13 +92,13 @@ export function resumenFranjaOferta(detalle: Pick<DetalleOfertaDto, "estado" | "
   if (detalle.estado.toUpperCase() !== "PENDIENTE") {
     return null;
   }
-  const fecha = fechaNumerica(detalle.fechaLimite);
+  const fecha = formatearFechaCorta(detalle.fechaLimite);
   return esTitular ? `Responde antes del ${fecha}, 23:59` : `Pendiente de respuesta hasta el ${fecha}, 23:59`;
 }
 
 /** Texto de interfaz del panel «Qué sigue» según el estado visible. */
 export function textoQueSigue(detalle: Pick<DetalleOfertaDto, "estado" | "fechaLimite" | "mensajeEstado" | "exigeCompromiso">, esTitular: boolean): string {
-  const fecha = fechaNumerica(detalle.fechaLimite);
+  const fecha = formatearFechaCorta(detalle.fechaLimite);
   switch (detalle.estado.toUpperCase()) {
     case "PENDIENTE":
       return esTitular

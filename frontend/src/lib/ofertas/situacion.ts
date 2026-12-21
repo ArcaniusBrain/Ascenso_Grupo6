@@ -1,18 +1,11 @@
 import type { TonoEstado } from "@/components/ui/Estado";
+import { formatearFechaCorta } from "@/lib/formato";
 import type { PostulacionCandidataDto } from "@/lib/contratos/s4-ofertas";
 
 /**
  * Situación visible de las ofertas (mostrar-ofertas-compromiso-historial, design «Coordinador — bandeja» y «Mis
  * ofertas»). El estado y si se puede generar una oferta los decide S4; aquí solo se presentan.
  */
-
-const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})/;
-
-/** «15/10/2026», como en los literales de S4 (design D8). Una fecha sin hora no pasa por la zona del dispositivo. */
-export function fechaNumerica(iso: string): string {
-  const m = SOLO_FECHA.exec(iso);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
-}
 
 export interface Situacion {
   texto: string;
@@ -23,7 +16,7 @@ export interface Situacion {
 export function situacionOferta(estado: string, fechaLimite: string): Situacion {
   switch (estado.trim().toUpperCase()) {
     case "PENDIENTE":
-      return { texto: `Pendiente hasta ${fechaNumerica(fechaLimite)}`, tono: "acento" };
+      return { texto: `Pendiente hasta ${formatearFechaCorta(fechaLimite)}`, tono: "acento" };
     case "ACEPTADA":
       return { texto: "Aceptada", tono: "exito" };
     case "RECHAZADA":

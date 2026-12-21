@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoFecha } from "@/components/ui/CampoFecha";
-import { Modal } from "@/components/ui/Modal";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { FilaDato } from "@/components/ui/SeccionPanel";
 import { llamarApiBff } from "@/lib/bff/client";
 import { formatearMoneda } from "@/lib/formato";
@@ -23,11 +23,11 @@ import type { ProgramaDetalleDto } from "@/lib/contratos/s2";
 import type { OfertaEmitidaRespuesta, PostulacionCandidataDto } from "@/lib/contratos/s4-ofertas";
 
 /**
- * «Generar oferta» (HU-15.1 flujo pasos 2 y 3, Escenarios 1 a 4, 11 y 12): revisión previa del monto fijo por periodo,
- * la duración, las condiciones y la fecha límite; sin código de un solo uso. Un error del sistema deja el modal
- * abierto con los datos y el mismo `operationId` para reintentar.
+ * «Generar oferta» (HU-15.1 flujo pasos 2 y 3, Escenarios 1 a 4, 11 y 12; Figma 12, nodo 78:812): panel lateral con la
+ * revisión previa del monto fijo por periodo, la duración, las condiciones y la fecha límite; sin código de un solo uso.
+ * Un error del sistema deja el panel abierto con los datos y el mismo `operationId` para reintentar.
  */
-export function ModalGenerarOferta({
+export function PanelGenerarOferta({
   candidata,
   programa,
   errorPrograma,
@@ -39,6 +39,7 @@ export function ModalGenerarOferta({
   onCerrar: () => void;
 }) {
   const router = useRouter();
+  const formularioId = useId();
   const operationId = useRef<string | null>(null);
   const [fecha, setFecha] = useState("");
   const [errorFecha, setErrorFecha] = useState<string | null>(null);
@@ -75,13 +76,29 @@ export function ModalGenerarOferta({
   const condiciones = programa?.condiciones ?? null;
 
   return (
-    <Modal
+    <PanelLateral
       abierto={candidata !== null}
       onCerrar={onCerrar}
       titulo="Generar oferta"
-      descripcion={candidata ? `${nombreCandidata(candidata)} · periodo ${candidata.codigoPeriodo}` : undefined}
+      bloquearCierre={enviando}
+      pie={
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <Boton variante="secundario" anchoCompleto onClick={onCerrar} disabled={enviando}>
+            Cancelar
+          </Boton>
+          <Boton type="submit" form={formularioId} anchoCompleto cargando={enviando}>
+            Generar oferta
+          </Boton>
+        </div>
+      }
     >
-      <form className="flex flex-col gap-5" onSubmit={generar} noValidate>
+      {candidata ? (
+        // Bajo el título, como en Figma 12 (8 px entre título y detalle; el panel separa sus bloques 32 px).
+        <p className="-mt-6 text-cuerpo text-[var(--color-text-secondary)]">
+          {`${nombreCandidata(candidata)} · periodo ${candidata.codigoPeriodo}`}
+        </p>
+      ) : null}
+      <form id={formularioId} className="flex flex-col gap-8" onSubmit={generar} noValidate>
         {errorPrograma ? <Aviso tono="peligro">{errorPrograma}</Aviso> : null}
         {programa ? (
           <div className="flex flex-col">
@@ -129,16 +146,7 @@ export function ModalGenerarOferta({
         />
 
         {error ? <Aviso tono="peligro">{error}</Aviso> : null}
-
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Boton variante="secundario" onClick={onCerrar} disabled={enviando}>
-            Cancelar
-          </Boton>
-          <Boton type="submit" cargando={enviando}>
-            Generar oferta
-          </Boton>
-        </div>
       </form>
-    </Modal>
+    </PanelLateral>
   );
 }

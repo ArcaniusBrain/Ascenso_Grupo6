@@ -18,6 +18,12 @@ export interface CriterioHistorial {
   valor: string;
 }
 
+/**
+ * Ruta de la página (design D9): propia y no bajo `/becas`, para que la barra marque solo «Historial» (`esSeccionActiva`
+ * compara prefijos) y para no convivir con `/becas/[id]`.
+ */
+export const RUTA_HISTORIAL = "/historial-becas";
+
 const ROLES_HISTORIAL = ["COORDINADOR", "DIRECCION"];
 
 /** Solo coordinación y Dirección usan la búsqueda (HU-18.1 Escenarios 8, 9 y 12). */
@@ -51,7 +57,7 @@ export function consultaCriterio(criterio: CriterioHistorial): string {
 
 /** «Quitar filtro» (HU-18.1 flujo paso 7): vuelve a la búsqueda por cédula, sin resultados. */
 export function quitarFiltro(): { modo: ModoBusqueda; valor: string; ruta: string } {
-  return { modo: "cedula", valor: "", ruta: "/becas/historial" };
+  return { modo: "cedula", valor: "", ruta: RUTA_HISTORIAL };
 }
 
 /** Columnas por modo: por cédula, los datos de cada beca; por programa o periodo, también la persona. */

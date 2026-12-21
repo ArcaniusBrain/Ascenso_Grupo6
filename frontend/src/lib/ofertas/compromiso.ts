@@ -1,22 +1,11 @@
 import type { TonoEstado } from "@/components/ui/Estado";
+import { formatearFechaCorta } from "@/lib/formato";
 import type { EstadoCompromisoBecaDto } from "@/lib/contratos/s4-ofertas";
 
 /**
  * Compromiso de la beca (HU-17.2; design «Becario titular y coordinador — sección Compromiso»). Si se ofrece firmar lo
  * decide S4 (`puedeFirmar`: titular de una beca Otorgada con el compromiso pendiente).
  */
-
-const DESFASE_NEGOCIO_MS = -4 * 60 * 60 * 1000;
-
-/** «20/10/2026» de una fecha con hora, en la zona de negocio (UTC-4, R20). */
-export function fechaEnNegocio(isoConHora: string): string {
-  const fecha = new Date(isoConHora);
-  if (Number.isNaN(fecha.getTime())) {
-    return isoConHora;
-  }
-  const [a, m, d] = new Date(fecha.getTime() + DESFASE_NEGOCIO_MS).toISOString().slice(0, 10).split("-");
-  return `${d}/${m}/${a}`;
-}
 
 export interface VistaCompromiso {
   estado: { texto: string; tono: TonoEstado };
@@ -43,7 +32,7 @@ export function vistaCompromiso(dto: EstadoCompromisoBecaDto, esTitular: boolean
   if (dto.firmado || dto.estadoCompromiso === "Firmado") {
     return {
       estado: {
-        texto: dto.firmadoEnUtc ? `Firmado el ${fechaEnNegocio(dto.firmadoEnUtc)}` : "Firmado",
+        texto: dto.firmadoEnUtc ? `Firmado el ${formatearFechaCorta(dto.firmadoEnUtc)}` : "Firmado",
         tono: "exito",
       },
       texto: null,

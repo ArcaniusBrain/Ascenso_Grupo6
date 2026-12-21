@@ -52,7 +52,7 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
   {
     id: "historial-becas",
     etiqueta: "Historial",
-    href: "/becas/historial",
+    href: "/historial-becas",
     rolesPermitidos: ["COORDINADOR", "DIRECCION"],
     descripcion: "Historial de becas por cédula, programa o periodo.",
     rf: "RF-18",

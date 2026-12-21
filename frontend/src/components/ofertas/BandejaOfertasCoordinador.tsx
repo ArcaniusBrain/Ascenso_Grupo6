@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
 import { SelectorPrograma } from "@/components/becas/SelectorPrograma";
-import { ModalGenerarOferta } from "@/components/ofertas/ModalGenerarOferta";
+import { EnlaceBoton } from "@/components/ofertas/EnlaceBoton";
+import { PanelGenerarOferta } from "@/components/ofertas/PanelGenerarOferta";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { Estado } from "@/components/ui/Estado";
@@ -21,7 +21,7 @@ const AVISO_DEPENDENCIA_S3 =
 
 function Cifra({ etiqueta, valor, detalle }: { etiqueta: string; valor: number; detalle: string }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1 sm:w-60">
       <span className="text-etiqueta font-medium text-[var(--color-text-on-brand-muted)]">{etiqueta}</span>
       <span className="font-display text-[2.25rem] font-bold leading-[2.625rem] tracking-[-0.02em] text-white xl:text-display xl:leading-[3rem]">
         {valor}
@@ -32,9 +32,9 @@ function Cifra({ etiqueta, valor, detalle }: { etiqueta: string; valor: number; 
 }
 
 /**
- * Bandeja «Ofertas» del coordinador (HU-15.1 flujo pasos 1 a 3, HU-15.2; molde Figma 07, nodo 16:268): las
- * postulaciones seleccionadas del programa con la situación de su oferta y «Generar oferta» por fila. El único botón
- * primario de la vista es el de confirmar dentro del modal.
+ * Bandeja «Ofertas» del coordinador (HU-15.1 flujo pasos 1 a 3, HU-15.2; Figma 12, nodo 78:812): las postulaciones
+ * seleccionadas del programa con la situación de su oferta y «Generar oferta» por fila. El único botón primario de la
+ * vista es el de confirmar dentro del panel lateral.
  */
 export function BandejaOfertasCoordinador({
   usuario,
@@ -107,7 +107,7 @@ export function BandejaOfertasCoordinador({
                 {
                   id: "situacion",
                   encabezado: "Situación",
-                  anchoRem: 14,
+                  anchoRem: 16.5,
                   celda: (c) => {
                     const s = situacionCandidata(c);
                     return <Estado texto={s.texto} tono={s.tono} />;
@@ -118,19 +118,14 @@ export function BandejaOfertasCoordinador({
                 const accion = accionCandidata(c);
                 if (accion?.tipo === "generar") {
                   return (
-                    <Boton variante="secundario" className="h-10" onClick={() => setSeleccionada(c)}>
+                    <Boton variante="secundario" onClick={() => setSeleccionada(c)}>
                       Generar oferta
                     </Boton>
                   );
                 }
                 if (accion?.tipo === "ver") {
                   return (
-                    <Link
-                      href={`/ofertas/${accion.ofertaId}`}
-                      className="ascenso-focus text-etiqueta font-semibold text-[var(--color-text-brand)] hover:underline"
-                    >
-                      Ver oferta
-                    </Link>
+                    <EnlaceBoton href={`/ofertas/${accion.ofertaId}`}>Ver oferta</EnlaceBoton>
                   );
                 }
                 return null;
@@ -140,7 +135,7 @@ export function BandejaOfertasCoordinador({
         ) : null}
       </div>
 
-      <ModalGenerarOferta
+      <PanelGenerarOferta
         key={seleccionada?.postulacionId ?? "ninguna"}
         candidata={seleccionada}
         programa={programa}

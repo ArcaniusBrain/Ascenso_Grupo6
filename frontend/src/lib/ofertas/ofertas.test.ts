@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ErrorApiAscenso } from "@/lib/bff/client";
 import type { DetalleOfertaDto, EstadoCompromisoBecaDto, PostulacionCandidataDto } from "@/lib/contratos/s4-ofertas";
-import { AVISO_FIRMA_PENDIENTE, fechaEnNegocio, vistaCompromiso } from "@/lib/ofertas/compromiso";
+import { AVISO_FIRMA_PENDIENTE, vistaCompromiso } from "@/lib/ofertas/compromiso";
 import {
   FECHA_LIMITE_OBLIGATORIA,
   FECHA_LIMITE_VENCIDA,
@@ -25,7 +25,6 @@ import {
 import {
   accionCandidata,
   cifrasBandeja,
-  fechaNumerica,
   nombreCandidata,
   situacionCandidata,
   situacionOferta,
@@ -91,7 +90,7 @@ describe("El coordinador elige a quién ofertar entre las postulaciones seleccio
       oferta: { ofertaId: "o1", estado: "Pendiente", fechaLimite: "2026-10-15" },
       puedeGenerarOferta: false,
     });
-    expect(situacionCandidata(c).texto).toBe("Pendiente hasta 15/10/2026");
+    expect(situacionCandidata(c).texto).toBe("Pendiente hasta 15 oct 2026");
     expect(accionCandidata(c)).toEqual({ tipo: "ver", ofertaId: "o1" });
   });
 
@@ -117,8 +116,8 @@ describe("El coordinador elige a quién ofertar entre las postulaciones seleccio
     ).toEqual({ seleccionadas: 3, pendientes: 1, aceptadas: 1 });
   });
 
-  it("formatea las fechas como los literales de S4", () => {
-    expect(fechaNumerica("2026-10-15")).toBe("15/10/2026");
+  it("formatea las fechas como en Figma («15 oct 2026») sin correrlas de día", () => {
+    expect(situacionOferta("Pendiente", "2026-10-15").texto).toBe("Pendiente hasta 15 oct 2026");
     expect(situacionOferta("Aceptada", "2026-10-15")).toEqual({ texto: "Aceptada", tono: "exito" });
   });
 });
@@ -163,7 +162,7 @@ describe("Detalle de la oferta y respuesta del titular desde la plataforma", () 
   it("El postulante recibe la oferta: ve Aceptar y Rechazar y la fecha límite", () => {
     const d = detalle();
     expect(opcionesRespuesta(d, MARIA, ["POSTULANTE"])).toEqual({ aceptar: true, rechazar: true });
-    expect(resumenFranjaOferta(d, true)).toBe("Responde antes del 15/10/2026, 23:59");
+    expect(resumenFranjaOferta(d, true)).toBe("Responde antes del 15 oct 2026, 23:59");
     expect(tonoFranjaOferta(d.estado)).toBe("proceso");
   });
 
@@ -279,9 +278,8 @@ describe("El becario ve y firma su compromiso desde su beca", () => {
       compromiso({ estadoBeca: "Activa", estadoCompromiso: "Firmado", pendiente: false, firmado: true, puedeFirmar: false, firmadoEnUtc: "2026-10-21T02:00:00Z" }),
       true
     );
-    expect(v.estado.texto).toBe("Firmado el 20/10/2026");
+    expect(v.estado.texto).toBe("Firmado el 20 oct 2026");
     expect(v.ofrecerFirma).toBe(false);
-    expect(fechaEnNegocio("2026-10-21T02:00:00Z")).toBe("20/10/2026");
   });
 
   it("Programa sin compromiso: indica que no lo exige y no ofrece firmar", () => {

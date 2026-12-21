@@ -1,10 +1,11 @@
-import Link from "next/link";
+import { EnlaceBoton } from "@/components/ofertas/EnlaceBoton";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
 import { Aviso } from "@/components/ui/Aviso";
 import { Estado } from "@/components/ui/Estado";
 import { SeccionPanel } from "@/components/ui/SeccionPanel";
 import { TablaResponsive } from "@/components/ui/TablaResponsive";
-import { fechaNumerica, situacionOferta } from "@/lib/ofertas/situacion";
+import { formatearFechaCorta } from "@/lib/formato";
+import { situacionOferta } from "@/lib/ofertas/situacion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { OfertaPropiaDto } from "@/lib/contratos/s4-ofertas";
 
@@ -55,21 +56,16 @@ export function MisOfertas({
               {
                 id: "situacion",
                 encabezado: "Situación",
-                anchoRem: 14,
+                anchoRem: 16.5,
                 celda: (o) => {
                   const s = situacionOferta(o.estado, o.fechaLimite);
                   return <Estado texto={s.texto} tono={s.tono} />;
                 },
               },
-              { id: "limite", encabezado: "Fecha límite", anchoRem: 8, celda: (o) => fechaNumerica(o.fechaLimite) },
+              { id: "limite", encabezado: "Fecha límite", anchoRem: 8, celda: (o) => formatearFechaCorta(o.fechaLimite) },
             ]}
             acciones={(o) => (
-              <Link
-                href={`/ofertas/${o.ofertaId}`}
-                className="ascenso-focus text-etiqueta font-semibold text-[var(--color-text-brand)] hover:underline"
-              >
-                {o.puedeResponder ? "Abrir y responder" : "Ver oferta"}
-              </Link>
+              <EnlaceBoton href={`/ofertas/${o.ofertaId}`}>{o.puedeResponder ? "Abrir y responder" : "Ver oferta"}</EnlaceBoton>
             )}
           />
         </SeccionPanel>

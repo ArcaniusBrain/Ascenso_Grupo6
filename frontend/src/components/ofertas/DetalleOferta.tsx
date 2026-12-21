@@ -1,18 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
-import { ModalRechazarOferta } from "@/components/ofertas/ModalRechazarOferta";
+import { EnlaceBoton } from "@/components/ofertas/EnlaceBoton";
+import { PanelRechazarOferta } from "@/components/ofertas/PanelRechazarOferta";
 import { Aviso } from "@/components/ui/Aviso";
 import { AvisoFranja } from "@/components/ui/AvisoFranja";
 import { Boton } from "@/components/ui/Boton";
 import { Estado } from "@/components/ui/Estado";
 import { FilaDato, SeccionPanel } from "@/components/ui/SeccionPanel";
 import { llamarApiBff } from "@/lib/bff/client";
-import { formatearMoneda } from "@/lib/formato";
+import { formatearFechaCorta, formatearMoneda } from "@/lib/formato";
 import {
   esTitularDeOferta,
   mensajeDeError,
@@ -24,12 +24,9 @@ import {
   tonoFranjaOferta,
   type SiguientePaso,
 } from "@/lib/ofertas/respuesta";
-import { fechaNumerica, situacionOferta } from "@/lib/ofertas/situacion";
+import { situacionOferta } from "@/lib/ofertas/situacion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { DetalleOfertaDto, OfertaAceptadaRespuesta } from "@/lib/contratos/s4-ofertas";
-
-const CLASE_ENLACE_PRIMARIO =
-  "ascenso-focus inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-bg-brand)] px-4 text-cuerpo font-semibold text-[var(--color-text-on-brand)] hover:bg-[var(--color-bg-brand-hover)]";
 
 function almacenSesion() {
   try {
@@ -40,7 +37,7 @@ function almacenSesion() {
 }
 
 /**
- * Detalle de la oferta (molde Figma 05, nodo 16:108): franja turquesa mientras está pendiente con «Aceptar» (único
+ * Detalle de la oferta (Figma 13, nodo 78:813; molde Figma 05, nodo 16:108): franja turquesa mientras está pendiente con «Aceptar» (único
  * primario) y «Rechazar» sobre color; cuerpo con la oferta, sus condiciones y el panel «Qué sigue». Tras aceptar, la
  * franja pasa a verde y el aviso a todo el ancho lleva el siguiente paso (HU-16.1). La coordinación la ve sin opciones.
  */
@@ -111,32 +108,30 @@ export function DetalleOferta({
       aviso={
         siguiente ? (
           <AvisoFranja
+            tono="exito"
             icono={<CheckCircle2 className="size-5" />}
             texto={siguiente.texto}
             accion={
-              <Link href={siguiente.enlace.href} className={CLASE_ENLACE_PRIMARIO}>
+              <EnlaceBoton href={siguiente.enlace.href} variante="primario">
                 {siguiente.enlace.etiqueta}
-              </Link>
+              </EnlaceBoton>
             }
           />
         ) : undefined
       }
     >
       <div className="flex flex-col gap-8">
-        <Link
-          href="/ofertas"
-          className="ascenso-focus inline-flex w-fit items-center gap-2 text-etiqueta font-semibold text-[var(--color-text-brand)] hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
+        {/* «← Mis ofertas» (Figma 13): enlace con aspecto de botón terciario, con el texto alineado al contenido. */}
+        <EnlaceBoton href="/ofertas" icono={<ArrowLeft className="size-4" />} className="-ml-4 w-fit">
           {esTitular ? "Mis ofertas" : "Volver a ofertas"}
-        </Link>
+        </EnlaceBoton>
 
         {error ? <Aviso tono="peligro">{error}</Aviso> : null}
         {!siguiente && oferta.estado.toUpperCase() === "EXPIRADA" && oferta.mensajeEstado ? (
           <Aviso tono="alerta">{oferta.mensajeEstado}</Aviso>
         ) : null}
 
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-16">
           <div className="flex flex-col gap-12">
             <SeccionPanel titulo={esTitular ? "Tu oferta" : "La oferta"}>
               <FilaDato conBorde etiqueta="Monto por periodo" valor={formatearMoneda(oferta.montoPorPeriodo, oferta.moneda)} />
@@ -147,7 +142,7 @@ export function DetalleOferta({
               />
               <FilaDato conBorde etiqueta="Monto total" valor={formatearMoneda(oferta.montoTotal, oferta.moneda)} />
               <FilaDato conBorde etiqueta="Exige compromiso" valor={oferta.exigeCompromiso ? "Sí" : "No"} />
-              <FilaDato conBorde etiqueta="Fecha límite" valor={`${fechaNumerica(oferta.fechaLimite)}, 23:59`} />
+              <FilaDato conBorde etiqueta="Fecha límite" valor={`${formatearFechaCorta(oferta.fechaLimite)}, 23:59`} />
               {/* H8: sin enlace firmado hasta que exista el adaptador real de Firebase (ADR-06). */}
               <FilaDato etiqueta="Carta de otorgamiento" valor={oferta.cartaReferencia ? "Guardada" : "Sin carta"} />
             </SeccionPanel>
@@ -164,22 +159,19 @@ export function DetalleOferta({
           </div>
 
           <SeccionPanel titulo="Qué sigue">
-            <p className="py-4 text-cuerpo text-[var(--color-text-secondary)]">
+            <p className="pt-2 text-cuerpo text-[var(--color-text-secondary)]">
               {siguiente ? siguiente.texto : textoQueSigue(oferta, esTitular)}
             </p>
             {!siguiente && esTitular && oferta.estado.toUpperCase() === "ACEPTADA" ? (
-              <Link
-                href="/becas"
-                className="ascenso-focus text-etiqueta font-semibold text-[var(--color-text-brand)] hover:underline"
-              >
+              <EnlaceBoton href="/becas" className="-ml-4 mt-2 w-fit">
                 Ver mis becas
-              </Link>
+              </EnlaceBoton>
             ) : null}
           </SeccionPanel>
         </div>
       </div>
 
-      <ModalRechazarOferta
+      <PanelRechazarOferta
         ofertaId={oferta.ofertaId}
         abierto={rechazando}
         onCerrar={() => setRechazando(false)}

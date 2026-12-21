@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
+import { EnlaceBoton } from "@/components/ofertas/EnlaceBoton";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
@@ -22,6 +22,7 @@ import {
   mensajeSinResultados,
   puedeAbrirBeca,
   quitarFiltro,
+  RUTA_HISTORIAL,
   type CriterioHistorial,
   type ModoBusqueda,
 } from "@/lib/historial-becas/busqueda";
@@ -60,13 +61,14 @@ const COLUMNAS: Record<string, ColumnaTabla<BecaHistorialItemDto>> = {
   activa: {
     id: "activa",
     encabezado: "Beca activa",
-    anchoRem: 10,
+    anchoRem: 11.5,
     celda: (b) => (b.cuentaComoActiva ? <Estado texto="Cuenta como activa" tono="exito" /> : "—"),
   },
 };
 
 /**
- * Buscador del historial de becas (HU-18.1; design «Historial de becas»): «Buscar por» Cédula · Programa · Periodo,
+ * Buscador del historial de becas (HU-18.1; Figma 14, nodo 78:814): «Buscar por» Cédula · Programa · Periodo en un
+ * control segmentado (Figma «Bloque/Segmento», 78:914),
  * «Buscar» (único primario) y «Quitar filtro». Los resultados y los mensajes vienen de S4 tal cual; sin datos
  * socioeconómicos (Escenario 7).
  */
@@ -100,7 +102,7 @@ export function HistorialBecasVista({
       return;
     }
     setErrorCampo(null);
-    router.push(`/becas/historial${consultaCriterio({ modo, valor })}`);
+    router.push(`${RUTA_HISTORIAL}${consultaCriterio({ modo, valor })}`);
   }
 
   function limpiar() {
@@ -138,7 +140,7 @@ export function HistorialBecasVista({
                     setValor("");
                     setErrorCampo(null);
                   }}
-                  className={`ascenso-focus h-9 cursor-pointer rounded-[var(--radius-sm)] px-4 text-etiqueta font-semibold transition-colors ${
+                  className={`ascenso-focus h-9 min-w-20 cursor-pointer rounded-[var(--radius-sm)] px-4 text-etiqueta font-medium transition-colors ${
                     modo === m.id
                       ? "bg-[var(--color-bg-brand-soft)] text-[var(--color-text-brand)]"
                       : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)]"
@@ -207,12 +209,7 @@ export function HistorialBecasVista({
               )}
               acciones={(b) =>
                 puedeAbrirBeca(b, usuario) ? (
-                  <Link
-                    href={`/becas/${b.becaId}`}
-                    className="ascenso-focus text-etiqueta font-semibold text-[var(--color-text-brand)] hover:underline"
-                  >
-                    Abrir beca
-                  </Link>
+                  <EnlaceBoton href={`/becas/${b.becaId}`}>Abrir beca</EnlaceBoton>
                 ) : null
               }
             />

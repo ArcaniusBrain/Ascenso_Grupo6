@@ -9,8 +9,9 @@ import {
   puedeAbrirBeca,
   puedeUsarHistorial,
   quitarFiltro,
+  RUTA_HISTORIAL,
 } from "@/lib/historial-becas/busqueda";
-import { filtrarNavegacionPorRoles } from "@/lib/navegacion";
+import { esSeccionActiva, filtrarNavegacionPorRoles } from "@/lib/navegacion";
 
 describe("Búsqueda del historial de becas desde la plataforma", () => {
   it("Becas de una persona con señal de beca activa: columnas de la beca, marca y encabezado de la persona", () => {
@@ -37,7 +38,7 @@ describe("Búsqueda del historial de becas desde la plataforma", () => {
   });
 
   it("«Quitar filtro» vuelve a la búsqueda por cédula sin resultados", () => {
-    expect(quitarFiltro()).toEqual({ modo: "cedula", valor: "", ruta: "/becas/historial" });
+    expect(quitarFiltro()).toEqual({ modo: "cedula", valor: "", ruta: "/historial-becas" });
   });
 
   it("Un becario no usa la búsqueda: no está en su navegación ni en la del postulante", () => {
@@ -49,6 +50,11 @@ describe("Búsqueda del historial de becas desde la plataforma", () => {
     expect(filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id)).not.toContain("historial-becas");
     expect(filtrarNavegacionPorRoles(["POSTULANTE"]).map((x) => x.id)).not.toContain("historial-becas");
     expect(filtrarNavegacionPorRoles(["DIRECCION"]).map((x) => x.id)).toContain("historial-becas");
+  });
+
+  it("En el historial la barra marca solo «Historial», no también «Becas» (design D9)", () => {
+    const activas = filtrarNavegacionPorRoles(["DIRECCION"]).filter((x) => esSeccionActiva(RUTA_HISTORIAL, x.href));
+    expect(activas.map((x) => x.id)).toEqual(["historial-becas"]);
   });
 
   it("Abrir la beca desde el historial: Dirección siempre; la coordinación solo en sus programas", () => {

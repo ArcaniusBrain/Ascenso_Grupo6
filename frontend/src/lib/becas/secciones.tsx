@@ -50,7 +50,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     columna: "lateral",
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
-  // mostrar-ofertas-compromiso-historial (HU-17.2): compromiso del becario y su firma desde el aviso de la franja.
-  { id: "compromiso", pestana: "mi-beca", orden: 20, roles: ROLES_COMPROMISO, componente: (ctx) => <CompromisoBeca ctx={ctx} />, aviso: avisoCompromiso },
+  // mostrar-ofertas-compromiso-historial (HU-17.2): compromiso del becario y su firma desde el aviso de la franja; en la columna principal, con «Condiciones de permanencia» (Figma 09).
+  { id: "compromiso", pestana: "mi-beca", orden: 20, roles: ROLES_COMPROMISO, columna: "principal", componente: (ctx) => <CompromisoBeca ctx={ctx} />, aviso: avisoCompromiso },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
 ];
