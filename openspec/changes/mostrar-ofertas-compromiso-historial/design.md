@@ -7,7 +7,7 @@ Ver `proposal.md`. Este cambio **depende** de `preparar-base-frontend-becas` y u
 - Tokens `rem` de Tailwind 4 (`text-h1`, `text-cuerpo`, `p-4`, `rounded-md`, `max-w-contenido`…); prohibido `[Npx]` con N > 2. Mobile-first, usable desde 20 rem; tablas con `TablaResponsive` (tarjetas por debajo de `md`).
 - Sesión con `X-Actor-Cedula`, `X-Actor-Universidad-Id` y `X-Actor-Programas`, enviadas por `llamarBackendDesdeBff`.
 - `/becas/[id]` con secciones declaradas en `lib/becas/secciones.ts`; cada bloque agrega `components/becas/secciones/<Seccion>.tsx`, sus tipos en `lib/contratos/<servicio>-<bloque>.ts` y su lógica en `lib/<bloque>/`.
-- Componentes: `TablaResponsive`, `CampoArea`, `CampoFecha`, `Boton`, `Estado`, `SeccionPanel`/`FilaDato`, `Aviso`, `Modal`, `CampoSelect`, `Campo`, `FranjaEstado`.
+- Componentes: `TablaResponsive`, `CampoArea`, `CampoFecha`, `Boton`, `Estado`, `SeccionPanel`/`FilaDato`, `Aviso`, `PanelLateral`, `CampoSelect`, `Campo`, `FranjaEstado`.
 - Molde: `archive/2026-12-17-mostrar-reporte-institucional` (página de servidor + componente de cliente, mensajes literales del backend, `403` sin datos, lógica probada en `lib/` porque Vitest corre en `node` sin `jsdom`).
 
 Agregados y servicios de dominio del DDD v3.3 que intervienen (todos en S4, sin cambios): `Oferta` (emisión, expiración, aceptación, rechazo), `Beca` (creada en *Otorgada* al aceptar; `Activar` al firmar o si no hay compromiso, `S10`), `BeneficiosPersona` y `ServicioAceptacionOferta` (única excepción `D-3`: la aceptación toca `Oferta` y `BeneficiosPersona` en una transacción y la beca se crea después, de forma idempotente, en `CrearBecaAlAceptar`). Eventos existentes que no cambian: `OfertaEmitida.v1`, `OfertaAceptada.v1`, `OfertaRechazada.v1`, `OfertaExpirada.v1`, `BecaActivada.v1`, `DecisionRegistrada.v1`. ADR que se aplican: `ADR-02` (sin llamadas síncronas nuevas), `ADR-06` (carta en Firebase), `ADR-12` (registro de decisiones, ya en el backend), `ADR-16`/`ADR-25` (versión), `ADR-28` (BFF), `R20` (23:59 `UTC-4`).
@@ -65,20 +65,20 @@ Principios: el color sube con el avance (azul → turquesa → verde): la oferta
 
 ### Coordinador — bandeja «Ofertas» (`/ofertas`)
 
-- **Ve:** franja azul con el título «Ofertas» y un `CampoSelect` con sus programas (los de `X-Actor-Programas`, con el nombre que da S2). Con un solo programa, se elige solo. Cifras de la franja: postulaciones seleccionadas, ofertas pendientes, aceptadas (calculadas en `lib/ofertas/` a partir del listado). `TablaResponsive` con: Postulante (nombre o «—» si la proyección de personas no lo tiene, H9), Periodo, Situación (`Estado`: «Sin oferta», «Pendiente hasta 15/10/2026», «Aceptada», «Rechazada», «Expirada»), Acción.
+- **Ve:** franja azul con el título «Ofertas» y un `CampoSelect` con sus programas (los de `X-Actor-Programas`, con el nombre que da S2). Con un solo programa, se elige solo. Cifras de la franja: postulaciones seleccionadas, ofertas pendientes, aceptadas (calculadas en `lib/ofertas/` a partir del listado). `TablaResponsive` con: Postulante (nombre o «—» si la proyección de personas no lo tiene, H9), Periodo, Situación (`Estado`: «Sin oferta», «Pendiente hasta 15 oct 2026», «Aceptada», «Rechazada», «Expirada»), Acción.
 - **Puede:** «Generar oferta» (acción de fila, secundaria) en las filas sin oferta pendiente ni aceptada; «Ver oferta» en las demás → `/ofertas/[id]`.
-- **Modal «Generar oferta»:** `FilaDato` de programa, monto fijo por periodo, duración en periodos, monto total (monto × duración), condiciones de permanencia (promedio mínimo, horas de servicio, reportes exigidos) y si exige compromiso, tomados de `GET /api/v1/programas/{id}`; `CampoFecha` «Fecha límite de aceptación» (obligatoria, no anterior a hoy en `UTC-4`), con la nota «La oferta vence a las 23:59 (hora de Venezuela, UTC-4) de ese día.». Botones «Cancelar» y **«Generar oferta» (único primario de la vista)**. Un `operationId` (UUID) se crea al abrir el modal y se reutiliza en los reintentos, para que un doble clic no emita dos ofertas.
+- **Panel lateral «Generar oferta»** (Figma 12; toda acción con formulario va en `PanelLateral`, decisión del 20-dic-2026): `FilaDato` de programa, monto fijo por periodo, duración en periodos, monto total (monto × duración), condiciones de permanencia (promedio mínimo, horas de servicio, reportes exigidos) y si exige compromiso, tomados de `GET /api/v1/programas/{id}`; `CampoFecha` «Fecha límite de aceptación» (obligatoria, no anterior a hoy en `UTC-4`), con la nota «La oferta vence a las 23:59 (hora de Venezuela, UTC-4) de ese día.». Botones «Cancelar» y **«Generar oferta» (único primario de la vista)**. Un `operationId` (UUID) se crea al abrir el panel y se reutiliza en los reintentos, para que un doble clic no emita dos ofertas.
 - **Vacío:** «No hay postulaciones seleccionadas en este programa.» (texto de interfaz). Mientras S3 no publique las selecciones (H5), la bandeja estará vacía en entornos reales; se acompaña de un `Aviso` informativo: «Las postulaciones seleccionadas llegan desde Postulación y Evaluación. La lista de espera (HU-15.2) se mostrará allí cuando esté disponible.».
 - **Sin programas asignados:** `Aviso` «No tienes programas asignados.» y ninguna tabla (base: alcance vacío).
-- **Cargando:** filas esqueleto con `aria-busy`. **Errores:** `ProblemDetails.detail` tal cual en un `Aviso` (p. ej. «No tienes permiso para gestionar este programa.», «El programa no tiene condiciones de permanencia definidas.», «No se pudo guardar la carta de otorgamiento. Intenta de nuevo.», «Esta postulación ya tiene una oferta pendiente.», «La postulación no admite oferta porque su estado actual es Retirada.», el motivo de S2 al reservar). Tras un error, el modal queda abierto con los datos; tras el éxito, se cierra y la fila pasa a «Pendiente hasta …».
+- **Cargando:** filas esqueleto con `aria-busy`. **Errores:** `ProblemDetails.detail` tal cual en un `Aviso` (p. ej. «No tienes permiso para gestionar este programa.», «El programa no tiene condiciones de permanencia definidas.», «No se pudo guardar la carta de otorgamiento. Intenta de nuevo.», «Esta postulación ya tiene una oferta pendiente.», «La postulación no admite oferta porque su estado actual es Retirada.», el motivo de S2 al reservar). Tras un error, el panel queda abierto con los datos; tras el éxito, se cierra y la fila pasa a «Pendiente hasta …».
 
 ### Postulante o becario — «Mis ofertas» (`/ofertas`) y detalle (`/ofertas/[id]`)
 
 - **Listado:** `TablaResponsive` con Programa, Periodo, Situación y Fecha límite; cada fila abre el detalle. Vacío: «No tienes ofertas.» (texto de interfaz). Sin acción primaria (lista de navegación).
-- **Detalle — franja** (molde `16:108`): título «{Programa} {periodo}», chip de estado y resumen «Responde antes del 15/10/2026, 23:59» si está vigente.
+- **Detalle — franja** (molde `16:108`): título «{Programa} {periodo}», chip de estado y resumen «Responde antes del 15 oct 2026, 23:59» si está vigente.
 - **Detalle — cuerpo:** `SeccionPanel` «Tu oferta» con `FilaDato`: Monto por periodo, Duración, Monto total, Exige compromiso (Sí/No); `SeccionPanel` «Condiciones de permanencia» (promedio mínimo, horas de servicio, reportes exigidos); `FilaDato` «Carta de otorgamiento»: «Guardada» si hay referencia, sin enlace (H8). Panel lateral «Qué sigue» con el texto según el estado.
 - **Puede (solo si `puedeResponder`):** **«Aceptar» (único primario)** y «Rechazar» (secundario). «Aceptar» no pide confirmación ni código (`HU-16.1` flujo paso 1; Anexo B HU-16.1 #1) y usa un `operationId` guardado en `sessionStorage` por oferta, para que el reintento sea idempotente (`HU-16.1` Escenario 7).
-- **Rechazar:** `Modal` «Rechazar la oferta» con `CampoArea` «Justificación» y botones «Cancelar» y «Confirmar rechazo» (variante de peligro, irreversible). Si la justificación tiene menos de 3 caracteres, el modal muestra el `detail` de S4 («La justificación del rechazo debe tener al menos 3 caracteres.»). Cancelar cierra sin llamar al backend (`HU-16.2` Escenario 3).
+- **Rechazar:** `PanelLateral` «Rechazar la oferta» con `CampoArea` «Justificación» y botones «Cancelar» y «Confirmar rechazo» (variante de peligro, irreversible). Si la justificación tiene menos de 3 caracteres, el panel muestra el `detail` de S4 («La justificación del rechazo debe tener al menos 3 caracteres.»). Cancelar cierra sin llamar al backend (`HU-16.2` Escenario 3).
 - **Tras aceptar** (respuesta ampliada, H3): la franja pasa a verde y un `Aviso` a todo el ancho muestra el siguiente paso:
   - con compromiso: «Tu beca está Otorgada. El siguiente paso es firmar el compromiso.» y el enlace primario «Firmar compromiso» → `/becas/{becaId}#compromiso`;
   - sin compromiso: «Tu beca está Activa.» y el enlace «Ver mi beca» → `/becas/{becaId}`.
@@ -93,13 +93,13 @@ Mismo detalle en solo lectura: `puedeResponder` es `false`, no hay botones de re
 
 - Declarada en `lib/becas/secciones.ts`: `{ id: "compromiso", etiqueta: "Compromiso", roles: ["BECARIO", "POSTULANTE", "COORDINADOR"], componente: CompromisoBeca }`. Se incluye `POSTULANTE` porque S1 no cambia el rol al aceptar (H7) y S4 admite ambos como titular.
 - **Pendiente y `puedeFirmar`:** `Aviso` a todo el ancho (molde `26:642`) «Tu compromiso está pendiente de firma. Tus desembolsos no inician hasta que lo firmes.» con las condiciones del programa en un bloque de lectura y **«Acepto y firmo» (literal de `HU-17.2`, único primario de la vista)**. Mientras la beca está *Otorgada*, la base no muestra la acción de renovación, así que no hay dos primarios (ver Riesgos).
-- **Firmado:** `FilaDato` «Compromiso: Firmado el 20/10/2026» y las condiciones firmadas.
+- **Firmado:** `FilaDato` «Compromiso: Firmado el 20 oct 2026» y las condiciones firmadas.
 - **No exigido:** «Tu programa no exige compromiso.» (texto de interfaz; S4 devuelve `estadoCompromiso = NoExigido`).
 - **Coordinador:** las mismas filas, sin el botón (`puedeFirmar = false`).
 - **Errores:** `409` «El compromiso de esta beca ya fue firmado.» o «Solo se puede firmar el compromiso cuando la beca está en estado otorgada (estado actual: Revocada).» tal cual, y se recarga el estado; `403` → la sección muestra el `detail` sin condiciones.
 - **Tras firmar:** se recarga la página de la beca para que la franja de la base muestre *Activa* (`router.refresh()`).
 
-### Coordinador y Dirección — «Historial de becas» (`/becas/historial`)
+### Coordinador y Dirección — «Historial de becas» (`/historial-becas`)
 
 - **Ve:** franja azul «Historial de becas»; un control segmentado «Buscar por» (Cédula · Programa · Periodo) y el campo correspondiente (`Campo` de cédula, `CampoSelect` de programas o de periodos de S2, incluidos los anteriores). **«Buscar» (único primario).** «Quitar filtro» (secundario) vuelve a «Cédula» y limpia resultados (`HU-18.1` flujo paso 7).
 - **Resultados por cédula:** `TablaResponsive` con Programa, Periodo, Monto del periodo, Marca («Completo»/«Parcial»), Estado y la señal «Cuenta como activa» (chip verde solo si `cuentaComoActiva`). Encabezado con nombre y cédula de la persona.
@@ -111,7 +111,7 @@ Mismo detalle en solo lectura: `puedeResponder` es `false`, no hay botones de re
 
 ## Decisions
 
-- **D1. Páginas de servidor + componentes de cliente** (molde `mostrar-reporte-institucional` D1). `ofertas/page.tsx` decide por rol: `COORDINADOR` → `BandejaOfertasCoordinador`; `POSTULANTE`/`BECARIO` → `MisOfertas`; otro rol → `403` de la plataforma sin datos. `ofertas/[id]/page.tsx` carga el detalle en el servidor; `becas/historial/page.tsx` carga programas y periodos de S2.
+- **D1. Páginas de servidor + componentes de cliente** (molde `mostrar-reporte-institucional` D1). `ofertas/page.tsx` decide por rol: `COORDINADOR` → `BandejaOfertasCoordinador`; `POSTULANTE`/`BECARIO` → `MisOfertas`; otro rol → `403` de la plataforma sin datos. `ofertas/[id]/page.tsx` carga el detalle en el servidor; `historial-becas/page.tsx` carga programas y periodos de S2.
 - **D2. Lógica en `lib/` probada con Vitest** (molde D7): `lib/ofertas/situacion.ts` (situación visible de cada fila y cifras), `lib/ofertas/respuesta.ts` (qué botones se ofrecen, siguiente paso tras aceptar, `operationId` por oferta), `lib/ofertas/emision.ts` (validación de la fecha límite en `UTC-4` y monto total), `lib/ofertas/compromiso.ts` (estado visible y si se ofrece firmar) y `lib/historial-becas/busqueda.ts` (un solo criterio, parámetros de URL, columnas por modo, enlace por rol). Los componentes solo conectan esa lógica con React.
 - **D3. Mensajes literales.** Los textos de las HU y de S4 se muestran tal cual desde `detail` o `mensaje`. Los textos de interfaz que no vienen de las HU (títulos, vacíos, avisos de dependencia) se marcan en el código como «texto de interfaz» y se revisan con el equipo en el PR.
 - **D4. Backend mínimo en S4 (Leonel), sin cambios de dominio:**
@@ -124,10 +124,11 @@ Mismo detalle en solo lectura: `puedeResponder` es `false`, no hay botones de re
 - **D6. Fecha límite.** El coordinador la escribe oferta por oferta, como hoy exige S4 (`fechaLimite` obligatoria). La plataforma no propone un valor por defecto (Anexo B HU-15.1 #1 abierta). Validación en el cliente: no anterior a la fecha actual en `UTC-4` (la autoridad es S4: «La fecha límite de aceptación de la oferta ya está vencida.»).
 - **D7. Navegación.** Dos entradas nuevas en `navegacion.ts`:
   - `ofertas` «Ofertas», `rolesPermitidos: ["POSTULANTE", "BECARIO", "COORDINADOR"]`, `rf: "RF-15 / RF-16"`;
-  - `historial-becas` «Historial», `href: "/becas/historial"`, `rolesPermitidos: ["COORDINADOR", "DIRECCION"]`, `rf: "RF-18"`.
+  - `historial-becas` «Historial», `href: "/historial-becas"`, `rolesPermitidos: ["COORDINADOR", "DIRECCION"]`, `rf: "RF-18"`.
 
   El `rf` de `convocatorias` deja de mencionar `RF-15`.
-- **D8. Montos y fechas** con `lib/formato.ts` (miles venezolanos) y la moneda del DTO; fechas `dd/MM/yyyy` como en los literales de S4.
+- **D8. Montos y fechas** con `lib/formato.ts` (miles venezolanos) y la moneda del DTO; fechas con `formatearFechaCorta` de la base («15 dic 2026», Figma; las fechas límite con «, 23:59», R20). Los literales de S4 (`detail`, `mensaje`) se muestran tal cual, con su formato.
+- **D9. Ruta del historial (20-dic-2026).** La página vive en `/historial-becas` y no en `/becas/historial`: `esSeccionActiva` compara prefijos y en `/becas/historial` marcaba activas «Becas» e «Historial» a la vez. Con la ruta propia no se toca la barra de la base y la ruta deja de convivir con `/becas/[id]`.
 
 ## Huecos del backend
 
@@ -149,7 +150,6 @@ Mismo detalle en solo lectura: `puedeResponder` es `false`, no hay botones de re
   - `lib/becas/secciones.ts`: una línea (`compromiso`). Conflicto trivial al rebasar.
   - `lib/navegacion.ts`: dos entradas y el `rf` de `convocatorias`. Conflicto trivial.
   - `DetalleBeca` (base): no se toca; la sección se monta por `secciones.ts`. Si la base fija la acción primaria de renovación en la franja, debe ocultarla cuando la beca está *Otorgada* (no hay renovación posible) para que «Acepto y firmo» sea el único primario. Se acuerda con el bloque de renovación (`mostrar-renovacion`).
-  - `/becas/historial` convive con `/becas/[id]` de la base: el segmento estático tiene prioridad en el App Router; se prueba en el recorrido.
   - `OfertasController.cs` y `contracts/openapi.yaml`: los toca solo este bloque en la parte de ofertas.
 - **[Proyecciones vacías en entornos reales (H5, H9)]** → los avisos lo dicen; las pruebas de integración de S4 siembran la proyección como hoy.
 - **[El resumen de beca de la base podría exigir rol `BECARIO`]** → se verifica en el recorrido como postulante recién aceptado; si falla, se ajusta la consulta de la base (S4, mismo equipo) antes de fusionar.

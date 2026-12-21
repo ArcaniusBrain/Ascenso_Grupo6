@@ -23,7 +23,7 @@ Decisiones y fuentes que motivan el cambio: `C1` (monto fijo por periodo), `C2` 
 - **Coordinador — bandeja «Ofertas»** (`/ofertas`): elige uno de sus programas, ve las postulaciones seleccionadas con la situación de su oferta y genera la oferta con fecha límite, viendo antes el monto fijo por periodo, la duración y las condiciones de permanencia del programa. Abre el detalle de cada oferta en solo lectura.
 - **Postulante — «Mis ofertas»** (`/ofertas` y `/ofertas/[id]`): lista sus ofertas, abre el detalle y responde con «Aceptar» (única acción primaria) o «Rechazar» con confirmación y justificación. Una oferta vencida muestra el mensaje literal y ninguna opción. Tras aceptar, ve el siguiente paso: firmar el compromiso o abrir su beca ya activa.
 - **Becario — sección «Compromiso»** en `/becas/[id]`: condiciones y estado (pendiente, firmado o no exigido) y el botón «Acepto y firmo». El coordinador del programa lo ve en solo lectura.
-- **Coordinador y Dirección — «Historial de becas»** (`/becas/historial`): búsqueda por cédula, programa o periodo, con monto del periodo, marca «completo»/«parcial», estado y la señal de beca activa, mensajes literales y «Quitar filtro».
+- **Coordinador y Dirección — «Historial de becas»** (`/historial-becas`): búsqueda por cédula, programa o periodo, con monto del periodo, marca «completo»/«parcial», estado y la señal de beca activa, mensajes literales y «Quitar filtro».
 - **Backend mínimo en S4** (sin cambios de dominio ni eventos):
   - `GET /api/v1/ofertas/mias`: ofertas del titular.
   - `GET /api/v1/ofertas/candidatas?programaId=`: postulaciones seleccionadas del programa con su última oferta, solo para el coordinador del programa.
@@ -45,7 +45,7 @@ Ninguna.
 ## Impact
 
 - **Requisito previo:** `preparar-base-frontend-becas` (tokens `rem`, `TablaResponsive`, `CampoArea`, `CampoFecha`, sesión con `X-Actor-Cedula` y `X-Actor-Programas`, `/becas/[id]` con `lib/becas/secciones.ts`). Esta rama sale de ese plan y se rebasa sobre `main` cuando se fusione.
-- **Frontend:** páginas `app/(app)/ofertas/page.tsx`, `app/(app)/ofertas/[id]/page.tsx` y `app/(app)/becas/historial/page.tsx`; componentes en `components/ofertas/` y `components/becas/secciones/CompromisoBeca.tsx`; tipos en `lib/contratos/s4-ofertas.ts`; lógica y pruebas en `lib/ofertas/` y `lib/historial-becas/`; una línea en `lib/becas/secciones.ts` y dos entradas en `lib/navegacion.ts`.
+- **Frontend:** páginas `app/(app)/ofertas/page.tsx`, `app/(app)/ofertas/[id]/page.tsx` y `app/(app)/historial-becas/page.tsx`; componentes en `components/ofertas/` y `components/becas/secciones/CompromisoBeca.tsx`; tipos en `lib/contratos/s4-ofertas.ts`; lógica y pruebas en `lib/ofertas/` y `lib/historial-becas/`; una línea en `lib/becas/secciones.ts` y dos entradas en `lib/navegacion.ts`.
 - **S4 (Leonel):** dos consultas nuevas y dos respuestas ampliadas, con pruebas unitarias y de integración. Sin migraciones, sin cambios de dominio ni de eventos.
 - **Contratos:** `contracts/openapi.yaml` (dos rutas nuevas, `OfertaAceptadaRespuesta` y `nombrePrograma` en `DetalleOfertaRespuesta`). Sin cambios en `Ascenso.Contracts` ni en el Shared Kernel. El gateway ya enruta `/api/v1/ofertas/{**catch-all}` a S4.
 - **Otros integrantes (acuerdos en `INTEGRACION_EQUIPO.md`, no se implementan aquí):**

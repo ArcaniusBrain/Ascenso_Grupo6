@@ -27,7 +27,7 @@
 
 ## 5. Frontend — lógica en `lib/` con pruebas
 
-- [x] 5.1 `lib/ofertas/situacion.ts`: situación visible de cada fila («Sin oferta», «Pendiente hasta dd/MM/yyyy», «Aceptada», «Rechazada», «Expirada»), si se ofrece «Generar oferta» y las cifras de la franja. Verificación: pruebas nombradas por los escenarios del requisito «El coordinador elige a quién ofertar…».
+- [x] 5.1 `lib/ofertas/situacion.ts`: situación visible de cada fila («Sin oferta», «Pendiente hasta 15 dic 2026» con `formatearFechaCorta`, «Aceptada», «Rechazada», «Expirada»), si se ofrece «Generar oferta» y las cifras de la franja. Verificación: pruebas nombradas por los escenarios del requisito «El coordinador elige a quién ofertar…».
 - [x] 5.2 `lib/ofertas/emision.ts`: monto total, validación de la fecha límite en `UTC-4` y `operationId` estable por modal. Verificación: pruebas (fecha de ayer rechazada, hoy aceptada a las 23:00 `UTC-4`, mismo `operationId` en el reintento) y «Oferta generada desde la plataforma» (la solicitud no lleva código de un solo uso); los mensajes de «Programa sin condiciones de permanencia», «Presupuesto insuficiente», «Falla al guardar la carta» y «Postulación en un estado que no admite oferta» se muestran tal cual.
 - [x] 5.3 `lib/ofertas/respuesta.ts`: botones según `puedeResponder` y rol, siguiente paso tras aceptar, `operationId` por oferta en `sessionStorage` (adaptador inyectable para probar en `node`), lectura de `ProblemDetails`. Verificación: pruebas «El postulante recibe la oferta», «Oferta expirada al abrirla», «El coordinador ve la oferta sin poder responderla», «Otra persona no abre la oferta» (`403` sin datos), «No confirma el rechazo», «Aceptación con compromiso exigido», «Aceptación sin compromiso», «Reintento de la misma aceptación», «Aceptación bloqueada por no doble beneficio» (`detail` tal cual).
 - [x] 5.4 `lib/ofertas/compromiso.ts`: estado visible (pendiente, firmado con fecha, no exigido) y si se ofrece «Acepto y firmo». Verificación: pruebas de cada escenario de los dos requisitos de compromiso en `becas`.
@@ -35,12 +35,12 @@
 
 ## 6. Frontend — componentes y páginas
 
-- [ ] 6.1 `app/(app)/ofertas/page.tsx` + `components/ofertas/BandejaOfertasCoordinador.tsx` + `components/ofertas/ModalGenerarOferta.tsx` (design, «Coordinador — bandeja»). Verificación: `npm run build` y captura a 360 px y 1440 px.
+- [ ] 6.1 `app/(app)/ofertas/page.tsx` + `components/ofertas/BandejaOfertasCoordinador.tsx` + `components/ofertas/PanelGenerarOferta.tsx` (design, «Coordinador — bandeja»; panel lateral, Figma 12). Verificación: `npm run build` y captura a 360 px y 1440 px.
 - [ ] 6.2 `components/ofertas/MisOfertas.tsx` en la misma página para `POSTULANTE`/`BECARIO`. Verificación: `npm run build` y captura.
-- [ ] 6.3 `app/(app)/ofertas/[id]/page.tsx` + `components/ofertas/DetalleOferta.tsx` + `components/ofertas/ModalRechazarOferta.tsx` (franja turquesa, «Qué sigue», «Aceptar» único primario, aviso del siguiente paso en verde). Verificación: `npm run build` y capturas de pendiente, expirada, aceptada con y sin compromiso, y vista del coordinador.
+- [ ] 6.3 `app/(app)/ofertas/[id]/page.tsx` + `components/ofertas/DetalleOferta.tsx` + `components/ofertas/PanelRechazarOferta.tsx` (franja turquesa, «Qué sigue», «Aceptar» único primario, aviso del siguiente paso en verde). Verificación: `npm run build` y capturas de pendiente, expirada, aceptada con y sin compromiso, y vista del coordinador.
 - [ ] 6.4 `components/becas/secciones/CompromisoBeca.tsx` («Acepto y firmo» único primario mientras la beca está *Otorgada*; refresco de la página tras firmar). Verificación: `npm run build` y capturas como titular y como coordinador.
-- [ ] 6.5 `app/(app)/becas/historial/page.tsx` + `components/becas/HistorialBecasVista.tsx`. Verificación: `npm run build`, capturas de los tres modos y de un vacío, y comprobación de que `/becas/historial` no cae en `/becas/[id]`.
-- [ ] 6.6 Revisión contra Figma (`16:108`, `16:268`, `26:507`, `26:642`): paleta por avance, una superficie por idea, un primario por vista, sin `[Npx]` (prueba `unidades.test.ts` de la base). Verificación: capturas adjuntas al PR.
+- [ ] 6.5 `app/(app)/historial-becas/page.tsx` + `components/becas/HistorialBecasVista.tsx` (ruta propia, design D9). Verificación: `npm run build`, capturas de los tres modos y de un vacío, y comprobación de que en `/historial-becas` solo «Historial» queda activa en la barra.
+- [x] 6.6 Revisión contra Figma (`78:812` «12 · Coordinador — Ofertas del programa», `78:813` «13 · Postulante — Mi oferta», `78:814` «14 · Dirección — Historial de becas» y `26:642` «Mi beca»): paleta por avance, una superficie por idea, un primario por vista, sin `[Npx]` (prueba `unidades.test.ts` de la base). Verificación: capturas adjuntas al PR.
 
 ## 7. Integración con el equipo
 
@@ -48,7 +48,7 @@
 
 ## 8. Recorrido manual y verificación
 
-- [ ] 8.1 Con `deploy/docker-compose.yml`, S2, S4 y el frontend en marcha y la proyección `postulaciones_seleccionadas` sembrada: como coordinador, generar una oferta (y provocar «Esta postulación ya tiene una oferta pendiente.»); como postulante, aceptar una oferta con compromiso, firmar desde la beca y ver la beca *Activa*; rechazar otra oferta cancelando primero; abrir una oferta vencida; como coordinador y Dirección, buscar el historial por cédula, programa y periodo; como becario, abrir `/becas/historial` por URL. Revisar también `/programas/[id]` «Compromiso del becario» (HU-17.1). Capturas a 360 px y 1440 px y con letra de 24 px. Verificación: capturas para el PR.
+- [ ] 8.1 Con `deploy/docker-compose.yml`, S2, S4 y el frontend en marcha y la proyección `postulaciones_seleccionadas` sembrada: como coordinador, generar una oferta (y provocar «Esta postulación ya tiene una oferta pendiente.»); como postulante, aceptar una oferta con compromiso, firmar desde la beca y ver la beca *Activa*; rechazar otra oferta cancelando primero; abrir una oferta vencida; como coordinador y Dirección, buscar el historial por cédula, programa y periodo; como becario, abrir `/historial-becas` por URL. Revisar también `/programas/[id]` «Compromiso del becario» (HU-17.1). Capturas a 360 px y 1440 px y con letra de 24 px. Verificación: capturas para el PR.
 - [ ] 8.2 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `dotnet test Ascenso.sln` y `openspec validate --all --strict` en verde. Verificación: salida de los comandos.
 
 ## Workflow follow-up
