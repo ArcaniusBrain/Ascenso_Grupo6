@@ -30,13 +30,29 @@
 
 ## 4. Componentes y páginas
 
-- [ ] 4.1 `SeccionDesembolsos` con `EscaleraDesembolsos`, `TablaResponsive` por periodo y `DetalleDesembolso`. Verificación: `npm run build` en verde y capturas del becario y del coordinador a 360 px y a 1440 px.
+- [x] 4.1 `SeccionDesembolsos` con `EscaleraDesembolsos`, `TablaResponsive` por periodo y `DetalleDesembolso`. Verificación: `npm run build` en verde y capturas del becario y del coordinador a 360 px y a 1440 px.
+  - Verificado el 20-dic-2026 a 1440 y 360 px (y con letra de 24 px): becaria María (`Becaria Maria 77 Tus desembolsos`, `Becaria 09 Escalera en Mi beca`), becario Pedro con su desembolso devuelto como no pagado (`Becario Pedro 78 …`, HU-20.2 E1) y coordinadora en la beca de José, que consulta sin editor (`Coordinadora 80 …`, HU-19.1 FA-9), en `Evidencias/mostrar-desembolsos-pagos/`.
 - [ ] 4.2 `EditorCalendario` dentro de la sección para Finanzas, con el aviso de `MotivoNoEditable` y el botón primario «Guardar calendario». Verificación: capturas de una beca *Activa*, una *Otorgada* y una de un programa sin monto.
-- [ ] 4.3 `/desembolsos` con las pestañas «Desembolsos» (tabla de Figma 10, filtros de mes, programa y estado) y «Calendarios». Verificación: captura comparada con Figma `29:629` a 1440 px, y tarjetas a 360 px.
-- [ ] 4.4 Panel lateral `FormularioRegistrarPago` → `ConfirmacionConCodigo` (`CONFIRMAR_PAGO`), `FormularioResolver` → `ConfirmacionConCodigo` (`RESOLVER_PAGO`) y `ModalMarcarIncidencia`. Verificación: recorrido manual de registro, confirmación, marca y resolución con un código válido e inválido.
-- [ ] 4.5 `SeccionDatosPago`: vista del becario (registrar o modificar con `MODIFICAR_DATOS_PAGO`) y de Finanzas («Consultar datos de pago» con historial). Verificación: recorrido manual de los Escenarios 8, 2, 7 y 9 de HU-20.3.
+  - Hecho el 20-dic-2026 en `Evidencias/mostrar-desembolsos-pagos/`: beca *Activa* de Pedro con el editor y «Guardar calendario», y el total que supera lo aprobado: «El total programado para 2026-2 (600) supera lo aprobado en la oferta (500).» (`Finanzas 74 …`, `Finanzas 75 …`, HU-19.1 E5); aviso «No se puede definir el calendario» con el motivo del sistema en una beca *Suspendida* («La beca está suspendida. Sus desembolsos están en pausa.», `Finanzas 04 …`) y en la beca *Renovada* de José para 2027-1 («La beca de este becario aún no está Activa.», `Finanzas 05 …`).
+  - **Sigue abierta:** en los datos locales no hay ninguna beca *Otorgada* (las ofertas pendientes son de otros recorridos) ni un programa sin monto ni modalidad: S2 solo tiene «Becas Ingeniería», con 500 USD por periodo. Faltan esas dos capturas (HU-19.1 E3 y E10).
+- [x] 4.3 `/desembolsos` con las pestañas «Desembolsos» (tabla de Figma 10, filtros de mes, programa y estado) y «Calendarios». Verificación: captura comparada con Figma `29:629` a 1440 px, y tarjetas a 360 px.
+  - Verificado: la tabla a 1440 px se comparó con Figma `29:629` al archivar (`Finanzas 10 Bandeja de desembolsos`, `Finanzas 15 Calendarios`); el 20-dic-2026 se repitió con las acciones por fila y las tarjetas a 360 px (`Finanzas 20 …`, `Finanzas 43 …`), en `Evidencias/mostrar-desembolsos-pagos/`.
+- [x] 4.4 Panel lateral `FormularioRegistrarPago` → `ConfirmacionConCodigo` (`CONFIRMAR_PAGO`), `FormularioResolver` → `ConfirmacionConCodigo` (`RESOLVER_PAGO`) y `ModalMarcarIncidencia`. Verificación: recorrido manual de registro, confirmación, marca y resolución con un código válido e inválido.
+  - Verificado el 20-dic-2026 como Finanzas, con los códigos leídos de Mailpit, en `Evidencias/mostrar-desembolsos-pagos/`:
+    - registro del pago de Pedro (18 dic): sin método, «Indica el método del desembolso.» (`Finanzas 21 …`, HU-20.1 E10); con método, el panel pasa a «Paso 2 de 2 · Código» (`Finanzas 23 …`); con un código incorrecto, el mensaje del sistema tal cual: «El código no es válido. No se confirmó el desembolso.» (`Finanzas 24 …`, `Finanzas 25 …`); con el correcto, «Operación confirmada.» (`Finanzas 26 …`);
+    - confirmación del pago ya registrado de José (15 dic) con código (`Finanzas 30 …`, `Finanzas 31 …`);
+    - resolución de la incidencia de Gabriela: sin descripción, «Describe cómo se resolvió el desembolso.» (`Finanzas 40 …`, HU-20.2 E3); con código, «Operación confirmada.» y el desembolso queda *Pagado* (`Finanzas 41 …` a `Finanzas 43 …`);
+    - marca del pago de Pedro como devuelto desde el detalle: sin tipo, «Indica si el desembolso fue fallido o devuelto.» (`Finanzas 51 …`, HU-20.2 E7); registrada «por Carlos Finanzas el 20 dic 2026, 21:59» y el desembolso queda «Devuelto, no pagado» con «Resolver» (`Finanzas 52 …`, `Finanzas 53 …`).
+    - S6 proyectó los pagos confirmados sin errores: `s6.log` no registra el error de `moneda` nula.
+- [x] 4.5 `SeccionDatosPago`: vista del becario (registrar o modificar con `MODIFICAR_DATOS_PAGO`) y de Finanzas («Consultar datos de pago» con historial). Verificación: recorrido manual de los Escenarios 8, 2, 7 y 9 de HU-20.3.
+  - Verificado el 20-dic-2026, con los códigos leídos de Mailpit, en `Evidencias/mostrar-desembolsos-pagos/`:
+    - E8: María, sin datos, registra la cuenta terminada en 1234 y ve `****1234` con «Última actualización María Fernanda Rojas, 20 dic 2026, 22:00» (`Becaria Maria 60 …` a `Becaria Maria 65 …`);
+    - E2: con una cuenta nueva y un código incorrecto, «El código no es válido. No se modificaron los datos de pago.» y sigue `****1234` (`Becaria Maria 66 …` a `Becaria Maria 68 …`);
+    - E7: cancelar en el paso del código deja `****1234` (`Becaria Maria 69 …`, `Becaria Maria 70 …`); después cambió a la cuenta terminada en 5678 con el código correcto (`Becaria Maria 71 …`);
+    - E9: Finanzas pide «Consultar datos de pago», ve `****5678` sin «Registrar» ni «Modificar», y el historial muestra «Carlos Finanzas, 20 dic 2026, 22:02, Consulta para pagar desde la beca»; María lo ve en «Quién consultó tus datos» (`Finanzas 72 …`, `Finanzas 73 …`, `Becaria Maria 76 …`).
+  - Error encontrado y corregido en esta rama: tras confirmar el **primer** registro, el panel del código cambiaba su título a «Confirmar cambio» y mostraba «Cuenta: terminada en» sin los cuatro dígitos (`Becaria Maria 64 Registro confirmado`), porque el título salía de la consulta ya actualizada y el resumen del número que se borra al confirmar. Ahora el modo y el resumen se fijan al pedir el código (`confirmacionDatosPago` en `lib/desembolsos/datosPago.ts`, con su prueba en `datosPago.test.ts`). La captura es anterior a la corrección: el frontend del recorrido corre desde la copia de integración.
 
-> Las tareas 4.1 a 4.5 están implementadas, con `npm run build` en verde y pruebas de la lógica en `lib/desembolsos/` y de `DetalleDesembolso`. Quedan sin marcar porque su verificación pide capturas y recorrido manual, que hace Sebas.
+> Las tareas 4.1 a 4.5 están implementadas, con `npm run build` en verde y pruebas de la lógica en `lib/desembolsos/` y de `DetalleDesembolso`. El recorrido manual se hizo el 20-dic-2026; solo 4.2 sigue abierta, por falta de datos.
 
 ## 5. Acuerdos
 
@@ -49,7 +65,8 @@
 
 ## 6. Verificación
 
-- [ ] 6.1 Recorrido manual con `deploy/docker-compose.yml` como becario, coordinador, Finanzas y Dirección (sin acceso), a 360 px y 1440 px y con letra de 24 px. Verificación: capturas para el PR.
+- [x] 6.1 Recorrido manual con `deploy/docker-compose.yml` como becario, coordinador, Finanzas y Dirección (sin acceso), a 360 px y 1440 px y con letra de 24 px. Verificación: capturas para el PR.
+  - Verificado el 20-dic-2026 con los contenedores `ascenso-*` (PostgreSQL, RabbitMQ, MongoDB, Keycloak y Mailpit), S1 a S6 locales y el frontend, a 1440 y 360 px y con letra de 24 px, en `Evidencias/mostrar-desembolsos-pagos/`: becario (4.1 y 4.5), coordinadora (`Coordinadora 80 …`; por dirección directa, `/desembolsos` muestra solo «No tienes permiso para acceder o modificar este calendario de desembolsos.», `Coordinadora 81 …`), Finanzas (4.2 a 4.5) y Dirección: sin «Desembolsos» en la navegación, el mismo mensaje sin desembolsos en `/desembolsos` y sin las pestañas «Desembolsos» ni «Datos de pago» en la beca (`Direccion 85 …`, `Direccion 86 …`).
 - [x] 6.2 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `dotnet test` de S4 y `openspec validate --all --strict` en verde. Verificación: salida de los comandos.
 
 ## Workflow follow-up
@@ -58,7 +75,5 @@
 
 ## Estado al archivar (20-dic-2026)
 
-- Archivado a pedido de Sebas, en el mismo PR, con tareas sin marcar. Las que quedan abiertas arriba siguen abiertas; ninguna se marcó sin su verificación.
-- Las verificaciones que piden captura de la pantalla tienen evidencia con datos de prueba sembrados en S2, S4, S5 y S6, a 360 y 1440 px, en `Evidencias/mostrar-desembolsos-pagos/`. Esas pantallas se compararon con su marco de Figma.
-- Los recorridos interactivos (abrir paneles, enviar formularios, confirmar con código) no se ejecutaron: quedan para la revisión del PR.
-- La integración local de la base con los 9 bloques pasó `dotnet test Ascenso.sln` (1549 pruebas), el frontend (385 pruebas, lint, tipos y compilación) y `openspec validate --all --strict`.
+- Archivado a pedido de Sebas, en el mismo PR. El recorrido manual se hizo el 20-dic-2026 y sus capturas están en `Evidencias/mostrar-desembolsos-pagos/`.
+- Queda abierta solo la 4.2: faltan las capturas de una beca *Otorgada* y de un programa sin monto ni modalidad, que no existen en los datos locales. Ninguna tarea se marcó sin su verificación.
