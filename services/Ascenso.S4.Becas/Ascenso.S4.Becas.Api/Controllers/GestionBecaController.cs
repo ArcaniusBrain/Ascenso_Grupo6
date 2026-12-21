@@ -124,6 +124,17 @@ public sealed class GestionBecaController(ISender sender) : ControllerBase
         Ok(await sender.Send(new ConsultarSuspensionVigenteQuery(ResolverActor(), becaId), ct));
 
     /// <summary>
+    /// Bandeja de suspensiones del coordinador (HU-21.3 paso 6): suspensiones vigentes (no pausas) de sus programas, con
+    /// la marca de revisión alcanzada en UTC-4. Ruta absoluta porque queda fuera de <c>{becaId:guid}</c>.
+    /// </summary>
+    [HttpGet("/api/v1/becas/suspensiones/vigentes")]
+    [ProducesResponseType(typeof(IReadOnlyList<SuspensionVigenteProgramaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> SuspensionesVigentes(CancellationToken ct) =>
+        Ok(await sender.Send(new ListarSuspensionesVigentesQuery(ResolverActor()), ct));
+
+    /// <summary>
     /// Actor desde los claims (Keycloak) o, detrás de YARP sin JWT, desde las cabeceras X-Actor-*
     /// (mismo criterio que HistorialBecasController y S3).
     /// </summary>

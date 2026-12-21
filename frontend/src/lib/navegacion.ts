@@ -68,6 +68,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-23",
   },
   {
+    id: "suspensiones",
+    etiqueta: "Suspensiones",
+    href: "/suspensiones",
+    rolesPermitidos: ["COORDINADOR"],
+    descripcion: "Becas suspendidas de tus programas, con las que llegaron a su fecha de revisión primero.",
+    rf: "RF-21",
+  },
+  {
     id: "historial-becas",
     etiqueta: "Historial",
     href: "/historial-becas",

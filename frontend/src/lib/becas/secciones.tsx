@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { avisoSuspensionBecario } from "@/components/becas/secciones/AvisoSuspensionBecario";
+import { GestionEstadoBeca } from "@/components/becas/secciones/GestionEstadoBeca";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
 import { CompromisoBeca, avisoCompromiso } from "@/components/becas/secciones/CompromisoBeca";
 import { ROLES_COMPROMISO } from "@/lib/ofertas/compromiso";
@@ -74,4 +76,8 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     componente: (ctx) => <SeccionDatosPago ctx={ctx} />,
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
+  // mostrar-gestion-estado-beca (RF-21, RF-22; Figma 19 y 21): aviso de suspensión del becario bajo la franja y
+  // «Estado de la beca» del coordinador en la columna principal (los datos van en la lateral).
+  { id: "suspension-becario", pestana: "mi-beca", orden: 5, roles: ["BECARIO"], componente: () => null, aviso: avisoSuspensionBecario },
+  { id: "gestion-estado", pestana: "mi-beca", orden: 20, roles: ["COORDINADOR"], columna: "principal", componente: (ctx) => <GestionEstadoBeca ctx={ctx} /> },
 ];
