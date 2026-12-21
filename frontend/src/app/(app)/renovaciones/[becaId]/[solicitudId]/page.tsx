@@ -95,7 +95,7 @@ export default async function SolicitudRenovacionPage({
       acciones={volver}
       cifras={
         presupuesto?.ok ? (
-          <div className="flex flex-wrap gap-x-12 gap-y-6 md:pb-12">
+          <div className="flex flex-wrap gap-x-12 gap-y-6">
             <Cifra etiqueta="Disponible" valor={formatearMoneda(presupuesto.datos.presupuestoDisponible, presupuesto.datos.moneda)} />
             <Cifra
               etiqueta="Renovaciones pendientes"
