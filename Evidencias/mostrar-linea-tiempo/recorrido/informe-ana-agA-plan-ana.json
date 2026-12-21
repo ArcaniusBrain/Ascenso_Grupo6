@@ -1,0 +1,263 @@
+[
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Becaria Ana 01 Mi beca seccion linea de tiempo 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004",
+    "h1": "Mi beca",
+    "desborde": 0,
+    "avisos": [
+      "La ventana de renovación está abierta hasta el 15 ene 2027, 23:59. La renovación no es automática: debes solicitarla.Solicitar renovación"
+    ],
+    "activos": [
+      "Mi beca"
+    ],
+    "botones": [
+      "Suspensión20 dic 2026",
+      "Reporte académico, periodo 2026-120 dic 2026",
+      "Evaluación de cumplimiento, periodo 2026-120 dic 2026",
+      "Reanudación20 dic 2026",
+      "Ver todo"
+    ],
+    "texto": "Condiciones de permanencia\n\nEvaluación del periodo 2026-1: no cumple\n\nPromedio mínimo 14\nCumple\nHoras de servicio 40\nNo cumple\nConstancia de notas\nCumple\nConstancia de inscripción\nCumple\nCondición incumplida\nHoras de servicio 40\nPeriodo\n2026-1\nConsecuencia\nPendiente de definir por el coordinador\nDatos de la beca\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nActiva\nMonto aprobado\n$ 500\nRecibiste\n$ 0\nLínea de tiempo\nSuspensión\n20 dic 2026\nReporte académico, periodo 2026-1\n20 dic 2026\nEvaluación de cumplimiento, periodo 2026-1\n20 dic 2026\nReanudación\n20 dic 2026\nVer todo"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Becaria Ana 01 Mi beca seccion linea de tiempo 360.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004",
+    "h1": "Mi beca",
+    "desborde": 0,
+    "avisos": [
+      "La ventana de renovación está abierta hasta el 15 ene 2027, 23:59. La renovación no es automática: debes solicitarla.Solicitar renovación"
+    ],
+    "activos": [
+      "Mi beca"
+    ],
+    "botones": [
+      "Suspensión20 dic 2026",
+      "Reporte académico, periodo 2026-120 dic 2026",
+      "Evaluación de cumplimiento, periodo 2026-120 dic 2026",
+      "Reanudación20 dic 2026",
+      "Ver todo"
+    ],
+    "texto": "Condiciones de permanencia\n\nEvaluación del periodo 2026-1: no cumple\n\nPromedio mínimo 14\nCumple\nHoras de servicio 40\nNo cumple\nConstancia de notas\nCumple\nConstancia de inscripción\nCumple\nCondición incumplida\nHoras de servicio 40\nPeriodo\n2026-1\nConsecuencia\nPendiente de definir por el coordinador\nDatos de la beca\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nActiva\nMonto aprobado\n$ 500\nRecibiste\n$ 0\nLínea de tiempo\nSuspensión\n20 dic 2026\nReporte académico, periodo 2026-1\n20 dic 2026\nEvaluación de cumplimiento, periodo 2026-1\n20 dic 2026\nReanudación\n20 dic 2026\nVer todo"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004",
+    "variante": "1440-letra24",
+    "status": 200,
+    "archivo": "Becaria Ana 01 Mi beca seccion linea de tiempo 1440-letra24.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004",
+    "h1": "Mi beca",
+    "desborde": 0,
+    "avisos": [
+      "La ventana de renovación está abierta hasta el 15 ene 2027, 23:59. La renovación no es automática: debes solicitarla.Solicitar renovación"
+    ],
+    "activos": [
+      "Mi beca"
+    ],
+    "botones": [
+      "Suspensión20 dic 2026",
+      "Reporte académico, periodo 2026-120 dic 2026",
+      "Evaluación de cumplimiento, periodo 2026-120 dic 2026",
+      "Reanudación20 dic 2026",
+      "Ver todo"
+    ],
+    "texto": "Condiciones de permanencia\n\nEvaluación del periodo 2026-1: no cumple\n\nPromedio mínimo 14\nCumple\nHoras de servicio 40\nNo cumple\nConstancia de notas\nCumple\nConstancia de inscripción\nCumple\nCondición incumplida\nHoras de servicio 40\nPeriodo\n2026-1\nConsecuencia\nPendiente de definir por el coordinador\nDatos de la beca\nPrograma\nBecas Ingeniería\nPeriodo\n2026-2\nEstado\nActiva\nMonto aprobado\n$ 500\nRecibiste\n$ 0\nLínea de tiempo\nSuspensión\n20 dic 2026\nReporte académico, periodo 2026-1\n20 dic 2026\nEvaluación de cumplimiento, periodo 2026-1\n20 dic 2026\nReanudación\n20 dic 2026\nVer todo"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Becaria Ana 02 Linea de tiempo completa 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "h1": "Línea de tiempo",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la beca",
+      "Otorgamiento, periodo 2026-210 sep 2026, 11:30",
+      "Activación10 sep 2026, 11:30",
+      "Suspensión20 dic 2026, 21:02",
+      "Reporte académico, periodo 2026-120 dic 2026, 21:58",
+      "Evaluación de cumplimiento, periodo 2026-120 dic 2026, 22:00",
+      "Reanudación20 dic 2026, 22:03"
+    ],
+    "texto": "Volver a la beca\n\nActualizado: 20 dic 2026, 22:03\n\nEventos\n6 eventos\nOtorgamiento, periodo 2026-2\n10 sep 2026, 11:30\nActivación\n10 sep 2026, 11:30\nSuspensión\n20 dic 2026, 21:02\nReporte académico, periodo 2026-1\n20 dic 2026, 21:58\nEvaluación de cumplimiento, periodo 2026-1\n20 dic 2026, 22:00\nReanudación\n20 dic 2026, 22:03"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Becaria Ana 02 Linea de tiempo completa 360.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "h1": "Línea de tiempo",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la beca",
+      "Otorgamiento, periodo 2026-210 sep 2026, 11:30",
+      "Activación10 sep 2026, 11:30",
+      "Suspensión20 dic 2026, 21:02",
+      "Reporte académico, periodo 2026-120 dic 2026, 21:58",
+      "Evaluación de cumplimiento, periodo 2026-120 dic 2026, 22:00",
+      "Reanudación20 dic 2026, 22:03"
+    ],
+    "texto": "Volver a la beca\n\nActualizado: 20 dic 2026, 22:03\n\nEventos\n6 eventos\nOtorgamiento, periodo 2026-2\n10 sep 2026, 11:30\nActivación\n10 sep 2026, 11:30\nSuspensión\n20 dic 2026, 21:02\nReporte académico, periodo 2026-1\n20 dic 2026, 21:58\nEvaluación de cumplimiento, periodo 2026-1\n20 dic 2026, 22:00\nReanudación\n20 dic 2026, 22:03"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "variante": "1440-letra24",
+    "status": 200,
+    "archivo": "Becaria Ana 02 Linea de tiempo completa 1440-letra24.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo",
+    "h1": "Línea de tiempo",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la beca",
+      "Otorgamiento, periodo 2026-210 sep 2026, 11:30",
+      "Activación10 sep 2026, 11:30",
+      "Suspensión20 dic 2026, 21:02",
+      "Reporte académico, periodo 2026-120 dic 2026, 21:58",
+      "Evaluación de cumplimiento, periodo 2026-120 dic 2026, 22:00",
+      "Reanudación20 dic 2026, 22:03"
+    ],
+    "texto": "Volver a la beca\n\nActualizado: 20 dic 2026, 22:03\n\nEventos\n6 eventos\nOtorgamiento, periodo 2026-2\n10 sep 2026, 11:30\nActivación\n10 sep 2026, 11:30\nSuspensión\n20 dic 2026, 21:02\nReporte académico, periodo 2026-1\n20 dic 2026, 21:58\nEvaluación de cumplimiento, periodo 2026-1\n20 dic 2026, 22:00\nReanudación\n20 dic 2026, 22:03"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Becaria Ana 03 Detalle de la suspension con motivo 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "h1": "Suspensión",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la línea de tiempo"
+    ],
+    "texto": "Volver a la línea de tiempo\n\nActualizado: 20 dic 2026, 22:03\n\nDetalle del evento\nTipo\nSuspensión\nFecha\n20 dic 2026, 21:02\nEstado de la beca\nSuspendida\nMotivo\nInasistencia reiterada a las tutorías obligatorias del programa.\nAcción requerida\nPresentar constancia de asistencia a tutorías.\nFecha de revisión\n21 dic 2026\nSuspensión indefinida\nNo"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Becaria Ana 03 Detalle de la suspension con motivo 360.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "h1": "Suspensión",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la línea de tiempo"
+    ],
+    "texto": "Volver a la línea de tiempo\n\nActualizado: 20 dic 2026, 22:03\n\nDetalle del evento\nTipo\nSuspensión\nFecha\n20 dic 2026, 21:02\nEstado de la beca\nSuspendida\nMotivo\nInasistencia reiterada a las tutorías obligatorias del programa.\nAcción requerida\nPresentar constancia de asistencia a tutorías.\nFecha de revisión\n21 dic 2026\nSuspensión indefinida\nNo"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "variante": "480-letra24",
+    "status": 200,
+    "archivo": "Becaria Ana 03 Detalle de la suspension con motivo 480-letra24.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo/51dc28ca-a42f-43d8-8488-15da36646fda",
+    "h1": "Suspensión",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la línea de tiempo"
+    ],
+    "texto": "Volver a la línea de tiempo\n\nActualizado: 20 dic 2026, 22:03\n\nDetalle del evento\nTipo\nSuspensión\nFecha\n20 dic 2026, 21:02\nEstado de la beca\nSuspendida\nMotivo\nInasistencia reiterada a las tutorías obligatorias del programa.\nAcción requerida\nPresentar constancia de asistencia a tutorías.\nFecha de revisión\n21 dic 2026\nSuspensión indefinida\nNo"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo?pagina=9",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Becaria Ana 04 Pagina sin eventos 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000004/linea-tiempo?pagina=9",
+    "h1": "Línea de tiempo",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la beca",
+      "Ir a la primera página"
+    ],
+    "texto": "Volver a la beca\n\nActualizado: 20 dic 2026, 22:03\n\nEventos\n6 eventos\n\nNo hay eventos en esta página.\n\nIr a la primera página"
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000001/linea-tiempo",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Becaria Ana 05 Linea de tiempo de beca ajena por direccion directa 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000001/linea-tiempo",
+    "h1": "Línea de tiempo",
+    "desborde": 0,
+    "avisos": [
+      "La beca no existe o no tienes acceso a su línea de tiempo."
+    ],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la beca"
+    ],
+    "texto": "Volver a la beca\nLa beca no existe o no tienes acceso a su línea de tiempo."
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000001/linea-tiempo",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Becaria Ana 05 Linea de tiempo de beca ajena por direccion directa 360.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000001/linea-tiempo",
+    "h1": "Línea de tiempo",
+    "desborde": 0,
+    "avisos": [
+      "La beca no existe o no tienes acceso a su línea de tiempo."
+    ],
+    "activos": [
+      "Becas"
+    ],
+    "botones": [
+      "Volver a la beca"
+    ],
+    "texto": "Volver a la beca\nLa beca no existe o no tienes acceso a su línea de tiempo."
+  },
+  {
+    "ruta": "/becas/40000000-0000-4000-8000-000000000001",
+    "variante": "1440",
+    "status": 404,
+    "archivo": "Becaria Ana 06 Beca ajena por direccion directa 1440.png",
+    "url": "/becas/40000000-0000-4000-8000-000000000001",
+    "h1": "No encontramos esta página",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [],
+    "botones": [
+      "Ascenso",
+      "Ir al inicio"
+    ],
+    "texto": "Ascenso\nNo encontramos esta página\n\nLa dirección no existe o no tienes acceso a lo que buscas. Si llegaste desde un enlace, revisa que esté completo.\n\nIr al inicio"
+  }
+]

@@ -27,19 +27,19 @@
 
 - [x] 4.1 Antes de aplicar, confirmar con el usuario la pregunta abierta 3. Verificación: respuesta anotada en `design.md`.
   - *Sin marcar:* la pregunta abierta 3 no se confirmó con el usuario; por encargo, la lista blanca no se amplía y la decisión queda en Sebas (anotado en `design.md`, pregunta abierta 3).
-- [ ] 4.2 *(Solo si se aprueba.)* `PoliticaDetalleEventoLineaTiempo`: `CONSECUENCIA_APLICADA` (`tipo`, `codigoPeriodo`, `condicionesIncumplidas`, `siguientePaso`, las dos audiencias) y `RENOVACION_*` (`codigoPeriodo`, `monto`, `moneda` interna; `codigoPeriodo` becario). Verificación: pruebas unitarias de las dos audiencias en `LineaTiempoBecaDominioTests` y una prueba de `campos.ts` con esas claves.
-  - *Sin marcar:* no se aplicó (depende de 4.1).
+- [x] 4.2 *(Solo si se aprueba.)* `PoliticaDetalleEventoLineaTiempo`: `CONSECUENCIA_APLICADA` (`tipo`, `codigoPeriodo`, `condicionesIncumplidas`, `siguientePaso`, las dos audiencias) y `RENOVACION_*` (`codigoPeriodo`, `monto`, `moneda` interna; `codigoPeriodo` becario). Verificación: pruebas unitarias de las dos audiencias en `LineaTiempoBecaDominioTests` y una prueba de `campos.ts` con esas claves.
+  - *No aplica (cerrada el 20-dic-2026):* por decisión de Sebas del 20-dic-2026 no se amplía la lista blanca de S6 (`design.md`, pregunta abierta 3). No se implementó.
 - [x] 4.3 `INTEGRACION_EQUIPO.md` de S6: el parámetro `orden`, el hueco H3 (`estadoActual` con el estado de un pago) como pendiente para un `fix/` aparte y, si se aplicó, la lista blanca nueva. Verificación: revisión del diff.
 
 ## 5. Componentes y páginas (design D1, D4–D8, D10)
 
 - [x] 5.1 `components/linea-tiempo/FilaEvento.tsx` y `ListaEventos.tsx` (`<ol>`, fila como enlace al detalle con nombre accesible completo, fecha que pasa debajo del texto por debajo de `md`), solo con tokens `rem`. Verificación: `npm run lint`, `unidades.test.ts` y una prueba que comprueba que `components/linea-tiempo/` no contiene acciones de editar ni eliminar («Escenario 3: eventos no editables»).
-- [ ] 5.2 `components/becas/secciones/LineaTiempo.tsx`: pide `orden=desc&tamanoPagina=4`, pinta los eventos en orden cronológico con `SeccionPanel` («Línea de tiempo») y el enlace «Ver todo» (no primario); ante un error, `Aviso` con el mensaje de S6 sin «Ver todo», sin afectar el resto de «Mi beca»; `Suspense` con filas esqueleto. Verificación: `npm run build` y captura contra Figma `26:768` a 1440 px.
-  - *Implementado, sin marcar:* `npm run build` pasa; falta la captura contra Figma `26:768` a 1440 px (recorrido visual de Sebas).
-- [ ] 5.3 `app/(app)/becas/[id]/linea-tiempo/page.tsx` y `loading.tsx`: sesión (sin sesión → `/login`), línea de tiempo de S6 y resumen de S4 en paralelo, título y subtítulo, «Actualizado: …», lista, paginación de 50, «No hay eventos en esta página.» con enlace a la primera, y enlace «Volver a la beca». Verificación: `npm run build` y recorrido 6.1.
-  - *Implementado, sin marcar:* `npm run build` pasa; falta el recorrido 6.1.
-- [ ] 5.4 `app/(app)/becas/[id]/linea-tiempo/[eventoId]/page.tsx` y `loading.tsx`: detalle con `FilaDato` y `Estado` (design D5), sin acciones, enlace «Volver a la línea de tiempo» que conserva `?pagina=`. Verificación: `npm run build` y recorrido 6.1.
-  - *Implementado, sin marcar:* `npm run build` pasa; falta el recorrido 6.1.
+- [x] 5.2 `components/becas/secciones/LineaTiempo.tsx`: pide `orden=desc&tamanoPagina=4`, pinta los eventos en orden cronológico con `SeccionPanel` («Línea de tiempo») y el enlace «Ver todo» (no primario); ante un error, `Aviso` con el mensaje de S6 sin «Ver todo», sin afectar el resto de «Mi beca»; `Suspense` con filas esqueleto. Verificación: `npm run build` y captura contra Figma `26:768` a 1440 px.
+  - *Verificado el 20-dic-2026:* `npm run build` en verde (`recorrido/verificacion-compilacion.txt`). La captura a 1440 px `Evidencias/mostrar-linea-tiempo/Becaria 09 Seccion linea de tiempo 1440.png` se comparó con Figma 09 «Mi beca», que contiene `26:768`: título «Línea de tiempo», filas con texto y fecha a la derecha, y «Ver todo» terciario. El orden cronológico (el más antiguo arriba) sigue `design.md`. Con datos del recorrido: `Evidencias/mostrar-linea-tiempo/recorrido/Becaria Maria 02 Mi beca seccion linea de tiempo 1440.png`.
+- [x] 5.3 `app/(app)/becas/[id]/linea-tiempo/page.tsx` y `loading.tsx`: sesión (sin sesión → `/login`), línea de tiempo de S6 y resumen de S4 en paralelo, título y subtítulo, «Actualizado: …», lista, paginación de 50, «No hay eventos en esta página.» con enlace a la primera, y enlace «Volver a la beca». Verificación: `npm run build` y recorrido 6.1.
+  - *Verificado el 20-dic-2026:* `npm run build` en verde. Parte del recorrido 6.1 que toca esta vista: vista completa como titular y como coordinador (`Evidencias/mostrar-linea-tiempo/recorrido/Becaria Ana 02 Linea de tiempo completa 1440.png`, `Coordinador 02 Linea de tiempo de Ana …`, `Becaria Maria 03 …`) con «Actualizado: …» y «Volver a la beca», y página fuera de rango con «No hay eventos en esta página.» e «Ir a la primera página» (`Becaria Ana 04 Pagina sin eventos 1440.png`).
+- [x] 5.4 `app/(app)/becas/[id]/linea-tiempo/[eventoId]/page.tsx` y `loading.tsx`: detalle con `FilaDato` y `Estado` (design D5), sin acciones, enlace «Volver a la línea de tiempo» que conserva `?pagina=`. Verificación: `npm run build` y recorrido 6.1.
+  - *Verificado el 20-dic-2026:* `npm run build` en verde. Detalle sin acciones, con «Volver a la línea de tiempo»: la suspensión de Ana con su motivo, vista por la titular y por el coordinador, que además ve «Registrado por» y «Estado anterior» (`Evidencias/mostrar-linea-tiempo/recorrido/Becaria Ana 03 Detalle de la suspension con motivo 1440.png`, `Coordinador 03 Detalle de la suspension de Ana 1440.png`), y un desembolso de María con «$ 250» (`Becaria Maria 04 Detalle de un desembolso 1440.png`).
 
 ## 6. Recorrido manual y cierre
 
@@ -52,16 +52,15 @@
 
   Verificación: capturas a 360 px y a 1440 px, y con letra de 24 px, adjuntas al PR.
 
-  *Sin marcar:* el recorrido manual y las capturas los hace Sebas.
+  - *Sin marcar (20-dic-2026):* hecho de verdad con la siembra existente (solo lectura), en `Evidencias/mostrar-linea-tiempo/recorrido/`, a 360 y 1440 px y con letra de 24 px. Como becaria titular (Ana): la sección, la vista completa y el detalle de la suspensión con su motivo (`Becaria Ana 01` a `03`). Como coordinador del programa: los mismos eventos, con justificación y quién registró (`Coordinador 01` a `04`). Como becaria ajena (Ana sobre la beca de María): «La beca no existe o no tienes acceso a su línea de tiempo.» (`Becaria Ana 05 …`). Como Dirección por dirección directa: «No tienes permiso para consultar la línea de tiempo de becas.» (`Direccion 01 …`). Falta: (1) un becario con dos becas, que no existe en la siembra (todas las personas tienen una); (2) un coordinador de otro programa, porque solo hay uno; (3) S6 sin MongoDB, que exige detener un contenedor compartido del stack, lo que el encargo prohíbe. La beca sembrada tampoco tiene pausa rechazada ni paso a *Inactiva*.
 - [x] 6.2 Verificar todo. Verificación: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `dotnet test services/Ascenso.S6.ComunicacionesReporteria` y `openspec validate --all --strict` en verde.
 
 ## Workflow follow-up
 
 - Archivar este cambio en el mismo PR, antes de fusionarlo, después de que la base esté archivada en `main`.
 
-## Estado al archivar (20-dic-2026)
+## Estado al archivar (actualizado el 20-dic-2026)
 
-- Archivado a pedido de Sebas, en el mismo PR, con tareas sin marcar. Las que quedan abiertas arriba siguen abiertas; ninguna se marcó sin su verificación.
-- Las verificaciones que piden captura de la pantalla tienen evidencia con datos de prueba sembrados en S2, S4, S5 y S6, a 360 y 1440 px, en `Evidencias/mostrar-linea-tiempo/`. Esas pantallas se compararon con su marco de Figma.
-- Los recorridos interactivos (abrir paneles, enviar formularios, confirmar con código) no se ejecutaron: quedan para la revisión del PR.
-- La integración local de la base con los 9 bloques pasó `dotnet test Ascenso.sln` (1549 pruebas), el frontend (385 pruebas, lint, tipos y compilación) y `openspec validate --all --strict`.
+- Archivado a pedido de Sebas, en el mismo PR. La tarea 4.2 se cerró como «no aplica» por decisión de Sebas.
+- El recorrido interactivo se hizo contra el stack local el 20-dic-2026; las capturas están en `Evidencias/mostrar-linea-tiempo/recorrido/`.
+- Queda abierta la 6.1. Le faltan tres casos que la siembra no tiene o que exigen detener MongoDB: un becario con dos becas, un coordinador de otro programa y S6 sin MongoDB.
