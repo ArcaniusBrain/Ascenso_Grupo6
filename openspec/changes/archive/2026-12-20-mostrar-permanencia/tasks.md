@@ -37,7 +37,7 @@ Cada prueba nombra su escenario.
   - Verificado el 20-dic-2026: `Evidencias/mostrar-permanencia/Coordinadora Bandeja Permanencia 1440.png`, `… tarjetas 360.png`, `… letra 24px 1440.png`, y tras evaluar y aplicar (`… Bandeja tras evaluar 1440.png` y `… 360.png`, `… Bandeja tras aplicar consecuencias 1440.png`). Sin botón primario.
 - [ ] 3.4 `app/(app)/permanencia/reportes/[reporteId]/page.tsx` y `EvaluarReporteVista.tsx`: encabezado con el resumen de beca, datos del reporte con `FilaDato`, condiciones con radios «Cumple» y «No cumple», y el primario «Registrar evaluación». Si ya está evaluado, solo lectura. 404 → `notFound()`. Verificación: capturas en los estados sin evaluar, evaluado «No cumple» y programa sin condiciones.
   - Hecho el 20-dic-2026: sin evaluar (`Evidencias/mostrar-permanencia/Coordinadora Evaluar Carla sin evaluar 1440.png`), E5 sin marcar (`… Evaluar sin marcar E5 1440.png`), «No cumple» de Carla con «Queda pendiente aplicar la consecuencia.» (`… Evaluacion Carla No cumple E4 1440.png` y `… 360.png`), «Cumple» de Luis (`… Evaluacion Luis Cumple E3 1440.png`) y E8 con dos pestañas: la segunda recibe «El reporte académico ya fue evaluado.» y muestra la evaluación válida (`… Evaluacion Luis pestana 2 conflicto E8 1440.png`).
-  - **Sigue abierta:** falta el estado «programa sin condiciones». El único programa sembrado, Becas Ingeniería, tiene condiciones, y cambiarlas no estaba entre los datos asignados.
+  - **Sigue abierta (segunda ronda, 20-dic-2026):** el estado «programa sin condiciones» de esta pantalla no se puede producir con las reglas del sistema. Se creó «Becas Salud» sin condiciones, pero S4 no genera ofertas en un programa así: «El programa no tiene condiciones de permanencia definidas.» (HU-15.1 FA-1; `Evidencias/mostrar-ofertas-compromiso-historial/ronda2/Coordinadora Salud 21a Programa sin condiciones no genera la oferta 1440.png` en el PR #37). Sin oferta no hay beca ni reporte que evaluar, y S2 no permite quitar las condiciones una vez definidas (`Programa.ConfigurarCondiciones` solo reemplaza). El texto «Este programa no tiene condiciones de permanencia definidas.» de esta vista solo aparecería si S5 no hubiera recibido `CondicionesPermanenciaConfiguradas.v1` del programa de una beca, lo que no ocurre en un flujo normal. Queda cubierto por la prueba del frontend; hay que decidir con el equipo si se da por verificado así.
 - [x] 3.5 `app/(app)/permanencia/consecuencias/[becaId]/page.tsx` y `AplicarConsecuenciaVista.tsx`:
   - Radios de las consecuencias disponibles, `CampoArea` «Siguiente paso para el becario» y «Motivo», y `CampoFecha` con la casilla «Suspensión indefinida».
   - Primario «Aplicar consecuencia».
@@ -74,7 +74,7 @@ Grupos por capa, de Application a Api, cada uno con sus pruebas.
 
 ## 6. Recorrido manual y verificación
 
-- [ ] 6.1 Con `deploy/docker-compose.yml`, S1, S2, S4, S5 y el frontend en marcha, recorrer:
+- [x] 6.1 Con `deploy/docker-compose.yml`, S1, S2, S4, S5 y el frontend en marcha, recorrer:
   1. Como coordinador: política (E1, E2 y E9) → bandeja (E6 y E11) → evaluar (E3, E4, E5 y E8 con dos pestañas) → aplicar un llamado de atención (E1), una suspensión (E2) y una revocación con un código incorrecto y después correcto (E7 y E11).
   2. Como coordinadora de otro programa: E7 y E10.
   3. Como becario: «Mi beca» en los estados cumple, suspensión y revocada (E4, E5 y E9). Como otro becario: E6.
@@ -89,19 +89,18 @@ Grupos por capa, de Application a Api, cada uno con sus pruebas.
        - revocación de Luis desde *Activa*: primero con código incorrecto, «El código no es válido. Solicita uno nuevo.», y después con el correcto (E7 y E11): `Coordinadora Revocacion codigo incorrecto E7 1440.png`, `… Revocacion aplicada a Luis desde Activa E11 1440.png`;
        - código incorrecto y «Cancelar» con Ana, que sigue *Activa* (`… Revocacion codigo incorrecto E12 360.png`, `… Tras cancelar la revocacion Ana sigue Activa 360.png`).
     2. Becarios: E4, E5 y E9 (ver 3.6); otro becario, Luis, abre la beca de María y recibe 404 (E6, `Otro becario Luis abre la beca de Maria E6 …`).
-  - **Sigue abierta:**
-    - política E9 (programa sin condiciones; ver 3.4);
-    - bandeja E6 (lista vacía con el literal de S5): quedan reportes de otros becarios por evaluar y no son datos de este recorrido;
-    - el paso 2, coordinadora de otro programa (E7 y E10): no existe en la siembra y crearla en S1 no estaba autorizado.
+  - Segunda ronda, 20-dic-2026, con «Becas Salud» (creado por la API de S2 sin condiciones) y su coordinadora Sofía (creada por la API de S1 con ese programa asignado), en `Evidencias/mostrar-permanencia/ronda2/`, a 1440 y 360 px y con letra de 24 px:
+    - política E9: en la ficha de «Becas Salud», «Política de consecuencias» muestra «Este programa no tiene condiciones de permanencia definidas.» con «Ir a las condiciones de permanencia» y sin «Guardar política» (`Coordinadora Salud 04 Politica de programa sin condiciones E9 …`). Las condiciones se definieron después para poder generar ofertas (ver 3.4);
+    - bandeja E6: «No hay reportes académicos pendientes de evaluar.» y «No hay consecuencias pendientes de aplicar.» (`Coordinadora Salud 01 Bandeja vacia E6 …`);
+    - coordinadora de otro programa, E7: en la ficha de «Becas Ingeniería» no aparece la sección «Política de consecuencias» y S2 responde 403 «No tienes permiso para gestionar este programa.» a la consulta y al cambio de la política (`Coordinadora Salud 05 Programa Becas Ingenieria sin politica E7 …`);
+    - coordinadora de otro programa, E10: `/permanencia?programa=<Becas Ingeniería>` no muestra reportes de ese programa (la vista ignora un programa no asignado), S5 responde 403 «Solo el coordinador del programa puede gestionar sus reportes académicos.» a la lista de ese programa, S4 responde 403 a sus consecuencias, y el reporte pendiente de Pedro abierto por dirección directa da la página 404 (`Coordinadora Salud 02 Bandeja pidiendo Becas Ingenieria E10 …`, `Coordinadora Salud 03 Reporte de Becas Ingenieria E10 …`).
 - [x] 6.2 Verificar todo. Verificación: `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` en `frontend/`, `dotnet test` de S5, y `openspec validate mostrar-permanencia --strict` y `openspec validate --all --strict` en verde.
 
 ## Workflow follow-up
 
 - Archivar este cambio en el mismo PR, antes de fusionarlo, después de archivar `preparar-base-frontend-becas`.
 
-## Estado al archivar (20-dic-2026, revisado el mismo día)
+## Estado al archivar (actualizado el 20-dic-2026, segunda ronda)
 
-- Archivado a pedido de Sebas, en el mismo PR. Los recorridos interactivos se hicieron el 20-dic-2026 contra el stack local con datos de Ana, Luis, Carla y el llamado de atención de Gabriela; las capturas están en `Evidencias/mostrar-permanencia/`.
-- Quedan abiertas:
-  - 3.4, porque no hay un programa sin condiciones;
-  - 6.1, por ese caso, por la lista vacía de S5 y por la coordinadora de otro programa, que no existe en la siembra.
+- Archivado a pedido de Sebas, en el mismo PR. Los recorridos interactivos se hicieron el 20-dic-2026 contra el stack local; las capturas están en `Evidencias/mostrar-permanencia/` y las de la segunda ronda en `Evidencias/mostrar-permanencia/ronda2/`.
+- Queda abierta solo la 3.4: el estado «programa sin condiciones» de «Evaluar reporte» no se puede producir, porque S4 no genera ofertas en un programa sin condiciones (HU-15.1 FA-1) y S2 no deja quitarlas. Hay que decidir con el equipo si se da por cubierto con la prueba automática.
