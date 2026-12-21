@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, LogOut, Menu, X } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MarcaLogo } from "@/components/ui/Marca";
 import { Avatar } from "@/components/ui/Avatar";
-import { esSeccionActiva, filtrarNavegacionPorRoles, obtenerIniciales } from "@/lib/navegacion";
+import { distribuirNavegacion, esSeccionActiva, filtrarNavegacionPorRoles, obtenerIniciales } from "@/lib/navegacion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 
 /** Entrada de la barra cuando una vista la reemplaza (por ejemplo, las pestañas de «Mi beca» en Figma 09). */
@@ -30,9 +30,37 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
   const [cerrando, setCerrando] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const botonMenu = useRef<HTMLButtonElement>(null);
+  const [masAbierto, setMasAbierto] = useState(false);
+  const botonMas = useRef<HTMLButtonElement>(null);
+  const contenedorMas = useRef<HTMLDivElement>(null);
 
-  // El menú plegable se cierra al navegar y con Escape.
-  useEffect(() => setMenuAbierto(false), [pathname]);
+  // El menú plegable y «Más» se cierran al navegar y con Escape.
+  useEffect(() => {
+    setMenuAbierto(false);
+    setMasAbierto(false);
+  }, [pathname]);
+  useEffect(() => {
+    if (!masAbierto) {
+      return;
+    }
+    function cerrarConEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMasAbierto(false);
+        botonMas.current?.focus();
+      }
+    }
+    function cerrarAlSalir(e: MouseEvent) {
+      if (contenedorMas.current && !contenedorMas.current.contains(e.target as Node)) {
+        setMasAbierto(false);
+      }
+    }
+    window.addEventListener("keydown", cerrarConEscape);
+    window.addEventListener("mousedown", cerrarAlSalir);
+    return () => {
+      window.removeEventListener("keydown", cerrarConEscape);
+      window.removeEventListener("mousedown", cerrarAlSalir);
+    };
+  }, [masAbierto]);
   useEffect(() => {
     if (!menuAbierto) {
       return;
@@ -57,6 +85,8 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
       activo: esSeccionActiva(pathname, item.href),
     }));
   const iniciales = obtenerIniciales(usuario.nombreCompleto);
+  const { lugares, masEnLg, masEnXl } = distribuirNavegacion(secciones.length);
+  const activoEnMas = secciones.some((item, i) => item.activo && lugares[i].enMas !== null);
 
   async function cerrarSesion() {
     setCerrando(true);
@@ -77,7 +107,7 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
         </Link>
 
         <nav aria-label="Navegación principal" className="hidden flex-wrap items-center gap-7 pt-2 lg:flex">
-          {secciones.map((item) => {
+          {secciones.map((item, i) => {
             const activo = item.activo;
 
             return (
@@ -85,7 +115,7 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
                 key={item.id}
                 href={item.href}
                 aria-current={activo ? "page" : undefined}
-                className="ascenso-focus group flex flex-col items-center gap-2 rounded-[var(--radius-sm)]"
+                className={`ascenso-focus group ${lugares[i].enBarra} flex-col items-center gap-2 rounded-[var(--radius-sm)]`}
               >
                 <span
                   className={`text-etiqueta font-medium whitespace-nowrap transition-colors ${
@@ -105,6 +135,57 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
               </Link>
             );
           })}
+          {masEnLg ? (
+            <div ref={contenedorMas} className={`relative ${masEnXl ? "" : "xl:hidden"}`}>
+              <button
+                type="button"
+                ref={botonMas}
+                aria-expanded={masAbierto}
+                aria-controls="menu-mas"
+                onClick={() => setMasAbierto((abierto) => !abierto)}
+                className="ascenso-focus group flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-sm)]"
+              >
+                <span
+                  className={`inline-flex items-center gap-1 text-etiqueta font-medium whitespace-nowrap transition-colors ${
+                    activoEnMas || masAbierto
+                      ? "text-[var(--color-text-on-brand)]"
+                      : "text-[var(--color-text-on-brand-muted)] group-hover:text-[var(--color-text-on-brand)]"
+                  }`}
+                >
+                  Más
+                  <ChevronDown className="size-4" aria-hidden="true" />
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`h-[2px] w-full ${activoEnMas ? "bg-[var(--color-bg-surface)]" : "bg-transparent"}`}
+                />
+              </button>
+              {masAbierto ? (
+                <ul
+                  id="menu-mas"
+                  className="absolute top-full left-0 z-40 mt-2 flex min-w-[14rem] flex-col rounded-[var(--radius-md)] bg-[var(--color-bg-surface)] p-2 shadow-[0_0.0625rem_0.125rem_#0e21400f,0_0.75rem_2rem_#0e21401f]"
+                >
+                  {secciones.map((item, i) =>
+                    lugares[i].enMas === null ? null : (
+                      <li key={item.id} className={lugares[i].enMas ?? ""}>
+                        <Link
+                          href={item.href}
+                          aria-current={item.activo ? "page" : undefined}
+                          className={`ascenso-focus flex rounded-[var(--radius-sm)] px-3 py-2.5 text-cuerpo transition-colors hover:bg-[var(--color-bg-subtle)] ${
+                            item.activo
+                              ? "font-semibold text-[var(--color-text-brand)]"
+                              : "text-[var(--color-text-primary)]"
+                          }`}
+                        >
+                          {item.etiqueta}
+                        </Link>
+                      </li>
+                    )
+                  )}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </nav>
       </div>
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { FranjaEstado, type TonoFranja } from "@/components/layout/FranjaEstado";
 import { Estado } from "@/components/ui/Estado";
 import { entradasVisibles, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
@@ -40,7 +41,11 @@ export async function DetalleBeca({
     Promise.all(visibles.map((e) => (e.accionFranja ? e.accionFranja(ctx) : null))),
     Promise.all(visibles.map((e) => (e.aviso ? e.aviso(ctx) : null))),
     Promise.all(visibles.map((e) => (e.franja ? e.franja(ctx) : null))),
-    Promise.all(visibles.filter((e) => e.pestana === activa).map(async (e) => ({ id: e.id, nodo: await e.componente(ctx) }))),
+    Promise.all(
+      visibles
+        .filter((e) => e.pestana === activa)
+        .map(async (e) => ({ id: e.id, columna: e.columna ?? "principal", nodo: await e.componente(ctx) }))
+    ),
   ]);
 
   const accionesFranja = acciones.filter(Boolean);
@@ -87,11 +92,35 @@ export async function DetalleBeca({
           ))}
         </nav>
       ) : null}
-      <div className="flex flex-col gap-12">
-        {contenidos.map((c) => (
-          <div key={c.id}>{c.nodo}</div>
-        ))}
-      </div>
+      <ColumnasSecciones contenidos={contenidos} />
     </FranjaEstado>
+  );
+}
+
+/**
+ * Secciones de la pestaña en dos columnas desde `lg` (Figma 09: 888 + 64 + 360 de 1312). Una sección que no pinta nada
+ * no deja hueco: su contenedor se oculta con `empty:hidden`.
+ */
+function ColumnasSecciones({ contenidos }: { contenidos: { id: string; columna: string; nodo: ReactNode }[] }) {
+  const principal = contenidos.filter((c) => c.columna !== "lateral");
+  const lateral = contenidos.filter((c) => c.columna === "lateral");
+  const pila = (lista: typeof contenidos) => (
+    <div className="flex min-w-0 flex-col gap-12">
+      {lista.map((c) => (
+        <div key={c.id} className="empty:hidden">
+          {c.nodo}
+        </div>
+      ))}
+    </div>
+  );
+
+  if (lateral.length === 0 || principal.length === 0) {
+    return pila(contenidos);
+  }
+  return (
+    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-16">
+      {pila(principal)}
+      {pila(lateral)}
+    </div>
   );
 }

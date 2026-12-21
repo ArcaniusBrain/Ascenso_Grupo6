@@ -43,10 +43,13 @@ Abre `http://localhost:3000`.
    - `TablaResponsive`: una tabla que se vuelve tarjetas por debajo de `md`.
    - `CampoArea` y `CampoFecha`.
    - `EscaleraDesembolsos`: la escalera de la franja de «Mi beca».
-   - `AvisoFranja`: un aviso a todo el ancho que lleva la única acción primaria.
-   - `ConfirmacionConCodigo`: el panel «Confirmar con código» de las operaciones sensibles, con selector de canal y variante de peligro.
-4. **«Mi beca» por secciones:** cada bloque agrega una entrada en `src/lib/becas/secciones.tsx` y su componente en `src/components/becas/secciones/`. No se edita `DetalleBeca`.
-5. **Sesión con alcance:** el BFF envía a cada servicio:
+   - `AvisoFranja`: un aviso a todo el ancho que lleva la única acción primaria. Tiene los tonos `info`, `alerta` y `exito` del componente «Aviso» de Figma.
+   - `PanelLateral`: el panel de 35 rem de la pantalla 10. **Toda acción con formulario va en este panel** (decisión del 20-dic-2026); el `Modal` centrado queda para confirmaciones cortas.
+   - `ConfirmacionConCodigo`: el panel «Confirmar con código» de las operaciones sensibles, con selector de canal, variante de peligro y, en flujos de varios pasos, `paso` y `advertencia`.
+4. **«Mi beca» por secciones:** cada bloque agrega una entrada en `src/lib/becas/secciones.tsx` y su componente en `src/components/becas/secciones/`. No se edita `DetalleBeca`. Cada entrada elige `columna`: `principal` (la ancha) o `lateral` (22,5 rem), como en las pantallas 09 y 19. Una sección sin contenido no deja hueco.
+5. **Fechas:** `formatearFechaCorta` da «15 dic 2026» y `formatearFechaHora` «15 dic 2026, 09:40» en UTC-4, como en Figma. No se arman formatos propios.
+6. **Navegación:** desde `lg` se ven 5 secciones y desde `xl` 7; el resto va en «Más». El orden de `SECCIONES_PLATAFORMA` decide cuáles quedan a la vista.
+7. **Sesión con alcance:** el BFF envía a cada servicio:
    - `X-Actor-Cedula` (becario);
    - `X-Actor-Universidad-Id` (enlace);
    - `X-Actor-Programas` (coordinación);

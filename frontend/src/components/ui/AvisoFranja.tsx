@@ -1,19 +1,47 @@
 import type { ReactNode } from "react";
-import { Clock } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
+
+export type TonoAvisoFranja = "info" | "alerta" | "exito";
+
+const ESTILOS: Record<TonoAvisoFranja, { fondo: string; icono: string; Icono: typeof Clock }> = {
+  info: { fondo: "bg-[var(--color-bg-accent-soft)]", icono: "text-[var(--color-icon-accent)]", Icono: Clock },
+  alerta: { fondo: "bg-[var(--color-bg-warning-soft)]", icono: "text-[var(--color-icon-warning)]", Icono: AlertTriangle },
+  exito: { fondo: "bg-[var(--color-bg-success-soft)]", icono: "text-[var(--color-icon-success)]", Icono: CheckCircle2 },
+};
 
 /**
- * Franja de aviso a todo el ancho, entre la franja de estado y el contenido (Figma «Aviso», nodo 22:61). Lleva la única
- * acción primaria de la vista.
+ * Franja de aviso a todo el ancho, entre la franja de estado y el contenido (Figma «Aviso», nodo 22:61, tonos Info,
+ * Alerta y Éxito). Lleva, si aplica, la única acción primaria de la vista. `detalle` va bajo el texto (por ejemplo, los
+ * datos de una suspensión en columnas, Figma 21).
  */
-export function AvisoFranja({ texto, accion, icono }: { texto: ReactNode; accion?: ReactNode; icono?: ReactNode }) {
+export function AvisoFranja({
+  texto,
+  accion,
+  icono,
+  tono = "info",
+  detalle,
+}: {
+  texto: ReactNode;
+  accion?: ReactNode;
+  icono?: ReactNode;
+  tono?: TonoAvisoFranja;
+  detalle?: ReactNode;
+}) {
+  const estilo = ESTILOS[tono];
   return (
-    <div className="w-full bg-[var(--color-bg-accent-soft)] px-6 py-4 lg:px-16">
-      <div className="mx-auto flex max-w-contenido flex-col gap-4 sm:flex-row sm:items-center">
-        <span className="hidden shrink-0 text-[var(--color-icon-accent)] sm:inline-flex" aria-hidden="true">
-          {icono ?? <Clock className="size-5" />}
+    <div
+      className={`w-full ${estilo.fondo} px-6 py-4 lg:px-16`}
+      role={tono === "alerta" ? "alert" : "status"}
+    >
+      <div className="mx-auto flex max-w-contenido flex-col gap-4 sm:flex-row sm:items-start">
+        <span className={`hidden shrink-0 pt-0.5 sm:inline-flex ${estilo.icono}`} aria-hidden="true">
+          {icono ?? <estilo.Icono className="size-5" />}
         </span>
-        <p className="flex-1 text-cuerpo font-semibold text-[var(--color-text-primary)]">{texto}</p>
-        {accion ? <div className="shrink-0">{accion}</div> : null}
+        <div className="flex flex-1 flex-col gap-3">
+          <p className="text-cuerpo font-semibold text-[var(--color-text-primary)]">{texto}</p>
+          {detalle}
+        </div>
+        {accion ? <div className="shrink-0 sm:self-center">{accion}</div> : null}
       </div>
     </div>
   );

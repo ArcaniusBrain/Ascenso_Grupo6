@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useReducer, useRef } from "react";
-import { X } from "lucide-react";
+import { useEffect, useId, useReducer, type ReactNode } from "react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { CasillasCodigo } from "@/components/ui/CasillasCodigo";
 import { FilaDato } from "@/components/ui/SeccionPanel";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { llamarApiBff } from "@/lib/bff/client";
 import {
   NOTA_REGISTRO_DECISIONES,
@@ -41,6 +41,8 @@ export function ConfirmacionConCodigo({
   onConfirmar,
   onConfirmado,
   nota = NOTA_REGISTRO_DECISIONES,
+  paso,
+  advertencia,
 }: {
   abierto: boolean;
   onCerrar: () => void;
@@ -54,27 +56,19 @@ export function ConfirmacionConCodigo({
   onConfirmar: (challengeId: string, codigo: string) => Promise<void>;
   onConfirmado?: () => void;
   nota?: string;
+  /** Paso de un flujo de varios pasos, por ejemplo «Paso 2 de 2 · Código» (Figma 20). */
+  paso?: string;
+  /** Advertencia que se repite junto al código, por ejemplo que la revocación es definitiva (Figma 20). */
+  advertencia?: ReactNode;
 }) {
   const [estado, despachar] = useReducer(reducirConfirmacion, undefined, () => estadoInicial());
-  const tituloId = useRef(`confirmacion-${Math.random().toString(36).slice(2)}`).current;
+  const nombreCanal = useId();
 
   useEffect(() => {
     if (!abierto) {
       despachar({ tipo: "reiniciar" });
-      return;
     }
-    function cerrarConEscape(e: KeyboardEvent) {
-      if (e.key === "Escape" && estado.fase !== "confirmando") {
-        onCerrar();
-      }
-    }
-    window.addEventListener("keydown", cerrarConEscape);
-    return () => window.removeEventListener("keydown", cerrarConEscape);
-  }, [abierto, onCerrar, estado.fase]);
-
-  if (!abierto) {
-    return null;
-  }
+  }, [abierto]);
 
   async function pedirCodigo(canal: CanalCodigo) {
     despachar({ tipo: "pedirCodigo" });
@@ -106,27 +100,35 @@ export function ConfirmacionConCodigo({
   const ocupado = estado.fase === "pidiendoCodigo" || estado.fase === "confirmando";
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[var(--color-bg-brand-strong)]/60" role="presentation">
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={tituloId}
-        className="flex h-full w-full flex-col gap-8 overflow-y-auto bg-[var(--color-bg-surface)] px-6 py-10 shadow-[0_0.0625rem_0.125rem_#0e21400f,0_0.75rem_2rem_#0e21401f] md:max-w-[35rem] md:justify-center md:px-16 md:py-12"
-      >
-        <header className="flex items-start gap-4">
-          <h2 id={tituloId} className="flex-1 font-display text-h1 font-bold md:text-display">
-            {titulo}
-          </h2>
-          <button
-            type="button"
-            onClick={onCerrar}
-            disabled={estado.fase === "confirmando"}
-            aria-label="Cerrar"
-            className="ascenso-focus inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)]"
-          >
-            <X className="size-6" aria-hidden="true" />
-          </button>
-        </header>
+    <PanelLateral
+      abierto={abierto}
+      onCerrar={onCerrar}
+      titulo={titulo}
+      antetitulo={paso}
+      bloquearCierre={estado.fase === "confirmando"}
+      pie={
+        <>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <Boton variante="secundario" anchoCompleto onClick={onCerrar} disabled={estado.fase === "confirmando"}>
+              {estado.fase === "confirmado" ? "Cerrar" : "Cancelar"}
+            </Boton>
+            {estado.fase !== "confirmado" ? (
+              <Boton
+                variante={varianteConfirmar}
+                anchoCompleto
+                disabled={!puedeConfirmar(estado)}
+                cargando={estado.fase === "confirmando"}
+                onClick={confirmar}
+              >
+                {etiquetaConfirmar}
+              </Boton>
+            ) : null}
+          </div>
+          <p className="text-pequeno text-[var(--color-text-muted)]">{nota}</p>
+        </>
+      }
+    >
+        {advertencia ? <Aviso tono="alerta">{advertencia}</Aviso> : null}
 
         <div className="border-t-2 border-[var(--color-border-strong)] pt-2">
           {resumen.map((d) => (
@@ -151,7 +153,7 @@ export function ConfirmacionConCodigo({
                 >
                   <input
                     type="radio"
-                    name={`${tituloId}-canal`}
+                    name={nombreCanal}
                     value={canal}
                     checked={estado.canal === canal}
                     onChange={() => despachar({ tipo: "elegirCanal", canal })}
@@ -183,26 +185,6 @@ export function ConfirmacionConCodigo({
         )}
 
         {estado.error ? <Aviso tono="peligro">{estado.error}</Aviso> : null}
-
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <Boton variante="secundario" anchoCompleto onClick={onCerrar} disabled={estado.fase === "confirmando"}>
-            {estado.fase === "confirmado" ? "Cerrar" : "Cancelar"}
-          </Boton>
-          {estado.fase !== "confirmado" ? (
-            <Boton
-              variante={varianteConfirmar}
-              anchoCompleto
-              disabled={!puedeConfirmar(estado)}
-              cargando={estado.fase === "confirmando"}
-              onClick={confirmar}
-            >
-              {etiquetaConfirmar}
-            </Boton>
-          ) : null}
-        </div>
-
-        <p className="text-pequeno text-[var(--color-text-muted)]">{nota}</p>
-      </section>
-    </div>
+    </PanelLateral>
   );
 }

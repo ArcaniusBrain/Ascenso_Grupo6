@@ -29,6 +29,11 @@ export interface EntradaSeccion extends EntradaConAlcance {
   aviso?: Contenido;
   /** Contenido bajo la portada de la franja (por ejemplo la escalera de desembolsos). */
   franja?: Contenido;
+  /**
+   * Columna dentro de la pestaña (Figma 09 y 19): `principal` (por defecto, la ancha) o `lateral` (22,5 rem a la derecha
+   * desde `lg`, por ejemplo «Línea de tiempo» o «Datos de la beca»).
+   */
+  columna?: "principal" | "lateral";
 }
 
 export const ROLES_TITULAR = ["BECARIO", "POSTULANTE"] as const;
@@ -40,6 +45,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     pestana: "mi-beca",
     orden: 10,
     roles: [...ROLES_TITULAR, ...ROLES_GESTION],
+    columna: "lateral",
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).

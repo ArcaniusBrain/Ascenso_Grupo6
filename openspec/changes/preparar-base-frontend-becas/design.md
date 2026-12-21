@@ -72,6 +72,13 @@ Ver `proposal.md`. Hechos que condicionan el diseño:
 13. **Más identidad hacia S4.**
     - El BFF envía también `X-Actor-Nombre` codificado con `encodeURIComponent`, y `ActorHttpHelper` de S4 lo decodifica. HU-20.2 y HU-20.3 piden el nombre del autor.
     - `X-Actor-Rol` sigue llevando un solo rol, el principal de la sesión. Una persona con varios roles queda como pregunta para el equipo.
+16. **Ajustes tras diseñar en Figma las pantallas 12 a 29 (decisiones de Sebas del 20-dic-2026).**
+    - Las acciones con formulario usan siempre el panel lateral de la pantalla 10 (`PanelLateral`); el modal centrado queda para confirmaciones cortas.
+    - La barra muestra 5 secciones desde `lg` y 7 desde `xl`; el resto va en «Más» (pantalla 17).
+    - El componente «Aviso» de Figma tiene un tono «Éxito»; `AvisoFranja` tiene los tonos `info`, `alerta` y `exito`.
+    - «Mi beca» va en dos columnas (principal y lateral de 22,5 rem) y una sección vacía no deja hueco.
+    - Un solo formato de fecha, el de Figma: «15 dic 2026» y «15 dic 2026, 09:40».
+    - `ConfirmacionConCodigo` admite `paso` y `advertencia` (pantalla 20).
 14. **Periodo de la beca (ajuste tras el recorrido).**
     - La beca nace con todos sus tramos (R32), así que el periodo del último tramo no es el periodo en curso, y S4 no conoce el calendario.
     - El resumen agrega `periodos`, la lista ordenada de los periodos de los tramos; `codigoPeriodo` se conserva.

@@ -133,3 +133,32 @@ export function obtenerIniciales(nombreCompleto: string): string {
   }
   return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
 }
+
+/** Secciones que caben en la barra: 5 desde `lg` y 7 desde `xl` (Figma 17); el resto va en «Más». */
+export const VISIBLES_EN_LG = 5;
+export const VISIBLES_EN_XL = 7;
+
+export interface LugarEnBarra {
+  /** Clases del enlace en la barra (dentro de un `nav` que ya es `hidden lg:flex`). */
+  enBarra: string;
+  /** Clases del enlace dentro de «Más», o null si nunca va ahí. */
+  enMas: string | null;
+}
+
+/**
+ * Dónde se muestra cada sección de la barra (decisión de Sebas, 20-dic-2026: las que no caben van en «Más»). Por debajo
+ * de `lg` no aplica: ahí está el botón «Menú» con todas.
+ */
+export function distribuirNavegacion(total: number): { lugares: LugarEnBarra[]; masEnLg: boolean; masEnXl: boolean } {
+  const lugares = Array.from({ length: total }, (_, i): LugarEnBarra => {
+    if (i < VISIBLES_EN_LG) {
+      return { enBarra: "flex", enMas: null };
+    }
+    if (i < VISIBLES_EN_XL) {
+      // Entra en la barra desde xl; entre lg y xl va en «Más».
+      return { enBarra: "hidden xl:flex", enMas: "xl:hidden" };
+    }
+    return { enBarra: "hidden", enMas: "" };
+  });
+  return { lugares, masEnLg: total > VISIBLES_EN_LG, masEnXl: total > VISIBLES_EN_XL };
+}
