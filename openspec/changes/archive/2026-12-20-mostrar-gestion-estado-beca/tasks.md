@@ -56,13 +56,13 @@
     - E1 con un código nuevo y correcto: la beca de Carla queda *Revocada* (`… Revocar codigo correcto escrito 1440.png`, `… Beca de Carla revocada 1440.png` y `… 360.png`).
 - [x] 4.4 `components/becas/secciones/AvisoSuspensionBecario.tsx` (antes `SuspensionBecario.tsx`; hueco `aviso` de «Mi beca», Figma 21): aviso ámbar con motivo, lo que debe resolver y fecha o indefinida. Verificación: recorrido 5.1 como becario con HU-21.1 E1 y E5, y como Lucía, que no ve la suspensión de Pedro (E6).
   - Verificado el 20-dic-2026: E1 con Ana (`Evidencias/mostrar-gestion-estado-beca/Becaria Ana suspendida aviso E1 1440.png`, `… 360.png` y `… letra 24px 1440.png`); E5 con Carla, «Sin fecha de revisión: la suspensión se resolverá de forma manual.» (`… Becaria Carla Suspension indefinida E5 …`); E6 con María, becaria del mismo programa, que no ve datos de las suspensiones de Ana, Luis ni Carla (`… Otro becario Maria sin aviso de suspension E6 …`).
-- [ ] 4.5 `app/(app)/suspensiones/page.tsx` (servidor: sesión, `llamarBackendDesdeBff` y `403`) y `components/becas/BandejaSuspensiones.tsx` con `TablaResponsive`. Verificación: `npm run build` en verde y recorrido 5.1 con HU-21.3 E1, E3 y E6, más el estado vacío.
+- [x] 4.5 `app/(app)/suspensiones/page.tsx` (servidor: sesión, `llamarBackendDesdeBff` y `403`) y `components/becas/BandejaSuspensiones.tsx` con `TablaResponsive`. Verificación: `npm run build` en verde y recorrido 5.1 con HU-21.3 E1, E3 y E6, más el estado vacío.
   - Hecho el 20-dic-2026: `npm run build` en verde; E1 «Revisión pendiente» y E3 «Indefinida» (`Evidencias/mostrar-gestion-estado-beca/Coordinadora Bandeja Suspensiones E1 y E3 1440.png`, `… 360.png` y `… letra 24px 1440.png`); estado vacío «No hay becas suspendidas en tus programas.» (`… Bandeja Suspensiones vacia …`). Dirección y Finanzas reciben el 403 de S4 sin filas (`… Direccion Ruta Suspensiones …`, `… Finanzas Ruta Suspensiones …`).
-  - **Sigue abierta:** falta E6 con un coordinador de otro programa. En la siembra solo existe Laura (Becas Ingeniería) y crear un usuario coordinador nuevo en S1 no estaba autorizado en este recorrido.
+  - E6, segunda ronda del 20-dic-2026: se creó por la API de S1 a Sofía Coordinadora Salud, con el programa nuevo «Becas Salud» asignado (id real de S2). Su bandeja muestra «No hay becas suspendidas en tus programas.» y ninguna de las becas suspendidas de «Becas Ingeniería» (Ana, Gabriela y Pedro, hoy *Suspendida* en S4) (`Evidencias/mostrar-gestion-estado-beca/ronda2/Coordinadora Salud 01 Bandeja de suspensiones sin becas de Ingenieria E6 1440.png`, `… 360.png` y `… 1440-letra24.png`).
 
 ## 5. Integración, recorrido y cierre
 
-- [ ] 5.1 Recorrido manual con `deploy/docker-compose.yml`, S1, S4 y el frontend en marcha:
+- [x] 5.1 Recorrido manual con `deploy/docker-compose.yml`, S1, S4 y el frontend en marcha:
   - como coordinador del programa: suspender, reanudar, revocar y abrir la bandeja;
   - como coordinador de otro programa;
   - como becario titular y como otro becario;
@@ -70,7 +70,7 @@
 
   Verificación: capturas a 360 px y 1440 px de ancho, y con letra de 24 px, adjuntas al PR (carpeta local `Evidencias/`).
   - Hecho el 20-dic-2026, sin desplazamiento horizontal en ninguna captura: coordinadora del programa (suspender, reanudar, revocar y bandeja; ver 4.2 a 4.5), becaria titular (Ana, Carla) y otra becaria (María), y Dirección y Finanzas sin acciones (`Evidencias/mostrar-gestion-estado-beca/Direccion Ficha de beca suspendida sin acciones …`, `… Finanzas Ficha de beca suspendida sin acciones …`).
-  - **Sigue abierta:** falta el recorrido como coordinador de otro programa (mismo motivo que 4.5).
+  - Coordinadora de otro programa, segunda ronda del 20-dic-2026: Sofía (coordinadora de «Becas Salud») no ve las suspensiones de «Becas Ingeniería» (ver 4.5) y, por dirección directa, las fichas de Ana, Luis y Carla responden la página 404 sin datos ni acciones; S4 responde «La beca no existe.» (`Evidencias/mostrar-gestion-estado-beca/ronda2/Coordinadora Salud 02 Ficha de beca de Ana de Becas Ingenieria E6 …`, `… 03 … Luis …` y `… 04 … Carla …`, a 1440 y 360 px).
 - [x] 5.2 Revisión contra Figma (09 `26:642`, 10 `29:629`, 07 `16:268` y 08 `26:507`): paleta, tipografía, una superficie por idea, un primario por vista y rojo solo en revocar. Verificación: capturas comparadas en el PR y aprobación del usuario.
   - Hecha el 20-dic-2026 contra las pantallas propias del bloque, 18 `78:874`, 19 `78:875`, 20 `78:876` y 21 `78:877`, con `get_design_context` (ajustes en design.md, «Notas de implementación»). Las capturas del recorrido manual siguen en 5.1.
 - [x] 5.3 `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`, sección de este cambio:
@@ -88,7 +88,8 @@
 
 - Archivar el cambio en el mismo PR, antes de fusionarlo, después de `preparar-base-frontend-becas`.
 
-## Estado al archivar (20-dic-2026, revisado el mismo día)
 
-- Archivado a pedido de Sebas, en el mismo PR. Los recorridos interactivos se hicieron el 20-dic-2026 contra el stack local con datos de Ana, Luis y Carla; las capturas están en `Evidencias/mostrar-gestion-estado-beca/`.
-- Quedan abiertas 4.5 y 5.1 por un solo motivo: falta el recorrido como coordinador de otro programa (HU-21.3 E6). La siembra no tiene un segundo coordinador y crearlo en S1 no estaba autorizado.
+## Estado al archivar (actualizado el 20-dic-2026, segunda ronda)
+
+- Archivado a pedido de Sebas, en el mismo PR. Los recorridos interactivos se hicieron el 20-dic-2026 contra el stack local; las capturas están en `Evidencias/mostrar-gestion-estado-beca/` y las de la coordinadora de otro programa en `Evidencias/mostrar-gestion-estado-beca/ronda2/`.
+- Todas las tareas quedaron verificadas.
