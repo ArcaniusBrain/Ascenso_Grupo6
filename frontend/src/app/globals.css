@@ -107,6 +107,8 @@
   --color-border-default: #dde3ea;
   --color-border-strong: #c3ccd6;
   --color-border-brand: #2b66b8;
+  /* Figma «color/border/danger»: borde de una opción peligrosa marcada (revocar). */
+  --color-border-danger: #b93a2e;
 
   /* Radios de Figma en rem (16 px = 1 rem): escalan con el tamaño de letra de la persona. */
   --radius-sm: 0.375rem;

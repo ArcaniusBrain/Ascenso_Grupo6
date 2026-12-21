@@ -51,3 +51,19 @@ describe("TablaResponsive", () => {
     expect(html).not.toContain("<table");
   });
 });
+
+describe("TablaResponsive: ancho de la columna de acciones", () => {
+  it("fija el ancho en rem cuando se pide", () => {
+    const html = renderToStaticMarkup(
+      createElement(TablaResponsive<Fila>, {
+        columnas,
+        filas: [{ id: "b1", nombre: "María", monto: "$ 1" }],
+        claveFila: (f) => f.id,
+        vacio: "Sin becas.",
+        acciones: () => createElement("a", { href: "#" }, "Ver"),
+        anchoAccionesRem: 7.5,
+      })
+    );
+    expect(html).toContain("width:7.5rem");
+  });
+});

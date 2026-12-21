@@ -22,6 +22,7 @@ export function TablaResponsive<T>({
   acciones,
   vacio,
   titulo,
+  anchoAccionesRem,
 }: {
   columnas: ColumnaTabla<T>[];
   filas: readonly T[];
@@ -29,6 +30,8 @@ export function TablaResponsive<T>({
   acciones?: (fila: T) => ReactNode;
   vacio: ReactNode;
   titulo?: string;
+  /** Ancho de la columna de acciones en la tabla, en rem (Figma fija, por ejemplo, 7,5 o 10 rem). */
+  anchoAccionesRem?: number;
 }) {
   if (filas.length === 0) {
     return <div className="py-6 text-cuerpo text-[var(--color-text-secondary)]">{vacio}</div>;
@@ -54,7 +57,7 @@ export function TablaResponsive<T>({
               </th>
             ))}
             {acciones ? (
-              <th scope="col" className="py-3 text-right">
+              <th scope="col" className="py-3 text-right" style={anchoAccionesRem ? { width: `${anchoAccionesRem}rem` } : undefined}>
                 <span className="sr-only">Acciones</span>
               </th>
             ) : null}
