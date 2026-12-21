@@ -36,3 +36,18 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 5 | `UsuariosVista.tsx` envía `canalPreferido` como texto (`"CORREO"`/`"SMS"`), y `normalizarCanalCodigo` y `etiquetaCanalPreferido` leen `1` como SMS | Jesús (dueño de `/usuarios` y del flujo de acceso) | El enum es `CORREO = 0`, `SMS = 1`: la pantalla guardaba SMS al elegir correo, mandaba `2` (que no existe) al elegir SMS y mostraba como correo un `canalEnviado: 1`. | **Pendiente** |
 | 6 | El BFF guarda en la sesión el código del rol: mayúsculas, sin tildes y con `_` en lugar de espacios (`normalizarRol`) | Jesús (dueño de S1) | S1 arma `roles` con `TipoUsuario.Nombre`. El sembrador de desarrollo usa `DIRECCION`, pero un tipo creado como «Dirección» no coincidiría con `DIRECCION`, que es lo que comparan S2, S4, S6 y la navegación. Queda por decidir si S1 también debe devolver `NombreNormalizado`. | **Pendiente** |
 
+
+---
+
+## Rol de becario al aceptar la oferta y proyección de personas en S4 (`mostrar-ofertas-compromiso-historial`, RF-16 y RF-18)
+
+Sin cambios de código en S1. Las pantallas de ofertas y del historial dependen de dos datos que hoy S1 no entrega (detalle en `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`, sección del mismo cambio).
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Al aceptar la oferta (`OfertaAceptada.v1`), S1 cambia el tipo de usuario de `POSTULANTE` a `BECARIO` (H7) | Jesús (S1) y Leonel (S4) | La barra del becario («Becas») no aparece a quien acaba de aceptar. Mientras tanto, S4 y el frontend admiten `POSTULANTE` como titular. | **Pendiente** |
+| 2 | S1 publica o expone la cédula y el nombre de la persona para la proyección `referencia_personas` de S4 (`UsuarioRegistrado.v1` no trae el nombre, H9) | Jesús (S1) y Leonel (consumidor en S4) | El historial de becas omite becas sin persona proyectada y la bandeja de ofertas muestra «—» como nombre. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** aquí y en `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`.

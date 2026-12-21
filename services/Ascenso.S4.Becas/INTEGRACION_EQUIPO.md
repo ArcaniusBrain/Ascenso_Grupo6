@@ -457,3 +457,31 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 3 | El resumen admite al titular con rol `POSTULANTE` mientras S1 no cambie el rol a `BECARIO` al aceptar la oferta | Jesús (S1) y Leonel | Hoy la persona sigue con el rol de postulante después de aceptar (design §14). Cuando S1 lo cambie, se puede quitar `POSTULANTE`. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`).
+
+---
+
+## `RF-15` a `RF-18` · Pantallas de ofertas, compromiso e historial (`mostrar-ofertas-compromiso-historial`, frontend de Leonel)
+
+- **Rutas nuevas (solo lectura, sin `RegistroDecision` ni Outbox, sin migración ni cambios de dominio):**
+  - `GET /api/v1/ofertas/mias` → `ListarMisOfertasQuery` (`CasosDeUso/Ofertas/ListarOfertas.cs`): ofertas del titular (`POSTULANTE` o `BECARIO`) con `nombrePrograma`, estado visible (`Expirada` si venció a las 23:59 UTC-4 aunque Hangfire no la haya procesado) y `puedeResponder`; pendientes primero y luego por fecha límite descendente. Otro rol: `403` «No tienes permiso para consultar estas ofertas.» (texto de interfaz).
+  - `GET /api/v1/ofertas/candidatas?programaId=` → `ListarPostulacionesCandidatasQuery`: postulaciones de `postulaciones_seleccionadas` del programa con su oferta (la pendiente o, si no hay, la de fecha límite más reciente), nombre y cédula de `referencia_personas` (null si no están) y `puedeGenerarOferta` (En evaluación, sin oferta `Pendiente` ni `Aceptada`, igual que `EmitirOfertaHandler`). Autorización: `OfertasComun.ExigirCoordinadorDePrograma` (`403` «No tienes permiso para gestionar este programa.»).
+- **Respuestas ampliadas (aditivas):**
+  - `POST /api/v1/ofertas/{id}/aceptar` devuelve `OfertaAceptadaRespuesta` (`OperacionConfirmada` + `becaId`, `estadoBeca`, `siguientePaso`), que `ResultadoOperacionOferta` ya calculaba.
+  - `DetalleOfertaDto` agrega `nombrePrograma` (`ConsultarOfertaHandler` recibe `IReferenciaProgramaOferta`).
+- **Puerto nuevo:** `IConsultaListadosOfertas` / `ConsultaListadosOfertasEfCore` (todo en `s4_becas`, `AsNoTracking`).
+- **Contrato:** `contracts/openapi.yaml` (rutas `/api/v1/ofertas/mias` y `/api/v1/ofertas/candidatas`; esquemas `OfertaPropia`, `OfertaDePostulacion`, `PostulacionCandidata`, `OfertaAceptadaRespuesta`; `nombrePrograma` en `DetalleOfertaRespuesta`). Sin cambios en `Ascenso.Contracts` ni en eventos.
+- **Pruebas:** `tests/Unit/OfertasListadosTests.cs`, `tests/Integration/ConsultaListadosOfertasEfCoreTests.cs` (SQLite, como el resto de la persistencia de S4) y casos nuevos en `tests/Integration/OfertasApiTests.cs`.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Rutas `mias` y `candidatas`, `OfertaAceptadaRespuesta` y `nombrePrograma` en el detalle (cambios aditivos en `OfertasController` y `contracts/openapi.yaml`) | Leonel (RF-15 y RF-16) | El controlador y el contrato de ofertas son suyos. | **Pendiente** |
+| 2 | S3 publica `PostulacionSeleccionada.v1` y los cambios a *Retirada*, y muestra el ranking y la lista de espera (H5; `HU-15.2` Escenarios 2, 3 y 7) | Diego y Daniel (S3) | Sin esa proyección la bandeja del coordinador queda vacía en entornos reales (hoy muestra un aviso de dependencia). | **Pendiente** |
+| 3 | S6 envía el correo de oferta emitida con el enlace `/ofertas/{ofertaId}` (H6; `HU-15.1` Escenario 5, `RF-29`) | Daniel (S6) | «Abre el correo y entra a la oferta». Mientras tanto, «Mis ofertas» lo mitiga. | **Pendiente** |
+| 4 | S1 cambia el tipo de usuario de `POSTULANTE` a `BECARIO` al aceptar la oferta (H7) | Jesús (S1) | La entrada «Becas» de la barra es la del becario. Mitigación: la sección «Compromiso» y el resumen de beca admiten `POSTULANTE` como titular. | **Pendiente** |
+| 5 | S1 y S3 alimentan `referencia_personas` (cédula y nombre) en S4 (H9) | Jesús (S1), Diego y Daniel (S3), Leonel (consumidor en S4) | El historial omite becas sin persona proyectada y la bandeja muestra «—» como nombre. | **Pendiente** |
+| 6 | Enlace firmado para descargar la carta de otorgamiento con el adaptador real de Firebase (H8, `ADR-06`) | Leonel | Hoy la oferta muestra «Carta de otorgamiento: Guardada» sin enlace. | **Pendiente** |
+| 7 | Mientras la beca está *Otorgada*, el bloque de renovación no declara otra acción primaria en «Mi beca», para que «Leer y firmar» del compromiso sea la única | Bloque `mostrar-renovacion` | Un primario por vista (Figma). El compromiso declara su `aviso` con orden 20 en la pestaña «Mi beca». | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`, `services/Ascenso.S3.PostulacionEvaluacion/INTEGRACION_EQUIPO.md`, `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`).

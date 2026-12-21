@@ -696,7 +696,7 @@ public sealed class OfertasApplicationTests
             unidad,
             reloj);
 
-        var consultar = new ConsultarOfertaHandler(repoOfertas, reloj);
+        var consultar = new ConsultarOfertaHandler(repoOfertas, new ConsultaProgramaEnMemoria(d), reloj);
         var expirar = new ExpirarOfertasVencidasHandler(repoOfertas, unidad, clienteS2, reloj);
         var vinculo = new ConsultarVinculoReservaHandler(repoOfertas, new BecaRepositoryEnMemoria(), reloj);
 
@@ -833,6 +833,8 @@ public sealed class OfertasApplicationTests
         Assert.True(detalleVigente.PuedeResponder);
         Assert.Equal(1200m, detalleVigente.MontoPorPeriodo);
         Assert.Equal(8, detalleVigente.DuracionPeriodos);
+        // mostrar-ofertas-compromiso-historial (H4): el detalle trae el nombre del programa para su título.
+        Assert.Equal("Becas Ingeniería", detalleVigente.NombrePrograma);
 
         reloj.AhoraUtc = new DateTimeOffset(2026, 10, 16, 8, 0, 0, TimeSpan.FromHours(-4));
         var detalleExpirado = await consultar.Handle(

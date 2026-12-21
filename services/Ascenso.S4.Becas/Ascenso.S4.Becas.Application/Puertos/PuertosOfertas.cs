@@ -57,6 +57,32 @@ public interface IConsultaPostulacionSeleccionada
     Task<PostulacionSeleccionadaDto?> ObtenerPorPostulacionIdAsync(Guid postulacionId, CancellationToken ct = default);
 }
 
+/// <summary>Oferta leída para un listado, con el nombre del programa de la proyección local (null si no está proyectado).</summary>
+public sealed record OfertaConProgramaLectura(Oferta Oferta, string? NombrePrograma);
+
+/// <summary>
+/// Postulación seleccionada de un programa con la persona proyectada (nombre y cédula, null si S1/S3 aún no la
+/// proyectan, H9) y todas sus ofertas (RF-15, HU-15.1 flujo paso 1).
+/// </summary>
+public sealed record PostulacionCandidataLectura(
+    PostulacionSeleccionadaDto Seleccion,
+    string? NombrePostulante,
+    string? Cedula,
+    IReadOnlyList<Oferta> Ofertas);
+
+/// <summary>
+/// Consultas de solo lectura de los listados de ofertas sobre <c>s4_becas</c> (mostrar-ofertas-compromiso-historial,
+/// design D4). Sin RegistroDecision ni Outbox.
+/// </summary>
+public interface IConsultaListadosOfertas
+{
+    /// <summary>Ofertas cuyo titular es <paramref name="postulanteId"/>.</summary>
+    Task<IReadOnlyList<OfertaConProgramaLectura>> ListarPorPostulanteAsync(Guid postulanteId, CancellationToken ct = default);
+
+    /// <summary>Postulaciones seleccionadas del programa, cada una con sus ofertas.</summary>
+    Task<IReadOnlyList<PostulacionCandidataLectura>> ListarCandidatasPorProgramaAsync(Guid programaId, CancellationToken ct = default);
+}
+
 /// <summary>Respuesta autoritativa de S2 al reservar o liberar presupuesto para una oferta (R32, ADR-02).</summary>
 public sealed record ResultadoReservaS2(
     Guid ReservaId,

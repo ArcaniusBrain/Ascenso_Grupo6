@@ -43,6 +43,22 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-17 a RF-28",
   },
   {
+    id: "ofertas",
+    etiqueta: "Ofertas",
+    href: "/ofertas",
+    rolesPermitidos: ["POSTULANTE", "BECARIO", "COORDINADOR"],
+    descripcion: "Tus ofertas de beca o las postulaciones seleccionadas de tus programas, con su oferta.",
+    rf: "RF-15 / RF-16",
+  },
+  {
+    id: "historial-becas",
+    etiqueta: "Historial",
+    href: "/historial-becas",
+    rolesPermitidos: ["COORDINADOR", "DIRECCION"],
+    descripcion: "Historial de becas por cédula, programa o periodo.",
+    rf: "RF-18",
+  },
+  {
     id: "programas",
     etiqueta: "Programas",
     href: "/programas",
