@@ -218,3 +218,21 @@ export interface CalendarioBecaResumenDto {
   totalProgramado: number;
   moneda: string;
 }
+
+export interface PagoConfirmadoRespuesta {
+  pagoId: string;
+  desembolsoId: string;
+  estado: string;
+  version: number | null;
+}
+
+export interface DesembolsoResueltoRespuesta {
+  desembolsoId: string;
+  pagoId: string;
+  estado: string;
+  operationId: string;
+  descripcionResolucion: string | null;
+  autorNombre: string | null;
+  fechaResolucionUtc: string | null;
+  version: number | null;
+}

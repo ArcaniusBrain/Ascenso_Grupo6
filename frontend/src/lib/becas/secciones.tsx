@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
+import { FranjaDesembolsos, SeccionDesembolsos } from "@/components/becas/secciones/SeccionDesembolsos";
+import { SeccionDatosPago } from "@/components/becas/secciones/SeccionDatosPago";
+import { ROLES_SECCION_DATOS_PAGO, ROLES_SECCION_DESEMBOLSOS } from "@/lib/desembolsos/roles";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -48,5 +51,15 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     columna: "lateral",
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
+  // mostrar-desembolsos-pagos (RF-19, RF-20): escalera en la franja y pestañas «Desembolsos» y «Datos de pago».
+  {
+    id: "desembolsos",
+    pestana: "desembolsos",
+    orden: 10,
+    roles: ROLES_SECCION_DESEMBOLSOS,
+    componente: (ctx) => <SeccionDesembolsos ctx={ctx} />,
+    franja: (ctx) => FranjaDesembolsos({ ctx }),
+  },
+  { id: "datos-pago", pestana: "datos-pago", orden: 10, roles: ROLES_SECCION_DATOS_PAGO, componente: (ctx) => <SeccionDatosPago ctx={ctx} /> },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
 ];
