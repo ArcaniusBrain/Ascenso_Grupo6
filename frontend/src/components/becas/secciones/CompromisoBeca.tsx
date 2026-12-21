@@ -50,7 +50,7 @@ export async function CompromisoBeca({ ctx }: { ctx: ContextoSeccion }) {
         {vista.mostrarCondiciones && dto.condiciones ? (
           <div className="flex flex-col gap-2 py-4">
             <h3 className="text-etiqueta font-medium text-[var(--color-text-muted)]">
-              {vista.estado.tono === "exito" ? "Condiciones que firmaste" : "Condiciones del compromiso"}
+              {vista.tituloCondiciones}
             </h3>
             <p className="whitespace-pre-line text-cuerpo text-[var(--color-text-primary)]">{dto.condiciones}</p>
           </div>

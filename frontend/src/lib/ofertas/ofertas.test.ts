@@ -313,6 +313,13 @@ describe("El coordinador ve el compromiso sin poder firmarlo", () => {
     expect(vistaCompromiso(compromiso(), false).ofrecerFirma).toBe(false);
   });
 
+  it("El coordinador ve el compromiso firmado sin el «que firmaste» de la titular (HU-17.2)", () => {
+    const firmado = compromiso({ estadoBeca: "Activa", estadoCompromiso: "Firmado", pendiente: false, firmado: true, puedeFirmar: false, firmadoEnUtc: "2026-12-21T02:37:28Z" });
+    expect(vistaCompromiso(firmado, true).tituloCondiciones).toBe("Condiciones que firmaste");
+    expect(vistaCompromiso(firmado, false).tituloCondiciones).toBe("Condiciones del compromiso");
+    expect(vistaCompromiso(compromiso(), true).tituloCondiciones).toBe("Condiciones del compromiso");
+  });
+
   it("Otro becario no ve el compromiso ajeno: el 403 se muestra sin condiciones", () => {
     expect(mensajeDeError(new ErrorApiAscenso({ status: 403, detail: "No tienes permiso para consultar esta beca." }))).toBe(
       "No tienes permiso para consultar esta beca."

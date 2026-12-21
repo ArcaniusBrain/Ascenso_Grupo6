@@ -13,6 +13,8 @@ export interface VistaCompromiso {
   texto: string | null;
   /** Mostrar las condiciones (si las hay): pendiente o firmado. */
   mostrarCondiciones: boolean;
+  /** Título de las condiciones: «que firmaste» solo para la titular; la coordinación ve «del compromiso». */
+  tituloCondiciones: string;
   /** Ofrecer «Acepto y firmo». */
   ofrecerFirma: boolean;
   /** El programa exige compromiso. Si no, «Mi beca» no muestra la sección (Figma 09 no la tiene). */
@@ -22,12 +24,15 @@ export interface VistaCompromiso {
 /** Texto de interfaz del aviso de la franja de «Mi beca» cuando hay que firmar. */
 export const AVISO_FIRMA_PENDIENTE = "Tu compromiso está pendiente de firma. Tus desembolsos no inician hasta que lo firmes.";
 
+const TITULO_CONDICIONES = "Condiciones del compromiso";
+
 export function vistaCompromiso(dto: EstadoCompromisoBecaDto, esTitular: boolean): VistaCompromiso {
   if (dto.estadoCompromiso === "NoExigido" || !dto.exigeCompromiso) {
     return {
       estado: { texto: "No exigido", tono: "neutro" },
       texto: esTitular ? "Tu programa no exige compromiso." : "El programa no exige compromiso.",
       mostrarCondiciones: false,
+      tituloCondiciones: TITULO_CONDICIONES,
       ofrecerFirma: false,
       aplica: false,
     };
@@ -40,6 +45,7 @@ export function vistaCompromiso(dto: EstadoCompromisoBecaDto, esTitular: boolean
       },
       texto: null,
       mostrarCondiciones: true,
+      tituloCondiciones: esTitular ? "Condiciones que firmaste" : TITULO_CONDICIONES,
       ofrecerFirma: false,
       aplica: true,
     };
@@ -55,6 +61,7 @@ export function vistaCompromiso(dto: EstadoCompromisoBecaDto, esTitular: boolean
         ? AVISO_FIRMA_PENDIENTE
         : "La persona aún no ha firmado el compromiso.",
     mostrarCondiciones: true,
+    tituloCondiciones: TITULO_CONDICIONES,
     ofrecerFirma: dto.puedeFirmar && esTitular && otorgada,
     aplica: true,
   };
