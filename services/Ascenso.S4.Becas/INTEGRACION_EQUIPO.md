@@ -471,6 +471,16 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 - **Puerto nuevo:** `IConsultaListadosOfertas` / `ConsultaListadosOfertasEfCore` (todo en `s4_becas`, `AsNoTracking`).
 - **Contrato:** `contracts/openapi.yaml` (rutas `/api/v1/ofertas/mias` y `/api/v1/ofertas/candidatas`; esquemas `OfertaPropia`, `OfertaDePostulacion`, `PostulacionCandidata`, `OfertaAceptadaRespuesta`; `nombrePrograma` en `DetalleOfertaRespuesta`). Sin cambios en `Ascenso.Contracts` ni en eventos.
 - **Pruebas:** `tests/Unit/OfertasListadosTests.cs`, `tests/Integration/ConsultaListadosOfertasEfCoreTests.cs` (SQLite, como el resto de la persistencia de S4) y casos nuevos en `tests/Integration/OfertasApiTests.cs`.
+## `RF-19` / `RF-20` · Pantallas de desembolsos y datos de pago (`mostrar-desembolsos-pagos`, `HU-19.1`, `HU-20.1`, `HU-20.2`, `HU-20.3`, Sebas)
+
+- **Consultas nuevas de solo lectura** (`BandejaDesembolsosController`, handlers delgados en `Application/CasosDeUso/Desembolsos/BandejaDesembolsos.cs`, puerto `IConsultaBandejaDesembolsos` y `Infrastructure/Persistencia/ConsultaBandejaDesembolsosEfCore.cs`, con `AsNoTracking` y las proyecciones locales de persona, programa y universidad; no cargan el agregado):
+  - `GET /api/v1/desembolsos?desde&hasta&programaId&estado`: bandeja de Finanzas por rango de fecha prevista, con becario, programa, destinatario, estado, tipo de incidencia y el pago registrado pendiente de confirmar (`DesembolsoBandejaDto`).
+  - `GET /api/v1/becas/calendarios?periodo&programaId&soloIncompletos`: una fila por beca con tramo en el periodo, con lo aprobado y lo programado sin cancelados (`CalendarioBecaResumenDto`). Con `soloIncompletos=true`, solo becas *Activa* por debajo de lo aprobado.
+  - **Acceso:** `PoliticaAutorizacionCalendarioDesembolsos.ExigirAlcanceFinanzas`: solo `FINANZAS`, global sin `X-Actor-Programas` o acotado a esos programas. Otro rol, o pedir un programa fuera del alcance, da `403 ACCESO_DENEGADO_CALENDARIO`. Un rango o estado inválido da `400 FILTRO_DESEMBOLSOS_INVALIDO` (nuevo en `Program.cs`).
+- **`MotivoNoModificable` en `DatosPagoDto`:** el texto de `MensajesBeca` cuando la beca está *Revocada* o *Concluida* (`DatosPago.MotivoNoModificable`, la misma regla de `ValidarEstadoBecaParaModificar`), `null` si se pueden modificar.
+- **Corrección de dominio (D8):** `Beca.ProgramarDesembolsos` ya no borra el desembolso *Programado* que tiene un pago *Registrado* pendiente de confirmar; lo conserva y lo cuenta en el tope del periodo. Antes se perdía el pago sin ninguna decisión que lo anulara. Sin migración.
+- **Pruebas:** `tests/Unit/CalendarioDesembolsosDominioTests.cs` (escenario «Edición con un pago pendiente de confirmar», escrito antes de la corrección y que fallaba), `tests/Unit/BandejaDesembolsosHandlersTests.cs`, `tests/Unit/DatosPagoHandlersTests.cs` (motivo), `tests/Integration/ConsultaBandejaDesembolsosEfCoreTests.cs`, `tests/Integration/BandejaDesembolsosApiTests.cs` y, en `PagosYDatosPagoApiTests.cs`, la marca con `X-Actor-Nombre: Ana%20P%C3%A9rez` que deja «Ana Pérez» como autor.
+- **Ya resuelto en la base (`preparar-base-frontend-becas`):** la decodificación de `X-Actor-Nombre` y el formato de texto de `POST /api/v1/otp/challenges` en S1 (huecos H3 y H6 del plan).
 
 ### Acuerdos pendientes con el equipo (antes de fusionar el PR)
 
@@ -485,3 +495,8 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 7 | Mientras la beca está *Otorgada*, el bloque de renovación no declara otra acción primaria en «Mi beca», para que «Leer y firmar» del compromiso sea la única | Bloque `mostrar-renovacion` | Un primario por vista (Figma). El compromiso declara su `aviso` con orden 20 en la pestaña «Mi beca». | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`, `services/Ascenso.S3.PostulacionEvaluacion/INTEGRACION_EQUIPO.md`, `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`).
+| 1 | Las dos consultas nuevas de Finanzas, `ExigirAlcanceFinanzas` en la política del calendario y `MotivoNoModificable` en `DatosPagoDto` | Leonel (RF-19 y RF-20) | Son rutas y DTO de su servicio; el cambio es aditivo y de solo lectura. | **Pendiente** |
+| 2 | Corrección de `Beca.ProgramarDesembolsos`: conservar el desembolso con un pago registrado pendiente de confirmar (D8) | Leonel (`Beca` compartido) | Es una regla más estricta en su agregado; sin ella, editar el calendario borra un pago registrado (HU-20.1 paso 2). | **Pendiente** |
+| 3 | `CalendarioDesembolsosDto` entrega al becario los nombres del personal que registró, confirmó o marcó cada pago (H8) | Leonel y el equipo | La vista del becario no los muestra; si el equipo prefiere no enviarlos, se omiten en el DTO cuando consulta el titular. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo.

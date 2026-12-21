@@ -220,6 +220,17 @@ public sealed class DatosPago : RaizDeAgregado<Guid>
         return datosPago;
     }
 
+    /// <summary>
+    /// Motivo por el que la beca no admite registrar ni modificar datos de pago (HU-20.3 Escenarios 4 y 5), o <c>null</c>
+    /// si los admite. Es el mismo texto con el que <see cref="ValidarEstadoBecaParaModificar"/> rechaza el cambio.
+    /// </summary>
+    public static string? MotivoNoModificable(EstadoBeca estado) => estado switch
+    {
+        EstadoBeca.Revocada => MensajesBeca.BecaRevocadaNoModificaDatosPago,
+        EstadoBeca.Concluida => MensajesBeca.BecaConcluidaNoModificaDatosPago,
+        _ => null
+    };
+
     public static void ValidarEstadoBecaParaModificar(EstadoBeca estado)
     {
         if (estado == EstadoBeca.Revocada)

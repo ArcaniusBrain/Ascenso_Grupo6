@@ -336,6 +336,58 @@ public sealed class PagosYDatosPagoApiTests : IAsyncLifetime
         Assert.Equal("Se corrigió la cuenta y se transfirió de nuevo", pagos[1].DescripcionResolucion);
     }
 
+    /// <summary>
+    /// Marca con el nombre del administrador (HU-20.2 Escenario 1; mostrar-desembolsos-pagos D7): el BFF envía
+    /// <c>X-Actor-Nombre</c> codificado por porcentaje y el detalle muestra «Ana Pérez», no un identificador.
+    /// </summary>
+    [Fact]
+    public async Task MarcaConElNombreDelAdministrador_DecodificaXActorNombreConTildes()
+    {
+        var (becaId, desembolsoId) = await SembrarBecaAsync(LuisId, 300m);
+        const string nombreCodificado = "Ana%20P%C3%A9rez";
+
+        var registrar = await _client.SendAsync(CrearRequest(
+            HttpMethod.Post,
+            $"/api/v1/becas/{becaId}/desembolsos/{desembolsoId}/pagos",
+            FinanzasId,
+            "FINANZAS",
+            nombre: nombreCodificado,
+            body: new { fecha = "2026-10-01", monto = 300m, moneda = "USD", metodo = "transferencia bancaria", destinatario = "becario" }));
+        Assert.Equal(HttpStatusCode.Created, registrar.StatusCode);
+        var pago = await registrar.Content.ReadFromJsonAsync<PagoRegistradoRespuesta>(JsonOpts);
+
+        var confirmar = await _client.SendAsync(CrearRequest(
+            HttpMethod.Post,
+            $"/api/v1/becas/{becaId}/pagos",
+            FinanzasId,
+            "FINANZAS",
+            nombre: nombreCodificado,
+            body: new { desembolsoId, pagoId = pago!.PagoId, operationId = Guid.NewGuid(), otp = new { challengeId = Guid.NewGuid(), codigo = "123456" } }));
+        Assert.Equal(HttpStatusCode.OK, confirmar.StatusCode);
+
+        var marcar = await _client.SendAsync(CrearRequest(
+            HttpMethod.Post,
+            $"/api/v1/desembolsos/{desembolsoId}/marcar-incidencia",
+            FinanzasId,
+            "FINANZAS",
+            nombre: nombreCodificado,
+            body: new { tipo = "FALLIDO", operationId = Guid.NewGuid() }));
+        Assert.Equal(HttpStatusCode.OK, marcar.StatusCode);
+        var marca = await marcar.Content.ReadFromJsonAsync<IncidenciaRegistradaRespuesta>(JsonOpts);
+        Assert.Equal("Ana Pérez", marca!.AutorNombre);
+
+        var calendario = await _client.SendAsync(CrearRequest(
+            HttpMethod.Get,
+            $"/api/v1/becas/{becaId}/calendario-desembolsos",
+            FinanzasId,
+            "FINANZAS"));
+        var dto = await calendario.Content.ReadFromJsonAsync<CalendarioDesembolsosDto>(JsonOpts);
+        var pagoMarcado = Assert.Single(Assert.Single(dto!.Desembolsos).Pagos!);
+        Assert.Equal("Ana Pérez", pagoMarcado.RegistradoPorNombre);
+        Assert.Equal("Ana Pérez", pagoMarcado.ConfirmadoPorNombre);
+        Assert.Equal("Ana Pérez", pagoMarcado.IncidenciaRegistradaPorNombre);
+    }
+
     [Fact]
     public async Task DatosPagoHttp_TitularRegistraModificaYFinanzasConsultaEnmascaradoConBitacora()
     {

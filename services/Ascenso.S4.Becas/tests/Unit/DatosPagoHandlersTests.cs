@@ -244,6 +244,40 @@ public sealed class DatosPagoHandlersTests
         Assert.Empty(otp.Llamadas);
     }
 
+    /// <summary>
+    /// Motivo de no modificación en la consulta (HU-20.3 Escenarios 4 y 5; mostrar-desembolsos-pagos D6): la vista
+    /// muestra el texto del sistema y no ofrece «Modificar».
+    /// </summary>
+    [Theory]
+    [InlineData(EstadoBeca.Revocada, "La beca está revocada y no recibirá más desembolsos.")]
+    [InlineData(EstadoBeca.Concluida, "La beca está concluida y no recibirá más desembolsos.")]
+    [InlineData(EstadoBeca.Activa, null)]
+    public async Task HU20_3_E4_Y_E5_LaConsultaDelTitularTraeElMotivoDeNoModificacion(
+        EstadoBeca estado,
+        string? motivoEsperado)
+    {
+        var beca = CrearBeca(LuisId, estado);
+        var datos = DatosPago.Registrar(
+            Guid.NewGuid(),
+            LuisId,
+            new CuentaBancaria("Luis Pérez", new Cedula("V-20111222"), "Banesco", "Ahorro", new NumeroCuentaCifrado("ENC(01341234)", "1234")),
+            LuisId,
+            "Luis Pérez",
+            Ahora.AddDays(-1));
+        var consultar = new ConsultarDatosPagoHandler(
+            new BecaRepositoryEnMemoria(beca),
+            new DatosPagoRepoEnMemoria(datos),
+            Personas(),
+            new RelojFijo(Ahora));
+
+        var dto = await consultar.Handle(
+            new ConsultarDatosPagoQuery(new ActorActual(LuisId, "BECARIO", Cedula: "V-20111222", Nombre: "Luis Pérez"), beca.Id),
+            CancellationToken.None);
+
+        Assert.Equal(motivoEsperado, dto.MotivoNoModificable);
+        Assert.Equal(motivoEsperado is null, dto.PuedeModificar);
+    }
+
     [Fact]
     public async Task HU20_3_E6_Y_E9_ConsultaDeFinanzasMuestraEnmascaradoRegistraBitacoraYNoPuedeModificar()
     {

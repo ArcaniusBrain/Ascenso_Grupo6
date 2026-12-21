@@ -84,7 +84,7 @@ app.Run();
 static (int Status, string Title, string Code, string Detail) MapearExcepcionDeDominio(ExcepcionDeDominio ex) =>
     ex.Codigo switch
     {
-        "OPERATION_ID_INVALIDO" or "CONSECUENCIA_INVALIDA"
+        "OPERATION_ID_INVALIDO" or "CONSECUENCIA_INVALIDA" or "FILTRO_DESEMBOLSOS_INVALIDO"
             => (StatusCodes.Status400BadRequest, "Solicitud inválida", ex.Codigo, ex.Message),
         "NO_AUTENTICADO"
             => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),

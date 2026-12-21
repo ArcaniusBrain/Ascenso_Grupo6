@@ -56,6 +56,29 @@ public static class PoliticaAutorizacionCalendarioDesembolsos
         }
     }
 
+    /// <summary>
+    /// Alcance de Finanzas en las bandejas (mostrar-desembolsos-pagos D2): <c>null</c> es alcance global (sin programas
+    /// asignados) y, si los hay, solo esos programas. Pedir un programa fuera del alcance, o no ser Finanzas, es 403.
+    /// </summary>
+    public static IReadOnlyCollection<Guid>? ExigirAlcanceFinanzas(ActorActual? actor, Guid? programaId)
+    {
+        PoliticaAutorizacionGestionBeca.ValidarAutenticado(actor);
+
+        if (!TieneRol(actor!, RolFinanzas))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.AccesoDenegadoCalendario, "ACCESO_DENEGADO_CALENDARIO");
+        }
+
+        var programas = actor!.ProgramasAsignados is { Count: > 0 } asignados ? asignados : null;
+
+        if (programas is not null && programaId is { } id && id != Guid.Empty && !programas.Contains(id))
+        {
+            throw new ExcepcionDeDominio(MensajesBeca.AccesoDenegadoCalendario, "ACCESO_DENEGADO_CALENDARIO");
+        }
+
+        return programas;
+    }
+
     private static bool TieneRol(ActorActual actor, string rol) =>
         string.Equals((actor.Rol ?? string.Empty).Trim(), rol, StringComparison.OrdinalIgnoreCase);
 }

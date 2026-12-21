@@ -51,6 +51,15 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-15 / RF-16",
   },
   {
+    id: "desembolsos",
+    etiqueta: "Desembolsos",
+    href: "/desembolsos",
+    // Entrada de Finanzas (design §14 de la base): bandeja del mes y becas por periodo para definir su calendario.
+    rolesPermitidos: ["FINANZAS"],
+    descripcion: "Desembolsos del mes por registrar, confirmar o resolver, y calendarios de las becas por periodo.",
+    rf: "RF-19 / RF-20",
+  },
+  {
     id: "historial-becas",
     etiqueta: "Historial",
     href: "/historial-becas",

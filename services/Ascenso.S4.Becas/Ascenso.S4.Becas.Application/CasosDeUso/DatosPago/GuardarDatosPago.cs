@@ -67,7 +67,8 @@ public sealed class GuardarDatosPagoHandler(
             return DatosPagoMapper.Mapear(
                 existente,
                 beca.Id,
-                beca.Estado is not (EstadoBeca.Revocada or EstadoBeca.Concluida));
+                beca.Estado is not (EstadoBeca.Revocada or EstadoBeca.Concluida),
+                Domain.Agregados.DatosPago.MotivoNoModificable(beca.Estado));
         }
 
         // Prevalidar estado de la beca y campos antes de consumir OTP en S1 (R42).

@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
 import { CompromisoBeca, avisoCompromiso } from "@/components/becas/secciones/CompromisoBeca";
 import { ROLES_COMPROMISO } from "@/lib/ofertas/compromiso";
+import { FranjaDesembolsos, SeccionDesembolsos } from "@/components/becas/secciones/SeccionDesembolsos";
+import { SeccionDatosPago } from "@/components/becas/secciones/SeccionDatosPago";
+import { ROLES_SECCION_DATOS_PAGO, ROLES_SECCION_DESEMBOLSOS } from "@/lib/desembolsos/roles";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -52,5 +55,23 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
   },
   // mostrar-ofertas-compromiso-historial (HU-17.2): compromiso del becario y su firma desde el aviso de la franja; en la columna principal, con «Condiciones de permanencia» (Figma 09).
   { id: "compromiso", pestana: "mi-beca", orden: 20, roles: ROLES_COMPROMISO, columna: "principal", componente: (ctx) => <CompromisoBeca ctx={ctx} />, aviso: avisoCompromiso },
+  // mostrar-desembolsos-pagos (RF-19, RF-20): escalera en la franja y pestañas «Desembolsos» y «Datos de pago».
+  {
+    id: "desembolsos",
+    pestana: "desembolsos",
+    orden: 10,
+    roles: ROLES_SECCION_DESEMBOLSOS,
+    columna: "principal",
+    componente: (ctx) => <SeccionDesembolsos ctx={ctx} />,
+    franja: (ctx) => FranjaDesembolsos({ ctx }),
+  },
+  {
+    id: "datos-pago",
+    pestana: "datos-pago",
+    orden: 10,
+    roles: ROLES_SECCION_DATOS_PAGO,
+    columna: "principal",
+    componente: (ctx) => <SeccionDatosPago ctx={ctx} />,
+  },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
 ];
