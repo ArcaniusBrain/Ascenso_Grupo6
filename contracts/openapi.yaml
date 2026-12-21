@@ -11671,6 +11671,18 @@ paths:
           minimum: 1
           maximum: 200
           default: 50
+      - in: query
+        name: orden
+        required: false
+        description: Sentido del orden cronológico. `asc` (por defecto) empieza en el otorgamiento; `desc` empieza en
+          el evento más reciente, para pedir los últimos eventos sin recorrer el histórico (mostrar-linea-tiempo).
+          Otro valor responde 400 PAGINACION_INVALIDA «El orden debe ser asc o desc.».
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: asc
       responses:
         '200':
           description: Página de eventos de la línea de tiempo

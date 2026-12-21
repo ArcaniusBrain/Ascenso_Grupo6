@@ -1,0 +1,10 @@
+# Verificación de compilación y pruebas (20-dic-2026), worktree feat/mostrar-linea-tiempo
+exit=0 (agent-a7e6af7f796b8262b lint)
+exit=0 (agent-a7e6af7f796b8262b typecheck)
+exit=0 (agent-a7e6af7f796b8262b test)
+ Test Files  18 passed (18)
+      Tests  109 passed (109)
+## npm run build (ASCENSO_SESSION_SECRET de relleno, como en el CI)
+ ✓ Compiled successfully in 2.4s
+ ✓ Generating static pages (21/21)
+exit=0

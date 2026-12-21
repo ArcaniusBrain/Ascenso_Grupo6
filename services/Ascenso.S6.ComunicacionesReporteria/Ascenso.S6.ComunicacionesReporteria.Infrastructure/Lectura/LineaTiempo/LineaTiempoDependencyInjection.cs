@@ -69,7 +69,7 @@ public sealed class LineaTiempoNoDisponible : IConsultaLineaTiempo, IProyeccionL
 
     public Task<PaginaResultados<BecaConsultableLineaTiempo>> ListarBecasAsync(AlcanceLineaTiempo alcance, Guid? programaId, int pagina, int tamanoPagina, CancellationToken ct = default) => throw Error();
 
-    public Task<PaginaLineaTiempoBeca?> ObtenerLineaTiempoAsync(AlcanceLineaTiempo alcance, Guid becaId, int pagina, int tamanoPagina, CancellationToken ct = default) => throw Error();
+    public Task<PaginaLineaTiempoBeca?> ObtenerLineaTiempoAsync(AlcanceLineaTiempo alcance, Guid becaId, int pagina, int tamanoPagina, bool descendente = false, CancellationToken ct = default) => throw Error();
 
     public Task<EventoLineaTiempoVisible?> ObtenerEventoAsync(AlcanceLineaTiempo alcance, Guid becaId, Guid eventoId, CancellationToken ct = default) => throw Error();
 

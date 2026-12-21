@@ -27,11 +27,12 @@ internal static class LineaTiempoYInstitucionalEndpoints
             Guid becaId,
             int? pagina,
             int? tamanoPagina,
+            string? orden,
             HttpContext http,
             IMediator mediator,
             CancellationToken ct) =>
             ComunicacionesHttpHelpers.ConActorAsync(http, async actor =>
-                Results.Ok(await mediator.Send(new ObtenerLineaTiempoBecaQuery(actor, becaId, pagina, tamanoPagina), ct))));
+                Results.Ok(await mediator.Send(new ObtenerLineaTiempoBecaQuery(actor, becaId, pagina, tamanoPagina, orden), ct))));
 
         lineasTiempo.MapGet("/{becaId:guid}/eventos/{eventoId:guid}", (
             Guid becaId,

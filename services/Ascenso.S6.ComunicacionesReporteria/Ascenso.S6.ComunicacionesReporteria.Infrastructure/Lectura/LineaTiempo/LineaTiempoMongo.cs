@@ -142,6 +142,13 @@ public static class ColeccionesLineaTiempo
             .Ascending(OcurridoEnUtcTicks)
             .Ascending(RangoCategoria)
             .Ascending(Id);
+
+    /// <summary>El mismo orden total invertido: MongoDB recorre el índice ix_linea_tiempo_beca_fecha hacia atrás.</summary>
+    internal static SortDefinition<BsonDocument> OrdenEventosDescendente =>
+        Builders<BsonDocument>.Sort
+            .Descending(OcurridoEnUtcTicks)
+            .Descending(RangoCategoria)
+            .Descending(Id);
 }
 
 /// <summary>
@@ -322,6 +329,7 @@ public sealed class ConsultaLineaTiempoMongo(IMongoDatabase baseDatos) : IConsul
         Guid becaId,
         int pagina,
         int tamanoPagina,
+        bool descendente = false,
         CancellationToken ct = default)
     {
         var cabecera = await ObtenerCabeceraVisibleAsync(alcance, becaId, ct);
@@ -333,7 +341,7 @@ public sealed class ConsultaLineaTiempoMongo(IMongoDatabase baseDatos) : IConsul
         var filtro = Builders<BsonDocument>.Filter.Eq(ColeccionesLineaTiempo.BecaId, ColeccionesLineaTiempo.Texto(becaId));
         var total = (int)await _eventos.CountDocumentsAsync(filtro, cancellationToken: ct);
         var docs = await _eventos.Find(filtro)
-            .Sort(ColeccionesLineaTiempo.OrdenEventos)
+            .Sort(descendente ? ColeccionesLineaTiempo.OrdenEventosDescendente : ColeccionesLineaTiempo.OrdenEventos)
             .Skip((pagina - 1) * tamanoPagina)
             .Limit(tamanoPagina)
             .ToListAsync(ct);

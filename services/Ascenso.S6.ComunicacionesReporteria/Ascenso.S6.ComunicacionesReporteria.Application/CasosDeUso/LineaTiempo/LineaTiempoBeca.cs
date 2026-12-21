@@ -57,11 +57,16 @@ public sealed record ListarBecasConsultablesQuery(
     int? Pagina,
     int? TamanoPagina) : IRequest<BecasConsultablesResponse>;
 
+/// <summary>
+/// <paramref name="Orden"/>: <c>asc</c> (por defecto, del otorgamiento al último evento) o <c>desc</c> (del más
+/// reciente al más antiguo, para pedir los últimos eventos sin recorrer el histórico; mostrar-linea-tiempo, D3).
+/// </summary>
 public sealed record ObtenerLineaTiempoBecaQuery(
     ActorSolicitudComunicaciones Actor,
     Guid BecaId,
     int? Pagina,
-    int? TamanoPagina) : IRequest<LineaTiempoBecaResponse>;
+    int? TamanoPagina,
+    string? Orden = null) : IRequest<LineaTiempoBecaResponse>;
 
 public sealed record ObtenerEventoLineaTiempoQuery(
     ActorSolicitudComunicaciones Actor,
@@ -93,6 +98,22 @@ public static class PaginacionLineaTiempo
         }
 
         return (p, t);
+    }
+
+    /// <summary>Sentido del orden: <c>asc</c> por defecto; <c>desc</c> devuelve true. Otro valor es un error de validación.</summary>
+    public static bool ValidarOrden(string? orden)
+    {
+        if (string.IsNullOrWhiteSpace(orden) || string.Equals(orden.Trim(), "asc", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(orden.Trim(), "desc", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        throw new ExcepcionDeDominio("El orden debe ser asc o desc.", CodigoPaginacionInvalida);
     }
 }
 
@@ -159,11 +180,12 @@ public sealed class ObtenerLineaTiempoBecaHandler(IConsultaLineaTiempo consulta)
     {
         var alcance = MapeoLineaTiempo.Alcance(request.Actor);
         var (pagina, tamano) = PaginacionLineaTiempo.Validar(request.Pagina, request.TamanoPagina);
+        var descendente = PaginacionLineaTiempo.ValidarOrden(request.Orden);
 
-        var resultado = await consulta.ObtenerLineaTiempoAsync(alcance, request.BecaId, pagina, tamano, cancellationToken)
+        var resultado = await consulta.ObtenerLineaTiempoAsync(alcance, request.BecaId, pagina, tamano, descendente, cancellationToken)
             ?? throw MapeoLineaTiempo.NoEncontrada(PoliticaAccesoLineaTiempo.MensajeNoEncontrada);
 
-        var eventos = OrdenLineaTiempo.Ordenar(resultado.Eventos)
+        var eventos = OrdenLineaTiempo.Ordenar(resultado.Eventos, descendente)
             .Select(e => MapeoLineaTiempo.Evento(e, alcance.Audiencia))
             .ToArray();
 

@@ -425,6 +425,35 @@ public sealed class LineaTiempoBecaApiTests(MongoLecturaFixture mongo)
     }
 
     [Fact]
+    public async Task Orden_Desc_Devuelve_Primero_El_Mas_Reciente_Y_Un_Orden_Invalido_Da_400()
+    {
+        // mostrar-linea-tiempo D3: la sección de «Mi beca» pide orden=desc&tamanoPagina=4.
+        await using var app = new LineaTiempoApiFactory(mongo.ConnectionString);
+        using var client = app.CreateClient();
+        var programa = Guid.NewGuid();
+        var pedro = Guid.NewGuid();
+        var beca = Guid.NewGuid();
+        await app.ProyectarAsync(
+            Otorgamiento(beca, programa, pedro, Base),
+            DeBeca(TipoDecision.PAGO_CONFIRMADO, beca, programa, pedro, Base.AddDays(10), new { monto = 500m, moneda = "USD" }),
+            DeBeca(TipoDecision.REPORTE_ACADEMICO, beca, programa, pedro, Base.AddDays(20), new { codigoPeriodo = "2026-2" }, servicio: "S5"),
+            DeBeca(TipoDecision.SUSPENSION, beca, programa, null, Base.AddDays(30), estadoNuevo: "Suspendida"),
+            DeBeca(TipoDecision.PAGO_CONFIRMADO, beca, programa, pedro, Base.AddDays(40), new { monto = 500m, moneda = "USD" }));
+
+        var desc = await ObtenerAsync<LineaTiempoBecaResponse>(
+            client, $"/api/v1/lineas-tiempo/becas/{beca}?orden=desc&tamanoPagina=4", Becario(pedro));
+        var invalido = await client.SendAsync(Solicitud(HttpMethod.Get, $"/api/v1/lineas-tiempo/becas/{beca}?orden=x", Becario(pedro)));
+
+        Assert.Equal(5, desc.Total);
+        Assert.Equal(
+            new[] { "PAGO_CONFIRMADO", "SUSPENSION", "REPORTE_ACADEMICO", "PAGO_CONFIRMADO" },
+            desc.Eventos.Select(e => e.Tipo));
+        Assert.Equal(desc.Eventos.OrderByDescending(e => e.OcurridoEn).Select(e => e.EventoId), desc.Eventos.Select(e => e.EventoId));
+        Assert.Equal(HttpStatusCode.BadRequest, invalido.StatusCode);
+        Assert.Equal("El orden debe ser asc o desc.", await MensajeAsync(invalido));
+    }
+
+    [Fact]
     public async Task Sin_MongoDB_Configurado_La_Linea_De_Tiempo_Responde_503_Y_S6_Arranca()
     {
         await using var app = new LineaTiempoApiFactory(connectionStringMongo: null);
