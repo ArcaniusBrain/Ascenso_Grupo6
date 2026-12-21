@@ -204,7 +204,7 @@ public sealed class ProyectorEstadoFinanciero
         return ResultadoConsumoEvento.PROCESADO;
     }
 
+    /// <summary>Acepta el sobre IntegrationEventEnvelope (S4, S5) o el evento solo (S2, S3).</summary>
     private static T Leer<T>(string payloadJson) =>
-        JsonSerializer.Deserialize<T>(payloadJson, JsonOptions)
-        ?? throw new InvalidOperationException($"No se pudo deserializar {typeof(T).Name}.");
+        LectorEventoIntegracion.Deserializar<T>(payloadJson, JsonOptions);
 }
