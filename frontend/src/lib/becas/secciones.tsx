@@ -11,6 +11,7 @@ import { ROLES_SECCION_DATOS_PAGO, ROLES_SECCION_DESEMBOLSOS } from "@/lib/desem
 import { CondicionesPermanencia } from "@/components/becas/secciones/CondicionesPermanencia";
 import { ROLES_SECCION_PERMANENCIA } from "@/lib/permanencia/becario";
 import { RenovacionSeccion, avisoRenovacion } from "@/components/becas/secciones/RenovacionSeccion";
+import { accionSolicitarPausa, SeccionPausa } from "@/components/becas/secciones/SeccionPausa";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -86,6 +87,17 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     roles: ["BECARIO", "COORDINADOR"],
     columna: "principal",
     componente: (ctx) => <ReporteAcademicoSeccion ctx={ctx} />,
+  {
+    // mostrar-pausa (RF-27): panel «Pausa» en «Mi beca» y «Solicitar pausa» en la franja (Figma 09). Dirección y
+    // Finanzas no la ven: S4 solo autoriza al titular y al coordinador del programa (Anexo B #2 abierto).
+    id: "pausa",
+    pestana: "mi-beca",
+    orden: 30,
+    roles: ["BECARIO", "COORDINADOR"],
+    // En la columna ancha: la lista de solicitudes con su justificación no cabe en la lateral de 22,5 rem.
+    columna: "principal",
+    componente: (ctx) => <SeccionPausa ctx={ctx} />,
+    accionFranja: (ctx) => accionSolicitarPausa(ctx),
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
   // mostrar-gestion-estado-beca (RF-21, RF-22; Figma 19 y 21): aviso de suspensión del becario bajo la franja y

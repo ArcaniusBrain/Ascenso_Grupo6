@@ -108,6 +108,15 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-26",
   },
   {
+    id: "pausas",
+    etiqueta: "Pausas",
+    href: "/pausas",
+    // Solo la coordinación: S4 autoriza las bandejas de pausa únicamente al coordinador (Anexo B #2 abierto).
+    rolesPermitidos: ["COORDINADOR"],
+    descripcion: "Solicitudes de pausa de tus programas y becas en pausa que puedes reactivar.",
+    rf: "RF-27",
+  },
+  {
     id: "historial-becas",
     etiqueta: "Historial",
     href: "/historial-becas",
