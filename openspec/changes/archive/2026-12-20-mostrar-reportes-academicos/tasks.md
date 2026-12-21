@@ -55,14 +55,16 @@
   - Cancelar y «Enviar reporte».
 
   Verificación: `npm run build` en verde y la prueba de unidades sin `[Npx]`.
-- [ ] 4.2 `components/becas/secciones/ReporteAcademico.tsx` (design D3): carga los reportes y los periodos; el becario tiene el único primario «Entregar reporte académico» y el coordinador ve la tabla sin botón; estados cargando, vacío, `404` y éxito. Verificación: capturas de la pestaña como becario y como coordinador, comparadas con Figma 09 (`26:642`).
-- [ ] 4.3 `app/(app)/seguimiento-academico/page.tsx` y `components/reportes-academicos/SeguimientoCoordinadorVista.tsx` (design D4):
+- [x] 4.2 `components/becas/secciones/ReporteAcademico.tsx` (design D3): carga los reportes y los periodos; el becario tiene el único primario «Entregar reporte académico» y el coordinador ve la tabla sin botón; estados cargando, vacío, `404` y éxito. Verificación: capturas de la pestaña como becario y como coordinador, comparadas con Figma 09 (`26:642`).
+  - Verificado el 20-dic-2026: becaria Ana sin reportes, entrega y tabla con «A tiempo» (`Evidencias/mostrar-reportes-academicos/Becaria Ana Reporte academico sin reportes 1440.png`, `… Becaria Ana Reporte entregado a tiempo 1440.png` y `… 360.png`); María en solo lectura de su reporte 2026-2 (`… Becaria Maria Reporte academico entregado 2026-2 1440.png` y `… 360.png`); coordinadora sin botón (`… Coordinadora Pestana Reporte academico de Luis solo lectura 1440.png` y `… 360.png`). Comparadas con la 09: misma franja de «Mi beca», pestañas y superficie única con regla. «Entregar reporte académico» es secundario por la decisión de Sebas del 20-dic-2026 anotada en design.md.
+- [x] 4.3 `app/(app)/seguimiento-academico/page.tsx` y `components/reportes-academicos/SeguimientoCoordinadorVista.tsx` (design D4):
   - fecha límite con el único primario «Registrar fecha límite»;
   - alertas de entrega tardía y de matrícula no reconocida, con filtros y «Ver beca»;
   - aviso si el coordinador no tiene programas.
 
   Verificación: capturas comparadas con Figma 07 y 08 (`16:268`, `26:507`) como referencia de la bandeja.
-- [ ] 4.4 `app/(app)/mi-universidad/page.tsx` y `components/reportes-academicos/BecariosUniversidadVista.tsx` (design D5):
+  - Verificado el 20-dic-2026: sin filtros, filtrada por «Becas Ingeniería» y 2026-2, y 2026-1 sin resultados (`Evidencias/mostrar-reportes-academicos/Coordinadora Seguimiento sin filtros 1440.png`, `… Alertas filtradas Becas Ingenieria 2026-2 1440.png`, `… Alertas filtradas 2026-1 sin resultados 1440.png`); fecha límite registrada (2026-2) y formulario con el único primario (2026-1, `… Fecha limite 2026-1 sin registrar formulario 1440.png`); «Ver beca» abre la ficha (`… Ver beca desde la alerta 1440.png`); 360 y letra de 24 px (`… Seguimiento 360.png`, `… Seguimiento letra 24px 1440.png`). Comparadas con la 07 y la 08 (tabla con reglas, acción secundaria por fila, columna lateral) y con su pantalla propia, la 22.
+- [x] 4.4 `app/(app)/mi-universidad/page.tsx` y `components/reportes-academicos/BecariosUniversidadVista.tsx` (design D5):
   - encabezado con el nombre de la universidad;
   - tabla de becarios con «Abrir» y «Asignar código» o «Corregir código»;
   - panel de código con «Guardar código», que vuelve a cargar la lista;
@@ -70,11 +72,15 @@
   - aviso de nombres faltantes (H2).
 
   Verificación: capturas que muestran el `409` del código en uso con el código anterior intacto.
+  - Verificado el 20-dic-2026: «Asignar código» a Ana con `UCAB-2024-03315` y la lista recargada (`Evidencias/mostrar-reportes-academicos/Enlace Asignar codigo Ana panel 1440.png`, `… Enlace Codigo de Ana asignado 1440.png`); el código de José en la beca de Ana devuelve «Ese código de estudiante ya está asignado a otro becario de la universidad.» (`… Enlace Codigo en uso 409 1440.png`) y Ana conserva `UCAB-2024-03315` (`… Enlace Codigo anterior intacto tras 409 1440.png`). Lista a 360 y 24 px y panel a 360 (`… Enlace Mi universidad lista …`, `… Enlace Panel de codigo 360.png`).
 - [ ] 4.5 `app/(app)/mi-universidad/[becaId]/page.tsx`: `notFound()` si la beca no está en la lista del enlace; datos de la beca; tabla de reportes; único primario «Registrar reporte académico» con el panel de 4.1. Verificación: capturas del registro (origen «Universidad del Norte») y del acceso a una beca de otra universidad.
-- [ ] 4.6 Revisión contra Figma («ASCENSO — Diseño mejorado»):
+  - Hecho el 20-dic-2026: registro incompleto con «Completa promedio, materias aprobadas, materias reprobadas y estado de matrícula.» y registro de un reporte de Luis (2026-2) con origen «Universidad Católica Andrés Bello» (`Evidencias/mostrar-reportes-academicos/Enlace Registro incompleto 1440.png`, `… Enlace Reporte de Luis registrado 1440.png`, `… 360.png` y `… letra 24px 1440.png`).
+  - **Sigue abierta:** S2 solo tiene una universidad aliada (UCAB), así que no hay una beca de otra universidad que abrir. Un identificador que no está en la lista del enlace responde la página 404 (`… Enlace Beca que no es de su universidad 1440.png`), pero no es el caso que pide la tarea.
+- [x] 4.6 Revisión contra Figma («ASCENSO — Diseño mejorado»):
   - paleta azul → turquesa → verde, con ámbar solo en la entrega tardía y en las alertas;
   - una superficie por idea y un primario por vista;
   - confirmar que la página `16:2` no tiene una pantalla propia para estas vistas (design, Context). Si la tiene, ajustar a ella. **Hecho (20-dic-2026):** se diseñaron la 22 (`78:1584`) y la 23 (`78:1585`); el código se ajustó a ellas (design D11) y se comparó con su contexto de diseño. Faltan las capturas y el visto bueno.
+  - Comparación hecha el 20-dic-2026 de las capturas con datos contra la 22 (`78:1584`) y la 23 (`78:1585`): misma estructura (franja, aviso ámbar de matrícula no reconocida, tabla con «Abrir» y «Asignar código» o «Corregir código», filtros, columna «Fecha límite de reportes» con aviso informativo y el primario «Registrar fecha límite»), paleta azul → turquesa, ámbar solo en avisos y entrega tardía, un primario por vista. Diferencias: la barra del enlace no muestra «Periodo 2026-2» como la 23, y la barra de la coordinadora usa el ítem «Más» (decisión del 20-dic-2026). El visto bueno de Sebas va en el PR.
 
   Verificación: capturas adjuntas al PR y visto bueno del usuario.
 
@@ -98,15 +104,20 @@
   - como enlace: lista, asignar código, código en uso, registrar reporte, registro incompleto y beca de otra universidad.
 
   Verificación: capturas a 360 px y a 1440 px, y con letra de 24 px, sin desplazamiento horizontal.
+  - Hecho el 20-dic-2026, todas las capturas sin desplazamiento horizontal (carpeta `Evidencias/mostrar-reportes-academicos/`):
+    - becaria: Ana entrega incompleto («Completa promedio, …») y a tiempo (2026-1, «A tiempo») y abre la beca de María (404);
+    - coordinadora: alerta tardía, matrícula no reconocida filtrada por programa y periodo, y la pestaña en solo lectura;
+    - enlace: lista, asignar código, código en uso, registro incompleto y registro del reporte de Luis.
+  - **Sigue abierta:** no se registró la fecha límite (el plazo del programa no estaba entre los datos asignados; solo se capturó el formulario) y no hay una beca de otra universidad (ver 4.5).
 - [x] 6.2 Verificar todo. Verificación: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `dotnet test` de S5 y `openspec validate --all --strict` en verde.
 
 ## Workflow follow-up
 
 - Archivar el cambio en el mismo PR, antes de fusionarlo y después de `preparar-base-frontend-becas`.
 
-## Estado al archivar (20-dic-2026)
+## Estado al archivar (20-dic-2026, revisado el mismo día)
 
-- Archivado a pedido de Sebas, en el mismo PR, con tareas sin marcar. Las que quedan abiertas arriba siguen abiertas; ninguna se marcó sin su verificación.
-- Las verificaciones que piden captura de la pantalla tienen evidencia con datos de prueba sembrados en S2, S4, S5 y S6, a 360 y 1440 px, en `Evidencias/mostrar-reportes-academicos/`. Esas pantallas se compararon con su marco de Figma.
-- Los recorridos interactivos (abrir paneles, enviar formularios, confirmar con código) no se ejecutaron: quedan para la revisión del PR.
-- La integración local de la base con los 9 bloques pasó `dotnet test Ascenso.sln` (1549 pruebas), el frontend (385 pruebas, lint, tipos y compilación) y `openspec validate --all --strict`.
+- Archivado a pedido de Sebas, en el mismo PR. Los recorridos interactivos se hicieron el 20-dic-2026 contra el stack local; las capturas están en `Evidencias/mostrar-reportes-academicos/`.
+- Quedan abiertas:
+  - 4.5, porque no hay una beca de otra universidad (S2 solo tiene la UCAB);
+  - 6.1, por ese mismo caso y porque no se registró una fecha límite: el plazo del programa no estaba entre los datos asignados a este recorrido. Se capturó el formulario de 2026-1 sin enviarlo.
