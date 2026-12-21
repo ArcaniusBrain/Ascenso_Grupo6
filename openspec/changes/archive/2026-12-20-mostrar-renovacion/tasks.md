@@ -34,17 +34,23 @@
 
 ## 3. Componentes y páginas
 
-- [ ] 3.1 `components/renovacion/AvisoRenovacion.tsx` (Figma 09, `26:642`): un `Aviso` a todo el ancho con icono de reloj y el texto de Figma armado con las fechas de 2.1, y el único botón primario «Solicitar renovación». Solicita con `POST /api/v1/becas/{id}/renovaciones` y recarga la vista. Se monta con una línea en `DetalleBeca`, o en el hueco de avisos si la base lo ofrece (design §9). Verificación: `npm run build`, y capturas a 360 px y 1440 px contra Figma 09.
+- [x] 3.1 `components/renovacion/AvisoRenovacion.tsx` (Figma 09, `26:642`): un `Aviso` a todo el ancho con icono de reloj y el texto de Figma armado con las fechas de 2.1, y el único botón primario «Solicitar renovación». Solicita con `POST /api/v1/becas/{id}/renovaciones` y recarga la vista. Se monta con una línea en `DetalleBeca`, o en el hueco de avisos si la base lo ofrece (design §9). Verificación: `npm run build`, y capturas a 360 px y 1440 px contra Figma 09.
 
-  Implementado en `components/renovacion/AvisoRenovacion.tsx`, montado con el hueco `aviso` de su entrada en `secciones.tsx` (sin tocar `DetalleBeca`), con `AvisoFranja` en tono `info`. Comparado con Figma 09 (`26:731`) con `get_design_context`. `npm run build` en verde; **faltan las capturas** (tarea 6.1).
+  Implementado en `components/renovacion/AvisoRenovacion.tsx`, montado con el hueco `aviso` de su entrada en `secciones.tsx` (sin tocar `DetalleBeca`), con `AvisoFranja` en tono `info`. Comparado con Figma 09 (`26:731`) con `get_design_context`. `npm run build` en verde.
+
+  Verificado el 20-dic-2026: capturas a 1440 y 360 px y con letra de 24 px del aviso con la ventana abierta («La ventana de renovación está abierta hasta el 15 ene 2027, 23:59…») y su único primario, y de la solicitud de María desde el aviso, que recarga la vista y queda pendiente para 2027-1 (`Evidencias/mostrar-renovacion/Becaria Maria 50 …`, `Evidencias/mostrar-renovacion/Becaria Maria 51 …`; comparadas con Figma 09 al archivar en `Becaria 09 Aviso de renovacion`).
 
 - [ ] 3.2 `components/becas/secciones/Renovacion.tsx`: ventana con su estado, solicitud o motivo (design §3), «Solicitar renovación» para el becario y «Revisar solicitud» para el coordinador cuando hay una pendiente. Verificación: `npm run build` y recorrido de HU-26.1 E3, E4, E5 y E6 (tarea 6.1).
 
-  Implementado en `components/becas/secciones/RenovacionSeccion.tsx`. Con la ventana abierta, el botón vive solo en el aviso (un primario por vista). `npm run build` en verde; **falta el recorrido** (tarea 6.1).
+  Implementado en `components/becas/secciones/RenovacionSeccion.tsx`. Con la ventana abierta, el botón vive solo en el aviso (un primario por vista). `npm run build` en verde.
+
+  Recorrido del 20-dic-2026 en `Evidencias/mostrar-renovacion/`: E4, solicitud dentro de la ventana, pendiente para 2027-1 (`Becaria Maria 51 …`, `Becaria Maria 52 …`); E6, beca suspendida: «Solo puedes solicitar la renovación con una beca activa.» y sin el botón (`Becario Pedro 56 …`); además, la solicitud rechazada de Gabriela (`Becaria Gabriela 57 …`) y la aprobada de José (`Becario Jose 54 …`). **Sigue abierta:** E3 (programa sin ventana) y E5 (ventana cerrada) no se pueden recorrer con los datos locales: S2 tiene un solo programa y la única ventana para 2027-1 está abierta del 15 dic 2026 al 15 ene 2027.
 
 - [ ] 3.3 `app/(app)/renovaciones/page.tsx` (servidor: sesión, programas de S2 y primera carga de solicitudes) y `components/renovacion/SolicitudesRenovacionVista.tsx` (cliente: filtros y `TablaResponsive` con «Revisar»). Enlace secundario a «Ventanas de renovación». Verificación: `npm run build` y recorrido de HU-26.2 E9 con una coordinadora de otro programa.
 
-  Implementado con `components/renovacion/FiltrosSolicitudes.tsx` (cliente) en lugar de `SolicitudesRenovacionVista.tsx`: los filtros quedan en la dirección y la tabla la pinta el servidor. Comparado con Figma 26 (`78:807`) con `get_design_context`. `npm run build` en verde; **falta el recorrido** (tarea 6.1).
+  Implementado con `components/renovacion/FiltrosSolicitudes.tsx` (cliente) en lugar de `SolicitudesRenovacionVista.tsx`: los filtros quedan en la dirección y la tabla la pinta el servidor. Comparado con Figma 26 (`78:807`) con `get_design_context`. `npm run build` en verde.
+
+  Recorrido del 20-dic-2026: la bandeja con filtros, evaluación de cada solicitud y «Revisar», y su estado tras decidir (`Evidencias/mostrar-renovacion/Coordinadora 30 …`, `Coordinadora 37 Bandeja tras decidir`, `Coordinadora 47 …`). **Sigue abierta:** la verificación pide HU-26.2 E9 con una coordinadora de otro programa, y en los datos locales no hay otro programa ni otra coordinadora.
 
 - [ ] 3.4 `app/(app)/renovaciones/[becaId]/[solicitudId]/page.tsx` y `components/renovacion/ResolverRenovacionVista.tsx`:
   - resumen de la base y detalle de la solicitud;
@@ -55,7 +61,13 @@
 
   Verificación: `npm run build` y recorrido de HU-26.2 E1, E2, E8 y E13.
 
-  Implementado (`ResolverRenovacionVista` recarga con `router.refresh()`). Comparado con Figma 27 (`78:808`) con `get_design_context`. `npm run build` en verde; **falta el recorrido** (tarea 6.1).
+  Implementado (`ResolverRenovacionVista` recarga con `router.refresh()`). Comparado con Figma 27 (`78:808`) con `get_design_context`. `npm run build` en verde.
+
+  Recorrido del 20-dic-2026 en `Evidencias/mostrar-renovacion/`:
+  - E2: Gabriela, con «No cumple» de 2026-2, no se aprueba: «El becario no tiene una evaluación de cumplimiento favorable.» (`Coordinadora 31 …`, `Coordinadora 33 …`); sin justificación, «La justificación es obligatoria y debe tener al menos 3 caracteres.» (`Coordinadora 32 …`);
+  - E13: Gabriela rechazada con «El becario concluye su carrera en 2026-2» y la beca sigue *Activa* (`Coordinadora 34 …`);
+  - E1: José aprobado con «Cumple condiciones y hay fondos», la solicitud *Aprobada* y la beca *Renovada* (`Coordinadora 35 Solicitud de Jose con evaluacion Cumple`, `Coordinadora 36 Renovacion de Jose aprobada …`, `Becario Jose 53 …`). La siembra lo dejó sin evaluación de cumplimiento y el primer intento dio el mismo mensaje de E2 (`Coordinadora 36a …`); se evaluó su reporte de 2026-2 (promedio 15,20, inscrito) desde «Permanencia» y se aprobó (`Coordinadora 38 …`, `Coordinadora 39 …`).
+  - **Sigue abierta:** E8 (beca revocada con la solicitud pendiente) no se pudo recorrer: no queda ninguna solicitud pendiente de una beca que este recorrido pueda revocar (la de María es de otro agente).
 
 - [ ] 3.5 `app/(app)/renovaciones/ventanas/page.tsx` y `components/renovacion/VentanasRenovacionVista.tsx`:
   - selectores de programa (los asignados) y periodo (S2);
@@ -64,13 +76,19 @@
 
   Verificación: `npm run build` y recorrido de HU-26.1 E1, E2 y E10 y HU-26.2 E5, E6, E12 y E14.
 
-  Implementado en `components/renovacion/VentanasRenovacionVista.tsx`. `npm run build` en verde; **falta el recorrido** (tarea 6.1).
+  Implementado en `components/renovacion/VentanasRenovacionVista.tsx`. `npm run build` en verde.
+
+  Recorrido del 20-dic-2026 en `Evidencias/mostrar-renovacion/`: E10, ventana ya definida para 2027-1 en vez del formulario (`Coordinadora 40 …`); E2, fechas incoherentes en 2026-2: «La fecha de cierre debe ser posterior a la de apertura.» y no se guarda (`Coordinadora 44 …` a `Coordinadora 46 …`); E12, excepción sin justificación: «Justifica la excepción.» (`Coordinadora 42 …`); E5, excepción de Pedro con su justificación: *Activa* y «Con excepción» (`Coordinadora 41 …`, `Coordinadora 43 …`). **Sigue abierta:**
+  - E1 (guardar una ventana nueva): los únicos periodos de S2 son 2026-2 y 2027-1, y 2027-1 ya tiene ventana. Guardar una ventana para 2026-2, el periodo en curso, haría que al cerrarla las becas activas sin solicitud del programa quedaran *Inactiva*, incluidas las de otros recorridos; no se hizo sin consultarlo.
+  - E6 (sin casos pendientes): Ana y Luis, de otros recorridos, siguen sin solicitud.
+  - E14: no hay coordinadora de otro programa.
 
 - [x] 3.6 Comprobar las unidades: ningún `[Npx]` mayor de 2 en los archivos nuevos. Verificación: `unidades.test.ts` de la base en verde.
 
 ## 4. Backend mínimo
 
-- [ ] 4.1 Ninguna tarea: design.md «Huecos del backend» no encontró rutas faltantes en S4 ni en S2. Si la revisión pide el listado de ventanas por programa (H1), se planifica en otro cambio. Verificación: revisión del PR.
+- [x] 4.1 Ninguna tarea: design.md «Huecos del backend» no encontró rutas faltantes en S4 ni en S2. Si la revisión pide el listado de ventanas por programa (H1), se planifica en otro cambio. Verificación: revisión del PR.
+  - Verificado el 20-dic-2026: el recorrido usó las rutas de S4 y S2 de la pantalla sin encontrar ninguna faltante. El único bloqueo, la aprobación de José, venía de la siembra (sin evaluación de cumplimiento), no de una ruta.
 
 ## 5. Integración con el equipo
 
@@ -94,6 +112,11 @@
 
   Capturas a 360 px y a 1440 px, y con letra de 24 px, comparadas con Figma 09 (`26:642`), 26 (`78:807`) y 27 (`78:808`). Verificación: capturas en la carpeta local `Evidencias/` para el PR.
 
+  Recorrido del 20-dic-2026 con los contenedores `ascenso-*`, S1 a S6 locales y el frontend, a 1440 y 360 px y con letra de 24 px, en `Evidencias/mostrar-renovacion/` (detalle en 3.1 a 3.5):
+  - hecho: becario con la ventana abierta (aviso y solicitud) y con beca suspendida; coordinador con fechas incoherentes y con la ventana ya definida, revisar, aprobar y rechazar, y la excepción con y sin justificación;
+  - **sigue abierta** por falta de datos locales: becario sin ventana, con ventana próxima y con ventana cerrada (un solo programa y una sola ventana, abierta); definir una ventana nueva (ver 3.5, E1); coordinadora de otro programa (no existe).
+  - Las capturas de «Resolver renovación» a 1440 px con la solicitud ya decidida (`Coordinadora 34 …`, `Coordinadora 36 Renovacion de Jose aprobada …`) se repitieron después de quitar el `md:pb-12` de las cifras; las del estado pendiente (`Coordinadora 31 …` a `Coordinadora 33 …`, `Coordinadora 35 …`) son anteriores a ese ajuste y muestran 96 px bajo las cifras en lugar de 48.
+
 ## 7. Verificación
 
 - [x] 7.1 `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` en `frontend/`, y `openspec validate mostrar-renovacion --strict` y `openspec validate --all --strict`. Verificación: salida de los comandos en verde.
@@ -104,7 +127,5 @@
 
 ## Estado al archivar (20-dic-2026)
 
-- Archivado a pedido de Sebas, en el mismo PR, con tareas sin marcar. Las que quedan abiertas arriba siguen abiertas; ninguna se marcó sin su verificación.
-- Las verificaciones que piden captura de la pantalla tienen evidencia con datos de prueba sembrados en S2, S4, S5 y S6, a 360 y 1440 px, en `Evidencias/mostrar-renovacion/`. Esas pantallas se compararon con su marco de Figma.
-- Los recorridos interactivos (abrir paneles, enviar formularios, confirmar con código) no se ejecutaron: quedan para la revisión del PR.
-- La integración local de la base con los 9 bloques pasó `dotnet test Ascenso.sln` (1549 pruebas), el frontend (385 pruebas, lint, tipos y compilación) y `openspec validate --all --strict`.
+- Archivado a pedido de Sebas, en el mismo PR. El recorrido manual se hizo el 20-dic-2026 y sus capturas están en `Evidencias/mostrar-renovacion/`.
+- Quedan abiertas 3.2, 3.3, 3.4, 3.5 y 6.1 porque piden escenarios que los datos locales no permiten: otro programa y su coordinadora, ventanas sin definir, próximas o cerradas, una beca revocada con la solicitud pendiente y un programa sin becas pendientes de solicitud. Cada tarea dice qué falta. Ninguna se marcó sin su verificación.
