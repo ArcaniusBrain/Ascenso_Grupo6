@@ -16,6 +16,27 @@ export function esFijo(d: Pick<DesembolsoCalendarioDto, "estado" | "pagos">): bo
   return d.estado !== "Programado" || (d.pagos ?? []).some((p) => p.estado === "Registrado");
 }
 
+/**
+ * Qué ve Finanzas bajo la lista de desembolsos (HU-19.1; D4): el editor si S4 permite definir el calendario, el motivo
+ * de S4 tal cual si no lo permite (por ejemplo E3, beca no *Activa*, o E10, programa sin monto ni modalidad), o nada
+ * para los demás roles.
+ */
+export type VistaEditorCalendario = { tipo: "editor" } | { tipo: "motivo"; motivo: string } | { tipo: "nada" };
+
+export function vistaEditorCalendario(
+  calendario: Pick<CalendarioDesembolsosDto, "puedeEditar" | "motivoNoEditable">,
+  esFinanzas: boolean,
+  hayPeriodo: boolean
+): VistaEditorCalendario {
+  if (!esFinanzas || !hayPeriodo) {
+    return { tipo: "nada" };
+  }
+  if (calendario.puedeEditar) {
+    return { tipo: "editor" };
+  }
+  return calendario.motivoNoEditable ? { tipo: "motivo", motivo: calendario.motivoNoEditable } : { tipo: "nada" };
+}
+
 /** Desembolsos de un periodo, por fecha. */
 export function desembolsosDelPeriodo(calendario: CalendarioDesembolsosDto, periodo: string): DesembolsoCalendarioDto[] {
   return calendario.desembolsos

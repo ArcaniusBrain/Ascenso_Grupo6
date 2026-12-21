@@ -17,6 +17,7 @@ import {
   periodoInicial,
   periodosDelCalendario,
   tramoDelPeriodo,
+  vistaEditorCalendario,
 } from "@/lib/desembolsos/calendario";
 import {
   ETIQUETA_ACCION,
@@ -171,21 +172,25 @@ export function DesembolsosBeca({
 
         {errorRecarga ? <Aviso tono="peligro">{errorRecarga}</Aviso> : null}
 
-        {esFinanzas && periodo ? (
-          calendario.puedeEditar ? (
-            <EditorCalendario
-              key={`${periodo}-${aperturaEditor}`}
-              calendario={calendario}
-              periodo={periodo}
-              tramo={tramo}
-              onCalendario={setCalendario}
-            />
-          ) : calendario.motivoNoEditable ? (
+        {(() => {
+          const vista = vistaEditorCalendario(calendario, esFinanzas, Boolean(periodo));
+          if (vista.tipo === "editor" && periodo) {
+            return (
+              <EditorCalendario
+                key={`${periodo}-${aperturaEditor}`}
+                calendario={calendario}
+                periodo={periodo}
+                tramo={tramo}
+                onCalendario={setCalendario}
+              />
+            );
+          }
+          return vista.tipo === "motivo" ? (
             <Aviso tono="info" titulo="No se puede definir el calendario">
-              {calendario.motivoNoEditable}
+              {vista.motivo}
             </Aviso>
-          ) : null
-        ) : null}
+          ) : null;
+        })()}
       </div>
 
       <PanelAccionDesembolso

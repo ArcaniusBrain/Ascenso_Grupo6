@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
+import { vistaEditorCalendario,
   MENSAJE_FILAS_INCOMPLETAS,
   MENSAJE_SIN_FILAS,
   abrirEditor,
@@ -140,5 +140,28 @@ describe("editor del calendario de desembolsos (HU-19.1)", () => {
     expect(escalera.map((p) => p.id)).toEqual(["a", "b", "c"]);
     expect(escalera[1]).toMatchObject({ estado: "incidencia", detalle: "$ 300, fallido, no pagado" });
     expect(escalera[0].etiqueta).toMatch(/sept?\.? 2026/);
+  });
+});
+
+describe("editor o motivo del calendario para Finanzas (HU-19.1)", () => {
+  it("E10: programa sin monto ni modalidad: Finanzas ve el motivo de S4 tal cual y no el editor", () => {
+    const sinMonto = {
+      ...calendario([]),
+      programaConfigurado: false,
+      montoPorPeriodoPrograma: null,
+      puedeEditar: false,
+      motivoNoEditable: "El programa no tiene monto ni modalidad de pago definidos.",
+    };
+    expect(vistaEditorCalendario(sinMonto, true, true)).toEqual({
+      tipo: "motivo",
+      motivo: "El programa no tiene monto ni modalidad de pago definidos.",
+    });
+  });
+
+  it("E3: beca no Activa: el motivo de S4; con una beca Activa, el editor; otros roles no ven nada", () => {
+    const otorgada = { ...calendario([]), puedeEditar: false, motivoNoEditable: "La beca de este becario aún no está Activa." };
+    expect(vistaEditorCalendario(otorgada, true, true).tipo).toBe("motivo");
+    expect(vistaEditorCalendario(calendario([]), true, true)).toEqual({ tipo: "editor" });
+    expect(vistaEditorCalendario(calendario([]), false, true)).toEqual({ tipo: "nada" });
   });
 });
