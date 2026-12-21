@@ -39,3 +39,10 @@
 ## Workflow follow-up
 
 - Archivar el cambio en el mismo PR, antes de fusionarlo, después de `preparar-base-frontend-becas`.
+
+## Estado al archivar (20-dic-2026)
+
+- Archivado a pedido de Sebas, en el mismo PR, con tareas sin marcar. Las que quedan abiertas arriba siguen abiertas; ninguna se marcó sin su verificación.
+- Las verificaciones que piden captura de la pantalla tienen evidencia con datos de prueba sembrados en S2, S4, S5 y S6, a 360 y 1440 px, en `Evidencias/mostrar-estado-financiero-auditoria/`. Esas pantallas se compararon con su marco de Figma.
+- Los recorridos interactivos (abrir paneles, enviar formularios, confirmar con código) no se ejecutaron: quedan para la revisión del PR.
+- La integración local de la base con los 9 bloques pasó `dotnet test Ascenso.sln` (1549 pruebas), el frontend (385 pruebas, lint, tipos y compilación) y `openspec validate --all --strict`.
