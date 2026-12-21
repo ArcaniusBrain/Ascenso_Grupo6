@@ -25,6 +25,13 @@ export interface UsuarioDto {
   tipoUsuarioIds: string[];
   nombresRoles: string[];
   requiereSegundoFactor: boolean;
+  /** Programas que coordina (S1, `PUT /api/v1/usuarios/{id}/programas`); vacío si no coordina ninguno. */
+  programasAsignados?: string[];
+}
+
+/** Cuenta con rol de coordinación: a ella se le asignan programas (design §4 de `preparar-base-frontend-becas`). */
+export function esCuentaCoordinacion(u: Pick<UsuarioDto, "nombresRoles">): boolean {
+  return u.nombresRoles.some((r) => r.trim().toUpperCase() === "COORDINADOR");
 }
 
 export function etiquetaEstadoUsuario(estado: number | string): string {
@@ -40,8 +47,9 @@ export function etiquetaEstadoUsuario(estado: number | string): string {
   return String(estado);
 }
 
+/** `CanalCodigo` de S1: `CORREO = 0`, `SMS = 1`; también puede llegar como texto. */
 export function etiquetaCanalPreferido(canal: number | string): string {
-  if (canal === 2 || String(canal).toUpperCase() === "SMS") {
+  if (canal === 1 || String(canal).toUpperCase() === "SMS") {
     return "SMS";
   }
   return "Correo";

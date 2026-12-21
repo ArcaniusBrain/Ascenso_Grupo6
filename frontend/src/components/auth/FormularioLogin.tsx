@@ -65,10 +65,10 @@ export function FormularioLogin({ destinoInicial = "/inicio" }: { destinoInicial
   return (
     <form onSubmit={manejarEnvio} noValidate className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h2 className="font-display text-[44px] font-bold leading-[48px] tracking-[-0.02em] text-[var(--color-text-primary)]">
+        <h2 className="font-display text-display font-bold leading-[3rem] tracking-[-0.02em] text-[var(--color-text-primary)]">
           Iniciar sesión
         </h2>
-        <p className="text-[14px] leading-[22px] text-[var(--color-text-secondary)]">
+        <p className="text-cuerpo leading-[1.375rem] text-[var(--color-text-secondary)]">
           Ingresa con los datos de tu cuenta.
         </p>
       </div>
@@ -117,7 +117,7 @@ export function FormularioLogin({ destinoInicial = "/inicio" }: { destinoInicial
       </Boton>
 
       <div className="flex flex-col gap-3">
-        <p className="text-[14px] leading-[22px] text-[var(--color-text-secondary)]">
+        <p className="text-cuerpo leading-[1.375rem] text-[var(--color-text-secondary)]">
           ¿Eres estudiante y no tienes cuenta?
         </p>
         <Boton
@@ -138,7 +138,7 @@ export function FormularioLogin({ destinoInicial = "/inicio" }: { destinoInicial
           className="mt-0.5 size-4 shrink-0 text-[var(--color-icon-muted)]"
           aria-hidden="true"
         />
-        <p className="text-[12px] leading-[18px] text-[var(--color-text-muted)]">
+        <p className="text-pequeno leading-[1.125rem] text-[var(--color-text-muted)]">
           El personal de la Fundación, el comité y los enlaces de universidad confirman su identidad
           con un segundo paso.
         </p>

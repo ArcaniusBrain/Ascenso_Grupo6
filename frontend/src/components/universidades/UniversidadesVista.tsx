@@ -302,10 +302,10 @@ export function UniversidadesVista({
         {errorMsg ? <Aviso tono="peligro">{errorMsg}</Aviso> : null}
         {exitoMsg ? <Aviso tono="exito">{exitoMsg}</Aviso> : null}
 
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[380px_1fr]">
+        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[23.75rem_1fr]">
           <SeccionPanel titulo="Convenios">
             {universidades.length === 0 ? (
-              <p className="py-6 text-[14px] text-[var(--color-text-secondary)]">
+              <p className="py-6 text-cuerpo text-[var(--color-text-secondary)]">
                 Aún no hay universidades aliadas registradas.
               </p>
             ) : (
@@ -324,7 +324,7 @@ export function UniversidadesVista({
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">
+                        <span className="text-[0.9375rem] font-semibold text-[var(--color-text-primary)]">
                           {u.nombre}
                         </span>
                         <Estado
@@ -332,7 +332,7 @@ export function UniversidadesVista({
                           tono={u.viaDatosAcademicos === "API" ? "acento" : "neutro"}
                         />
                       </div>
-                      <span className="text-[12px] text-[var(--color-text-muted)]">
+                      <span className="text-pequeno text-[var(--color-text-muted)]">
                         Contacto: {u.contactoDesignado.nombreCompleto}
                       </span>
                     </button>
@@ -345,13 +345,13 @@ export function UniversidadesVista({
           <div className="flex flex-col gap-10">
             {!detalle ? (
               <SeccionPanel titulo="Detalle del convenio">
-                <p className="py-6 text-[14px] text-[var(--color-text-secondary)]">
+                <p className="py-6 text-cuerpo text-[var(--color-text-secondary)]">
                   Selecciona una universidad de la lista para ver sus carreras, historial de
                   costos de matrícula y fecha de inicio de inscripciones.
                 </p>
               </SeccionPanel>
             ) : cargandoDetalle ? (
-              <p className="py-6 text-[14px] text-[var(--color-text-muted)]">Cargando...</p>
+              <p className="py-6 text-cuerpo text-[var(--color-text-muted)]">Cargando...</p>
             ) : (
               <>
                 <SeccionPanel
@@ -386,7 +386,7 @@ export function UniversidadesVista({
                       }
                       conBorde
                     />
-                    <p className="pt-3 text-[13px] leading-[20px] text-[var(--color-text-secondary)]">
+                    <p className="pt-3 text-etiqueta leading-[1.25rem] text-[var(--color-text-secondary)]">
                       <strong className="text-[var(--color-text-primary)]">Términos: </strong>
                       {detalle.terminosConvenio}
                     </p>
@@ -402,7 +402,7 @@ export function UniversidadesVista({
                   }
                 >
                   {detalle.carreras.length === 0 ? (
-                    <p className="py-4 text-[14px] text-[var(--color-text-secondary)]">
+                    <p className="py-4 text-cuerpo text-[var(--color-text-secondary)]">
                       {detalle.mensajeSinCarreras ?? "No hay carreras registradas todavía."}
                     </p>
                   ) : (
@@ -428,7 +428,7 @@ export function UniversidadesVista({
                   }
                 >
                   <div className="flex flex-col gap-5 py-4">
-                    <div className="max-w-[260px]">
+                    <div className="max-w-[16.25rem]">
                       {periodos.length > 0 ? (
                         <CampoSelect
                           etiqueta="Periodo consultado"
@@ -454,30 +454,30 @@ export function UniversidadesVista({
 
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                       <div className="rounded-[var(--radius-md)] border border-[var(--color-border-default)] p-4">
-                        <p className="text-[12px] font-medium text-[var(--color-text-muted)]">
+                        <p className="text-pequeno font-medium text-[var(--color-text-muted)]">
                           Costo de matrícula vigente
                         </p>
                         {costoPeriodo?.costoVigente ? (
                           <>
-                            <p className="font-display mt-1 text-[28px] font-bold text-[var(--color-text-primary)]">
+                            <p className="font-display mt-1 text-[1.75rem] font-bold text-[var(--color-text-primary)]">
                               {formatearMoneda(
                                 costoPeriodo.costoVigente.monto,
                                 costoPeriodo.costoVigente.moneda
                               )}
                             </p>
-                            <p className="text-[12px] text-[var(--color-text-secondary)]">
+                            <p className="text-pequeno text-[var(--color-text-secondary)]">
                               Versión v{costoPeriodo.costoVigente.versionRegistro} ·{" "}
                               {formatearFechaCorta(costoPeriodo.costoVigente.registradoEnUtc)}
                             </p>
                             {costoPeriodo.historial.length > 1 ? (
                               <div className="mt-3 border-t border-[var(--color-border-default)] pt-2">
-                                <p className="text-[11px] font-semibold text-[var(--color-text-muted)]">
+                                <p className="text-[0.6875rem] font-semibold text-[var(--color-text-muted)]">
                                   Historial append-only ({costoPeriodo.historial.length} versiones)
                                 </p>
                                 {costoPeriodo.historial.map((h) => (
                                   <p
                                     key={h.id}
-                                    className="text-[12px] text-[var(--color-text-secondary)]"
+                                    className="text-pequeno text-[var(--color-text-secondary)]"
                                   >
                                     v{h.versionRegistro}: {formatearMoneda(h.monto, h.moneda)} (
                                     {formatearFechaCorta(h.registradoEnUtc)})
@@ -487,19 +487,19 @@ export function UniversidadesVista({
                             ) : null}
                           </>
                         ) : (
-                          <p className="mt-2 text-[13px] text-[var(--color-text-secondary)]">
+                          <p className="mt-2 text-etiqueta text-[var(--color-text-secondary)]">
                             {costoPeriodo?.mensaje ?? "Sin costo registrado para este periodo."}
                           </p>
                         )}
                       </div>
 
                       <div className="rounded-[var(--radius-md)] border border-[var(--color-border-default)] p-4">
-                        <p className="text-[12px] font-medium text-[var(--color-text-muted)]">
+                        <p className="text-pequeno font-medium text-[var(--color-text-muted)]">
                           Inicio de inscripciones (HU-14.3)
                         </p>
                         {inicioPeriodo?.fechaInicio ? (
                           <>
-                            <p className="font-display mt-1 text-[28px] font-bold text-[var(--color-text-primary)]">
+                            <p className="font-display mt-1 text-[1.75rem] font-bold text-[var(--color-text-primary)]">
                               {inicioPeriodo.fechaInicio}
                             </p>
                             <div className="mt-2">
@@ -514,7 +514,7 @@ export function UniversidadesVista({
                             </div>
                           </>
                         ) : (
-                          <p className="mt-2 text-[13px] text-[var(--color-text-secondary)]">
+                          <p className="mt-2 text-etiqueta text-[var(--color-text-secondary)]">
                             {inicioPeriodo?.mensaje ??
                               "Sin fecha de inicio de inscripciones registrada para este periodo."}
                           </p>

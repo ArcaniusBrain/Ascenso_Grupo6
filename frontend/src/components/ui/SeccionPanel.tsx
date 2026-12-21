@@ -17,8 +17,8 @@ export function SeccionPanel({
 }) {
   return (
     <section className={`flex flex-col ${className}`}>
-      <header className="flex items-end justify-between gap-4 border-b-2 border-[var(--color-border-strong)] pb-4">
-        <h2 className="font-display text-[30px] font-semibold leading-[36px] tracking-[-0.015em] text-[var(--color-text-primary)]">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-border-strong)] pb-4">
+        <h2 className="font-display text-h1 font-semibold leading-[2.25rem] tracking-[-0.015em] text-[var(--color-text-primary)]">
           {titulo}
         </h2>
         {accion ? <div className="shrink-0">{accion}</div> : null}
@@ -32,16 +32,19 @@ export function FilaDato({
   etiqueta,
   valor,
   conBorde = false,
+  compacta = false,
 }: {
   etiqueta: string;
   valor: ReactNode;
   conBorde?: boolean;
+  /** Fila con borde pero de 0,5 rem de alto de relleno, como las filas de los paneles de Figma (10, 12, 25). */
+  compacta?: boolean;
 }) {
   return (
     <div
-      className={`flex items-center justify-between gap-4 py-2 text-[14px] leading-[22px] ${
-        conBorde ? "border-b border-[var(--color-border-default)] py-4" : ""
-      }`}
+      className={`flex items-center justify-between gap-4 text-cuerpo leading-[1.375rem] ${
+        conBorde ? "border-b border-[var(--color-border-default)]" : ""
+      } ${conBorde && !compacta ? "py-4" : "py-2"}`}
     >
       <span className="text-[var(--color-text-secondary)]">{etiqueta}</span>
       <span className="text-right font-semibold text-[var(--color-text-primary)]">{valor}</span>

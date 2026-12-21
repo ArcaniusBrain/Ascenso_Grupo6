@@ -162,10 +162,10 @@ export function CalendarioVista({
         {errorMsg ? <Aviso tono="peligro">{errorMsg}</Aviso> : null}
         {exitoMsg ? <Aviso tono="exito">{exitoMsg}</Aviso> : null}
 
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_420px]">
+        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_26.25rem]">
           <SeccionPanel titulo="Periodos registrados">
             {periodos.length === 0 ? (
-              <p className="py-8 text-[14px] text-[var(--color-text-secondary)]">
+              <p className="py-8 text-cuerpo text-[var(--color-text-secondary)]">
                 {calendario?.mensaje ?? "Aún no hay periodos académicos registrados."}
               </p>
             ) : (
@@ -176,7 +176,7 @@ export function CalendarioVista({
                     className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center"
                   >
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-display text-[22px] font-semibold text-[var(--color-text-primary)]">
+                      <span className="font-display text-[1.375rem] font-semibold text-[var(--color-text-primary)]">
                         {p.codigo}
                       </span>
                       <Estado
@@ -184,7 +184,7 @@ export function CalendarioVista({
                         tono={p.estado === "ABIERTO" ? "info" : "neutro"}
                       />
                       {p.esActual ? <Estado texto="Actual" tono="exito" /> : null}
-                      <span className="text-[12px] text-[var(--color-text-muted)]">
+                      <span className="text-pequeno text-[var(--color-text-muted)]">
                         {formatearFechaCorta(p.registradoEnUtc)}
                       </span>
                     </div>
@@ -196,7 +196,7 @@ export function CalendarioVista({
                           icono={<CalendarCheck2 className="size-4" aria-hidden="true" />}
                           disabled={procesando}
                           onClick={() => marcarComoActual(p.codigo)}
-                          className="h-[38px] px-3 text-[13px]"
+                          className="h-9.5 px-3 text-etiqueta"
                         >
                           Marcar actual
                         </Boton>
@@ -206,7 +206,7 @@ export function CalendarioVista({
                           variante="secundario"
                           disabled={procesando}
                           onClick={() => cerrarPeriodo(p.codigo)}
-                          className="h-[38px] px-3 text-[13px]"
+                          className="h-9.5 px-3 text-etiqueta"
                         >
                           Cerrar
                         </Boton>
@@ -214,7 +214,7 @@ export function CalendarioVista({
                       <Boton
                         variante="secundario"
                         onClick={() => verDetalle(p.codigo)}
-                        className="h-[38px] px-3 text-[13px]"
+                        className="h-9.5 px-3 text-etiqueta"
                       >
                         Detalle
                       </Boton>
@@ -228,12 +228,12 @@ export function CalendarioVista({
           <aside>
             <SeccionPanel titulo="Detalle del periodo">
               {!detalle ? (
-                <p className="py-6 text-[14px] text-[var(--color-text-secondary)]">
+                <p className="py-6 text-cuerpo text-[var(--color-text-secondary)]">
                   Selecciona «Detalle» en un periodo para revisar sus elementos ligados y las
                   fechas de inicio de inscripciones por universidad.
                 </p>
               ) : cargandoDetalle ? (
-                <p className="py-6 text-[14px] text-[var(--color-text-muted)]">Cargando...</p>
+                <p className="py-6 text-cuerpo text-[var(--color-text-muted)]">Cargando...</p>
               ) : (
                 <div className="flex flex-col gap-4 py-3">
                   <FilaDato etiqueta="Código" valor={detalle.codigo} conBorde />
@@ -244,17 +244,17 @@ export function CalendarioVista({
                     conBorde
                   />
                   {detalle.mensajeSinElementos ? (
-                    <p className="text-[13px] text-[var(--color-text-muted)]">
+                    <p className="text-etiqueta text-[var(--color-text-muted)]">
                       {detalle.mensajeSinElementos}
                     </p>
                   ) : null}
 
                   <div className="pt-2">
-                    <h3 className="font-display text-[16px] font-semibold text-[var(--color-text-primary)]">
+                    <h3 className="font-display text-h3 font-semibold text-[var(--color-text-primary)]">
                       Inicios de inscripciones
                     </h3>
                     {detalle.iniciosInscripciones.length === 0 ? (
-                      <p className="mt-2 text-[13px] text-[var(--color-text-secondary)]">
+                      <p className="mt-2 text-etiqueta text-[var(--color-text-secondary)]">
                         Sin fechas registradas en este periodo.
                       </p>
                     ) : (
@@ -262,7 +262,7 @@ export function CalendarioVista({
                         {detalle.iniciosInscripciones.map((ini) => (
                           <div
                             key={ini.id}
-                            className="flex items-center justify-between gap-2 py-2.5 text-[13px]"
+                            className="flex items-center justify-between gap-2 py-2.5 text-etiqueta"
                           >
                             <span className="font-medium text-[var(--color-text-primary)]">
                               {ini.nombreUniversidad}

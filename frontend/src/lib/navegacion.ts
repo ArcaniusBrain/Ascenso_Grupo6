@@ -12,6 +12,10 @@ export interface ItemNavegacion {
  * Cada integrante del equipo agrega su página en src/app/(app)/<ruta>/page.tsx.
  */
 export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
+  // Orden global (20-dic-2026): lo que cada rol usa a diario primero; la configuración del catálogo al final, porque
+  // lo que no cabe en la barra va en «Más». Los bloques del frontend de becas insertan sus entradas después de «becas»
+  // (ofertas, desembolsos, estado-financiero, seguimiento-academico, mi-universidad, permanencia, suspensiones,
+  // renovaciones, pausas, historial-becas) y «auditoria» después de «reporte-institucional».
   {
     id: "inicio",
     etiqueta: "Inicio",
@@ -19,6 +23,24 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rolesPermitidos: ["*"],
     descripcion: "Resumen de tu espacio de trabajo y accesos rápidos según tu rol.",
     rf: "Base",
+  },
+  {
+    id: "convocatorias",
+    etiqueta: "Convocatorias",
+    href: "/convocatorias",
+    rolesPermitidos: ["POSTULANTE", "COORDINADOR", "DIRECCION", "COMITE"],
+    descripcion: "Ciclos y convocatorias de becas disponibles.",
+    rf: "RF-01 / RF-15",
+  },
+  {
+    id: "becas",
+    etiqueta: "Becas",
+    href: "/becas",
+    // Finanzas no tiene lista de becas: trabaja desde la bandeja de desembolsos (design §14).
+    // El postulante no tiene lista de becas: entra por «Ofertas» (S4 solo da el historial al BECARIO).
+    rolesPermitidos: ["BECARIO", "COORDINADOR", "DIRECCION"],
+    descripcion: "Tu beca o las becas de los programas que gestionas, con sus desembolsos, reportes y renovación.",
+    rf: "RF-17 a RF-28",
   },
   {
     id: "programas",
@@ -37,22 +59,6 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-13",
   },
   {
-    id: "reportes-impacto",
-    etiqueta: "Impacto",
-    href: "/reportes-impacto",
-    rolesPermitidos: ["DIRECCION", "COORDINADOR", "ADMINISTRADOR"],
-    descripcion: "Reportes de impacto a donantes anonimizados y con generación asíncrona.",
-    rf: "RF-33",
-  },
-  {
-    id: "reporte-institucional",
-    etiqueta: "Institucional",
-    href: "/reporte-institucional",
-    rolesPermitidos: ["DIRECCION"],
-    descripcion: "Reporte consolidado de todos los programas por periodo, universidad y carrera.",
-    rf: "RF-34",
-  },
-  {
     id: "universidades",
     etiqueta: "Universidades",
     href: "/universidades",
@@ -67,6 +73,22 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rolesPermitidos: ["DIRECCION", "COORDINADOR", "ADMINISTRADOR"],
     descripcion: "Periodos académicos, periodo actual e inicios de inscripciones.",
     rf: "RF-38",
+  },
+  {
+    id: "reportes-impacto",
+    etiqueta: "Impacto",
+    href: "/reportes-impacto",
+    rolesPermitidos: ["DIRECCION", "COORDINADOR", "ADMINISTRADOR"],
+    descripcion: "Reportes de impacto a donantes anonimizados y con generación asíncrona.",
+    rf: "RF-33",
+  },
+  {
+    id: "reporte-institucional",
+    etiqueta: "Institucional",
+    href: "/reporte-institucional",
+    rolesPermitidos: ["DIRECCION"],
+    descripcion: "Reporte consolidado de todos los programas por periodo, universidad y carrera.",
+    rf: "RF-34",
   },
   {
     id: "usuarios",
@@ -84,22 +106,6 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     descripcion: "Consentimiento explícito e irrevocable para presentación ante donantes.",
     rf: "RF-33",
   },
-  {
-    id: "convocatorias",
-    etiqueta: "Convocatorias",
-    href: "/convocatorias",
-    rolesPermitidos: ["POSTULANTE", "COORDINADOR", "DIRECCION", "COMITE"],
-    descripcion: "Ciclos y convocatorias de becas disponibles.",
-    rf: "RF-01 / RF-15",
-  },
-  {
-    id: "becas",
-    etiqueta: "Becas",
-    href: "/becas",
-    rolesPermitidos: ["BECARIO", "COORDINADOR", "DIRECCION", "FINANZAS"],
-    descripcion: "Gestión de becas activas, desembolsos y consentimiento a donantes.",
-    rf: "RF-17 / RF-33",
-  },
 ];
 
 export function filtrarNavegacionPorRoles(rolesUsuario: readonly string[]): ItemNavegacion[] {
@@ -111,6 +117,11 @@ export function filtrarNavegacionPorRoles(rolesUsuario: readonly string[]): Item
     }
     return item.rolesPermitidos.some((rol) => normalizados.has(rol.toUpperCase()));
   });
+}
+
+/** Una sección está activa en su ruta y en sus subrutas; «Inicio» solo en la suya. */
+export function esSeccionActiva(pathname: string, href: string): boolean {
+  return pathname === href || (href !== "/inicio" && pathname.startsWith(`${href}/`));
 }
 
 export function obtenerIniciales(nombreCompleto: string): string {
@@ -126,4 +137,65 @@ export function obtenerIniciales(nombreCompleto: string): string {
     return partes[0].slice(0, 2).toUpperCase();
   }
   return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
+/**
+ * Secciones que caben en la barra junto al usuario: 4 desde `lg` (64 rem), 5 desde `xl` (80 rem) y 7 desde 90 rem
+ * (1440 px, el ancho de Figma 17). El resto va en «Más».
+ */
+export const VISIBLES_EN_LG = 4;
+export const VISIBLES_EN_XL = 5;
+export const VISIBLES_EN_ANCHO = 7;
+
+export interface LugarEnBarra {
+  /** Clases del enlace en la barra (dentro de un `nav` que ya es `hidden lg:flex`). */
+  enBarra: string;
+  /** Clases del enlace dentro de «Más», o null si nunca va ahí. */
+  enMas: string | null;
+}
+
+/**
+ * Dónde se muestra cada sección de la barra (decisión de Sebas, 20-dic-2026: las que no caben van en «Más»). Por debajo
+ * de `lg` no aplica: ahí está el botón «Menú» con todas.
+ */
+/**
+ * Clases para marcar «Más» como activo cuando la sección actual está dentro del desplegable. Una sección que entra en la
+ * barra desde cierto ancho deja de marcar «Más» a partir de ese ancho. Devuelve "" si «Más» no debe marcarse nunca.
+ */
+export function marcaActivaMas(indiceActivo: number, total: number): { activa: string; inactiva: string } {
+  const lugar = indiceActivo >= 0 && indiceActivo < total ? distribuirNavegacion(total).lugares[indiceActivo] : null;
+  if (!lugar || lugar.enMas === null) {
+    return { activa: "", inactiva: "" };
+  }
+  // enMas = "" (siempre en «Más»), "xl:hidden" o "min-[90rem]:hidden": desde ese ancho la sección ya está en la barra.
+  const desde = lugar.enMas.replace(":hidden", "");
+  return desde ? { activa: `max-${desde}`, inactiva: "" } : { activa: "siempre", inactiva: "" };
+}
+
+export function distribuirNavegacion(total: number): {
+  lugares: LugarEnBarra[];
+  masEnLg: boolean;
+  masEnXl: boolean;
+  masEnAncho: boolean;
+} {
+  const lugares = Array.from({ length: total }, (_, i): LugarEnBarra => {
+    if (i < VISIBLES_EN_LG) {
+      return { enBarra: "flex", enMas: null };
+    }
+    if (i < VISIBLES_EN_XL) {
+      // Entra en la barra desde xl; entre lg y xl va en «Más».
+      return { enBarra: "hidden xl:flex", enMas: "xl:hidden" };
+    }
+    if (i < VISIBLES_EN_ANCHO) {
+      // Entra en la barra desde 90 rem; antes va en «Más».
+      return { enBarra: "hidden min-[90rem]:flex", enMas: "min-[90rem]:hidden" };
+    }
+    return { enBarra: "hidden", enMas: "" };
+  });
+  return {
+    lugares,
+    masEnLg: total > VISIBLES_EN_LG,
+    masEnXl: total > VISIBLES_EN_XL,
+    masEnAncho: total > VISIBLES_EN_ANCHO,
+  };
 }

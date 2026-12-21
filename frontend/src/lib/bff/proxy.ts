@@ -42,6 +42,35 @@ export function crearProblemJson(
 }
 
 /**
+ * Identidad del actor que el BFF envía a los servicios (design §4 y §13 de `preparar-base-frontend-becas`):
+ * S4 identifica al becario por su cédula, S5 al enlace por su universidad y todos al coordinador por sus programas.
+ * El nombre va codificado porque una cabecera HTTP no admite tildes; S4 lo decodifica.
+ * `X-Actor-Rol` lleva el rol principal de la sesión (el primero).
+ */
+export function construirCabecerasActor(sesion: SesionSellada): Record<string, string> {
+  const cabeceras: Record<string, string> = {
+    Authorization: `Bearer ${sesion.accessToken}`,
+    "X-Actor-Usuario-Id": sesion.usuarioId,
+  };
+  if (sesion.roles.length > 0) {
+    cabeceras["X-Actor-Rol"] = sesion.roles[0];
+  }
+  if (sesion.programasAsignados && sesion.programasAsignados.length > 0) {
+    cabeceras["X-Actor-Programas"] = sesion.programasAsignados.join(",");
+  }
+  if (sesion.cedula) {
+    cabeceras["X-Actor-Cedula"] = sesion.cedula;
+  }
+  if (sesion.universidadId) {
+    cabeceras["X-Actor-Universidad-Id"] = sesion.universidadId;
+  }
+  if (sesion.nombreCompleto) {
+    cabeceras["X-Actor-Nombre"] = encodeURIComponent(sesion.nombreCompleto);
+  }
+  return cabeceras;
+}
+
+/**
  * Ejecuta una llamada desde el servidor de Next.js hacia YARP o el microservicio configurado,
  * inyectando la identidad de sesión desde la cookie HttpOnly (ADR-28).
  */
@@ -95,13 +124,8 @@ export async function llamarBackendDesdeBff(
   headers.set("Accept", "application/json, application/problem+json");
 
   if (sesion) {
-    headers.set("Authorization", `Bearer ${sesion.accessToken}`);
-    headers.set("X-Actor-Usuario-Id", sesion.usuarioId);
-    if (sesion.roles.length > 0) {
-      headers.set("X-Actor-Rol", sesion.roles[0]);
-    }
-    if (sesion.programasAsignados && sesion.programasAsignados.length > 0) {
-      headers.set("X-Actor-Programas", sesion.programasAsignados.join(","));
+    for (const [nombre, valor] of Object.entries(construirCabecerasActor(sesion))) {
+      headers.set(nombre, valor);
     }
   }
 

@@ -32,7 +32,7 @@ export function CampoSelect({
     <div className={`flex w-full flex-col gap-2 ${className}`}>
       <label
         htmlFor={selectId}
-        className="text-[13px] font-medium leading-[18px] text-[var(--color-text-secondary)]"
+        className="text-etiqueta font-medium leading-[1.125rem] text-[var(--color-text-secondary)]"
       >
         {etiqueta}
       </label>
@@ -40,7 +40,7 @@ export function CampoSelect({
         id={selectId}
         disabled={disabled}
         aria-invalid={hayError}
-        className={`ascenso-focus w-full rounded-[var(--radius-md)] border bg-[var(--color-bg-surface)] px-3 py-3 text-[14px] leading-[22px] text-[var(--color-text-primary)] transition-colors ${
+        className={`ascenso-focus w-full rounded-[var(--radius-md)] border bg-[var(--color-bg-surface)] px-3 py-3 text-cuerpo leading-[1.375rem] text-[var(--color-text-primary)] transition-colors ${
           hayError
             ? "border-[var(--color-bg-danger)]"
             : "border-[var(--color-border-strong)] hover:border-[var(--gris-500)] focus:border-[var(--color-border-brand)]"
@@ -55,9 +55,9 @@ export function CampoSelect({
         ))}
       </select>
       {hayError ? (
-        <p className="text-[12px] leading-[18px] text-[var(--color-text-danger)]">{error}</p>
+        <p className="text-pequeno leading-[1.125rem] text-[var(--color-text-danger)]">{error}</p>
       ) : ayuda ? (
-        <p className="text-[12px] leading-[18px] text-[var(--color-text-muted)]">{ayuda}</p>
+        <p className="text-pequeno leading-[1.125rem] text-[var(--color-text-muted)]">{ayuda}</p>
       ) : null}
     </div>
   );

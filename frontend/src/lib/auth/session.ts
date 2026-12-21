@@ -12,15 +12,26 @@ export interface UsuarioSesionPublico {
   permisos: string[];
   segundoFactorVerificado: boolean;
   programasAsignados?: string[];
+  /** Universidad aliada del enlace de universidad (HU-24.2); nula para otros roles. */
+  universidadId?: string | null;
   expiraEnUtc: string;
 }
 
 /**
- * Carga útil sellada dentro de la cookie HttpOnly `ascenso_session`.
+ * Versión del formato de la cookie. Sube cuando la sesión necesita datos nuevos: una cookie de otra versión obliga a
+ * iniciar sesión de nuevo (design §4 de `preparar-base-frontend-becas`).
+ */
+export const VERSION_SESION = 2;
+
+/**
+ * Carga útil sellada dentro de la cookie HttpOnly `ascenso_session`. La cédula solo se usa en el servidor para
+ * identificar al titular ante S4; no se expone al navegador.
  */
 export interface SesionSellada extends UsuarioSesionPublico {
   accessToken: string;
   selloSeguridad: string;
+  cedula?: string | null;
+  version?: number;
 }
 
 /**
@@ -92,6 +103,43 @@ export function sesionEstaVigente(
   return Number.isFinite(expiraMs) && expiraMs > ahoraMs;
 }
 
+/** Sesión que devuelve S1 al abrirla (`SesionAutenticadaDto`). */
+export interface SesionBackend extends Omit<SesionSellada, "version"> {
+  cedula?: string | null;
+  universidadId?: string | null;
+  programasAsignados?: string[];
+}
+
+/**
+ * S1 devuelve el nombre visible del tipo de usuario («Dirección»), pero los servicios y la navegación comparan con el
+ * código (`DIRECCION`). El BFF lo normaliza una sola vez: mayúsculas, sin tildes y con `_` en lugar de espacios.
+ */
+export function normalizarRol(rol: string): string {
+  return rol
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "_");
+}
+
+/** Arma la sesión sellada de esta versión con lo que devuelve S1, con listas vacías en lugar de nulos. */
+export function crearSesionSellada(dto: SesionBackend): SesionSellada {
+  return {
+    ...dto,
+    roles: [...new Set((dto.roles ?? []).map(normalizarRol))],
+    cedula: dto.cedula ?? null,
+    universidadId: dto.universidadId ?? null,
+    programasAsignados: dto.programasAsignados ?? [],
+    version: VERSION_SESION,
+  };
+}
+
+/** Una cookie de una versión anterior no tiene el alcance que exigen S4 y S5: hay que iniciar sesión de nuevo. */
+export function sesionEsCompatible(sesion: { version?: number } | null): boolean {
+  return sesion?.version === VERSION_SESION;
+}
+
 export function extraerUsuarioPublico(sesion: SesionSellada): UsuarioSesionPublico {
   return {
     usuarioId: sesion.usuarioId,
@@ -101,6 +149,7 @@ export function extraerUsuarioPublico(sesion: SesionSellada): UsuarioSesionPubli
     permisos: sesion.permisos,
     segundoFactorVerificado: sesion.segundoFactorVerificado,
     programasAsignados: sesion.programasAsignados,
+    universidadId: sesion.universidadId ?? null,
     expiraEnUtc: sesion.expiraEnUtc,
   };
 }
@@ -116,8 +165,9 @@ export function enmascararCorreo(correo: string): string {
   return `${local[0]}•••••${dominio}`;
 }
 
+/** `CanalCodigo` de S1: `CORREO = 0`, `SMS = 1`; también puede llegar como texto. */
 export function normalizarCanalCodigo(canal: unknown): "CORREO" | "SMS" {
-  if (canal === 2 || String(canal).toUpperCase() === "SMS") {
+  if (canal === 1 || String(canal).toUpperCase() === "SMS") {
     return "SMS";
   }
   return "CORREO";

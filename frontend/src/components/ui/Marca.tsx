@@ -2,11 +2,11 @@ export function MarcaIsotipo({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex size-8 shrink-0 items-end justify-center rounded-[var(--radius-sm)] bg-[var(--color-bg-brand)] py-[7px] ${className}`}
+      className={`inline-flex size-8 shrink-0 items-end justify-center rounded-[var(--radius-sm)] bg-[var(--color-bg-brand)] py-[0.4375rem] ${className}`}
     >
-      <span className="size-[6px] bg-white" />
-      <span className="h-[12px] w-[6px] bg-white" />
-      <span className="h-[18px] w-[6px] bg-white" />
+      <span className="size-1.5 bg-white" />
+      <span className="h-3 w-1.5 bg-white" />
+      <span className="h-4.5 w-1.5 bg-white" />
     </span>
   );
 }
@@ -27,7 +27,7 @@ export function MarcaLogo({
     <span className={`inline-flex items-center gap-3 ${className}`}>
       <MarcaIsotipo />
       <span
-        className={`font-display text-[20px] font-semibold leading-[26px] tracking-[-0.01em] ${colorTexto}`}
+        className={`font-display text-h2 font-semibold leading-[1.625rem] tracking-[-0.01em] ${colorTexto}`}
       >
         Ascenso
       </span>

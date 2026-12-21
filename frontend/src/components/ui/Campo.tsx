@@ -23,7 +23,7 @@ export function Campo({
     <div className={`flex w-full flex-col gap-2 ${className}`}>
       <label
         htmlFor={inputId}
-        className="text-[13px] font-medium leading-[18px] text-[var(--color-text-secondary)]"
+        className="text-etiqueta font-medium leading-[1.125rem] text-[var(--color-text-secondary)]"
       >
         {etiqueta}
       </label>
@@ -32,7 +32,7 @@ export function Campo({
         disabled={disabled}
         aria-invalid={hayError}
         aria-describedby={hayError ? `${inputId}-error` : ayuda ? `${inputId}-ayuda` : undefined}
-        className={`ascenso-focus w-full rounded-[var(--radius-md)] border bg-[var(--color-bg-surface)] px-3 py-3 text-[14px] leading-[22px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-disabled)] transition-colors ${
+        className={`ascenso-focus w-full rounded-[var(--radius-md)] border bg-[var(--color-bg-surface)] px-3 py-3 text-cuerpo leading-[1.375rem] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-disabled)] transition-colors ${
           hayError
             ? "border-[var(--color-bg-danger)]"
             : "border-[var(--color-border-strong)] hover:border-[var(--gris-500)] focus:border-[var(--color-border-brand)]"
@@ -40,11 +40,11 @@ export function Campo({
         {...rest}
       />
       {hayError ? (
-        <p id={`${inputId}-error`} className="text-[12px] leading-[18px] text-[var(--color-text-danger)]">
+        <p id={`${inputId}-error`} className="text-pequeno leading-[1.125rem] text-[var(--color-text-danger)]">
           {error}
         </p>
       ) : ayuda ? (
-        <p id={`${inputId}-ayuda`} className="text-[12px] leading-[18px] text-[var(--color-text-muted)]">
+        <p id={`${inputId}-ayuda`} className="text-pequeno leading-[1.125rem] text-[var(--color-text-muted)]">
           {ayuda}
         </p>
       ) : null}

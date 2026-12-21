@@ -352,13 +352,13 @@ export function ProgramaDetalleVista({
       cifras={
         <div className="flex flex-wrap items-end gap-x-6 gap-y-6">
           <div className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-etiqueta font-medium leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               Aportes recibidos
             </span>
-            <span className="font-display text-[36px] font-bold leading-[42px] tracking-[-0.02em] text-white xl:text-[44px] xl:leading-[48px]">
+            <span className="font-display text-[2.25rem] font-bold leading-[2.625rem] tracking-[-0.02em] text-white xl:text-display xl:leading-[3rem]">
               {formatearMoneda(aportesTotal, moneda)}
             </span>
-            <span className="text-[12px] leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-pequeno leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               {programa.donantes.length > 0
                 ? `suma de ${programa.donantes.length} donante(s)`
                 : "sin aportes registrados aún"}
@@ -367,76 +367,76 @@ export function ProgramaDetalleVista({
 
           <span
             aria-hidden="true"
-            className="font-display pb-5 text-[36px] font-bold leading-[44px] text-[var(--color-text-on-brand-muted)]"
+            className="font-display pb-5 text-[2.25rem] font-bold leading-[2.75rem] text-[var(--color-text-on-brand-muted)]"
           >
             −
           </span>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-etiqueta font-medium leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               Otorgado
             </span>
-            <span className="font-display text-[36px] font-bold leading-[42px] tracking-[-0.02em] text-white xl:text-[44px] xl:leading-[48px]">
+            <span className="font-display text-[2.25rem] font-bold leading-[2.625rem] tracking-[-0.02em] text-white xl:text-display xl:leading-[3rem]">
               {formatearMoneda(otorgado, moneda)}
             </span>
-            <span className="text-[12px] leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-pequeno leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               becas activas / inactivas
             </span>
           </div>
 
           <span
             aria-hidden="true"
-            className="font-display pb-5 text-[36px] font-bold leading-[44px] text-[var(--color-text-on-brand-muted)]"
+            className="font-display pb-5 text-[2.25rem] font-bold leading-[2.75rem] text-[var(--color-text-on-brand-muted)]"
           >
             −
           </span>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-etiqueta font-medium leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               Ofertas pendientes
             </span>
-            <span className="font-display text-[36px] font-bold leading-[42px] tracking-[-0.02em] text-white xl:text-[44px] xl:leading-[48px]">
+            <span className="font-display text-[2.25rem] font-bold leading-[2.625rem] tracking-[-0.02em] text-white xl:text-display xl:leading-[3rem]">
               {formatearMoneda(ofertas, moneda)}
             </span>
-            <span className="text-[12px] leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-pequeno leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               reservas activas
             </span>
           </div>
 
           <span
             aria-hidden="true"
-            className="font-display pb-5 text-[36px] font-bold leading-[44px] text-[var(--color-text-on-brand-muted)]"
+            className="font-display pb-5 text-[2.25rem] font-bold leading-[2.75rem] text-[var(--color-text-on-brand-muted)]"
           >
             −
           </span>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-etiqueta font-medium leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               Renovaciones pendientes
             </span>
-            <span className="font-display text-[36px] font-bold leading-[42px] tracking-[-0.02em] text-white xl:text-[44px] xl:leading-[48px]">
+            <span className="font-display text-[2.25rem] font-bold leading-[2.625rem] tracking-[-0.02em] text-white xl:text-display xl:leading-[3rem]">
               {formatearMoneda(renovaciones, moneda)}
             </span>
-            <span className="text-[12px] leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-pequeno leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               renovaciones en curso
             </span>
           </div>
 
           <span
             aria-hidden="true"
-            className="font-display pb-5 text-[36px] font-bold leading-[44px] text-[var(--color-text-on-brand-muted)]"
+            className="font-display pb-5 text-[2.25rem] font-bold leading-[2.75rem] text-[var(--color-text-on-brand-muted)]"
           >
             =
           </span>
 
           <div className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-etiqueta font-medium leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               Disponible
             </span>
-            <span className="font-display text-[52px] font-bold leading-[54px] tracking-[-0.03em] text-white xl:text-[72px] xl:leading-[72px]">
+            <span className="font-display text-[3.25rem] font-bold leading-[3.375rem] tracking-[-0.03em] text-white xl:text-[4.5rem] xl:leading-[4.5rem]">
               {formatearMoneda(disponible, moneda)}
             </span>
-            <span className="text-[12px] leading-[18px] text-[var(--color-text-on-brand-muted)]">
+            <span className="text-pequeno leading-[1.125rem] text-[var(--color-text-on-brand-muted)]">
               {p?.mensajeSinAportes ??
                 (becasAlcanzan > 0
                   ? `alcanza para ${becasAlcanzan} beca(s) nueva(s)`
@@ -450,7 +450,7 @@ export function ProgramaDetalleVista({
         <div className="flex items-center justify-between gap-4">
           <Link
             href="/programas"
-            className="ascenso-focus inline-flex items-center gap-2 rounded-[var(--radius-sm)] text-[14px] font-semibold text-[var(--color-text-brand)] hover:underline"
+            className="ascenso-focus inline-flex items-center gap-2 rounded-[var(--radius-sm)] text-cuerpo font-semibold text-[var(--color-text-brand)] hover:underline"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             <span>Volver a programas</span>
@@ -459,7 +459,7 @@ export function ProgramaDetalleVista({
 
         {mensajeOk ? <Aviso tono="exito">{mensajeOk}</Aviso> : null}
 
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_360px]">
+        <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_22.5rem]">
           <div className="flex flex-col gap-12">
             <SeccionPanel
               titulo="Aportes por donante"
@@ -476,7 +476,7 @@ export function ProgramaDetalleVista({
               }
             >
               {programa.donantes.length === 0 ? (
-                <p className="py-6 text-[14px] text-[var(--color-text-secondary)]">
+                <p className="py-6 text-cuerpo text-[var(--color-text-secondary)]">
                   Este programa aún no tiene donantes asociados ni aportes registrados.
                 </p>
               ) : (
@@ -484,7 +484,7 @@ export function ProgramaDetalleVista({
                   {programa.donantes.map((d) => (
                     <div
                       key={d.donanteId}
-                      className="flex items-center justify-between gap-4 py-4 text-[14px] leading-[22px]"
+                      className="flex items-center justify-between gap-4 py-4 text-cuerpo leading-[1.375rem]"
                     >
                       <span className="min-w-0 flex-1 font-semibold text-[var(--color-text-primary)]">
                         {d.nombreDonante}
@@ -492,7 +492,7 @@ export function ProgramaDetalleVista({
                       <span className="text-[var(--color-text-secondary)]">
                         {d.leyendaSinAportes ?? "Aportes registrados"}
                       </span>
-                      <span className="w-[130px] text-right font-semibold text-[var(--color-text-primary)]">
+                      <span className="w-32.5 text-right font-semibold text-[var(--color-text-primary)]">
                         {formatearMoneda(d.totalAportado, d.moneda)}
                       </span>
                     </div>
@@ -516,7 +516,7 @@ export function ProgramaDetalleVista({
               }
             >
               {programa.restricciones.length === 0 ? (
-                <p className="py-5 text-[14px] text-[var(--color-text-secondary)]">
+                <p className="py-5 text-cuerpo text-[var(--color-text-secondary)]">
                   {programa.leyendaElegibilidad ??
                     "Abierto a todas las universidades aliadas y carreras elegibles."}
                 </p>
@@ -524,10 +524,10 @@ export function ProgramaDetalleVista({
                 <div className="divide-y divide-[var(--color-border-default)]">
                   {programa.restricciones.map((r) => (
                     <div key={r.universidadId} className="py-4">
-                      <p className="text-[14px] font-semibold text-[var(--color-text-primary)]">
+                      <p className="text-cuerpo font-semibold text-[var(--color-text-primary)]">
                         {r.nombreUniversidad}
                       </p>
-                      <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+                      <p className="mt-1 text-etiqueta text-[var(--color-text-secondary)]">
                         {r.carreras.length > 0
                           ? `Carreras restringidas: ${r.carreras.join(", ")}`
                           : (r.avisoSinCarreras ?? "Todas las carreras de esta universidad")}
@@ -553,7 +553,7 @@ export function ProgramaDetalleVista({
               }
             >
               {!programa.condiciones ? (
-                <p className="py-5 text-[14px] text-[var(--color-text-secondary)]">
+                <p className="py-5 text-cuerpo text-[var(--color-text-secondary)]">
                   Aún no se han definido las condiciones de permanencia y renovación.
                 </p>
               ) : (
@@ -574,7 +574,7 @@ export function ProgramaDetalleVista({
                     etiqueta="Reportes exigidos"
                     valor={programa.condiciones.reportesExigidos.join(", ") || "—"}
                   />
-                  <p className="mt-3 text-[13px] leading-[20px] text-[var(--color-text-secondary)]">
+                  <p className="mt-3 text-etiqueta leading-[1.25rem] text-[var(--color-text-secondary)]">
                     <strong className="text-[var(--color-text-primary)]">Renovación: </strong>
                     {programa.condiciones.descripcionRenovacion}
                   </p>
@@ -601,14 +601,14 @@ export function ProgramaDetalleVista({
               }
             >
               {!programa.exigeCompromiso ? (
-                <p className="py-5 text-[14px] text-[var(--color-text-secondary)]">
+                <p className="py-5 text-cuerpo text-[var(--color-text-secondary)]">
                   Este programa no exige firmar compromiso; al aceptar la oferta la beca pasa
                   directamente a estado Activa.
                 </p>
               ) : (
                 <div className="py-2">
                   <FilaDato etiqueta="Exige compromiso firmado" valor="Sí" />
-                  <p className="mt-3 whitespace-pre-line text-[13px] leading-[20px] text-[var(--color-text-secondary)]">
+                  <p className="mt-3 whitespace-pre-line text-etiqueta leading-[1.25rem] text-[var(--color-text-secondary)]">
                     <strong className="text-[var(--color-text-primary)]">
                       Condiciones del compromiso:{" "}
                     </strong>
@@ -639,7 +639,7 @@ export function ProgramaDetalleVista({
                   valor={programa.permiteAcumulacion ? "Permitida" : "No permitida"}
                 />
               </div>
-              <p className="pt-2 text-[12px] leading-[18px] text-[var(--color-text-muted)]">
+              <p className="pt-2 text-pequeno leading-[1.125rem] text-[var(--color-text-muted)]">
                 Una beca Inactiva mantiene ocupados su cupo y su presupuesto; una beca revocada los
                 libera.
               </p>
@@ -777,7 +777,7 @@ export function ProgramaDetalleVista({
               ]}
             />
           </div>
-          <label className="flex items-center gap-2 text-[13px] text-[var(--color-text-secondary)]">
+          <label className="flex items-center gap-2 text-etiqueta text-[var(--color-text-secondary)]">
             <input
               type="checkbox"
               checked={editAlcance === "COMPLETO" ? false : editAcumulacion}
@@ -852,7 +852,7 @@ export function ProgramaDetalleVista({
               required
             />
           </div>
-          <label className="flex items-center gap-2 text-[13px] text-[var(--color-text-secondary)]">
+          <label className="flex items-center gap-2 text-etiqueta text-[var(--color-text-secondary)]">
             <input
               type="checkbox"
               checked={condExigeHoras}
@@ -901,7 +901,7 @@ export function ProgramaDetalleVista({
       >
         <form onSubmit={guardarCompromiso} className="flex flex-col gap-4">
           {errorModal ? <Aviso tono="peligro">{errorModal}</Aviso> : null}
-          <label className="flex items-center gap-2 text-[13px] text-[var(--color-text-secondary)]">
+          <label className="flex items-center gap-2 text-etiqueta text-[var(--color-text-secondary)]">
             <input
               type="checkbox"
               checked={compExige}
@@ -910,7 +910,7 @@ export function ProgramaDetalleVista({
             <span>Exige compromiso firmado del becario</span>
           </label>
           {compExige ? (
-            <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--color-text-primary)]">
+            <label className="flex flex-col gap-1.5 text-etiqueta font-medium text-[var(--color-text-primary)]">
               <span>Condiciones del compromiso</span>
               <textarea
                 rows={4}
@@ -918,7 +918,7 @@ export function ProgramaDetalleVista({
                 value={compCondiciones}
                 onChange={(e) => setCompCondiciones(e.target.value)}
                 placeholder="Describe las obligaciones que el becario acepta al firmar su compromiso"
-                className="w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[14px] font-normal text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
+                className="w-full rounded-[0.375rem] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-cuerpo font-normal text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
               />
             </label>
           ) : null}

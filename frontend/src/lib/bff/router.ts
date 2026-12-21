@@ -40,6 +40,7 @@ const PREFIJOS_SERVICIOS: Array<{ prefijo: string; servicio: CodigoServicioBacke
   // S6 · Comunicaciones y Reportería
   { prefijo: "/api/v1/consentimientos-donantes", servicio: "S6" },
   { prefijo: "/api/v1/reportes", servicio: "S6" },
+  { prefijo: "/api/v1/lineas-tiempo", servicio: "S6" },
   { prefijo: "/api/v1/notificaciones", servicio: "S6" },
   { prefijo: "/api/v1/consultas", servicio: "S6" },
   { prefijo: "/api/v1/indicadores", servicio: "S6" },
@@ -89,9 +90,11 @@ export function resolverDestinoBackend(
     };
   }
 
+  // Una página del servidor puede pasar la consulta dentro de la ruta («/api/v1/desembolsos?desde=…»): el prefijo se
+  // compara sin ella.
+  const rutaSinConsulta = rutaNormalizada.split("?")[0];
   const coincidencia = PREFIJOS_SERVICIOS.find(
-    (entry) =>
-      rutaNormalizada === entry.prefijo || rutaNormalizada.startsWith(`${entry.prefijo}/`)
+    (entry) => rutaSinConsulta === entry.prefijo || rutaSinConsulta.startsWith(`${entry.prefijo}/`)
   );
 
   if (!coincidencia) {

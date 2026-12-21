@@ -3,6 +3,7 @@ import { obtenerConfiguracionBff } from "@/lib/config/env";
 import {
   abrirPayload,
   sellarPayload,
+  sesionEsCompatible,
   sesionEstaVigente,
   type Desafio2FaPendiente,
   type SesionSellada,
@@ -28,7 +29,7 @@ export async function leerSesionServidor(): Promise<SesionSellada | null> {
   }
 
   const sesion = abrirPayload<SesionSellada>(valor, config.sessionSecret);
-  if (!sesion || !sesionEstaVigente(sesion)) {
+  if (!sesion || !sesionEstaVigente(sesion) || !sesionEsCompatible(sesion)) {
     return null;
   }
 

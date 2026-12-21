@@ -45,9 +45,9 @@ export function Estado({
   const estilo = ESTILOS_ESTADO[tono];
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-[var(--radius-full)] py-1 pl-2 pr-3 text-[13px] font-medium leading-[18px] whitespace-nowrap ${estilo.fondo} ${estilo.texto} ${className}`}
+      className={`inline-flex items-center gap-2 rounded-[var(--radius-full)] py-1 pl-2 pr-3 text-etiqueta font-medium leading-[1.125rem] whitespace-nowrap ${estilo.fondo} ${estilo.texto} ${className}`}
     >
-      <span aria-hidden="true" className={`size-[6px] rounded-full ${estilo.punto}`} />
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${estilo.punto}`} />
       <span>{texto}</span>
     </span>
   );

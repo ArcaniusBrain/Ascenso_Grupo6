@@ -88,12 +88,12 @@ export function FormularioVerificacion2Fa({
   return (
     <form onSubmit={manejarVerificacion} noValidate className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h2 className="font-display text-[44px] font-bold leading-[48px] tracking-[-0.02em] text-[var(--color-text-primary)]">
+        <h2 className="font-display text-display font-bold leading-[3rem] tracking-[-0.02em] text-[var(--color-text-primary)]">
           Verificación
           <br />
           en dos pasos
         </h2>
-        <p className="text-[14px] leading-[22px] text-[var(--color-text-secondary)]">
+        <p className="text-cuerpo leading-[1.375rem] text-[var(--color-text-secondary)]">
           {descripcionDestino}
         </p>
       </div>
@@ -121,7 +121,7 @@ export function FormularioVerificacion2Fa({
         </Boton>
         <Link
           href="/login"
-          className="ascenso-focus inline-flex h-[44px] items-center justify-center rounded-[var(--radius-md)] px-4 text-[14px] font-semibold leading-[20px] text-[var(--color-text-brand)] transition-colors hover:bg-[var(--color-bg-brand-soft)]"
+          className="ascenso-focus inline-flex h-11 items-center justify-center rounded-[var(--radius-md)] px-4 text-cuerpo font-semibold leading-[1.25rem] text-[var(--color-text-brand)] transition-colors hover:bg-[var(--color-bg-brand-soft)]"
         >
           Volver a iniciar sesión
         </Link>
@@ -132,7 +132,7 @@ export function FormularioVerificacion2Fa({
           className="mt-0.5 size-4 shrink-0 text-[var(--color-icon-muted)]"
           aria-hidden="true"
         />
-        <p className="text-[12px] leading-[18px] text-[var(--color-text-muted)]">
+        <p className="text-pequeno leading-[1.125rem] text-[var(--color-text-muted)]">
           Tras 3 intentos fallidos deberás esperar 1 hora para volver a intentarlo.
         </p>
       </div>

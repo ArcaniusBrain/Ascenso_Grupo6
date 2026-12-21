@@ -89,6 +89,18 @@ internal static class UsuariosYTiposEndpoints
                     new CambiarRolesUsuarioCommand(actorId, usuarioId, body.TipoUsuarioIds),
                     ct))));
 
+        // HU-37.1: Dirección fija o reemplaza los programas asignados a un coordinador (S1 no valida contra S2, ADR-02)
+        usuarios.MapPut("/{usuarioId:guid}/programas", (
+            Guid usuarioId,
+            HttpContext http,
+            AsignarProgramasRequest body,
+            IMediator mediator,
+            CancellationToken ct) =>
+            IdentidadHttpHelpers.ConActorAsync(http, async actorId =>
+                Results.Ok(await mediator.Send(
+                    new AsignarProgramasUsuarioCommand(actorId, usuarioId, body.ProgramaIds),
+                    ct))));
+
         return app;
     }
 }

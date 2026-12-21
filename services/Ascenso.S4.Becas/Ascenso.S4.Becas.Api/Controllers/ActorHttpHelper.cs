@@ -24,7 +24,7 @@ internal static class ActorHttpHelper
         var nombre = user.FindFirstValue("name")
             ?? user.FindFirstValue("preferred_username")
             ?? user.FindFirstValue(ClaimTypes.Name)
-            ?? Cabecera(request, "X-Actor-Nombre");
+            ?? DecodificarNombre(Cabecera(request, "X-Actor-Nombre"));
 
         var programasRaw = user.FindFirstValue("programas") ?? Cabecera(request, "X-Actor-Programas");
         IReadOnlyCollection<Guid>? programas = string.IsNullOrWhiteSpace(programasRaw)
@@ -36,6 +36,22 @@ internal static class ActorHttpHelper
                 .ToArray();
 
         return new ActorActual(usuarioId, rol, programas, cedula, nombre);
+    }
+
+    /// <summary>
+    /// El BFF envía el nombre del autor con <c>encodeURIComponent</c>, porque una cabecera HTTP no admite tildes
+    /// (design §13, HU-20.2, HU-20.3). Un valor sin codificar se devuelve igual, y una secuencia <c>%</c> inválida
+    /// queda tal cual llegó.
+    /// </summary>
+    internal static string? DecodificarNombre(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            return null;
+        }
+
+        var decodificado = Uri.UnescapeDataString(valor).Trim();
+        return decodificado.Length == 0 ? null : decodificado;
     }
 
     private static string? Cabecera(HttpRequest request, string nombre) =>

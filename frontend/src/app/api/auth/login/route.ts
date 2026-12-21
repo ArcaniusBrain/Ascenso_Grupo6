@@ -6,10 +6,11 @@ import {
   limpiarDesafio2FaPendiente,
 } from "@/lib/auth/cookies";
 import {
+  crearSesionSellada,
   enmascararCorreo,
   extraerUsuarioPublico,
   normalizarCanalCodigo,
-  type SesionSellada,
+  type SesionBackend,
 } from "@/lib/auth/session";
 
 interface LoginBody {
@@ -22,7 +23,7 @@ interface RespuestaS1Paso1 {
   desafioId?: string | null;
   canalEnviado?: string | number | null;
   expiraEnUtc?: string | null;
-  sesion?: SesionSellada | null;
+  sesion?: SesionBackend | null;
   mensaje?: string | null;
 }
 
@@ -90,10 +91,11 @@ export async function POST(request: Request) {
 
   if (data.sesion) {
     await limpiarDesafio2FaPendiente();
-    await guardarSesionServidor(data.sesion);
+    const sesion = crearSesionSellada(data.sesion);
+    await guardarSesionServidor(sesion);
     return NextResponse.json({
       requiereSegundoFactor: false,
-      usuario: extraerUsuarioPublico(data.sesion),
+      usuario: extraerUsuarioPublico(sesion),
     });
   }
 

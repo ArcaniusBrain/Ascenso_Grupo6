@@ -81,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();
         services.AddScoped<IConsultaReferenciasCalendario, ConsultaReferenciasCalendarioEfCore>();
+        services.AddScoped<IConsultaReferenciasResumenBeca, ConsultaReferenciasResumenBecaEfCore>();
         services.AddScoped<IConsultaPresupuestoProgramaDesembolso, ConsultaPresupuestoProgramaDesembolsoEfCore>();
         services.TryAddSingleton<ICifradorDatosPago, CifradorDatosPagoAesGcm>();
         services.AddScoped<IUnidadTrabajoBecas, UnidadTrabajoBecasEfCore>();

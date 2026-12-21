@@ -21,7 +21,8 @@ public sealed record UsuarioDto(
     Guid? UniversidadId,
     IReadOnlyList<Guid> TipoUsuarioIds,
     IReadOnlyList<string> NombresRoles,
-    bool RequiereSegundoFactor);
+    bool RequiereSegundoFactor,
+    IReadOnlyList<Guid> ProgramasAsignados);
 
 public sealed record CrearUsuarioInternoCommand(
     Guid ActorUsuarioId,
@@ -40,6 +41,14 @@ public sealed record CambiarRolesUsuarioCommand(
     Guid ActorUsuarioId,
     Guid UsuarioObjetivoId,
     IReadOnlyCollection<Guid> NuevosTipoUsuarioIds) : IRequest<UsuarioDto>;
+
+/// <summary>
+/// Dirección fija o reemplaza los programas asignados a un coordinador (HU-37.1).
+/// </summary>
+public sealed record AsignarProgramasUsuarioCommand(
+    Guid ActorUsuarioId,
+    Guid UsuarioObjetivoId,
+    IReadOnlyCollection<Guid>? ProgramaIds) : IRequest<UsuarioDto>;
 
 public sealed record ListarUsuariosQuery(Guid ActorUsuarioId) : IRequest<IReadOnlyList<UsuarioDto>>;
 
@@ -84,6 +93,9 @@ public sealed class CrearUsuarioInternoHandler(
             throw new ExcepcionDeDominio("Uno o más roles indicados no existen.", "TIPO_USUARIO_NO_ENCONTRADO");
         }
 
+        // HU-37.1: los programas asignados solo aplican al rol de coordinador
+        var programas = Usuario.ValidarProgramasAsignables(request.ProgramasAsignados, tiposResueltos);
+
         var keycloakId = await keycloak.CrearUsuarioAsync(
             contacto.Correo,
             request.NombreCompleto,
@@ -96,7 +108,7 @@ public sealed class CrearUsuarioInternoHandler(
             contacto: contacto,
             tipoUsuarioIds: request.TipoUsuarioIds,
             canalPreferido: request.CanalPreferido,
-            programasAsignados: request.ProgramasAsignados,
+            programasAsignados: programas,
             universidadId: request.UniversidadId,
             esEvaluadorExterno: request.EsEvaluadorExterno,
             keycloakUserId: keycloakId);
@@ -119,7 +131,8 @@ public sealed class CrearUsuarioInternoHandler(
         UniversidadId: u.UniversidadId,
         TipoUsuarioIds: u.TipoUsuarioIds.ToArray(),
         NombresRoles: tiposResueltos.Select(t => t.Nombre).OrderBy(n => n).ToArray(),
-        RequiereSegundoFactor: u.RequiereSegundoFactor(tiposResueltos));
+        RequiereSegundoFactor: u.RequiereSegundoFactor(tiposResueltos),
+        ProgramasAsignados: u.ProgramasAsignados.OrderBy(p => p).ToArray());
 }
 
 public sealed class CambiarRolesUsuarioHandler(
@@ -156,6 +169,31 @@ public sealed class CambiarRolesUsuarioHandler(
 
         await uow.GuardarCambiosAsync(cancellationToken);
         return CrearUsuarioInternoHandler.Mapear(objetivo, tiposResueltos);
+    }
+}
+
+public sealed class AsignarProgramasUsuarioHandler(
+    IUsuarioRepository usuarios,
+    ITipoUsuarioRepository tipos,
+    IUnidadTrabajoIdentidad uow) : IRequestHandler<AsignarProgramasUsuarioCommand, UsuarioDto>
+{
+    public async Task<UsuarioDto> Handle(AsignarProgramasUsuarioCommand request, CancellationToken cancellationToken)
+    {
+        var actor = await usuarios.ObtenerPorIdAsync(request.ActorUsuarioId, cancellationToken)
+            ?? throw new ExcepcionDeDominio("El usuario solicitante no existe.", "ACTOR_NO_ENCONTRADO");
+        var tiposActor = await tipos.ObtenerPorIdsAsync(actor.TipoUsuarioIds, cancellationToken);
+
+        // HU-37.1: solo Dirección asigna programas; un coordinador no puede asignárselos
+        MotorAutorizacionS1.ValidarAsignacionDeProgramas(actor.Id, tiposActor, request.UsuarioObjetivoId);
+
+        var objetivo = await usuarios.ObtenerPorIdAsync(request.UsuarioObjetivoId, cancellationToken)
+            ?? throw new ExcepcionDeDominio("El usuario indicado no existe.", "USUARIO_NO_ENCONTRADO");
+        var tiposObjetivo = await tipos.ObtenerPorIdsAsync(objetivo.TipoUsuarioIds, cancellationToken);
+
+        objetivo.AsignarProgramas(request.ProgramaIds ?? Array.Empty<Guid>(), tiposObjetivo);
+
+        await uow.GuardarCambiosAsync(cancellationToken);
+        return CrearUsuarioInternoHandler.Mapear(objetivo, tiposObjetivo);
     }
 }
 

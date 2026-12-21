@@ -79,7 +79,7 @@ describe("Enrutamiento BFF y protección de fronteras privadas (ADR-28)", () => 
 
   it("filtra la navegación según el rol del usuario", () => {
     const navBecario = filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id);
-    expect(navBecario).toEqual(["inicio", "consentimientos", "becas"]);
+    expect(navBecario).toEqual(["inicio", "becas", "consentimientos"]);
 
     const navDir = filtrarNavegacionPorRoles(["DIRECCION"]).map((x) => x.id);
     expect(navDir).toContain("programas");
@@ -87,5 +87,30 @@ describe("Enrutamiento BFF y protección de fronteras privadas (ADR-28)", () => 
     expect(navDir).toContain("usuarios");
     expect(navDir).toContain("calendario");
     expect(obtenerIniciales("Luis Herrera")).toBe("LH");
+  });
+});
+
+describe("Rutas nuevas de preparar-base-frontend-becas", () => {
+  it("envía la línea de tiempo a S6 y el resumen de beca a S4", () => {
+    const linea = resolverDestinoBackend("/api/v1/lineas-tiempo/becas/b1", "?pagina=2", CONFIG_SERVICIOS);
+    const beca = resolverDestinoBackend("/api/v1/becas/b1", "", CONFIG_SERVICIOS);
+
+    expect(linea.ok && linea.urlDestino).toBe("http://s6.interno:5106/api/v1/lineas-tiempo/becas/b1?pagina=2");
+    expect(beca.ok && beca.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/b1");
+  });
+
+  it("las rutas de renovación de una beca van a S4, no al prefijo de renovaciones de S5", () => {
+    const r = resolverDestinoBackend("/api/v1/becas/renovaciones/solicitudes", "", CONFIG_SERVICIOS);
+    expect(r.ok && r.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/renovaciones/solicitudes");
+  });
+});
+
+describe("consulta dentro de la ruta (páginas del servidor)", () => {
+  it("encuentra el servicio aunque la consulta vaya pegada al prefijo", () => {
+    const desembolsos = resolverDestinoBackend("/api/v1/desembolsos?desde=2026-12-01&hasta=2026-12-31", "", CONFIG_SERVICIOS);
+    const reportes = resolverDestinoBackend("/api/v1/reportes-academicos?becaId=b1", "", CONFIG_SERVICIOS);
+
+    expect(desembolsos.ok && desembolsos.urlDestino).toBe("http://s4.interno:5104/api/v1/desembolsos?desde=2026-12-01&hasta=2026-12-31");
+    expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
   });
 });

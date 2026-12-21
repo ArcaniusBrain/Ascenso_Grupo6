@@ -211,7 +211,10 @@ internal sealed class ServicioSesionFalso : IServicioSesionAutenticada
             segundoFactorVerificado,
             usuario.SelloSeguridad,
             $"jwt-{usuario.Id:N}",
-            DateTimeOffset.UtcNow.AddHours(1)));
+            DateTimeOffset.UtcNow.AddHours(1),
+            usuario.Cedula.Numero,
+            usuario.UniversidadId,
+            usuario.ProgramasAsignados.OrderBy(p => p).ToArray()));
     }
 }
 
