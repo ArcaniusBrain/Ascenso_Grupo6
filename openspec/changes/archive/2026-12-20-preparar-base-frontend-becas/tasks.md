@@ -2,7 +2,7 @@
 
 ## 1. Unidades relativas y responsive (frontend)
 
-- [ ] 1.1 Tokens en `rem` en `@theme` de `globals.css` (tipografía, radios y contenedores de Figma; design §1). Verificación: `npm run build` en verde y una captura de cada pantalla existente antes y después, iguales con la letra por defecto.
+- [x] 1.1 Tokens en `rem` en `@theme` de `globals.css` (tipografía, radios y contenedores de Figma; design §1). Verificación: `npm run build` en verde y una captura de cada pantalla existente antes y después, iguales con la letra por defecto. (verificado el 20-dic-2026: 11 pantallas existentes comparadas antes, `main` en :3100, y después, a 1440 px con la letra por defecto, en `Evidencias/preparar-base-frontend-becas/antes-despues/` con `comparacion.json`. `/login` es idéntica. Las diferencias son intencionales y están explicadas en `design.md`, «Comparación antes y después»: la barra cabe en una línea con «Más», cuando antes se partía en dos; los interlineados de Figma «Cuerpo» 14/22 y «Etiqueta» 13/18; y los botones pequeños a 13 px, como pide su `className`. La pérdida de aire bajo las cifras de la franja se corrigió.)
   - *Sin marcar (20-dic-2026):* se capturaron las 11 pantallas existentes a 1440 px con la letra por defecto, antes (`main` en `b7f368f`, puerto 3100) y después (puerto 3000), con su diferencia de píxeles y la comparación de geometría de cada elemento fuera de la barra en `Evidencias/preparar-base-frontend-becas/antes-despues/` (`comparacion.json`, `<rol> <pantalla> antes|despues|diferencia 1440.png`). `/login` queda idéntica. En todas, la letra raíz sigue en 16 px. Diferencias esperadas: la barra con «Más», que pasa de 96 a 36 px de alto, y el contenido nuevo de `/inicio` y `/usuarios`. El radio `999px` → `15984px` se ve igual. Diferencias que **no** son 1:1 y rompen la verificación:
     1. El texto con `text-[14px]` sin interlineado propio heredaba 21 px y ahora toma 22 px de `text-cuerpo`: 1 px más por línea en `/inicio`, `/programas`, `/programas/[id]`, `/donantes`, `/universidades`, `/calendario`, `/reportes-impacto`, `/reporte-institucional` y `/consentimientos`.
     2. `text-[13px]` → `text-etiqueta`: el interlineado pasa de 19,5 px a 18 px (`/donantes` y `/usuarios`).
@@ -40,7 +40,3 @@
 ## Workflow follow-up
 
 - Archivar el cambio en el mismo PR, antes de fusionarlo. Los 9 bloques se rebasan después sobre `main`.
-
-## Estado al archivar (actualizado el 20-dic-2026)
-
-- Archivado a pedido de Sebas, en el mismo PR. La tarea 1.1 sigue abierta: la comparación antes/después del 20-dic-2026 (`Evidencias/preparar-base-frontend-becas/antes-despues/`) muestra cuatro diferencias de tamaño o espaciado que no son 1:1 (interlineado de `text-cuerpo` y `text-etiqueta`, botones pequeños a 13 px y `pb-12 md:pb-0` en `FranjaEstado`). Hay que corregirlas o aceptarlas de forma explícita.

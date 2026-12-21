@@ -841,9 +841,9 @@
     ],
     "pixeles": {
       "alturaAntes": 1451,
-      "alturaDespues": 1570,
-      "pixelesDistintos": 262144,
-      "porcentaje": 11.6
+      "alturaDespues": 1618,
+      "pixelesDistintos": 214282,
+      "porcentaje": 9.2
     },
     "elementos": [
       146,
@@ -857,7 +857,7 @@
           "h": 1451
         },
         "despues": {
-          "h": 1570
+          "h": 1618
         }
       },
       {
@@ -867,7 +867,7 @@
           "h": 494
         },
         "despues": {
-          "h": 386
+          "h": 434
         }
       },
       {
@@ -877,7 +877,7 @@
           "h": 470
         },
         "despues": {
-          "h": 362
+          "h": 410
         }
       },
       {
@@ -938,18 +938,6 @@
         },
         "despues": {
           "rad": "15984px"
-        }
-      },
-      {
-        "tag": "div",
-        "texto": "",
-        "antes": {
-          "h": 164,
-          "pad": "0px 0px 48px"
-        },
-        "despues": {
-          "h": 116,
-          "pad": "0px"
         }
       },
       {
@@ -1140,8 +1128,8 @@
     "pixeles": {
       "alturaAntes": 900,
       "alturaDespues": 900,
-      "pixelesDistintos": 208500,
-      "porcentaje": 16.09
+      "pixelesDistintos": 154096,
+      "porcentaje": 11.89
     },
     "elementos": [
       74,
@@ -1155,7 +1143,7 @@
           "h": 450
         },
         "despues": {
-          "h": 340
+          "h": 388
         }
       },
       {
@@ -1165,7 +1153,7 @@
           "h": 426
         },
         "despues": {
-          "h": 316
+          "h": 364
         }
       },
       {
@@ -1222,12 +1210,10 @@
         "tag": "div",
         "texto": "",
         "antes": {
-          "h": 120,
-          "pad": "0px 0px 48px"
+          "h": 120
         },
         "despues": {
-          "h": 70,
-          "pad": "0px"
+          "h": 118
         }
       },
       {
@@ -1291,7 +1277,7 @@
           "h": 451
         },
         "despues": {
-          "h": 560
+          "h": 512
         }
       },
       {
