@@ -12,6 +12,10 @@ export interface ItemNavegacion {
  * Cada integrante del equipo agrega su página en src/app/(app)/<ruta>/page.tsx.
  */
 export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
+  // Orden global (20-dic-2026): lo que cada rol usa a diario primero; la configuración del catálogo al final, porque
+  // lo que no cabe en la barra va en «Más». Los bloques del frontend de becas insertan sus entradas después de «becas»
+  // (ofertas, desembolsos, estado-financiero, seguimiento-academico, mi-universidad, permanencia, suspensiones,
+  // renovaciones, pausas, historial-becas) y «auditoria» después de «reporte-institucional».
   {
     id: "inicio",
     etiqueta: "Inicio",
@@ -19,6 +23,23 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rolesPermitidos: ["*"],
     descripcion: "Resumen de tu espacio de trabajo y accesos rápidos según tu rol.",
     rf: "Base",
+  },
+  {
+    id: "convocatorias",
+    etiqueta: "Convocatorias",
+    href: "/convocatorias",
+    rolesPermitidos: ["POSTULANTE", "COORDINADOR", "DIRECCION", "COMITE"],
+    descripcion: "Ciclos y convocatorias de becas disponibles.",
+    rf: "RF-01 / RF-15",
+  },
+  {
+    id: "becas",
+    etiqueta: "Becas",
+    href: "/becas",
+    // Finanzas no tiene lista de becas: trabaja desde la bandeja de desembolsos (design §14).
+    rolesPermitidos: ["BECARIO", "POSTULANTE", "COORDINADOR", "DIRECCION"],
+    descripcion: "Tu beca o las becas de los programas que gestionas, con sus desembolsos, reportes y renovación.",
+    rf: "RF-17 a RF-28",
   },
   {
     id: "programas",
@@ -37,22 +58,6 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-13",
   },
   {
-    id: "reportes-impacto",
-    etiqueta: "Impacto",
-    href: "/reportes-impacto",
-    rolesPermitidos: ["DIRECCION", "COORDINADOR", "ADMINISTRADOR"],
-    descripcion: "Reportes de impacto a donantes anonimizados y con generación asíncrona.",
-    rf: "RF-33",
-  },
-  {
-    id: "reporte-institucional",
-    etiqueta: "Institucional",
-    href: "/reporte-institucional",
-    rolesPermitidos: ["DIRECCION"],
-    descripcion: "Reporte consolidado de todos los programas por periodo, universidad y carrera.",
-    rf: "RF-34",
-  },
-  {
     id: "universidades",
     etiqueta: "Universidades",
     href: "/universidades",
@@ -69,6 +74,22 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-38",
   },
   {
+    id: "reportes-impacto",
+    etiqueta: "Impacto",
+    href: "/reportes-impacto",
+    rolesPermitidos: ["DIRECCION", "COORDINADOR", "ADMINISTRADOR"],
+    descripcion: "Reportes de impacto a donantes anonimizados y con generación asíncrona.",
+    rf: "RF-33",
+  },
+  {
+    id: "reporte-institucional",
+    etiqueta: "Institucional",
+    href: "/reporte-institucional",
+    rolesPermitidos: ["DIRECCION"],
+    descripcion: "Reporte consolidado de todos los programas por periodo, universidad y carrera.",
+    rf: "RF-34",
+  },
+  {
     id: "usuarios",
     etiqueta: "Usuarios y roles",
     href: "/usuarios",
@@ -83,23 +104,6 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rolesPermitidos: ["BECARIO"],
     descripcion: "Consentimiento explícito e irrevocable para presentación ante donantes.",
     rf: "RF-33",
-  },
-  {
-    id: "convocatorias",
-    etiqueta: "Convocatorias",
-    href: "/convocatorias",
-    rolesPermitidos: ["POSTULANTE", "COORDINADOR", "DIRECCION", "COMITE"],
-    descripcion: "Ciclos y convocatorias de becas disponibles.",
-    rf: "RF-01 / RF-15",
-  },
-  {
-    id: "becas",
-    etiqueta: "Becas",
-    href: "/becas",
-    // Finanzas no tiene lista de becas: trabaja desde la bandeja de desembolsos (design §14).
-    rolesPermitidos: ["BECARIO", "POSTULANTE", "COORDINADOR", "DIRECCION"],
-    descripcion: "Tu beca o las becas de los programas que gestionas, con sus desembolsos, reportes y renovación.",
-    rf: "RF-17 a RF-28",
   },
 ];
 
