@@ -15,6 +15,8 @@ export interface VistaCompromiso {
   mostrarCondiciones: boolean;
   /** Ofrecer «Acepto y firmo». */
   ofrecerFirma: boolean;
+  /** El programa exige compromiso. Si no, «Mi beca» no muestra la sección (Figma 09 no la tiene). */
+  aplica: boolean;
 }
 
 /** Texto de interfaz del aviso de la franja de «Mi beca» cuando hay que firmar. */
@@ -27,6 +29,7 @@ export function vistaCompromiso(dto: EstadoCompromisoBecaDto, esTitular: boolean
       texto: esTitular ? "Tu programa no exige compromiso." : "El programa no exige compromiso.",
       mostrarCondiciones: false,
       ofrecerFirma: false,
+      aplica: false,
     };
   }
   if (dto.firmado || dto.estadoCompromiso === "Firmado") {
@@ -38,6 +41,7 @@ export function vistaCompromiso(dto: EstadoCompromisoBecaDto, esTitular: boolean
       texto: null,
       mostrarCondiciones: true,
       ofrecerFirma: false,
+      aplica: true,
     };
   }
   const estadoBeca = dto.estadoBeca.trim();
@@ -52,6 +56,7 @@ export function vistaCompromiso(dto: EstadoCompromisoBecaDto, esTitular: boolean
         : "La persona aún no ha firmado el compromiso.",
     mostrarCondiciones: true,
     ofrecerFirma: dto.puedeFirmar && esTitular && otorgada,
+    aplica: true,
   };
 }
 

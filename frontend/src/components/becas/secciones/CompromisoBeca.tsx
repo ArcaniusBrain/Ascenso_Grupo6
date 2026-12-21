@@ -37,6 +37,9 @@ export async function CompromisoBeca({ ctx }: { ctx: ContextoSeccion }) {
 
   const dto = resultado.datos;
   const vista = vistaCompromiso(dto, ctx.esTitular);
+  if (!vista.aplica) {
+    return null;
+  }
   return (
     <SeccionPanel titulo="Compromiso">
       <div id="compromiso" className="scroll-mt-24">

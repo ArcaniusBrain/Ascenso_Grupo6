@@ -285,6 +285,8 @@ describe("El becario ve y firma su compromiso desde su beca", () => {
   it("Programa sin compromiso: indica que no lo exige y no ofrece firmar", () => {
     const v = vistaCompromiso(compromiso({ estadoCompromiso: "NoExigido", exigeCompromiso: false, pendiente: false, puedeFirmar: false }), true);
     expect(v.texto).toBe("Tu programa no exige compromiso.");
+    // Sin compromiso exigido, «Mi beca» no muestra la sección.
+    expect(v.aplica).toBe(false);
     expect(v.ofrecerFirma).toBe(false);
   });
 
