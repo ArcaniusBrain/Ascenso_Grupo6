@@ -3195,6 +3195,7 @@ components:
       - resultado
       - condicionesIncumplidas
       - evaluadoUtc
+      - resultados
       properties:
         evaluacionId:
           $ref: '#/components/schemas/Id'
@@ -3227,6 +3228,21 @@ components:
         evaluadoUtc:
           type: string
           format: date-time
+        resultados:
+          type: array
+          description: Cada condición evaluada con su resultado, en el orden en que se evaluó (Figma 09, HU-25.2 E5).
+            Campo aditivo del cambio mostrar-permanencia; no incluye la justificación.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - condicion
+            - cumple
+            properties:
+              condicion:
+                type: string
+              cumple:
+                type: boolean
     MarcarPeriodoCommand:
       type: object
       additionalProperties: false

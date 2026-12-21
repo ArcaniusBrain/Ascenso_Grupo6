@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, Plus, SlidersHorizontal } from "lucide-react";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
 import { Boton } from "@/components/ui/Boton";
@@ -42,6 +42,7 @@ export function ProgramaDetalleVista({
   universidadesCatalogo,
   periodos,
   periodoActual,
+  seccionesAdicionales,
 }: {
   usuario: UsuarioSesionPublico;
   programaInicial: ProgramaDetalleDto;
@@ -50,6 +51,12 @@ export function ProgramaDetalleVista({
   universidadesCatalogo: UniversidadResumenDto[];
   periodos: PeriodoResumenDto[];
   periodoActual: string | null;
+  /**
+   * Secciones de otros bloques en la columna principal, después de «Compromiso del becario» (acuerdo pendiente con
+   * Jesús en INTEGRACION_EQUIPO.md de S2; por ejemplo «Política de consecuencias» de RF-25). Genérica: cada bloque
+   * pasa su sección dentro de un fragmento.
+   */
+  seccionesAdicionales?: ReactNode;
 }) {
   const router = useRouter();
   const [programa, setPrograma] = useState(programaInicial);
@@ -538,6 +545,8 @@ export function ProgramaDetalleVista({
               )}
             </SeccionPanel>
 
+            {/* Ancla para remitir a las condiciones desde otras secciones (HU-25.1 E9; acuerdo con Jesús). */}
+            <div id="condiciones-permanencia" className="scroll-mt-8">
             <SeccionPanel
               titulo="Condiciones de permanencia"
               accion={
@@ -581,6 +590,7 @@ export function ProgramaDetalleVista({
                 </div>
               )}
             </SeccionPanel>
+            </div>
 
             <SeccionPanel
               titulo="Compromiso del becario"
@@ -617,6 +627,8 @@ export function ProgramaDetalleVista({
                 </div>
               )}
             </SeccionPanel>
+
+            {seccionesAdicionales}
           </div>
 
           <aside className="flex flex-col gap-10">

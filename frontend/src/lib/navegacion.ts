@@ -84,6 +84,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-24",
   },
   {
+    id: "permanencia",
+    etiqueta: "Permanencia",
+    href: "/permanencia",
+    rolesPermitidos: ["COORDINADOR"],
+    descripcion: "Reportes académicos por evaluar y consecuencias por aplicar de los programas que coordinas.",
+    rf: "RF-25",
+  },
+  {
     id: "suspensiones",
     etiqueta: "Suspensiones",
     href: "/suspensiones",

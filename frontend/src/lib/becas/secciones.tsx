@@ -8,6 +8,8 @@ import { ROLES_COMPROMISO } from "@/lib/ofertas/compromiso";
 import { FranjaDesembolsos, SeccionDesembolsos } from "@/components/becas/secciones/SeccionDesembolsos";
 import { SeccionDatosPago } from "@/components/becas/secciones/SeccionDatosPago";
 import { ROLES_SECCION_DATOS_PAGO, ROLES_SECCION_DESEMBOLSOS } from "@/lib/desembolsos/roles";
+import { CondicionesPermanencia } from "@/components/becas/secciones/CondicionesPermanencia";
+import { ROLES_SECCION_PERMANENCIA } from "@/lib/permanencia/becario";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -89,4 +91,5 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
   // «Estado de la beca» del coordinador en la columna principal (los datos van en la lateral).
   { id: "suspension-becario", pestana: "mi-beca", orden: 5, roles: ["BECARIO"], componente: () => null, aviso: avisoSuspensionBecario },
   { id: "gestion-estado", pestana: "mi-beca", orden: 20, roles: ["COORDINADOR"], columna: "principal", componente: (ctx) => <GestionEstadoBeca ctx={ctx} /> },
+  { id: "permanencia", pestana: "mi-beca", orden: 20, roles: ROLES_SECCION_PERMANENCIA, columna: "principal", componente: (ctx) => <CondicionesPermanencia ctx={ctx} /> }, // RF-25, mostrar-permanencia
 ];
