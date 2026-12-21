@@ -5,6 +5,8 @@ import {
   marcasIniciales,
   reaccionErrorEvaluacion,
   resumenEvaluacion,
+  SIN_CONDICIONES,
+  vistaEvaluacion,
 } from "@/lib/permanencia/evaluacion";
 import type { EvaluacionCumplimientoDto } from "@/lib/contratos/s5-permanencia";
 
@@ -69,5 +71,22 @@ describe("evaluar un reporte (HU-25.1)", () => {
     expect(reaccionErrorEvaluacion({ status: 422, code: "CONDICIONES_DESACTUALIZADAS", message: "Las condiciones cambiaron." }).recargar).toBe(
       true
     );
+  });
+});
+
+describe("qué muestra «Evaluar reporte» (HU-25.1)", () => {
+  it("programa sin condiciones: aviso con el texto de S5 (o el literal) y sin formulario que marcar", () => {
+    expect(vistaEvaluacion({ condiciones: [], mensajeSinCondiciones: null, evaluacion: null })).toEqual({
+      tipo: "sinCondiciones",
+      mensaje: SIN_CONDICIONES,
+    });
+    expect(
+      vistaEvaluacion({ condiciones: [], mensajeSinCondiciones: "El programa no tiene condiciones.", evaluacion: null })
+    ).toEqual({ tipo: "sinCondiciones", mensaje: "El programa no tiene condiciones." });
+  });
+
+  it("sin evaluar muestra el formulario; evaluado, la evaluación en solo lectura", () => {
+    expect(vistaEvaluacion({ condiciones: ["Promedio mínimo 14"], evaluacion: null }).tipo).toBe("formulario");
+    expect(vistaEvaluacion({ condiciones: ["Promedio mínimo 14"], evaluacion: evaluacion(false) }).tipo).toBe("registrada");
   });
 });

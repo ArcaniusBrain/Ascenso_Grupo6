@@ -13,7 +13,13 @@ import type { EvaluacionCumplimientoDto, ReporteParaEvaluarDto } from "@/lib/con
 import { formatearFechaCorta } from "@/lib/formato";
 import { mensajeDeError } from "@/lib/otp/confirmacion";
 import { etiquetaVia } from "@/lib/permanencia/etiquetas";
-import { cuerpoEvaluacion, reaccionErrorEvaluacion, resumenEvaluacion, type Marcas } from "@/lib/permanencia/evaluacion";
+import {
+  cuerpoEvaluacion,
+  reaccionErrorEvaluacion,
+  resumenEvaluacion,
+  vistaEvaluacion,
+  type Marcas,
+} from "@/lib/permanencia/evaluacion";
 
 function claseOpcion(marcada: boolean): string {
   return `flex flex-1 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-4 py-3 text-cuerpo ${
@@ -44,6 +50,7 @@ export function EvaluarReporteVista({
   const [enviando, setEnviando] = useState(false);
 
   const evaluacion = registrada ?? datos.evaluacion ?? null;
+  const vista = vistaEvaluacion(datos, registrada);
   const { reporte } = datos;
 
   async function registrar(e: FormEvent<HTMLFormElement>) {
@@ -107,10 +114,10 @@ export function EvaluarReporteVista({
                 </Aviso>
               ) : null}
             </SeccionPanel>
-          ) : datos.condiciones.length === 0 ? (
+          ) : vista.tipo === "sinCondiciones" ? (
             <SeccionPanel titulo="Condiciones de permanencia">
               <Aviso tono="info" className="mt-4">
-                {datos.mensajeSinCondiciones ?? "Este programa no tiene condiciones de permanencia definidas."}
+                {vista.mensaje}
               </Aviso>
             </SeccionPanel>
           ) : (

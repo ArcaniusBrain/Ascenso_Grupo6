@@ -1,4 +1,8 @@
-import type { EvaluacionCumplimientoDto, EvaluacionCumplimientoRequest } from "@/lib/contratos/s5-permanencia";
+import type {
+  EvaluacionCumplimientoDto,
+  EvaluacionCumplimientoRequest,
+  ReporteParaEvaluarDto,
+} from "@/lib/contratos/s5-permanencia";
 import { formatearFechaCorta } from "@/lib/formato";
 import { cumpleResultado, etiquetaResultado, tonoResultado } from "@/lib/permanencia/etiquetas";
 import type { TonoEstado } from "@/components/ui/Estado";
@@ -8,6 +12,32 @@ export const PENDIENTE_APLICAR_CONSECUENCIA = "Queda pendiente aplicar la consec
 
 /** Marca de cada condición: `null` = sin marcar. No hay valor por defecto (HU-25.1 paso 6). */
 export type Marcas = Record<string, boolean | null>;
+
+/** Texto cuando el programa no tiene condiciones y S5 no manda el suyo (mismo literal que la política, HU-25.1 E9). */
+export const SIN_CONDICIONES = "Este programa no tiene condiciones de permanencia definidas.";
+
+/**
+ * Qué muestra «Evaluar reporte» (design D-evaluar): la evaluación registrada en solo lectura, el aviso de que el
+ * programa no tiene condiciones (no hay nada que marcar) o el formulario con una fila por condición.
+ */
+export type VistaEvaluacion =
+  | { tipo: "registrada"; evaluacion: EvaluacionCumplimientoDto }
+  | { tipo: "sinCondiciones"; mensaje: string }
+  | { tipo: "formulario"; condiciones: string[] };
+
+export function vistaEvaluacion(
+  datos: Pick<ReporteParaEvaluarDto, "condiciones" | "mensajeSinCondiciones" | "evaluacion">,
+  registrada: EvaluacionCumplimientoDto | null = null
+): VistaEvaluacion {
+  const evaluacion = registrada ?? datos.evaluacion ?? null;
+  if (evaluacion) {
+    return { tipo: "registrada", evaluacion };
+  }
+  if (datos.condiciones.length === 0) {
+    return { tipo: "sinCondiciones", mensaje: datos.mensajeSinCondiciones ?? SIN_CONDICIONES };
+  }
+  return { tipo: "formulario", condiciones: datos.condiciones };
+}
 
 export function marcasIniciales(condiciones: readonly string[]): Marcas {
   return Object.fromEntries(condiciones.map((c) => [c, null]));
