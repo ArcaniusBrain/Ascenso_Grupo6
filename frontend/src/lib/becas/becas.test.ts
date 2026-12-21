@@ -9,7 +9,7 @@ import {
   tonoFranjaBeca,
   unaFilaPorBeca,
 } from "@/lib/becas/presentacion";
-import { entradasVisibles, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
+import { entradasVisibles, navegacionTitular, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
 
 describe("lista de becas según el rol (HU-18.1)", () => {
   it("el becario ve sus becas por su cédula", () => {
@@ -132,5 +132,18 @@ describe("color de la franja de una beca", () => {
     expect(tonoFranjaBeca("Activa")).toBe("logrado");
     expect(tonoFranjaBeca("Otorgada")).toBe("proceso");
     expect(tonoFranjaBeca("Suspendida")).toBe("inicio");
+  });
+});
+
+describe("barra del titular dentro de su beca", () => {
+  it("muestra las pestañas visibles de la beca con la activa marcada", () => {
+    const entradas = [
+      { id: "resumen", pestana: "mi-beca" as const, orden: 10, roles: ["BECARIO"] },
+      { id: "datos", pestana: "datos-pago" as const, orden: 10, roles: ["BECARIO"] },
+    ];
+    expect(navegacionTitular("b1", entradas, ["BECARIO"], "mi-beca")).toEqual([
+      { id: "mi-beca", etiqueta: "Mi beca", href: "/becas/b1?pestana=mi-beca", activo: true },
+      { id: "datos-pago", etiqueta: "Datos de pago", href: "/becas/b1?pestana=datos-pago", activo: false },
+    ]);
   });
 });

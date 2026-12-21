@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
 import { Estado } from "@/components/ui/Estado";
-import { entradasVisibles, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
+import { entradasVisibles, navegacionTitular, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
 import { etiquetaEstadoBeca, fraseResumen, tonoEstadoBeca, tonoFranjaBeca } from "@/lib/becas/presentacion";
 import { SECCIONES_BECA, type ContextoSeccion } from "@/lib/becas/secciones";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
@@ -54,16 +54,7 @@ export async function DetalleBeca({
       acciones={accionesFranja.length > 0 ? <>{accionesFranja}</> : undefined}
       cifras={contenidoFranja.length > 0 ? <>{contenidoFranja}</> : undefined}
       aviso={primerAviso(avisos)}
-      navegacion={
-        esTitular
-          ? pestanas.map((p) => ({
-              id: p.id,
-              etiqueta: p.etiqueta,
-              href: `/becas/${beca.becaId}?pestana=${p.id}`,
-              activo: p.id === activa,
-            }))
-          : undefined
-      }
+      navegacion={esTitular ? navegacionTitular(beca.becaId, SECCIONES_BECA, usuario.roles, activa) : undefined}
     >
       {/* El titular ve las pestañas en la barra (Figma 09); la gestión, bajo la franja. */}
       {!esTitular && pestanas.length > 1 ? (

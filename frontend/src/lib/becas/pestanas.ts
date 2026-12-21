@@ -33,6 +33,32 @@ export function entradasVisibles<T extends EntradaConAlcance>(entradas: readonly
     .sort((a, b) => (POSICION_PESTANA.get(a.pestana) ?? 0) - (POSICION_PESTANA.get(b.pestana) ?? 0) || a.orden - b.orden);
 }
 
+/** Entrada de la barra superior (misma forma que `EntradaBarra` de `BarraNavegacion`). */
+export interface EntradaBarraBeca {
+  id: string;
+  etiqueta: string;
+  href: string;
+  activo: boolean;
+}
+
+/**
+ * Barra del titular dentro de su beca (Figma 09 y 29): las pestañas visibles de la beca en lugar de las secciones de su
+ * rol. Recibe las entradas para no importar `secciones.tsx` (JSX) desde aquí.
+ */
+export function navegacionTitular(
+  becaId: string,
+  entradas: readonly EntradaConAlcance[],
+  roles: readonly string[],
+  activa: IdPestana | null
+): EntradaBarraBeca[] {
+  return pestanasVisibles(entradasVisibles(entradas, roles)).map((p) => ({
+    id: p.id,
+    etiqueta: p.etiqueta,
+    href: `/becas/${becaId}?pestana=${p.id}`,
+    activo: p.id === activa,
+  }));
+}
+
 /** Pestañas que tienen al menos una sección visible. */
 export function pestanasVisibles(entradas: readonly EntradaConAlcance[]): (typeof PESTANAS_BECA)[number][] {
   const usadas = new Set(entradas.map((e) => e.pestana));
