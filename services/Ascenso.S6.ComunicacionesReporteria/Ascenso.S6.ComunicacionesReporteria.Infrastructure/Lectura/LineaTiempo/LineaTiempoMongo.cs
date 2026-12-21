@@ -119,7 +119,7 @@ public static class ColeccionesLineaTiempo
             Guid.Parse(doc[Id].AsString),
             Guid.Parse(doc[BecaId].AsString),
             doc["tipoDecision"].AsString,
-            Enum.TryParse<CategoriaEventoLineaTiempo>(LeerTexto(doc, "categoria"), out var c) ? c : CategoriaEventoLineaTiempo.OTRO,
+            CategoriaLeida(doc),
             new DateTimeOffset(doc[OcurridoEnUtcTicks].AsInt64, TimeSpan.Zero),
             LeerTexto(doc, "estadoAnterior"),
             LeerTexto(doc, EstadoNuevo),
@@ -128,6 +128,14 @@ public static class ColeccionesLineaTiempo
             doc.TryGetValue("actorEsSistema", out var s) && s.IsBoolean && s.AsBoolean,
             LeerTexto(doc, "servicioOrigen") ?? string.Empty,
             LeerTexto(doc, "datosResumen"));
+
+    /// <summary>
+    /// La categoría vigente del catálogo manda sobre la guardada: corrige los eventos proyectados cuando su tipo aún no
+    /// estaba en el catálogo (mostrar-excepcion-renovacion-linea-tiempo). Un tipo desconocido conserva la guardada.
+    /// </summary>
+    private static CategoriaEventoLineaTiempo CategoriaLeida(BsonDocument doc) =>
+        CatalogoEventosLineaTiempo.CategoriaDe(doc["tipoDecision"].AsString)
+        ?? (Enum.TryParse<CategoriaEventoLineaTiempo>(LeerTexto(doc, "categoria"), out var c) ? c : CategoriaEventoLineaTiempo.OTRO);
 
     internal static SortDefinition<BsonDocument> OrdenEventos =>
         Builders<BsonDocument>.Sort
