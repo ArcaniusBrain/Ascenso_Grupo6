@@ -124,6 +124,108 @@ public sealed class ProyectorEventosImpactoTests
         }
     }
 
+    [Fact]
+    public async Task ProyectorEventosImpacto_PagoConfirmadoDentroDelSobre_ProyectaProgramaMontoYMoneda()
+    {
+        await ConBaseSqliteAsync(async (db, proyector) =>
+        {
+            var programaId = Guid.NewGuid();
+            var pagoId = Guid.NewGuid();
+            var eventId = Guid.NewGuid();
+            var json = SobreEventoPrueba.Serializar(
+                eventId,
+                ProyectorEventosImpacto.EventoPagoConfirmado,
+                new PagoConfirmadoV1(
+                    Guid.NewGuid(), programaId, Guid.NewGuid(), pagoId, 2000m, "USD", "UCAB", new DateOnly(2026, 10, 15)),
+                Ahora);
+
+            var resultado = await proyector.ProcesarEventoAsync(eventId, ProyectorEventosImpacto.EventoPagoConfirmado, json);
+
+            Assert.Equal(ResultadoConsumoEvento.PROCESADO, resultado);
+            var desembolso = Assert.Single(await db.ProyeccionDesembolsos.ToListAsync());
+            Assert.Equal(pagoId, desembolso.Id);
+            Assert.Equal(programaId, desembolso.ProgramaId);
+            Assert.Equal(2000m, desembolso.Monto);
+            Assert.Equal("USD", desembolso.Moneda);
+            Assert.Equal("2026-2", desembolso.CodigoPeriodo);
+            Assert.Equal(EstadoDesembolsoProyectado.CONFIRMADO, desembolso.Estado);
+        });
+    }
+
+    [Fact]
+    public async Task ProyectorEventosImpacto_PeriodoYAporteDentroDelSobre_ProyectanSusValores()
+    {
+        await ConBaseSqliteAsync(async (db, proyector) =>
+        {
+            var aporteId = Guid.NewGuid();
+            var donanteId = Guid.NewGuid();
+            var programaId = Guid.NewGuid();
+
+            var evPeriodo = Guid.NewGuid();
+            await proyector.ProcesarEventoAsync(
+                evPeriodo,
+                ProyectorEventosImpacto.EventoPeriodoMarcadoActual,
+                SobreEventoPrueba.Serializar(
+                    evPeriodo,
+                    ProyectorEventosImpacto.EventoPeriodoMarcadoActual,
+                    new PeriodoMarcadoActualV1(Guid.NewGuid(), "2027-1", "2026-2"),
+                    Ahora,
+                    "S2"));
+
+            var evAporte = Guid.NewGuid();
+            await proyector.ProcesarEventoAsync(
+                evAporte,
+                ProyectorEventosImpacto.EventoAporteRegistrado,
+                SobreEventoPrueba.Serializar(
+                    evAporte,
+                    ProyectorEventosImpacto.EventoAporteRegistrado,
+                    new AporteRegistradoV1(aporteId, donanteId, "Fundación Horizonte", programaId, "2027-1", 15000m, "USD", Ahora),
+                    Ahora,
+                    "S2"));
+
+            var periodos = await db.ProyeccionPeriodos.Select(p => p.CodigoPeriodo).ToListAsync();
+            Assert.Contains("2027-1", periodos);
+            Assert.Contains("2026-2", periodos);
+
+            var aporte = Assert.Single(await db.ProyeccionAportes.ToListAsync());
+            Assert.Equal(aporteId, aporte.Id);
+            Assert.Equal(donanteId, aporte.DonanteId);
+            Assert.Equal("Fundación Horizonte", aporte.NombreDonante);
+            Assert.Equal(programaId, aporte.ProgramaId);
+            Assert.Equal("2027-1", aporte.CodigoPeriodo);
+            Assert.Equal(15000m, aporte.MontoAportado);
+            Assert.Equal("USD", aporte.Moneda);
+        });
+    }
+
+    private static readonly DateTimeOffset Ahora = new(2026, 11, 26, 18, 0, 0, TimeSpan.Zero);
+
+    private static async Task ConBaseSqliteAsync(Func<ComunicacionesDbContext, ProyectorEventosImpacto, Task> prueba)
+    {
+        SQLitePCL.Batteries_V2.Init();
+        var dbPath = Path.Combine(Path.GetTempPath(), $"ascenso_s6_inbox_{Guid.NewGuid():N}.db");
+
+        try
+        {
+            var options = new DbContextOptionsBuilder<ComunicacionesDbContext>()
+                .UseSqlite($"Data Source={dbPath}")
+                .Options;
+
+            await using var db = new ComunicacionesDbContext(options);
+            await db.Database.EnsureCreatedAsync();
+
+            await prueba(db, new ProyectorEventosImpacto(db, new RelojFijo(Ahora)));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                try { File.Delete(dbPath); } catch { }
+            }
+        }
+    }
+
     private sealed class RelojFijo(DateTimeOffset ahoraUtc) : IRelojNegocio
     {
         public DateTimeOffset AhoraUtc => ahoraUtc;

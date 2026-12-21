@@ -129,6 +129,68 @@ public sealed class ProyectorEstadoFinancieroTests
         Assert.Equal(0, r.DesgloseBecas.Activas);
     }
 
+    [Fact]
+    public async Task Proyector_EventosDeS4DentroDelSobre_ProyectanSusValoresYLasCifrasDelPrograma()
+    {
+        var programaId = Guid.NewGuid();
+        var becaActiva = Guid.NewGuid();
+        var becaRevocada = Guid.NewGuid();
+        var ofertaAceptada = Guid.NewGuid();
+        var ofertaPendiente = Guid.NewGuid();
+        var renovacion = Guid.NewGuid();
+        var pagoOk = Guid.NewGuid();
+        var desembolsoOk = Guid.NewGuid();
+        var pagoFallido = Guid.NewGuid();
+
+        // S2 publica el evento solo; S4 lo publica dentro del sobre IntegrationEventEnvelope.
+        await Enviar("AporteRegistrado.v1", new AporteRegistradoV1(Guid.NewGuid(), Guid.NewGuid(), "Donante", programaId, "2026-2", 50_000m, "USD", T0));
+        await EnviarEnSobre("OfertaEmitida.v1", new OfertaEmitidaV1(ofertaAceptada, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), programaId, Guid.NewGuid(), "2026-2", 10_000m, 2, "USD", new DateOnly(2026, 9, 30)));
+        await EnviarEnSobre("OfertaAceptada.v1", new OfertaAceptadaV1(ofertaAceptada, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), programaId, Guid.NewGuid(), "2026-2", 10_000m, "USD"));
+        await EnviarEnSobre("OfertaEmitida.v1", new OfertaEmitidaV1(ofertaPendiente, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), programaId, Guid.NewGuid(), "2026-2", 2_000m, 1, "USD", new DateOnly(2026, 9, 30)));
+        await EnviarEnSobre("BecaActivada.v1", new BecaActivadaV1(becaActiva, Guid.NewGuid(), programaId, "2026-2"));
+        await EnviarEnSobre("BecaRevocada.v1", new BecaRevocadaV1(becaRevocada, Guid.NewGuid(), programaId, 1_000m, "USD"), T0.AddMinutes(1));
+        await EnviarEnSobre("RenovacionSolicitada.v1", new RenovacionSolicitadaV1(renovacion, becaActiva, Guid.NewGuid(), programaId, "2027-1", Guid.NewGuid(), true, 3_000m, "USD"));
+        await EnviarEnSobre("PagoConfirmado.v1", new PagoConfirmadoV1(becaActiva, programaId, desembolsoOk, pagoOk, 4_000m, "USD", "BECARIO", new DateOnly(2026, 9, 10), "2026-2"));
+        await EnviarEnSobre("PagoConfirmado.v1", new PagoConfirmadoV1(becaActiva, programaId, Guid.NewGuid(), pagoFallido, 500m, "USD", "BECARIO", new DateOnly(2026, 9, 11)));
+        await EnviarEnSobre("PagoFallido.v1", new PagoFallidoV1(becaActiva, Guid.NewGuid(), pagoFallido, "Error banco"));
+
+        var datos = await _almacen.CargarHechosProgramaAsync(programaId);
+
+        Assert.Equal(new HashSet<Guid> { ofertaAceptada, ofertaPendiente }, datos.Ofertas.Select(o => o.OfertaId).ToHashSet());
+        Assert.All(datos.Ofertas, o => Assert.Equal("USD", o.Moneda));
+        Assert.Equal(new HashSet<Guid> { becaActiva, becaRevocada }, datos.Becas.Select(b => b.BecaId).ToHashSet());
+        var renovacionProyectada = Assert.Single(datos.Renovaciones);
+        Assert.Equal((renovacion, becaActiva, "2027-1", 3_000m, "USD"),
+            (renovacionProyectada.SolicitudRenovacionId, renovacionProyectada.BecaId, renovacionProyectada.CodigoPeriodo, renovacionProyectada.Monto, renovacionProyectada.Moneda));
+        var pago = Assert.Single(datos.Pagos, p => p.PagoId == pagoOk);
+        Assert.Equal((becaActiva, (Guid?)programaId, 4_000m, "USD", (Guid?)desembolsoOk, "BECARIO", "2026-2"),
+            (pago.BecaId, pago.ProgramaId, pago.Monto, pago.Moneda, pago.DesembolsoId, pago.Destinatario, pago.CodigoPeriodo));
+        Assert.Equal("FALLIDO", Assert.Single(datos.Pagos, p => p.PagoId == pagoFallido).Incidencia);
+
+        var r = CalculadoraEstadoFinanciero.Calcular(datos);
+
+        Assert.Equal("USD", r.Moneda);
+        Assert.Equal(50_000m, r.PresupuestoTotal);
+        Assert.Equal(4_000m, r.Desembolsado);
+        // Otorgado 10_000 - revocado 1_000 - desembolsado 4_000 = 5_000 en becas; más 2_000 de oferta y 3_000 de renovación pendientes.
+        Assert.Equal(5_000m, r.ComprometidoBecas);
+        Assert.Equal(2_000m, r.ComprometidoOfertasPendientes);
+        Assert.Equal(3_000m, r.ComprometidoRenovacionesPendientes);
+        Assert.Equal(10_000m, r.Comprometido);
+        Assert.Equal(36_000m, r.Disponible);
+        Assert.Equal(1, r.DesgloseBecas.Activas);
+        Assert.Equal(1, r.DesgloseBecas.Revocadas);
+        Assert.False(r.SinMovimientos);
+    }
+
+    private Task<ResultadoConsumoEvento> EnviarEnSobre<T>(string tipo, T payload, DateTimeOffset? instante = null)
+        where T : notnull
+    {
+        var eventId = Guid.NewGuid();
+        var json = SobreEventoPrueba.Serializar(eventId, tipo, payload, instante ?? T0);
+        return _proyector.ProcesarEventoAsync(eventId, tipo, json, instante ?? T0);
+    }
+
     private Task<ResultadoConsumoEvento> Enviar<T>(string tipo, T payload, DateTimeOffset? instante = null) =>
         _proyector.ProcesarEventoAsync(Guid.NewGuid(), tipo, Json(payload), instante ?? T0);
 
