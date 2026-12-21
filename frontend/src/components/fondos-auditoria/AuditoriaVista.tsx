@@ -81,7 +81,7 @@ export function AuditoriaVista({
       estadoBadge={<Estado texto="Solo Dirección (RF-36)" tono="acento" />}
       subtitulo="Uso de los fondos y registro de decisiones para entes reguladores o auditorías externas."
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-10">
         {errorProgramas ? <Aviso tono="alerta">{errorProgramas}</Aviso> : null}
 
         <SeccionPanel titulo="Qué exportar">

@@ -12,6 +12,7 @@ Ver `proposal.md`. Hechos que condicionan el diseño:
   - **10 · Finanzas — Confirmar desembolso con código** (`29:629`): franja turquesa oscura y la navegación de Finanzas «Desembolsos · Estado financiero · Datos de pago». La pestaña «Estado financiero» **no tiene pantalla propia** en Figma.
   - **08 · Coordinador — Programa: presupuesto y cupo** (`26:507`): franja con la ecuación «Aportes recibidos − Otorgado − Ofertas pendientes − Renovaciones pendientes = Disponible» y paneles «Aportes por donante» y «Cupos» con filas etiqueta/valor. Es la referencia visual de las cifras.
   - **No existe pantalla de auditoría.** Se compone con los componentes y principios del sistema: una superficie por idea, un botón primario por vista, color que sube con el avance (azul → turquesa → verde) y ámbar/rojo solo para avisos.
+  - **Actualización 20-dic-2026:** el diseñador agregó las pantallas propias **16 · Finanzas — Estado financiero** (`78:917`) y **17 · Dirección — Auditoría** (`78:918`), con el componente local `Bloque/Fila exportación` (`78:1189`). Mandan sobre la composición con 08 y 10 descrita abajo: el selector «Programa» va en la franja, a la derecha del título, con la etiqueta en `on-brand-muted`; en «Exportar» el formulario va a la izquierda (20 rem) y las exportaciones de la sesión a la derecha; el aviso de exportación lista usa el tono de éxito.
 
 ## Goals / Non-Goals
 
@@ -63,7 +64,7 @@ Compuesta con Figma 10 (`29:629`, franja y navegación de Finanzas) y Figma 08 (
 - **Franja** (`FranjaEstado`, tono `proceso`, como Figma 10): título «Estado financiero», selector «Programa» (`CampoSelect` con los programas de S2) y, cuando hay cifras, la ecuación de Figma 08 con las cuatro cifras de S6: «Presupuesto total − Comprometido − Desembolsado = Disponible», con «Disponible» en el tamaño mayor. Debajo, «Cifras calculadas el {fecha y hora en UTC-4}» desde `calculadoEnUtc`. En pantallas angostas la ecuación se apila (una cifra por fila, los signos se ocultan para lectores de pantalla con `aria-hidden`).
 - **Panel «Comprometido»** (`SeccionPanel` + `FilaDato`): «Becas otorgadas sin desembolsar» (`comprometidoBecas`), «Ofertas pendientes» (`comprometidoOfertasPendientes` · `ofertasPendientesCantidad`), «Renovaciones pendientes» (`comprometidoRenovacionesPendientes` · `renovacionesPendientesCantidad`).
 - **Panel «Becas por estado»**: Activas, Suspendidas, Inactivas y Revocadas (conteos de `desgloseBecas`).
-- **Panel «Exportar»**: selector «Formato» (CSV por defecto, JSON) y el **único botón primario «Exportar»**; debajo, la lista de exportaciones de este programa en la sesión (D6).
+- **Panel «Exportar»** (Figma 16, dos columnas desde `lg`): a la izquierda, selector «Formato» (CSV por defecto, JSON) y el **único botón primario «Exportar»**; a la derecha, la lista de exportaciones de este programa en la sesión (D6). Por debajo de `lg`, una columna.
 - **Estados:**
   - Sin programa elegido: «Elige un programa para ver su estado financiero.» y sin botón «Exportar».
   - Cargando: la navegación a `?programa=` la hace el servidor; mientras tanto `loading.tsx` muestra un esqueleto de la franja.
@@ -111,9 +112,9 @@ Sin pantalla en Figma; se compone con los mismos componentes:
      - `respuestaParaNavegador(resp: RespuestaBackendBff): Response`: devuelve los bytes tal cual con una lista blanca de cabeceras (`Content-Type`, `Content-Disposition`, `Cache-Control: no-store`); nunca reenvía `Set-Cookie` ni otras cabeceras del servicio.
    - `proxy.ts` usa `leerRespuestaBackend` (cambio de una línea; `RespuestaBackendBff` gana `bodyBytes` y `contentDisposition` opcionales, compatible con los que leen `bodyText`).
    - `api/bff/[...path]/route.ts` usa `respuestaParaNavegador` (el `204` se mantiene igual).
-8. **Fechas en UTC-4.** `formatearFechaHoraNegocio(iso)` en `lib/fondos-auditoria/formato.ts` con `timeZone: "America/Caracas"` (UTC-4 sin horario de verano, R20). No se modifica `lib/formato.ts`, que es compartido. Montos con `formatearMoneda` y la `moneda` del DTO.
+8. **Fechas en UTC-4.** `formatearFechaHora(iso)` de `lib/formato.ts` (base `preparar-base-frontend-becas`), que da «15 dic 2026, 09:40» en `America/Caracas` (UTC-4 sin horario de verano, R20). El formateador propio del bloque (`lib/fondos-auditoria/formato.ts`) se retiró al adoptar el de la base. Montos con `formatearMoneda` y la `moneda` del DTO.
 9. **Responsive y accesibilidad.** Tokens `rem` de la base (`text-h1`, `text-display`, `p-4`, `max-w-contenido`), sin `[Npx]`. La ecuación pasa de fila (desde `lg`) a columna; los selectores de la auditoría pasan de tres columnas (`md`) a una. Los cambios de estado de las exportaciones se anuncian con `aria-live="polite"`. Usable desde 20 rem y con letra de 24 px.
-10. **Estructura de archivos del bloque:** tipos en `lib/contratos/s6-fondos-auditoria.ts`; lógica en `lib/fondos-auditoria/` (`estadoFinanciero.ts`, `auditoria.ts`, `exportaciones.ts`, `formato.ts`, cada uno con su `*.test.ts`); componentes en `components/fondos-auditoria/` (`EstadoFinancieroVista.tsx`, `EcuacionFondos.tsx`, `AuditoriaVista.tsx`, `ExportacionesSesion.tsx`).
+10. **Estructura de archivos del bloque:** tipos en `lib/contratos/s6-fondos-auditoria.ts`; lógica en `lib/fondos-auditoria/` (`estadoFinanciero.ts`, `auditoria.ts`, `exportaciones.ts`, cada uno con su `*.test.ts`); componentes en `components/fondos-auditoria/` (`EstadoFinancieroVista.tsx`, `EcuacionFondos.tsx`, `AuditoriaVista.tsx`, `ExportacionesSesion.tsx`).
 
 ## Risks / Trade-offs
 

@@ -5,7 +5,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { Estado } from "@/components/ui/Estado";
 import { TablaResponsive, type ColumnaTabla } from "@/components/ui/TablaResponsive";
-import { formatearFechaHoraNegocio } from "@/lib/fondos-auditoria/formato";
+import { formatearFechaHora } from "@/lib/formato";
 import {
   etiquetaEstadoExportacion,
   tonoEstadoExportacion,
@@ -39,7 +39,7 @@ export function ExportacionesSesion({
       id: "solicitada",
       encabezado: "Solicitada",
       anchoRem: 11,
-      celda: (f) => formatearFechaHoraNegocio(f.entrada.solicitadoEnUtc),
+      celda: (f) => formatearFechaHora(f.entrada.solicitadoEnUtc),
     },
     ...columnasExtra,
     { id: "formato", encabezado: "Formato", anchoRem: 6, celda: (f) => f.entrada.formato },

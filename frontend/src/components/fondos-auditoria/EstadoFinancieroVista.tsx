@@ -27,7 +27,7 @@ import {
   type ResultadoEstadoFinanciero,
 } from "@/lib/fondos-auditoria/estadoFinanciero";
 import { OPCIONES_FORMATO, type ErrorExportacion } from "@/lib/fondos-auditoria/exportaciones";
-import { formatearFechaHoraNegocio } from "@/lib/fondos-auditoria/formato";
+import { formatearFechaHora } from "@/lib/formato";
 
 const MENSAJE_ERROR_EXPORTAR = "No se pudo solicitar la exportación del estado financiero.";
 
@@ -96,23 +96,25 @@ export function EstadoFinancieroVista({
           ? `${nombrePrograma}: presupuesto, comprometido, desembolsado y disponible.`
           : "Presupuesto, comprometido, desembolsado y disponible de cada programa."
       }
+      acciones={
+        // Figma 16: el selector va en la franja, a la derecha del título, con la etiqueta en `on-brand-muted`.
+        <div className="w-full lg:w-80 [&_label]:text-[var(--color-text-on-brand-muted)]">
+          <SelectorPrograma programas={programas} seleccionado={programaId} />
+        </div>
+      }
       cifras={
         estado ? (
           <EcuacionFondos
             terminos={terminosEcuacion(estado)}
-            nota={`Cifras calculadas el ${formatearFechaHoraNegocio(estado.calculadoEnUtc)}${
+            nota={`Cifras calculadas el ${formatearFechaHora(estado.calculadoEnUtc)}${
               estado.sinMovimientos ? `. ${NOTA_SIN_MOVIMIENTOS}` : ""
             }`}
           />
         ) : undefined
       }
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-10">
         {errorProgramas ? <Aviso tono="alerta">{errorProgramas}</Aviso> : null}
-
-        <div className="max-w-sm">
-          <SelectorPrograma programas={programas} seleccionado={programaId} />
-        </div>
 
         {resultado.tipo === "sinPrograma" ? (
           <p className="text-cuerpo text-[var(--color-text-secondary)]">{MENSAJE_SIN_PROGRAMA}</p>
@@ -146,8 +148,9 @@ export function EstadoFinancieroVista({
 
         {puedeExportar(resultado) ? (
           <SeccionPanel titulo="Exportar">
-            <div className="flex flex-col gap-6 py-4">
-              <form onSubmit={exportarEstado} className="grid grid-cols-1 items-end gap-4 sm:grid-cols-[minmax(0,20rem)_auto]">
+            {/* Figma 16: el formulario a la izquierda (20 rem) y las exportaciones de la sesión a la derecha. */}
+            <div className="grid grid-cols-1 gap-8 pt-2 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12">
+              <form onSubmit={exportarEstado} className="flex flex-col items-start gap-4">
                 <CampoSelect
                   etiqueta="Formato"
                   opciones={OPCIONES_FORMATO}
@@ -165,25 +168,27 @@ export function EstadoFinancieroVista({
                 </Boton>
               </form>
 
-              {error ? (
-                <Aviso tono={error.accesoDenegado ? "peligro" : "alerta"} titulo={error.accesoDenegado ? "Acceso denegado" : undefined}>
-                  <span className="flex flex-col items-start gap-2">
-                    <span>{error.mensaje}</span>
-                    {error.codigo === "SNAPSHOT_NO_ENCONTRADO" ? (
-                      <Boton variante="terciario" onClick={() => router.refresh()}>
-                        Volver a consultar las cifras
-                      </Boton>
-                    ) : null}
-                  </span>
-                </Aviso>
-              ) : null}
+              <div className="flex min-w-0 flex-col gap-4">
+                {error ? (
+                  <Aviso tono={error.accesoDenegado ? "peligro" : "alerta"} titulo={error.accesoDenegado ? "Acceso denegado" : undefined}>
+                    <span className="flex flex-col items-start gap-2">
+                      <span>{error.mensaje}</span>
+                      {error.codigo === "SNAPSHOT_NO_ENCONTRADO" ? (
+                        <Boton variante="terciario" onClick={() => router.refresh()}>
+                          Volver a consultar las cifras
+                        </Boton>
+                      ) : null}
+                    </span>
+                  </Aviso>
+                ) : null}
 
-              <ExportacionesSesion
-                filas={filasDelPrograma}
-                vacio="Todavía no exportaste este programa en esta sesión."
-                descargando={descargando}
-                onDescargar={descargarArchivo}
-              />
+                <ExportacionesSesion
+                  filas={filasDelPrograma}
+                  vacio="Todavía no exportaste este programa en esta sesión."
+                  descargando={descargando}
+                  onDescargar={descargarArchivo}
+                />
+              </div>
             </div>
           </SeccionPanel>
         ) : null}
