@@ -27,7 +27,7 @@
   - HU-21.1 E4 y HU-22.1 E8: *Otorgada*, sin botones y con las notas.
   - HU-21.2 E4 y E5, HU-22.1 E5 y E9: *Revocada* y *Concluida*, con notas sin repetir.
   - `ReactivarTrasPausa` se ignora.
-- [x] 3.2 `suspension.ts`. Verificación: pruebas de `armarSolicitudSuspension` (indefinida envía `fechaRevision: null`; nunca ambas), de `formatearFechaRevision("2026-11-15") === "15/11/2026"` sin depender de la zona del proceso (se prueba con `TZ` distinto), de `textoRevision` (HU-21.1 E5) y de `debeMostrarSuspensionBecario` (no con tipo `PAUSA` ni con beca *Activa*).
+- [x] 3.2 `suspension.ts`. Verificación: pruebas de `armarSolicitudSuspension` (indefinida envía `fechaRevision: null`; nunca ambas), de la fecha de revisión `"2026-11-15"` mostrada como «15 nov 2026» (`formatearFechaCorta`, ajuste de D4) sin depender de la zona del proceso (se prueba con `TZ` distinto), de `textoRevision` (HU-21.1 E5) y de `debeMostrarSuspensionBecario` (no con tipo `PAUSA` ni con beca *Activa*).
 - [x] 3.3 `revocacion.ts`: máquina de pasos e interpretación de respuestas (design D5). Verificación: pruebas nombradas:
   - HU-22.1 E4 y E7: `422` de validar no pasa al paso del código y conserva el `detail` literal.
   - HU-22.1 E1: `204` → código → `200` → hecha.
@@ -45,7 +45,7 @@
 - [ ] 4.1 `components/becas/secciones/GestionEstadoBeca.tsx`: suspensión vigente, botones y notas (design D3), con estados de carga, `403` y error. Verificación: `npm run build` en verde y recorrido 5.1 (coordinador ve las acciones de una beca *Activa* y *Suspendida*).
 - [ ] 4.2 Ventanas `SuspenderBeca.tsx` y `ReanudarBeca.tsx` en `components/becas/gestion-estado/`. Tienen un primario por ventana, mensajes literales de S4 y `router.refresh()` al confirmar. Verificación: recorrido 5.1 con HU-21.1 E1, E2 y E9 y HU-21.2 E1, E2 y E6 (dos pestañas).
 - [ ] 4.3 `RevocarBeca.tsx`: ventana de motivo e incumplimiento grave con la advertencia, `ConfirmacionConCodigo` con `REVOCAR_BECA` y confirmar en `peligro`. Si la base no trae `varianteConfirmar`, se agrega como propiedad opcional (design, riesgos). Verificación: recorrido 5.1 con HU-22.1 E1, E3, E4 y E7. Si H2 sigue abierto, se registra en el PR que el paso del código falla con el `detail` de S1.
-- [ ] 4.4 `components/becas/secciones/SuspensionBecario.tsx`: aviso ámbar con motivo, lo que debe resolver y fecha o indefinida. Verificación: recorrido 5.1 como becario con HU-21.1 E1 y E5, y como Lucía, que no ve la suspensión de Pedro (E6).
+- [ ] 4.4 `components/becas/secciones/AvisoSuspensionBecario.tsx` (antes `SuspensionBecario.tsx`; hueco `aviso` de «Mi beca», Figma 21): aviso ámbar con motivo, lo que debe resolver y fecha o indefinida. Verificación: recorrido 5.1 como becario con HU-21.1 E1 y E5, y como Lucía, que no ve la suspensión de Pedro (E6).
 - [ ] 4.5 `app/(app)/suspensiones/page.tsx` (servidor: sesión, `llamarBackendDesdeBff` y `403`) y `components/becas/BandejaSuspensiones.tsx` con `TablaResponsive`. Verificación: `npm run build` en verde y recorrido 5.1 con HU-21.3 E1, E3 y E6, más el estado vacío.
 
 ## 5. Integración, recorrido y cierre
@@ -57,7 +57,8 @@
   - como Dirección y Finanzas, que no ven acciones.
 
   Verificación: capturas a 360 px y 1440 px de ancho, y con letra de 24 px, adjuntas al PR (carpeta local `Evidencias/`).
-- [ ] 5.2 Revisión contra Figma (09 `26:642`, 10 `29:629`, 07 `16:268` y 08 `26:507`): paleta, tipografía, una superficie por idea, un primario por vista y rojo solo en revocar. Verificación: capturas comparadas en el PR y aprobación del usuario.
+- [x] 5.2 Revisión contra Figma (09 `26:642`, 10 `29:629`, 07 `16:268` y 08 `26:507`): paleta, tipografía, una superficie por idea, un primario por vista y rojo solo en revocar. Verificación: capturas comparadas en el PR y aprobación del usuario.
+  - Hecha el 20-dic-2026 contra las pantallas propias del bloque, 18 `78:874`, 19 `78:875`, 20 `78:876` y 21 `78:877`, con `get_design_context` (ajustes en design.md, «Notas de implementación»). Las capturas del recorrido manual siguen en 5.1.
 - [x] 5.3 `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`, sección de este cambio:
   - consulta nueva de S4;
   - acuerdo **H2** con Jesús (S1: aceptar `operacion` y `canal` como texto en `POST /api/v1/otp/challenges`);

@@ -36,7 +36,7 @@ Ninguna.
 ## Impact
 
 - **Requisito previo:** `preparar-base-frontend-becas` (unidades `rem`, sesión con `X-Actor-Cedula` y `X-Actor-Programas`, `/becas/[id]` con `lib/becas/secciones.ts`, `TablaResponsive`, `ConfirmacionConCodigo`, `CampoArea`, `CampoFecha` y el resumen de beca `GET /api/v1/becas/{becaId}`). Esta rama sale de esa y se rebasa sobre `main` cuando se fusione.
-- **Frontend** (`frontend/src`): `lib/contratos/s4-gestion-estado.ts`, `lib/gestion-estado-beca/` con pruebas Vitest, `components/becas/secciones/GestionEstadoBeca.tsx` y `SuspensionBecario.tsx`, ventanas de suspender, reanudar y revocar, página `app/(app)/suspensiones/page.tsx`, dos entradas en `lib/becas/secciones.ts` y una en `lib/navegacion.ts`.
+- **Frontend** (`frontend/src`): `lib/contratos/s4-gestion-estado.ts`, `lib/gestion-estado-beca/` con pruebas Vitest, `components/becas/secciones/GestionEstadoBeca.tsx` y `AvisoSuspensionBecario.tsx`, paneles de suspender, reanudar y revocar, página `app/(app)/suspensiones/page.tsx`, dos entradas en `lib/becas/secciones.ts` y una en `lib/navegacion.ts`.
 - **S4 (Sebas):** una consulta de lectura nueva y su ruta, con pruebas unitarias, de persistencia y de API. Sin migración: lee tablas existentes de `s4_becas`.
 - **Contratos:** `contracts/openapi.yaml` (ruta nueva de S4). Sin eventos nuevos ni cambios en `Ascenso.Contracts` o el Shared Kernel.
 - **Otros integrantes (acuerdos, sin implementar aquí):**

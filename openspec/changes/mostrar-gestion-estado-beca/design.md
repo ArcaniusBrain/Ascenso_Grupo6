@@ -57,7 +57,7 @@ Códigos de estado que la interfaz distingue: `403` (sin datos), `404` (beca ine
 | Sección | Archivo | Roles | Cuándo se pinta |
 |---|---|---|---|
 | «Estado de la beca» | `components/becas/secciones/GestionEstadoBeca.tsx` | `COORDINADOR` | siempre (S4 decide qué acciones hay) |
-| «Tu suspensión» | `components/becas/secciones/SuspensionBecario.tsx` | `BECARIO` | solo si el resumen dice *Suspendida* y la suspensión es de tipo `SUSPENSION` |
+| «Tu suspensión» (aviso bajo la franja, ajuste de Figma 21) | `components/becas/secciones/AvisoSuspensionBecario.tsx` | `BECARIO` | solo si el resumen dice *Suspendida* y la suspensión es de tipo `SUSPENSION` |
 
 - Con tipo `PAUSA`, «Tu suspensión» no se pinta: la pausa la muestra el bloque de RF-27.
 - `DIRECCION` y `FINANZAS` no ven ninguna de las dos. S4 no les deja consultar acciones ni suspensiones, y si Dirección puede suspender o revocar es la pregunta abierta HU-21.1 #3 y HU-22.1 #4. Ven el estado en la franja de la base.
@@ -129,6 +129,8 @@ Los textos que no salen de una HU (títulos, etiquetas, vacíos y la frase de in
 
 `fechaRevision` es `DateOnly` (`aaaa-mm-dd`, UTC-4). Se muestra como `dd/mm/aaaa` partiendo el texto, **sin** `new Date()`, para que la zona del navegador no la corra un día. `inicioUtc` se muestra con `formatearFechaCorta` de `lib/formato.ts`. Al suspender, `CampoFecha` entrega el mismo `aaaa-mm-dd`.
 
+> **Ajuste (20-dic-2026, decisión de Sebas):** el formato `dd/mm/aaaa` se reemplaza por el formato único de la base, `formatearFechaCorta` de `lib/formato.ts` («15 nov 2026»), en la sección «Estado de la beca», en el aviso del becario y en la bandeja. `formatearFechaCorta` toma un `aaaa-mm-dd` tal cual, sin `new Date()`, así que la zona del navegador sigue sin correr el día. Se borró `formatearFechaRevision`. Donde este documento dice `15/11/2026`, hoy se muestra «15 nov 2026».
+
 ### D5. Revocación en tres pasos (HU-22.1, R4a–R4c, R42)
 
 1. **Ventana «Revocar beca»:**
@@ -154,7 +156,7 @@ La máquina de pasos (`formulario → validando → codigo → confirmando → h
 ### D6. Lógica en `lib/gestion-estado-beca/` (molde D7 de `mostrar-reporte-institucional`)
 
 - `acciones.ts`: `armarAccionesGestion(acciones, estado)` devuelve los botones de RF-21 y RF-22 (con su variante) y las notas de lo no disponible, según la regla de D3.
-- `suspension.ts`: `armarSolicitudSuspension(formulario)` (fecha nula si es indefinida), `formatearFechaRevision` (D4), `textoRevision(suspension)` y `debeMostrarSuspensionBecario(estado, suspension)`.
+- `suspension.ts`: `armarSolicitudSuspension(formulario)` (fecha nula si es indefinida), `textoRevision(suspension)` (fecha con `formatearFechaCorta`, ajuste de D4) y `debeMostrarSuspensionBecario(estado, suspension)`.
 - `revocacion.ts`: la máquina de D5 y la interpretación de cada respuesta por `status` y `code`.
 - `bandeja.ts`: orden de la bandeja y etiqueta y tono de la columna Revisión.
 - `errores.ts`: extrae `detail` y `code` de un `ProblemDetails` y decide si se muestran datos (`403` sin datos).
@@ -221,3 +223,9 @@ Del equipo: confirmar los textos propuestos de D3 y D5.
 - **Bloqueo por intentos (FA-7):** `ConfirmacionConCodigo` de la base no tiene una propiedad para deshabilitar Confirmar y Reenviar. Ante `429` la revocación cierra el panel y vuelve a la ventana del motivo con el mensaje del sistema y «Continuar» deshabilitado; si se reabre, S1 sigue rechazando con su mensaje.
 - **Cargando:** cada sección envuelve su consulta en `Suspense` con un esqueleto; la bandeja `/suspensiones` no tiene esqueleto propio (la página se pinta en el servidor).
 - **Cifras de la bandeja:** la franja muestra «Revisiones pendientes» y «Becas suspendidas», con el molde de las cifras de Figma 07.
+- **Ajustes a la base nueva y a Figma 18 a 21 (20-dic-2026):**
+  - **Paneles:** «Suspender beca», «Reanudar beca» y el paso del motivo de la revocación pasan del `Modal` al `PanelLateral` de la base (decisión de Sebas: toda acción con formulario va en panel lateral). Donde este documento dice «ventana», hoy es ese panel.
+  - **Revocación (Figma 20):** el paso del motivo lleva el antetítulo «Paso 1 de 2 · Motivo» (texto propuesto) y el del código usa `ConfirmacionConCodigo` con `paso="Paso 2 de 2 · Código"` y la advertencia «La revocación es definitiva: la beca no vuelve a activarse.» repetida junto al código.
+  - **Becario (Figma 21):** «Tu suspensión» deja de ser una sección de contenido. Es el hueco `aviso` de su entrada en `SECCIONES_BECA`: `AvisoFranja` ámbar a todo el ancho bajo la franja, con el título «Tu beca está suspendida» y Motivo, «Lo que debes resolver» y «Fecha de revisión» en tres columnas desde `md` (etiquetas en `--color-text-warning`). Sin suspensión devuelve `null`, así no tapa el aviso de otro bloque. Ya no tiene esqueleto: la página espera el aviso junto con los de los demás bloques.
+  - **Coordinador (Figma 19):** «Estado de la beca» va en la columna principal y «Datos de la beca» (resumen de la base) en la lateral. «Reanudar» y «Suspender» en secundario y «Revocar» en peligro, sin primario.
+  - **Bandeja (Figma 18):** las cifras de la franja usan «Dato/Héroe» (4,5 rem) y «Abrir beca» es un enlace con el aspecto del botón terciario.
