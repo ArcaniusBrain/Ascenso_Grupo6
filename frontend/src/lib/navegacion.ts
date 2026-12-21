@@ -37,7 +37,8 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     etiqueta: "Becas",
     href: "/becas",
     // Finanzas no tiene lista de becas: trabaja desde la bandeja de desembolsos (design §14).
-    rolesPermitidos: ["BECARIO", "POSTULANTE", "COORDINADOR", "DIRECCION"],
+    // El postulante no tiene lista de becas: entra por «Ofertas» (S4 solo da el historial al BECARIO).
+    rolesPermitidos: ["BECARIO", "COORDINADOR", "DIRECCION"],
     descripcion: "Tu beca o las becas de los programas que gestionas, con sus desembolsos, reportes y renovación.",
     rf: "RF-17 a RF-28",
   },
