@@ -74,7 +74,7 @@ Ver `proposal.md`. Hechos que condicionan el diseño:
     - `X-Actor-Rol` sigue llevando un solo rol, el principal de la sesión. Una persona con varios roles queda como pregunta para el equipo.
 16. **Ajustes tras diseñar en Figma las pantallas 12 a 29 (decisiones de Sebas del 20-dic-2026).**
     - Las acciones con formulario usan siempre el panel lateral de la pantalla 10 (`PanelLateral`); el modal centrado queda para confirmaciones cortas.
-    - La barra muestra 5 secciones desde `lg` y 7 desde `xl`; el resto va en «Más» (pantalla 17).
+    - La barra muestra 4 secciones desde `lg`, 5 desde `xl` y 7 desde 90 rem (el ancho de la pantalla 17); el resto va en «Más». A 1280 px, 7 secciones más «Más» empujaban al usuario a otra línea.
     - El componente «Aviso» de Figma tiene un tono «Éxito»; `AvisoFranja` tiene los tonos `info`, `alerta` y `exito`.
     - «Mi beca» va en dos columnas (principal y lateral de 22,5 rem) y una sección vacía no deja hueco.
     - Un solo formato de fecha, el de Figma: «15 dic 2026» y «15 dic 2026, 09:40».

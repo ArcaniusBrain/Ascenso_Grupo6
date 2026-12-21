@@ -138,9 +138,13 @@ export function obtenerIniciales(nombreCompleto: string): string {
   return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
 }
 
-/** Secciones que caben en la barra: 5 desde `lg` y 7 desde `xl` (Figma 17); el resto va en «Más». */
-export const VISIBLES_EN_LG = 5;
-export const VISIBLES_EN_XL = 7;
+/**
+ * Secciones que caben en la barra junto al usuario: 4 desde `lg` (64 rem), 5 desde `xl` (80 rem) y 7 desde 90 rem
+ * (1440 px, el ancho de Figma 17). El resto va en «Más».
+ */
+export const VISIBLES_EN_LG = 4;
+export const VISIBLES_EN_XL = 5;
+export const VISIBLES_EN_ANCHO = 7;
 
 export interface LugarEnBarra {
   /** Clases del enlace en la barra (dentro de un `nav` que ya es `hidden lg:flex`). */
@@ -153,7 +157,12 @@ export interface LugarEnBarra {
  * Dónde se muestra cada sección de la barra (decisión de Sebas, 20-dic-2026: las que no caben van en «Más»). Por debajo
  * de `lg` no aplica: ahí está el botón «Menú» con todas.
  */
-export function distribuirNavegacion(total: number): { lugares: LugarEnBarra[]; masEnLg: boolean; masEnXl: boolean } {
+export function distribuirNavegacion(total: number): {
+  lugares: LugarEnBarra[];
+  masEnLg: boolean;
+  masEnXl: boolean;
+  masEnAncho: boolean;
+} {
   const lugares = Array.from({ length: total }, (_, i): LugarEnBarra => {
     if (i < VISIBLES_EN_LG) {
       return { enBarra: "flex", enMas: null };
@@ -162,7 +171,16 @@ export function distribuirNavegacion(total: number): { lugares: LugarEnBarra[]; 
       // Entra en la barra desde xl; entre lg y xl va en «Más».
       return { enBarra: "hidden xl:flex", enMas: "xl:hidden" };
     }
+    if (i < VISIBLES_EN_ANCHO) {
+      // Entra en la barra desde 90 rem; antes va en «Más».
+      return { enBarra: "hidden min-[90rem]:flex", enMas: "min-[90rem]:hidden" };
+    }
     return { enBarra: "hidden", enMas: "" };
   });
-  return { lugares, masEnLg: total > VISIBLES_EN_LG, masEnXl: total > VISIBLES_EN_XL };
+  return {
+    lugares,
+    masEnLg: total > VISIBLES_EN_LG,
+    masEnXl: total > VISIBLES_EN_XL,
+    masEnAncho: total > VISIBLES_EN_ANCHO,
+  };
 }

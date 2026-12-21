@@ -21,17 +21,18 @@ describe("ítem «Más» de la barra", () => {
     expect(lugares.every((l) => l.enMas === null)).toBe(true);
   });
 
-  it("con 12 secciones (Dirección) se ven 5 en lg, 7 en xl y el resto en «Más»", () => {
-    const { lugares, masEnLg, masEnXl } = distribuirNavegacion(12);
-    expect(masEnLg && masEnXl).toBe(true);
-    expect(lugares.slice(0, 5).every((l) => l.enBarra === "flex")).toBe(true);
-    expect(lugares[5]).toEqual({ enBarra: "hidden xl:flex", enMas: "xl:hidden" });
+  it("con 12 secciones (Dirección) se ven 4 en lg, 5 en xl, 7 desde 90 rem y el resto en «Más»", () => {
+    const { lugares, masEnLg, masEnXl, masEnAncho } = distribuirNavegacion(12);
+    expect(masEnLg && masEnXl && masEnAncho).toBe(true);
+    expect(lugares.slice(0, 4).every((l) => l.enBarra === "flex")).toBe(true);
+    expect(lugares[4]).toEqual({ enBarra: "hidden xl:flex", enMas: "xl:hidden" });
+    expect(lugares[5]).toEqual({ enBarra: "hidden min-[90rem]:flex", enMas: "min-[90rem]:hidden" });
     expect(lugares[11]).toEqual({ enBarra: "hidden", enMas: "" });
   });
 
-  it("con 7 secciones «Más» solo aparece entre lg y xl", () => {
-    const { masEnLg, masEnXl } = distribuirNavegacion(7);
-    expect(masEnLg).toBe(true);
-    expect(masEnXl).toBe(false);
+  it("con 7 secciones «Más» solo aparece por debajo de 90 rem", () => {
+    const { masEnLg, masEnXl, masEnAncho } = distribuirNavegacion(7);
+    expect(masEnLg && masEnXl).toBe(true);
+    expect(masEnAncho).toBe(false);
   });
 });

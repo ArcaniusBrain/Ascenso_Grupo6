@@ -85,7 +85,7 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
       activo: esSeccionActiva(pathname, item.href),
     }));
   const iniciales = obtenerIniciales(usuario.nombreCompleto);
-  const { lugares, masEnLg, masEnXl } = distribuirNavegacion(secciones.length);
+  const { lugares, masEnLg, masEnXl, masEnAncho } = distribuirNavegacion(secciones.length);
   const activoEnMas = secciones.some((item, i) => item.activo && lugares[i].enMas !== null);
 
   async function cerrarSesion() {
@@ -136,7 +136,10 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
             );
           })}
           {masEnLg ? (
-            <div ref={contenedorMas} className={`relative ${masEnXl ? "" : "xl:hidden"}`}>
+            <div
+              ref={contenedorMas}
+              className={`relative ${!masEnXl ? "xl:hidden" : !masEnAncho ? "min-[90rem]:hidden" : ""}`}
+            >
               <button
                 type="button"
                 ref={botonMas}

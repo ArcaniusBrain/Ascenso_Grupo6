@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
 import { Estado } from "@/components/ui/Estado";
 import { entradasVisibles, navegacionTitular, pestanaActiva, pestanasVisibles, primerAviso } from "@/lib/becas/pestanas";
@@ -40,8 +40,11 @@ export async function DetalleBeca({
     ),
   ]);
 
-  const accionesFranja = acciones.filter(Boolean);
-  const contenidoFranja = franjas.filter(Boolean);
+  // Cada nodo lleva la clave de su entrada: son listas que arman varios bloques.
+  const conClave = (nodos: ReactNode[]) =>
+    nodos.flatMap((nodo, i) => (nodo ? [<Fragment key={visibles[i].id}>{nodo}</Fragment>] : []));
+  const accionesFranja = conClave(acciones);
+  const contenidoFranja = conClave(franjas);
 
   return (
     <FranjaEstado
