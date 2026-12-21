@@ -44,7 +44,7 @@
 
 ## 7. Integración con el equipo
 
-- [ ] 7.1 `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`: sección del cambio con las rutas nuevas y los acuerdos pendientes H5 (S3), H6 (S6), H7 (S1), H8 (Firebase) y H9 (S1/S3), y el aviso al bloque de renovación sobre la acción primaria con la beca *Otorgada*. Verificación: revisión del diff.
+- [x] 7.1 `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`: sección del cambio con las rutas nuevas y los acuerdos pendientes H5 (S3), H6 (S6), H7 (S1), H8 (Firebase) y H9 (S1/S3), y el aviso al bloque de renovación sobre la acción primaria con la beca *Otorgada*. Verificación: revisión del diff.
 
 ## 8. Recorrido manual y verificación
 

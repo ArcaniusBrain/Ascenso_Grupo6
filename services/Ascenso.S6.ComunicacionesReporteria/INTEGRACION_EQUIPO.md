@@ -149,3 +149,17 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | **Jesús** (`S2` / `RF-35`) | `DecisionRegistradaV1`, ausencia de `ProgramaCreado.v1`, cola independiente de `HU-35.2` y `metodo` en pagos | `UnidadAtomicaDecisiones.cs`, `ComandosPrograma.cs`, `ProyectorAuditoriaDecisiones.cs` | Acuerdos #1, #2 y #3. |
 | **Sebas** (`LecturaMongo` / `S4`) | `LecturaMongo` (`ascenso_lectura`), `ef_pagos` ampliado y reproyección histórica | `DocumentosEstadoFinanciero.cs`, `ProyeccionEstadoFinancieroMongo.cs` | Acuerdo #5. |
 | **Daniel y Diego** (base `S6`) | `Program.cs`, `DependencyInjection.cs`, worker y autorización exclusiva `DIRECCION` | `Ascenso.S6.ComunicacionesReporteria.Api/Program.cs`, `ProcesadorExportacionesAuditoriaWorker.cs` | Acuerdo #4. |
+
+---
+
+## Correo de oferta emitida (`mostrar-ofertas-compromiso-historial`, RF-15, HU-15.1 Escenario 5, RF-29)
+
+Sin cambios de código en S6. El postulante entra a su oferta desde «Mis ofertas»; falta el correo que avisa que la oferta se emitió (detalle en `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`).
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | S6 consume `OfertaEmitida.v1` y envía el correo con el enlace `/ofertas/{ofertaId}` (H6) | Daniel (S6) y Leonel (S4) | `HU-15.1` Escenario 5: «abre el correo y entra a la oferta». | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** aquí y en `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`.
