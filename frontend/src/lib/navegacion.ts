@@ -157,6 +157,20 @@ export interface LugarEnBarra {
  * Dónde se muestra cada sección de la barra (decisión de Sebas, 20-dic-2026: las que no caben van en «Más»). Por debajo
  * de `lg` no aplica: ahí está el botón «Menú» con todas.
  */
+/**
+ * Clases para marcar «Más» como activo cuando la sección actual está dentro del desplegable. Una sección que entra en la
+ * barra desde cierto ancho deja de marcar «Más» a partir de ese ancho. Devuelve "" si «Más» no debe marcarse nunca.
+ */
+export function marcaActivaMas(indiceActivo: number, total: number): { activa: string; inactiva: string } {
+  const lugar = indiceActivo >= 0 && indiceActivo < total ? distribuirNavegacion(total).lugares[indiceActivo] : null;
+  if (!lugar || lugar.enMas === null) {
+    return { activa: "", inactiva: "" };
+  }
+  // enMas = "" (siempre en «Más»), "xl:hidden" o "min-[90rem]:hidden": desde ese ancho la sección ya está en la barra.
+  const desde = lugar.enMas.replace(":hidden", "");
+  return desde ? { activa: `max-${desde}`, inactiva: "" } : { activa: "siempre", inactiva: "" };
+}
+
 export function distribuirNavegacion(total: number): {
   lugares: LugarEnBarra[];
   masEnLg: boolean;

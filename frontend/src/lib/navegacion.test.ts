@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distribuirNavegacion, esSeccionActiva } from "@/lib/navegacion";
+import { distribuirNavegacion, esSeccionActiva, marcaActivaMas } from "@/lib/navegacion";
 
 describe("sección activa de la navegación", () => {
   it("marca la sección y sus páginas internas", () => {
@@ -28,6 +28,14 @@ describe("ítem «Más» de la barra", () => {
     expect(lugares[4]).toEqual({ enBarra: "hidden xl:flex", enMas: "xl:hidden" });
     expect(lugares[5]).toEqual({ enBarra: "hidden min-[90rem]:flex", enMas: "min-[90rem]:hidden" });
     expect(lugares[11]).toEqual({ enBarra: "hidden", enMas: "" });
+  });
+
+  it("«Más» se marca solo mientras la sección activa está dentro del desplegable", () => {
+    expect(marcaActivaMas(2, 12).activa).toBe("");
+    expect(marcaActivaMas(4, 12).activa).toBe("max-xl");
+    expect(marcaActivaMas(5, 12).activa).toBe("max-min-[90rem]");
+    expect(marcaActivaMas(9, 12).activa).toBe("siempre");
+    expect(marcaActivaMas(-1, 12).activa).toBe("");
   });
 
   it("con 7 secciones «Más» solo aparece por debajo de 90 rem", () => {

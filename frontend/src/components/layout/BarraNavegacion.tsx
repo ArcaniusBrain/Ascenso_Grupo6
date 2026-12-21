@@ -6,7 +6,13 @@ import { Bell, ChevronDown, LogOut, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MarcaLogo } from "@/components/ui/Marca";
 import { Avatar } from "@/components/ui/Avatar";
-import { distribuirNavegacion, esSeccionActiva, filtrarNavegacionPorRoles, obtenerIniciales } from "@/lib/navegacion";
+import {
+  distribuirNavegacion,
+  esSeccionActiva,
+  filtrarNavegacionPorRoles,
+  marcaActivaMas,
+  obtenerIniciales,
+} from "@/lib/navegacion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 
 /** Entrada de la barra cuando una vista la reemplaza (por ejemplo, las pestañas de «Mi beca» en Figma 09). */
@@ -86,7 +92,21 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
     }));
   const iniciales = obtenerIniciales(usuario.nombreCompleto);
   const { lugares, masEnLg, masEnXl, masEnAncho } = distribuirNavegacion(secciones.length);
-  const activoEnMas = secciones.some((item, i) => item.activo && lugares[i].enMas !== null);
+  const { activa: marcaMas } = marcaActivaMas(
+    secciones.findIndex((item) => item.activo),
+    secciones.length
+  );
+  // «Más» se ve activo solo en los anchos en que la sección actual está dentro del desplegable.
+  const TEXTO_MAS: Record<string, string> = {
+    siempre: "text-[var(--color-text-on-brand)]",
+    "max-xl": "text-[var(--color-text-on-brand)] xl:text-[var(--color-text-on-brand-muted)]",
+    "max-min-[90rem]": "text-[var(--color-text-on-brand)] min-[90rem]:text-[var(--color-text-on-brand-muted)]",
+  };
+  const RAYA_MAS: Record<string, string> = {
+    siempre: "bg-[var(--color-bg-surface)]",
+    "max-xl": "bg-[var(--color-bg-surface)] xl:bg-transparent",
+    "max-min-[90rem]": "bg-[var(--color-bg-surface)] min-[90rem]:bg-transparent",
+  };
 
   async function cerrarSesion() {
     setCerrando(true);
@@ -150,9 +170,9 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
               >
                 <span
                   className={`inline-flex items-center gap-1 text-etiqueta font-medium whitespace-nowrap transition-colors ${
-                    activoEnMas || masAbierto
+                    masAbierto
                       ? "text-[var(--color-text-on-brand)]"
-                      : "text-[var(--color-text-on-brand-muted)] group-hover:text-[var(--color-text-on-brand)]"
+                      : `${TEXTO_MAS[marcaMas] ?? "text-[var(--color-text-on-brand-muted)]"} group-hover:text-[var(--color-text-on-brand)]`
                   }`}
                 >
                   Más
@@ -160,7 +180,7 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`h-[2px] w-full ${activoEnMas ? "bg-[var(--color-bg-surface)]" : "bg-transparent"}`}
+                  className={`h-[2px] w-full ${RAYA_MAS[marcaMas] ?? "bg-transparent"}`}
                 />
               </button>
               {masAbierto ? (
