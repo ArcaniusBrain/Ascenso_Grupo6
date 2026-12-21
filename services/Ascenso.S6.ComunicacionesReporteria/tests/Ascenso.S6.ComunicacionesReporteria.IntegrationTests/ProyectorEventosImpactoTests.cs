@@ -125,6 +125,50 @@ public sealed class ProyectorEventosImpactoTests
     }
 
     [Fact]
+    public async Task ProyectorEventosImpacto_DesenvuelveIntegrationEventEnvelopeDeS4_YOmiteEventosNoRelevantes()
+    {
+        await ConBaseSqliteAsync(async (db, proyector) =>
+        {
+            var pagoId = Guid.NewGuid();
+            var programaId = Guid.NewGuid();
+            var envelope = new
+            {
+                eventId = Guid.NewGuid(),
+                eventType = ProyectorEventosImpacto.EventoPagoConfirmado,
+                schemaVersion = 1,
+                occurredAtUtc = Ahora,
+                payload = new PagoConfirmadoV1(
+                    Guid.NewGuid(),
+                    programaId,
+                    Guid.NewGuid(),
+                    pagoId,
+                    3250m,
+                    "USD",
+                    "UCAB",
+                    new DateOnly(2026, 11, 20))
+            };
+
+            var resEnvuelto = await proyector.ProcesarEventoAsync(
+                Guid.NewGuid(),
+                ProyectorEventosImpacto.EventoPagoConfirmado,
+                JsonSerializer.Serialize(envelope, JsonOptions));
+
+            Assert.Equal(ResultadoConsumoEvento.PROCESADO, resEnvuelto);
+
+            var resNoRelevante = await proyector.ProcesarEventoAsync(
+                Guid.NewGuid(),
+                "EventoAjeno.v1",
+                "{}");
+            Assert.Equal(ResultadoConsumoEvento.EVENTO_NO_RELEVANTE, resNoRelevante);
+
+            var desembolso = Assert.Single(await db.ProyeccionDesembolsos.ToListAsync());
+            Assert.Equal(pagoId, desembolso.Id);
+            Assert.Equal(3250m, desembolso.Monto);
+            Assert.Equal("2026-2", desembolso.CodigoPeriodo);
+        });
+    }
+
+    [Fact]
     public async Task ProyectorEventosImpacto_PagoConfirmadoDentroDelSobre_ProyectaProgramaMontoYMoneda()
     {
         await ConBaseSqliteAsync(async (db, proyector) =>

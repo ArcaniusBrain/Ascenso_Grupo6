@@ -85,7 +85,7 @@ public sealed class ProyectorEventosImpacto
 
     private async Task ProyectarPeriodoMarcadoActualAsync(string payloadJson, CancellationToken ct)
     {
-        var evento = LectorEventoIntegracion.Deserializar<PeriodoMarcadoActualV1>(payloadJson, JsonOptions);
+        var evento = DeserializarPayload<PeriodoMarcadoActualV1>(payloadJson);
 
         await AsegurarPeriodoEnProyeccionAsync(evento.CodigoPeriodo, ct);
 
@@ -97,7 +97,7 @@ public sealed class ProyectorEventosImpacto
 
     private async Task ProyectarAporteRegistradoAsync(string payloadJson, CancellationToken ct)
     {
-        var evento = LectorEventoIntegracion.Deserializar<AporteRegistradoV1>(payloadJson, JsonOptions);
+        var evento = DeserializarPayload<AporteRegistradoV1>(payloadJson);
 
         await AsegurarPeriodoEnProyeccionAsync(evento.CodigoPeriodo, ct);
 
@@ -138,7 +138,7 @@ public sealed class ProyectorEventosImpacto
 
     private async Task ProyectarPagoConfirmadoAsync(string payloadJson, CancellationToken ct)
     {
-        var evento = LectorEventoIntegracion.Deserializar<PagoConfirmadoV1>(payloadJson, JsonOptions);
+        var evento = DeserializarPayload<PagoConfirmadoV1>(payloadJson);
 
         var yaExiste = await _db.ProyeccionDesembolsos
             .AsNoTracking()
@@ -195,5 +195,22 @@ public sealed class ProyectorEventosImpacto
                 new PeriodoCalendarioProyeccion { CodigoPeriodo = codigo },
                 ct);
         }
+    }
+
+    /// <summary>
+    /// Deserializa tanto mensajes envueltos en <c>IntegrationEventEnvelope</c> (propiedad raíz <c>payload</c>,
+    /// como los emitidos por S4) como JSON plano directo (emitidos por S2 o pruebas locales).
+    /// </summary>
+    internal static T DeserializarPayload<T>(string payloadJson)
+    {
+        using var doc = JsonDocument.Parse(payloadJson);
+        var origen = doc.RootElement.ValueKind == JsonValueKind.Object
+            && doc.RootElement.TryGetProperty("payload", out var envuelto)
+            && envuelto.ValueKind == JsonValueKind.Object
+                ? envuelto.GetRawText()
+                : payloadJson;
+
+        return JsonSerializer.Deserialize<T>(origen, JsonOptions)
+            ?? throw new InvalidOperationException($"No se pudo deserializar {typeof(T).Name}.");
     }
 }
