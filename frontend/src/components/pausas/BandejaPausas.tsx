@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
@@ -20,6 +20,11 @@ function EnlaceBecario({ becaId, nombre, cedula }: { becaId: string; nombre: str
       {textoBecario(nombre, cedula)}
     </Link>
   );
+}
+
+/** Figma 28: el programa va en gris secundario y el resto de los datos de la fila en el color primario del texto. */
+function Dato({ children }: { children: ReactNode }) {
+  return <span className="text-[var(--color-text-primary)]">{children}</span>;
 }
 
 /**
@@ -64,9 +69,9 @@ export function BandejaPausas({
                 celda: (f) => <EnlaceBecario becaId={f.becaId} nombre={f.nombreBecario} cedula={f.cedula} />,
               },
               { id: "programa", encabezado: "Programa", anchoRem: 12, celda: (f) => f.nombreProgramaMostrado },
-              { id: "motivo", encabezado: "Motivo", anchoRem: 12, celda: (f) => etiquetaMotivoPausa(f.motivo) },
-              { id: "duracion", encabezado: "Duración", anchoRem: 7, celda: (f) => textoDuracion(f.duracionMeses) },
-              { id: "solicitada", encabezado: "Solicitada", anchoRem: 8, celda: (f) => formatearFechaCorta(f.solicitadaUtc) },
+              { id: "motivo", encabezado: "Motivo", anchoRem: 12, celda: (f) => <Dato>{etiquetaMotivoPausa(f.motivo)}</Dato> },
+              { id: "duracion", encabezado: "Duración", anchoRem: 7, celda: (f) => <Dato>{textoDuracion(f.duracionMeses)}</Dato> },
+              { id: "solicitada", encabezado: "Solicitada", anchoRem: 8, celda: (f) => <Dato>{formatearFechaCorta(f.solicitadaUtc)}</Dato> },
             ]}
             acciones={(f) => (
               <Boton
@@ -111,14 +116,14 @@ export function BandejaPausas({
                 celda: (f) => <EnlaceBecario becaId={f.becaId} nombre={f.nombreBecario} cedula={f.cedula} />,
               },
               { id: "programa", encabezado: "Programa", anchoRem: 12, celda: (f) => f.nombreProgramaMostrado },
-              { id: "inicio", encabezado: "Inicio", anchoRem: 8, celda: (f) => formatearFechaCorta(f.inicioUtc) },
+              { id: "inicio", encabezado: "Inicio", anchoRem: 8, celda: (f) => <Dato>{formatearFechaCorta(f.inicioUtc)}</Dato> },
               {
                 id: "vence",
                 encabezado: "Vence",
                 anchoRem: 12,
                 // Incluido ese día hasta las 23:59 (R20); la que vence hoy se destaca y todavía se reactiva (HU-27.2 E8).
                 celda: (f) => (
-                  <span className="inline-flex flex-wrap items-center gap-2">
+                  <span className="inline-flex flex-wrap items-center gap-2 text-[var(--color-text-primary)]">
                     {formatearFechaCorta(f.fechaVencimiento)}
                     {f.venceHoy ? <Estado tono="alerta" texto="Vence hoy" /> : null}
                   </span>

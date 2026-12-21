@@ -7,7 +7,7 @@ import { Boton } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/CampoArea";
 import { FilaDato } from "@/components/ui/SeccionPanel";
 import { OpcionesDecision } from "@/components/pausas/OpcionesDecision";
-import { PanelLateral } from "@/components/pausas/PanelLateral";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { llamarApiBff } from "@/lib/bff/client";
 import type { OperacionBecaConfirmada } from "@/lib/contratos/s4-pausas";
 import { mensajeDeError, pideRecargar } from "@/lib/pausas/errores";
@@ -84,7 +84,25 @@ export function PanelResolverPausa({
   }
 
   return (
-    <PanelLateral abierto={solicitud !== null} onCerrar={cerrar} titulo="Resolver solicitud" ocupado={enviando}>
+    <PanelLateral
+      abierto={solicitud !== null}
+      onCerrar={cerrar}
+      titulo="Resolver solicitud"
+      bloquearCierre={enviando}
+      pie={
+        solicitud ? (
+          // Figma 28: «Cancelar» terciario y «Registrar decisión», el único primario, a partes iguales.
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <Boton variante="terciario" anchoCompleto onClick={cerrar} disabled={enviando}>
+              Cancelar
+            </Boton>
+            <Boton anchoCompleto cargando={enviando} onClick={registrar}>
+              Registrar decisión
+            </Boton>
+          </div>
+        ) : undefined
+      }
+    >
       {solicitud ? (
         <>
           <div className="border-t-2 border-[var(--color-border-strong)] pt-2">
@@ -116,15 +134,6 @@ export function PanelResolverPausa({
           />
 
           {error ? <Aviso tono="peligro">{error}</Aviso> : null}
-
-          <div className="flex flex-col-reverse gap-3 sm:flex-row">
-            <Boton variante="terciario" anchoCompleto onClick={cerrar} disabled={enviando}>
-              Cancelar
-            </Boton>
-            <Boton anchoCompleto cargando={enviando} onClick={registrar}>
-              Registrar decisión
-            </Boton>
-          </div>
         </>
       ) : null}
     </PanelLateral>

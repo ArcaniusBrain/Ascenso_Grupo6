@@ -56,6 +56,8 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     pestana: "mi-beca",
     orden: 30,
     roles: ["BECARIO", "COORDINADOR"],
+    // En la columna ancha: la lista de solicitudes con su justificación no cabe en la lateral de 22,5 rem.
+    columna: "principal",
     componente: (ctx) => <SeccionPausa ctx={ctx} />,
     accionFranja: (ctx) => accionSolicitarPausa(ctx),
   },

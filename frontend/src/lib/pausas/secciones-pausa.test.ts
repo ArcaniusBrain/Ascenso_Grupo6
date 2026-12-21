@@ -9,6 +9,8 @@ describe("entrada «pausa» de «Mi beca» (mostrar-pausa, design D2)", () => {
     const entrada = SECCIONES_BECA.find((e) => e.id === "pausa");
     expect(entrada?.pestana).toBe("mi-beca");
     expect(entrada?.accionFranja).toBeTypeOf("function");
+    // Va en la columna principal (la ancha) de «Mi beca», no en la lateral del resumen.
+    expect(entrada?.columna ?? "principal").toBe("principal");
     expect(ids(["BECARIO"])).toContain("pausa");
     expect(ids(["COORDINADOR"])).toContain("pausa");
   });

@@ -7,7 +7,7 @@ import { Boton } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/CampoArea";
 import { FilaDato } from "@/components/ui/SeccionPanel";
 import { OpcionesDecision } from "@/components/pausas/OpcionesDecision";
-import { PanelLateral } from "@/components/pausas/PanelLateral";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { llamarApiBff } from "@/lib/bff/client";
 import type { OperacionBecaConfirmada, ReporteAcademico } from "@/lib/contratos/s4-pausas";
 import { filasReporte, mensajeReactivacion, reporteMasReciente } from "@/lib/pausas/academico";
@@ -49,7 +49,7 @@ export function PanelReactivarPausa({
 }) {
   const [enviando, setEnviando] = useState(false);
   return (
-    <PanelLateral abierto={beca !== null} onCerrar={onCerrar} titulo="Reactivar beca" ocupado={enviando}>
+    <PanelLateral abierto={beca !== null} onCerrar={onCerrar} titulo="Reactivar beca" bloquearCierre={enviando}>
       {beca ? (
         <ContenidoReactivar
           key={beca.becaId}

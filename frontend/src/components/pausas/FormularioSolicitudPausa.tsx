@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
 import { CampoArea } from "@/components/ui/CampoArea";
 import { CampoSelect } from "@/components/ui/CampoSelect";
-import { PanelLateral } from "@/components/pausas/PanelLateral";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { llamarApiBff } from "@/lib/bff/client";
 import type { SolicitudPausaRegistrada } from "@/lib/contratos/s4-pausas";
 import { mensajeDeError } from "@/lib/pausas/errores";
@@ -32,6 +32,7 @@ export function FormularioSolicitudPausa({
   const pathname = usePathname();
   const parametros = useSearchParams();
   const abierto = parametros.get("accion") === ACCION_SOLICITAR_PAUSA;
+  const formularioId = useId();
 
   const [motivo, setMotivo] = useState("");
   const [duracion, setDuracion] = useState("");
@@ -88,16 +89,34 @@ export function FormularioSolicitudPausa({
       <Boton variante="secundarioSobreColor" onClick={abrir}>
         Solicitar pausa
       </Boton>
-      <PanelLateral abierto={abierto} onCerrar={cerrar} titulo="Solicitar pausa" ocupado={enviando}>
-        {registrada ? (
-          <>
-            <Aviso tono="exito">{TEXTOS_PAUSA.solicitudPendiente}</Aviso>
+      <PanelLateral
+        abierto={abierto}
+        onCerrar={cerrar}
+        titulo="Solicitar pausa"
+        bloquearCierre={enviando}
+        pie={
+          registrada ? (
             <Boton variante="secundario" anchoCompleto onClick={cerrar}>
               Cerrar
             </Boton>
-          </>
+          ) : (
+            // «Cancelar» terciario y «Enviar solicitud», el único primario; el envío va al formulario por su id.
+            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <Boton variante="terciario" anchoCompleto onClick={cerrar} disabled={enviando}>
+                Cancelar
+              </Boton>
+              <Boton type="submit" form={formularioId} anchoCompleto cargando={enviando}>
+                Enviar solicitud
+              </Boton>
+            </div>
+          )
+        }
+      >
+        {registrada ? (
+          <Aviso tono="exito">{TEXTOS_PAUSA.solicitudPendiente}</Aviso>
         ) : (
           <form
+            id={formularioId}
             className="flex flex-col gap-6"
             noValidate
             onSubmit={(e) => {
@@ -132,15 +151,6 @@ export function FormularioSolicitudPausa({
             />
 
             {error ? <Aviso tono="peligro">{error}</Aviso> : null}
-
-            <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              <Boton variante="terciario" anchoCompleto onClick={cerrar} disabled={enviando}>
-                Cancelar
-              </Boton>
-              <Boton type="submit" anchoCompleto cargando={enviando}>
-                Enviar solicitud
-              </Boton>
-            </div>
           </form>
         )}
       </PanelLateral>
