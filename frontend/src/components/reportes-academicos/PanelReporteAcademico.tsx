@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { PanelLateral } from "@/components/reportes-academicos/PanelLateral";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
@@ -88,16 +88,16 @@ export function PanelReporteAcademico({
       abierto={abierto}
       onCerrar={onCerrar}
       titulo={titulo}
-      ocupado={enviando}
+      bloquearCierre={enviando}
       pie={
-        <>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
           <Boton variante="secundario" anchoCompleto onClick={onCerrar} disabled={enviando}>
             Cancelar
           </Boton>
           <Boton type="submit" form={formularioId} anchoCompleto cargando={enviando}>
             Enviar reporte
           </Boton>
-        </>
+        </div>
       }
     >
       <form id={formularioId} noValidate onSubmit={enviar} className="flex flex-col gap-5">

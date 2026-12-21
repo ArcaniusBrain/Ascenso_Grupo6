@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PanelLateral } from "@/components/reportes-academicos/PanelLateral";
-import { CLASE_ENLACE_SECUNDARIO } from "@/components/reportes-academicos/TablaAlertas";
+import { PanelLateral } from "@/components/ui/PanelLateral";
+import { EnlaceBoton } from "@/components/reportes-academicos/EnlaceBoton";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
@@ -17,16 +16,15 @@ import { falloDesdeError, reaccionarAError } from "@/lib/reportes-academicos/res
 
 /**
  * Becarios de la universidad del enlace (RF-24 · HU-24.2, HU-24.3; design D5): nombre, programa, periodo y código de
- * estudiante, con «Abrir» y «Asignar código» o «Corregir código». La lista no tiene botón primario; el del panel es
+ * estudiante, con «Abrir» y «Asignar código» o «Corregir código», ambas secundarias (Figma 23, «Bloque/Fila de becario»).
+ * Las alertas de matrícula no reconocida las monta la página bajo la franja. La lista no tiene botón primario; el del panel es
  * «Guardar código». Al guardar se recarga la lista entera: el código vale para todas las becas de la persona (DDD-23).
  */
 export function BecariosUniversidadVista({
   filas,
-  alertasMatricula,
   avisoNombres,
 }: {
   filas: FilaBecario[];
-  alertasMatricula: string[];
   avisoNombres: string | null;
 }) {
   const [seleccionado, setSeleccionado] = useState<FilaBecario | null>(null);
@@ -35,16 +33,6 @@ export function BecariosUniversidadVista({
 
   return (
     <div className="flex flex-col gap-12">
-      {alertasMatricula.length > 0 ? (
-        <Aviso tono="alerta" titulo="Matrícula no reconocida">
-          <ul className="flex list-disc flex-col gap-1 pl-5">
-            {alertasMatricula.map((m, i) => (
-              <li key={`${i}-${m}`}>{m}</li>
-            ))}
-          </ul>
-        </Aviso>
-      ) : null}
-
       <SeccionPanel titulo="Becarios">
         {avisoNombres ? (
           <Aviso tono="info" className="my-4">
@@ -74,9 +62,9 @@ export function BecariosUniversidadVista({
           ]}
           acciones={(f) => (
             <div className="flex flex-wrap justify-end gap-2">
-              <Link href={f.enlaceDetalle} className={CLASE_ENLACE_SECUNDARIO}>
+              <EnlaceBoton href={f.enlaceDetalle} variante="secundario">
                 Abrir
-              </Link>
+              </EnlaceBoton>
               <Boton
                 variante="secundario"
                 onClick={() => {
@@ -162,36 +150,38 @@ function PanelCodigoEstudiante({
       abierto={fila !== null}
       onCerrar={onCerrar}
       titulo={fila?.accionCodigo ?? "Código de estudiante"}
-      ocupado={enviando}
+      bloquearCierre={enviando}
       pie={
-        <>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
           <Boton variante="secundario" anchoCompleto onClick={onCerrar} disabled={enviando}>
             Cancelar
           </Boton>
           <Boton type="submit" form={formularioId} anchoCompleto cargando={enviando}>
             Guardar código
           </Boton>
-        </>
+        </div>
       }
     >
-      {fila ? (
-        <div className="border-t-2 border-[var(--color-border-strong)] pt-2">
-          <FilaDato etiqueta="Becario" valor={fila.nombre} />
-          <FilaDato etiqueta="Programa" valor={fila.programa} />
-          <FilaDato etiqueta="Código actual" valor={fila.codigo} />
-        </div>
-      ) : null}
-      <form id={formularioId} noValidate onSubmit={guardar} className="flex flex-col gap-4">
-        <Campo
-          etiqueta="Código de estudiante"
-          autoComplete="off"
-          maxLength={50}
-          value={codigo}
-          onChange={(e) => setCodigo(e.target.value)}
-          ayuda="Es el código con el que la universidad envía los reportes por la integración. Vale para todas las becas de la persona en tu universidad."
-        />
-        {error ? <Aviso tono="peligro">{error}</Aviso> : null}
-      </form>
+      <div className="flex flex-col gap-6">
+        {fila ? (
+          <div className="border-t-2 border-[var(--color-border-strong)] pt-2">
+            <FilaDato etiqueta="Becario" valor={fila.nombre} />
+            <FilaDato etiqueta="Programa" valor={fila.programa} />
+            <FilaDato etiqueta="Código actual" valor={fila.codigo} />
+          </div>
+        ) : null}
+        <form id={formularioId} noValidate onSubmit={guardar} className="flex flex-col gap-4">
+          <Campo
+            etiqueta="Código de estudiante"
+            autoComplete="off"
+            maxLength={50}
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value)}
+            ayuda="Es el código con el que la universidad envía los reportes por la integración. Vale para todas las becas de la persona en tu universidad."
+          />
+          {error ? <Aviso tono="peligro">{error}</Aviso> : null}
+        </form>
+      </div>
     </PanelLateral>
   );
 }

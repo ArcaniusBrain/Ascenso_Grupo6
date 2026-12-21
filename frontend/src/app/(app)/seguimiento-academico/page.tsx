@@ -41,6 +41,7 @@ export default async function SeguimientoAcademicoPage() {
 
   const franja = (contenido: ReactNode) => (
     <FranjaEstado
+      tono="proceso"
       usuario={usuario}
       periodoActual={periodoActual}
       titulo="Seguimiento académico"

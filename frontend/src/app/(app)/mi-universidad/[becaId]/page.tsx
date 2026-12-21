@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { leerSesionServidor } from "@/lib/auth/cookies";
 import { extraerUsuarioPublico } from "@/lib/auth/session";
 import { cargarListaPeriodosServidor } from "@/lib/bff/periodo";
 import { obtenerDelServicio } from "@/lib/bff/servidor";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
+import { EnlaceBoton } from "@/components/reportes-academicos/EnlaceBoton";
 import { RegistroReporteAcademico } from "@/components/reportes-academicos/RegistroReporteAcademico";
 import { TablaReportesAcademicos } from "@/components/reportes-academicos/TablaReportesAcademicos";
 import { Aviso } from "@/components/ui/Aviso";
@@ -38,14 +38,11 @@ export default async function BecarioUniversidadPage({ params }: { params: Promi
   const periodoActual = listaPeriodos?.periodoActual ?? null;
 
   const franja = (titulo: string, contenido: ReactNode) => (
-    <FranjaEstado usuario={usuario} periodoActual={periodoActual} titulo={titulo}>
+    <FranjaEstado tono="proceso" usuario={usuario} periodoActual={periodoActual} titulo={titulo}>
       <div className="flex flex-col gap-12">
-        <Link
-          href="/mi-universidad"
-          className="ascenso-focus -mb-6 self-start text-cuerpo font-semibold text-[var(--color-text-brand)] hover:underline"
-        >
+        <EnlaceBoton href="/mi-universidad" variante="terciario" className="-mb-6 -ml-4 self-start">
           Volver a los becarios
-        </Link>
+        </EnlaceBoton>
         {contenido}
       </div>
     </FranjaEstado>

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { EnlaceBoton } from "@/components/reportes-academicos/EnlaceBoton";
 import { Aviso } from "@/components/ui/Aviso";
 import { CampoSelect } from "@/components/ui/CampoSelect";
 import { SeccionPanel } from "@/components/ui/SeccionPanel";
@@ -15,13 +15,10 @@ import { falloDesdeError, reaccionarAError } from "@/lib/reportes-academicos/res
 
 type Alerta = AlertaEntregaTardiaDto | AlertaMatriculaNoReconocidaDto;
 
-/** Enlace con el aspecto del botón secundario (Figma 02 · Componentes). */
-export const CLASE_ENLACE_SECUNDARIO =
-  "ascenso-focus inline-flex h-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] px-4 text-cuerpo font-semibold whitespace-nowrap text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]";
-
 /**
  * Alertas del coordinador con filtros opcionales de programa y periodo (HU-24.1 E3, HU-24.3). El mensaje de S5 va tal
- * cual; la alerta solo informa y lleva a la beca con «Ver beca». Un 403 se muestra sin alertas.
+ * cual; la alerta solo informa y lleva a la beca con «Ver beca», secundario (Figma 22, «Bloque/Fila de alerta»). Los filtros
+ * van a la derecha del título y bajan a la línea siguiente cuando no caben. Un 403 se muestra sin alertas.
  */
 export function TablaAlertas({
   titulo,
@@ -86,25 +83,33 @@ export function TablaAlertas({
   const nombres = new Map(programas.map((p) => [p.id, p.nombre]));
 
   return (
-    <SeccionPanel titulo={titulo}>
-      <div className="flex flex-col gap-4 py-4 sm:flex-row">
-        <CampoSelect
-          etiqueta="Programa"
-          placeholder="Todos mis programas"
-          opciones={programas.map((p) => ({ valor: p.id, etiqueta: p.nombre }))}
-          value={programaId}
-          onChange={(e) => setProgramaId(e.target.value)}
-        />
-        <CampoSelect
-          etiqueta="Periodo"
-          placeholder="Todos los periodos"
-          opciones={periodos.map((p) => ({ valor: p, etiqueta: p }))}
-          value={periodo}
-          onChange={(e) => setPeriodo(e.target.value)}
-        />
-      </div>
+    <SeccionPanel
+      titulo={titulo}
+      accion={
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <CampoSelect
+            etiqueta="Programa"
+            placeholder="Todos mis programas"
+            opciones={programas.map((p) => ({ valor: p.id, etiqueta: p.nombre }))}
+            value={programaId}
+            onChange={(e) => setProgramaId(e.target.value)}
+            className="sm:w-[12.5rem]"
+          />
+          <CampoSelect
+            etiqueta="Periodo"
+            placeholder="Todos los periodos"
+            opciones={periodos.map((p) => ({ valor: p, etiqueta: p }))}
+            value={periodo}
+            onChange={(e) => setPeriodo(e.target.value)}
+            className="sm:w-[12.5rem]"
+          />
+        </div>
+      }
+    >
       {error ? (
-        <Aviso tono="peligro">{error}</Aviso>
+        <Aviso tono="peligro" className="mt-4">
+          {error}
+        </Aviso>
       ) : (
         <div aria-busy={cargando} className={cargando ? "opacity-60" : undefined}>
           <TablaResponsive<FilaAlerta>
@@ -114,13 +119,13 @@ export function TablaAlertas({
             vacio={vacio}
             columnas={[
               { id: "mensaje", encabezado: "Alerta", celda: (f) => f.mensaje, principal: true },
-              { id: "programa", encabezado: "Programa", celda: (f) => f.programa, anchoRem: 12 },
-              { id: "entregado", encabezado: "Entregado (UTC-4)", celda: (f) => f.entregado, anchoRem: 11 },
+              { id: "programa", encabezado: "Programa", celda: (f) => f.programa, anchoRem: 10.5 },
+              { id: "entregado", encabezado: "Entregado (UTC-4)", celda: (f) => f.entregado, anchoRem: 9.5 },
             ]}
             acciones={(f) => (
-              <Link href={f.enlaceBeca} className={CLASE_ENLACE_SECUNDARIO}>
+              <EnlaceBoton href={f.enlaceBeca} variante="secundario">
                 Ver beca
-              </Link>
+              </EnlaceBoton>
             )}
           />
         </div>

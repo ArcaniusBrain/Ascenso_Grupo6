@@ -6,9 +6,15 @@ import type {
   BecaSeguimientoDto,
   ReporteAcademicoDto,
 } from "@/lib/contratos/s5-reportes-academicos";
-import { formatearDia, formatearFechaHoraNegocio, formatearFechaLimite } from "@/lib/reportes-academicos/fechas";
+import { formatearFechaCorta, formatearFechaHora } from "@/lib/formato";
 import { MENSAJE_DATOS_INCOMPLETOS, VALORES_VACIOS, construirReporte } from "@/lib/reportes-academicos/formulario";
-import { interpretarPlazo, rutaAlertas, rutaPlazo, trasRegistroFallido } from "@/lib/reportes-academicos/plazos";
+import {
+  formatearFechaLimite,
+  interpretarPlazo,
+  rutaAlertas,
+  rutaPlazo,
+  trasRegistroFallido,
+} from "@/lib/reportes-academicos/plazos";
 import {
   NOMBRE_DESCONOCIDO,
   SIN_CODIGO,
@@ -102,14 +108,14 @@ describe("fechas en UTC-4 (R20, design D6)", () => {
   });
 
   it("HU-24.1 Escenario 8: 2027-02-21T04:05:00Z se lee «21 feb 2027, 00:05»", () => {
-    expect(formatearFechaHoraNegocio("2027-02-21T04:05:00Z")).toBe("21 feb 2027, 00:05");
+    expect(formatearFechaHora("2027-02-21T04:05:00Z")).toBe("21 feb 2027, 00:05");
   });
 
   it("la fecha límite no se corre un día aunque el dispositivo esté en otra zona", () => {
     for (const zona of ["America/Los_Angeles", "Asia/Tokyo", "UTC"]) {
       process.env.TZ = zona;
-      expect(formatearDia("2027-02-20")).toBe("20 feb 2027");
-      expect(formatearFechaHoraNegocio("2027-02-21T04:05:00Z")).toBe("21 feb 2027, 00:05");
+      expect(formatearFechaCorta("2027-02-20")).toBe("20 feb 2027");
+      expect(formatearFechaHora("2027-02-21T04:05:00Z")).toBe("21 feb 2027, 00:05");
     }
     expect(formatearFechaLimite("2027-02-20")).toBe("20 feb 2027, 23:59 (UTC-4)");
   });

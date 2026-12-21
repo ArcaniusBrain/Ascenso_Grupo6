@@ -5,7 +5,7 @@ import type {
   BecaSeguimientoDto,
   ReporteAcademicoDto,
 } from "@/lib/contratos/s5-reportes-academicos";
-import { formatearFechaHoraNegocio } from "@/lib/reportes-academicos/fechas";
+import { formatearFechaHora } from "@/lib/formato";
 
 /** El mismo texto que usa S5 en las alertas cuando no conoce el nombre (hueco H2). */
 export const NOMBRE_DESCONOCIDO = "becario sin nombre registrado";
@@ -48,7 +48,7 @@ export function filasReportes(reportes: readonly ReporteAcademicoDto[]): FilaRep
     .map((r) => ({
       id: r.reporteId,
       periodo: r.codigoPeriodo,
-      entregado: formatearFechaHoraNegocio(r.entregadoUtc),
+      entregado: formatearFechaHora(r.entregadoUtc),
       origen: r.origenDescripcion,
       promedio: promedioVisible(r.promedio),
       aprobadas: String(r.materiasAprobadas),
@@ -80,7 +80,7 @@ export function filasAlertas(
     mensaje: a.mensaje,
     programa: nombrePrograma(a.programaId, nombres),
     periodo: a.codigoPeriodo,
-    entregado: formatearFechaHoraNegocio(a.entregadoUtc),
+    entregado: formatearFechaHora(a.entregadoUtc),
     enlaceBeca: `/becas/${a.becaId}`,
   }));
 }

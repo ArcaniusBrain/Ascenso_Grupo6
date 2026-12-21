@@ -55,6 +55,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     pestana: "reporte-academico",
     orden: 10,
     roles: ["BECARIO", "COORDINADOR"],
+    columna: "principal",
     componente: (ctx) => <ReporteAcademicoSeccion ctx={ctx} />,
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).

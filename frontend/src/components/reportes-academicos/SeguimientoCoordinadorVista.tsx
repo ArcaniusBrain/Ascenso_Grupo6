@@ -21,6 +21,10 @@ import { falloDesdeError, reaccionarAError } from "@/lib/reportes-academicos/res
 /**
  * Bandeja de seguimiento del coordinador (RF-24 · HU-24.1 E3, E7, E8 y HU-24.3; design D4): fecha límite por programa y
  * periodo, alertas de entrega tardía y de matrícula no reconocida. Su único primario es «Registrar fecha límite».
+ *
+ * Figma 22: las alertas en la columna ancha y «Fecha límite de reportes» en la lateral de 22,5 rem. Cuando los filtros
+ * caben a la derecha del título de cada tabla (desde 84 rem), la columna lateral baja lo mismo que miden los filtros para
+ * que los bordes de los tres encabezados queden alineados.
  */
 export function SeguimientoCoordinadorVista({
   programas,
@@ -36,24 +40,28 @@ export function SeguimientoCoordinadorVista({
   alertasMatricula: AlertaMatriculaNoReconocidaDto[];
 }) {
   return (
-    <div className="flex flex-col gap-12">
-      <FechaLimite programas={programas} periodos={periodos} periodoInicial={periodoInicial} />
-      <TablaAlertas
-        titulo="Alertas de entrega tardía"
-        tipo="alertas-entrega-tardia"
-        iniciales={alertasTardias}
-        programas={programas}
-        periodos={periodos}
-        vacio="No hay entregas tardías."
-      />
-      <TablaAlertas
-        titulo="Matrícula no reconocida"
-        tipo="alertas-matricula-no-reconocida"
-        iniciales={alertasMatricula}
-        programas={programas}
-        periodos={periodos}
-        vacio="No hay estados de matrícula sin reconocer."
-      />
+    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-16">
+      <div className="flex min-w-0 flex-col gap-12">
+        <TablaAlertas
+          titulo="Alertas de entrega tardía"
+          tipo="alertas-entrega-tardia"
+          iniciales={alertasTardias}
+          programas={programas}
+          periodos={periodos}
+          vacio="No hay entregas tardías."
+        />
+        <TablaAlertas
+          titulo="Matrícula no reconocida"
+          tipo="alertas-matricula-no-reconocida"
+          iniciales={alertasMatricula}
+          programas={programas}
+          periodos={periodos}
+          vacio="No hay estados de matrícula sin reconocer."
+        />
+      </div>
+      <div className="min-[84rem]:pt-[2.375rem]">
+        <FechaLimite programas={programas} periodos={periodos} periodoInicial={periodoInicial} />
+      </div>
     </div>
   );
 }
@@ -125,7 +133,7 @@ function FechaLimite({
 
   return (
     <SeccionPanel titulo="Fecha límite de reportes">
-      <div className="flex flex-col gap-4 py-4 sm:flex-row">
+      <div className="flex flex-col gap-4 pt-2 pb-4">
         <CampoSelect
           etiqueta="Programa"
           opciones={programas.map((p) => ({ valor: p.id, etiqueta: p.nombre }))}
@@ -146,12 +154,10 @@ function FechaLimite({
       ) : estado?.tipo === "sinPlazo" ? (
         <form onSubmit={registrar} noValidate className="flex flex-col gap-4">
           <Aviso tono="info">{estado.mensaje}</Aviso>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-            <CampoFecha etiqueta="Fecha límite" value={fecha} onChange={(e) => setFecha(e.target.value)} className="sm:max-w-80" />
-            <Boton type="submit" cargando={enviando} className="shrink-0">
-              Registrar fecha límite
-            </Boton>
-          </div>
+          <CampoFecha etiqueta="Fecha límite" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          <Boton type="submit" cargando={enviando} anchoCompleto>
+            Registrar fecha límite
+          </Boton>
           <p className="text-pequeno text-[var(--color-text-muted)]">Los reportes se reciben hasta las 23:59 (UTC-4) de ese día.</p>
         </form>
       ) : estado?.tipo === "error" ? (

@@ -1,5 +1,5 @@
 import type { PlazoReporteDto } from "@/lib/contratos/s5-reportes-academicos";
-import { formatearFechaLimite } from "@/lib/reportes-academicos/fechas";
+import { formatearFechaCorta } from "@/lib/formato";
 import type { FalloServicio } from "@/lib/reportes-academicos/respuestas";
 
 /**
@@ -8,6 +8,11 @@ import type { FalloServicio } from "@/lib/reportes-academicos/respuestas";
  * - `sinPlazo` (`404` `PLAZO_NO_ENCONTRADO`): el mensaje de S5 y el formulario para registrarla (HU-24.1 E7);
  * - `error` (`403` u otro): el mensaje de S5 sin datos ni formulario.
  */
+/** Fecha límite de reportes: vale hasta las 23:59 de ese día en UTC-4 (R20, HU-24.1 E8). */
+export function formatearFechaLimite(fecha: string): string {
+  return `${formatearFechaCorta(fecha)}, 23:59 (UTC-4)`;
+}
+
 export type EstadoPlazo =
   | { tipo: "registrado"; fechaLimite: string; texto: string }
   | { tipo: "sinPlazo"; mensaje: string }
