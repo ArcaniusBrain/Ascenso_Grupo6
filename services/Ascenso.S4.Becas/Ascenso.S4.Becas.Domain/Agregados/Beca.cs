@@ -687,6 +687,30 @@ public sealed partial class Beca : RaizDeAgregado<Guid>
     }
 
     /// <summary>
+    /// Pasa a Activa una beca Renovada cuando se marca como actual el periodo renovado (HU-38.2, HU-26.2; DDD §15.2
+    /// <c>Renovada --> Activa : IniciarNuevoPeriodo()</c>, DDD-08). Devuelve <c>false</c> sin cambiar nada si no
+    /// corresponde (idempotente): la beca no está Renovada (Suspendida, ya Activa, con solicitud pendiente…) o no tiene
+    /// el tramo de renovación de ese periodo (está Renovada para otro). La inactivación de las renovaciones rechazadas no
+    /// ocurre aquí: la dispara el cierre de la ventana (R38, DDD-22).
+    /// </summary>
+    public bool IniciarNuevoPeriodo(CodigoPeriodo periodo, DateTimeOffset ahoraUtc)
+    {
+        ArgumentNullException.ThrowIfNull(periodo);
+
+        if (Estado != EstadoBeca.Renovada ||
+            !_tramos.Any(t => t.Periodo == periodo && t.Origen == OrigenTramo.Renovacion))
+        {
+            return false;
+        }
+
+        CambiarEstado(EstadoBeca.Activa);
+        IncrementarVersion();
+        Registrar(new BecaActivada(Id, PostulanteId, ProgramaId, periodo.Valor, ahoraUtc));
+
+        return true;
+    }
+
+    /// <summary>
     /// Registra que aplica la excepción del programa a una beca Activa sin solicitud de renovación para el periodo
     /// (HU-26.2 E5, E12). La justificación es obligatoria ("Justifica la excepción."). La beca sigue Activa.
     /// </summary>

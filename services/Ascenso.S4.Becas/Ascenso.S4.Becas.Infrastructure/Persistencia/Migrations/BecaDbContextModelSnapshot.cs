@@ -933,6 +933,42 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                     b.ToTable("casos_incumplimiento", "s4_becas");
                 });
 
+            modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.InicioPeriodo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CodigoPeriodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_periodo");
+
+                    b.Property<DateTimeOffset?>("CompletadoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completado_utc");
+
+                    b.Property<DateTimeOffset>("MarcadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("marcado_en_utc");
+
+                    b.Property<DateTimeOffset>("RecibidoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recibido_utc");
+
+                    b.Property<DateTimeOffset?>("ReemplazadoUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reemplazado_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MarcadoEnUtc")
+                        .HasDatabaseName("ix_inicios_periodo_marcado");
+
+                    b.ToTable("inicios_periodo", "s4_becas");
+                });
+
             modelBuilder.Entity("Ascenso.S4.Becas.Infrastructure.Persistencia.ReferenciaCostoMatricula", b =>
                 {
                     b.Property<Guid>("UniversidadId")

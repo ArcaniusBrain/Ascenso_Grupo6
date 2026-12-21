@@ -74,3 +74,18 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 2 | Publicación del evento desde los dos handlers de universidades (fila 12 de S5) | Jesús | El cambio vive en S2. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de S5.
+
+---
+
+## `RF-38` · S4 consume `PeriodoMarcadoActual.v1` para activar las becas Renovada (`activar-becas-renovadas-al-iniciar-periodo`, Sebas)
+
+- **Qué cambia en S2:** nada. `MarcarPeriodoActualCommand` ya publica `PeriodoMarcadoActual.v1` por el Outbox.
+- **Qué hace S4:** al recibir el evento, una tarea en segundo plano pasa a *Activa* las becas *Renovada* para ese periodo (`HU-38.2`, regla «Al marcarse como actual el nuevo periodo, las becas *Renovada* para ese periodo vuelven a *Activa* (S4)»). Si dos periodos se marcan casi a la vez, S4 aplica solo el último según `occurredAtUtc` del sobre (`HU-38.2` E6).
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | S4 implementa la parte de S4 de `HU-38.2` y depende de que `occurredAtUtc` del sobre refleje el orden en que S2 marcó los periodos | Jesús (dueño de S2 y de `RF-38`) | La historia es de su RF; el orden entre dos marcas casi simultáneas se decide con ese dato. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
