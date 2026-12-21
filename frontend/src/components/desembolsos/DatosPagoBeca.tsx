@@ -15,10 +15,12 @@ import {
   MENSAJE_SIN_DATOS_TITULAR,
   MOTIVO_CONSULTA_FINANZAS,
   accionTitular,
+  confirmacionDatosPago,
   crearCuerpoDatosPago,
   formularioDatosPagoInicial,
   sinNumeroDeCuenta,
   validarDatosPago,
+  type ConfirmacionDatosPago,
   type ConsultaDatosPago,
   type FormularioDatosPago,
 } from "@/lib/desembolsos/datosPago";
@@ -86,6 +88,7 @@ export function DatosPagoBeca({
   const [form, setForm] = useState<FormularioDatosPago | null>(null);
   const [errores, setErrores] = useState<Partial<Record<keyof FormularioDatosPago, string>>>({});
   const [pidiendoCodigo, setPidiendoCodigo] = useState(false);
+  const [confirmacion, setConfirmacion] = useState<ConfirmacionDatosPago | null>(null);
   const [operationId, setOperationId] = useState<string>("");
   const ruta = `/api/v1/becas/${encodeURIComponent(becaId)}/datos-pago`;
 
@@ -115,6 +118,7 @@ export function DatosPagoBeca({
     // HU-20.3 Escenario 7: no se envía nada y el número de cuenta no queda en memoria.
     setForm(null);
     setPidiendoCodigo(false);
+    setConfirmacion(null);
   }
 
   function continuar() {
@@ -124,6 +128,7 @@ export function DatosPagoBeca({
     const e = validarDatosPago(form);
     setErrores(e);
     if (Object.keys(e).length === 0) {
+      setConfirmacion(confirmacionDatosPago(form, consulta?.tipo === "datos"));
       setPidiendoCodigo(true);
     }
   }
@@ -225,20 +230,15 @@ export function DatosPagoBeca({
         ) : null}
       </PanelLateral>
 
-      {form ? (
+      {form && confirmacion ? (
         <ConfirmacionConCodigo
           abierto={pidiendoCodigo}
-          titulo={modificar ? "Confirmar cambio" : "Confirmar registro"}
+          titulo={confirmacion.modificar ? "Confirmar cambio" : "Confirmar registro"}
           paso="Paso 2 de 2 · Código"
-          resumen={[
-            { etiqueta: "Titular", valor: form.titular.trim() },
-            { etiqueta: "Banco", valor: form.banco.trim() },
-            { etiqueta: "Tipo de cuenta", valor: form.tipoCuenta.trim() },
-            { etiqueta: "Cuenta", valor: `terminada en ${form.numeroCuenta.replace(/\D/g, "").slice(-4)}` },
-          ]}
+          resumen={confirmacion.resumen}
           operacion="MODIFICAR_DATOS_PAGO"
           recursoId={becaId}
-          etiquetaConfirmar={modificar ? "Guardar cambio" : "Guardar datos"}
+          etiquetaConfirmar={confirmacion.modificar ? "Guardar cambio" : "Guardar datos"}
           onConfirmar={async (challengeId, codigo) => {
             const datos = await llamarApiBff<DatosPagoDto>(ruta, {
               method: "PUT",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   accionTitular,
+  confirmacionDatosPago,
   crearCuerpoDatosPago,
   formularioDatosPagoInicial,
   interpretarConsulta,
@@ -79,5 +80,24 @@ describe("datos de pago del becario (HU-20.3)", () => {
       tipo: "error",
       mensaje: "No tienes acceso.",
     });
+  });
+
+  it("el paso del código conserva el modo y la terminación de la cuenta después de confirmar el primer registro", () => {
+    // Recorrido del 20-dic-2026: al confirmar, la consulta pasa a «datos» y el número se borra del estado; el panel
+    // decía «Confirmar cambio» y «Cuenta: terminada en» sin los cuatro dígitos.
+    const form = { ...formularioDatosPagoInicial(null, "María Rojas"), banco: "Banco Mercantil", tipoCuenta: "Ahorro", numeroCuenta: "0105-0123-45-6789011234" };
+    const confirmacion = confirmacionDatosPago(form, false);
+    const borrado = sinNumeroDeCuenta(form);
+    expect(borrado.numeroCuenta).toBe("");
+    expect(confirmacion).toEqual({
+      modificar: false,
+      resumen: [
+        { etiqueta: "Titular", valor: "María Rojas" },
+        { etiqueta: "Banco", valor: "Banco Mercantil" },
+        { etiqueta: "Tipo de cuenta", valor: "Ahorro" },
+        { etiqueta: "Cuenta", valor: "terminada en 1234" },
+      ],
+    });
+    expect(confirmacionDatosPago(form, true).modificar).toBe(true);
   });
 });

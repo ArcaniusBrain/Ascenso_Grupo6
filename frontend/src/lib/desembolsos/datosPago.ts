@@ -55,6 +55,27 @@ export function validarDatosPago(form: FormularioDatosPago): Partial<Record<keyo
   return errores;
 }
 
+/**
+ * Lo que muestra el paso del código: se fija al pedirlo (modo y terminación de la cuenta) para que no cambie al
+ * confirmar, cuando la consulta pasa a «datos» y el número de cuenta se borra del estado (D6).
+ */
+export interface ConfirmacionDatosPago {
+  modificar: boolean;
+  resumen: { etiqueta: string; valor: string }[];
+}
+
+export function confirmacionDatosPago(form: FormularioDatosPago, modificar: boolean): ConfirmacionDatosPago {
+  return {
+    modificar,
+    resumen: [
+      { etiqueta: "Titular", valor: form.titular.trim() },
+      { etiqueta: "Banco", valor: form.banco.trim() },
+      { etiqueta: "Tipo de cuenta", valor: form.tipoCuenta.trim() },
+      { etiqueta: "Cuenta", valor: `terminada en ${form.numeroCuenta.replace(/\D/g, "").slice(-4)}` },
+    ],
+  };
+}
+
 const opcional = (v: string) => (v.trim().length > 0 ? v.trim() : null);
 
 export function crearCuerpoDatosPago(
