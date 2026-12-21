@@ -93,6 +93,22 @@ export function crearSolicitudDesafio(
   return { operacion, resourceId: recursoId, canal };
 }
 
+/**
+ * «Vale 15 minutos.» (Figma 10): los minutos salen de la vigencia que devuelve S1 al enviar el código, no de un valor
+ * fijo. Devuelve null si la fecha no se puede leer o ya venció.
+ */
+export function textoVigencia(expiraEnUtc: string, ahoraMs: number): string | null {
+  const expira = Date.parse(expiraEnUtc);
+  if (!Number.isFinite(expira)) {
+    return null;
+  }
+  const minutos = Math.round((expira - ahoraMs) / 60000);
+  if (minutos <= 0) {
+    return null;
+  }
+  return minutos === 1 ? "Vale 1 minuto." : `Vale ${minutos} minutos.`;
+}
+
 /** Texto a mostrar ante un error: el del sistema tal cual, o uno genérico si no hay respuesta. */
 export function mensajeDeError(error: unknown): string {
   if (error instanceof ErrorApiAscenso || error instanceof Error) {

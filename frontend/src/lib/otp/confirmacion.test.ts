@@ -6,6 +6,7 @@ import {
   mensajeDeError,
   puedeConfirmar,
   reducirConfirmacion,
+  textoVigencia,
   type EstadoConfirmacion,
 } from "@/lib/otp/confirmacion";
 
@@ -62,5 +63,17 @@ describe("confirmación con código de un solo uso", () => {
   it("muestra el detalle del error del sistema tal cual", () => {
     expect(mensajeDeError(new ErrorApiAscenso({ status: 422, detail: "El código venció." }))).toBe("El código venció.");
     expect(mensajeDeError("raro")).toBe("No se pudo completar la operación. Intenta de nuevo.");
+  });
+});
+
+describe("vigencia del código (Figma 10)", () => {
+  const ahora = Date.parse("2026-12-15T12:00:00Z");
+  it("dice cuántos minutos vale según lo que devuelve S1", () => {
+    expect(textoVigencia("2026-12-15T12:15:00Z", ahora)).toBe("Vale 15 minutos.");
+    expect(textoVigencia("2026-12-15T12:01:00Z", ahora)).toBe("Vale 1 minuto.");
+  });
+  it("no dice nada si ya venció o la fecha no se lee", () => {
+    expect(textoVigencia("2026-12-15T11:59:00Z", ahora)).toBeNull();
+    expect(textoVigencia("x", ahora)).toBeNull();
   });
 });

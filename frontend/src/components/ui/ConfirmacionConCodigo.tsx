@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useReducer, type ReactNode } from "react";
+import { useEffect, useId, useReducer, useState, type ReactNode } from "react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { CasillasCodigo } from "@/components/ui/CasillasCodigo";
@@ -14,6 +14,7 @@ import {
   mensajeDeError,
   puedeConfirmar,
   reducirConfirmacion,
+  textoVigencia,
   type CanalCodigo,
   type DesafioOtp,
   type OperacionSensible,
@@ -63,6 +64,7 @@ export function ConfirmacionConCodigo({
 }) {
   const [estado, despachar] = useReducer(reducirConfirmacion, undefined, () => estadoInicial());
   const nombreCanal = useId();
+  const [vigencia, setVigencia] = useState<string | null>(null);
 
   useEffect(() => {
     if (!abierto) {
@@ -78,6 +80,7 @@ export function ConfirmacionConCodigo({
         body: crearSolicitudDesafio(operacion, recursoId, canal),
       });
       despachar({ tipo: "codigoEnviado", desafio });
+      setVigencia(textoVigencia(desafio.expiraEnUtc, Date.now()));
     } catch (error) {
       despachar({ tipo: "fallo", mensaje: mensajeDeError(error) });
     }
@@ -170,6 +173,7 @@ export function ConfirmacionConCodigo({
           <div className="flex flex-col gap-4">
             <p className="text-cuerpo text-[var(--color-text-secondary)]">
               Ingresa el código de 6 dígitos que enviamos a tu {estado.canal === "CORREO" ? "correo" : "teléfono"}.
+              {vigencia ? ` ${vigencia}` : null}
             </p>
             <CasillasCodigo
               valor={estado.codigo}
