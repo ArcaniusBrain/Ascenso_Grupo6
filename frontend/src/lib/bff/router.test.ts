@@ -112,6 +112,7 @@ describe("consulta dentro de la ruta (páginas del servidor)", () => {
 
     expect(desembolsos.ok && desembolsos.urlDestino).toBe("http://s4.interno:5104/api/v1/desembolsos?desde=2026-12-01&hasta=2026-12-31");
     expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
+  });
 });
 
 describe("Rutas de mostrar-renovacion (RF-26)", () => {
