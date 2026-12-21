@@ -17,7 +17,7 @@ export function SeccionPanel({
 }) {
   return (
     <section className={`flex flex-col ${className}`}>
-      <header className="flex items-end justify-between gap-4 border-b-2 border-[var(--color-border-strong)] pb-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-border-strong)] pb-4">
         <h2 className="font-display text-h1 font-semibold leading-[2.25rem] tracking-[-0.015em] text-[var(--color-text-primary)]">
           {titulo}
         </h2>

@@ -33,8 +33,8 @@ export function AvisoFranja({
       className={`w-full ${estilo.fondo} px-6 py-4 lg:px-16`}
       role={tono === "alerta" ? "alert" : "status"}
     >
-      <div className="mx-auto flex max-w-contenido flex-col gap-4 sm:flex-row sm:items-start">
-        <span className={`hidden shrink-0 pt-0.5 sm:inline-flex ${estilo.icono}`} aria-hidden="true">
+      <div className={`mx-auto flex max-w-contenido flex-col gap-4 sm:flex-row ${detalle ? "sm:items-start" : "sm:items-center"}`}>
+        <span className={`hidden shrink-0 sm:inline-flex ${detalle ? "pt-0.5" : ""} ${estilo.icono}`} aria-hidden="true">
           {icono ?? <estilo.Icono className="size-5" />}
         </span>
         <div className="flex flex-1 flex-col gap-3">
