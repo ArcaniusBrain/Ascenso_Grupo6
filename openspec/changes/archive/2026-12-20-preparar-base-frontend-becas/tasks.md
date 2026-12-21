@@ -3,6 +3,11 @@
 ## 1. Unidades relativas y responsive (frontend)
 
 - [ ] 1.1 Tokens en `rem` en `@theme` de `globals.css` (tipografía, radios y contenedores de Figma; design §1). Verificación: `npm run build` en verde y una captura de cada pantalla existente antes y después, iguales con la letra por defecto.
+  - *Sin marcar (20-dic-2026):* se capturaron las 11 pantallas existentes a 1440 px con la letra por defecto, antes (`main` en `b7f368f`, puerto 3100) y después (puerto 3000), con su diferencia de píxeles y la comparación de geometría de cada elemento fuera de la barra en `Evidencias/preparar-base-frontend-becas/antes-despues/` (`comparacion.json`, `<rol> <pantalla> antes|despues|diferencia 1440.png`). `/login` queda idéntica. En todas, la letra raíz sigue en 16 px. Diferencias esperadas: la barra con «Más», que pasa de 96 a 36 px de alto, y el contenido nuevo de `/inicio` y `/usuarios`. El radio `999px` → `15984px` se ve igual. Diferencias que **no** son 1:1 y rompen la verificación:
+    1. El texto con `text-[14px]` sin interlineado propio heredaba 21 px y ahora toma 22 px de `text-cuerpo`: 1 px más por línea en `/inicio`, `/programas`, `/programas/[id]`, `/donantes`, `/universidades`, `/calendario`, `/reportes-impacto`, `/reporte-institucional` y `/consentimientos`.
+    2. `text-[13px]` → `text-etiqueta`: el interlineado pasa de 19,5 px a 18 px (`/donantes` y `/usuarios`).
+    3. Los botones con `text-[13px]` sobre `Boton` se veían a 14 px y ahora a 13 px: «Ver aportes» en `/donantes`; «Detalle», «Marcar actual» y «Cerrar» en `/calendario`; botones de `/usuarios`.
+    4. `FranjaEstado` cambió `pb-12` por `pb-12 md:pb-0` en las cifras: 48 px menos bajo las cifras en `/donantes` y `/programas/[id]` (`Evidencias/preparar-base-frontend-becas/antes-despues/Direccion Donantes antes 1440.png` frente a `… despues 1440.png`).
 - [x] 1.2 Convertir de `px` a `rem` todos los componentes y vistas existentes (design §2) y agregar `unidades.test.ts`. Verificación: la prueba pasa y falla si se agrega un `text-[14px]`.
 - [x] 1.3 `BarraNavegacion` con menú plegable por debajo de `lg` y `FranjaEstado` adaptable (design §3). Verificación: prueba de la lógica del menú (abrir, cerrar con Escape y foco) y capturas a 360 px y a 1440 px.
 - [x] 1.4 Componentes `TablaResponsive`, `CampoArea`, `CampoFecha`, `EscaleraDesembolsos` y `ConfirmacionConCodigo` (design §3, §7 y §8), con su lógica en `lib/`. Verificación: pruebas Vitest del armado de columnas y tarjetas, de los peldaños y del flujo del código (pedir, reenviar, error tal cual y confirmar).
@@ -36,6 +41,6 @@
 
 - Archivar el cambio en el mismo PR, antes de fusionarlo. Los 9 bloques se rebasan después sobre `main`.
 
-## Estado al archivar (20-dic-2026)
+## Estado al archivar (actualizado el 20-dic-2026)
 
-- Archivado a pedido de Sebas, en el mismo PR. La tarea 1.1 sigue abierta: faltan las capturas «antes» del paso a `rem` para compararlas con las de después. Las de después, con datos y con letra de 24 px, están en `Evidencias/preparar-base-frontend-becas/`.
+- Archivado a pedido de Sebas, en el mismo PR. La tarea 1.1 sigue abierta: la comparación antes/después del 20-dic-2026 (`Evidencias/preparar-base-frontend-becas/antes-despues/`) muestra cuatro diferencias de tamaño o espaciado que no son 1:1 (interlineado de `text-cuerpo` y `text-etiqueta`, botones pequeños a 13 px y `pb-12 md:pb-0` en `FranjaEstado`). Hay que corregirlas o aceptarlas de forma explícita.
