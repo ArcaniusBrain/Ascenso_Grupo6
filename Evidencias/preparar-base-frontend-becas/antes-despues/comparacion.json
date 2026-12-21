@@ -1,0 +1,6557 @@
+[
+  {
+    "rol": "Sin sesion",
+    "ruta": "/login",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/login",
+      "/login"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 900,
+      "alturaDespues": 900,
+      "pixelesDistintos": 0,
+      "porcentaje": 0
+    },
+    "elementos": [
+      50,
+      50
+    ],
+    "diferencias": []
+  },
+  {
+    "rol": "Direccion",
+    "ruta": "/inicio",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/inicio",
+      "/inicio"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 1216,
+      "alturaDespues": 1399,
+      "pixelesDistintos": 172416,
+      "porcentaje": 8.56
+    },
+    "elementos": [
+      165,
+      201
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 1216
+        },
+        "despues": {
+          "h": 1399
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 330
+        },
+        "despues": {
+          "h": 270
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 306
+        },
+        "despues": {
+          "h": 246
+        }
+      },
+      {
+        "tag": "header",
+        "texto": "",
+        "antes": {
+          "h": 96
+        },
+        "despues": {
+          "h": 36
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 1087
+        },
+        "despues": {
+          "w": 855
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "DP",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "main",
+        "texto": "",
+        "antes": {
+          "h": 886
+        },
+        "despues": {
+          "h": 1129
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 790
+        },
+        "despues": {
+          "h": 1033
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 790
+        },
+        "despues": {
+          "h": 1033
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 736
+        },
+        "despues": {
+          "h": 979
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 728
+        },
+        "despues": {
+          "h": 971
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "a",
+        "texto": "",
+        "antes": {
+          "h": 37,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 38,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Abrir",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "a",
+        "texto": "",
+        "antes": {
+          "h": 37,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 38,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Abrir",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "a",
+        "texto": "",
+        "antes": {
+          "h": 37,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 38,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Abrir",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "a",
+        "texto": "",
+        "antes": {
+          "h": 37,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 38,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Abrir",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "w": 70,
+          "rad": "999px"
+        },
+        "despues": {
+          "w": 72,
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "a",
+        "texto": "",
+        "antes": {
+          "h": 37,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 38,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Abrir",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 81
+        },
+        "despues": {
+          "h": 80
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "a",
+        "texto": "",
+        "antes": {
+          "h": 37,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 38,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Abrir",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 888,
+          "h": 81,
+          "pad": "16px 0px",
+          "gap": "12px"
+        },
+        "despues": {
+          "w": 360,
+          "h": 220,
+          "pad": "8px 0px 0px",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 796,
+          "h": 48,
+          "pad": "0px"
+        },
+        "despues": {
+          "w": 360,
+          "h": 168,
+          "pad": "8px 0px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 796,
+          "h": 26,
+          "fs": "16px",
+          "lh": "24px",
+          "pad": "0px",
+          "gap": "8px"
+        },
+        "despues": {
+          "w": 360,
+          "h": 38,
+          "fs": "14px",
+          "lh": "22px",
+          "pad": "8px 0px",
+          "gap": "16px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 888,
+          "h": 81,
+          "fs": "16px",
+          "lh": "24px",
+          "pad": "16px 0px",
+          "gap": "12px"
+        },
+        "despues": {
+          "w": 360,
+          "h": 38,
+          "fs": "14px",
+          "lh": "22px",
+          "pad": "8px 0px",
+          "gap": "16px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 796,
+          "h": 48,
+          "fs": "16px",
+          "lh": "24px",
+          "pad": "0px",
+          "gap": "normal"
+        },
+        "despues": {
+          "w": 360,
+          "h": 38,
+          "fs": "14px",
+          "lh": "22px",
+          "pad": "8px 0px",
+          "gap": "16px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 796,
+          "h": 26,
+          "fs": "16px",
+          "lh": "24px",
+          "pad": "0px",
+          "gap": "8px"
+        },
+        "despues": {
+          "w": 360,
+          "h": 38,
+          "fs": "14px",
+          "lh": "22px",
+          "pad": "8px 0px",
+          "gap": "16px"
+        }
+      }
+    ]
+  },
+  {
+    "rol": "Direccion",
+    "ruta": "/programas",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/programas",
+      "/programas"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 900,
+      "alturaDespues": 900,
+      "pixelesDistintos": 137036,
+      "porcentaje": 10.57
+    },
+    "elementos": [
+      61,
+      61
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 330
+        },
+        "despues": {
+          "h": 270
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 306
+        },
+        "despues": {
+          "h": 246
+        }
+      },
+      {
+        "tag": "header",
+        "texto": "",
+        "antes": {
+          "h": 96
+        },
+        "despues": {
+          "h": 36
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 1087
+        },
+        "despues": {
+          "w": 855
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "DP",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "main",
+        "texto": "",
+        "antes": {
+          "h": 570
+        },
+        "despues": {
+          "h": 630
+        }
+      },
+      {
+        "tag": "a",
+        "texto": "Becas Ingeniería",
+        "antes": {
+          "w": 159
+        },
+        "despues": {
+          "w": 156
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 43
+        },
+        "despues": {
+          "h": 44
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 39
+        },
+        "despues": {
+          "h": 40
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "10 becarios",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "a",
+        "texto": "",
+        "antes": {
+          "h": 43,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 44,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Presupuesto y detalle",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      }
+    ]
+  },
+  {
+    "rol": "Direccion",
+    "ruta": "/programas/1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/programas/1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+      "/programas/1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 1451,
+      "alturaDespues": 1618,
+      "pixelesDistintos": 214282,
+      "porcentaje": 9.2
+    },
+    "elementos": [
+      146,
+      169
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 1451
+        },
+        "despues": {
+          "h": 1618
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 494
+        },
+        "despues": {
+          "h": 434
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 470
+        },
+        "despues": {
+          "h": 410
+        }
+      },
+      {
+        "tag": "header",
+        "texto": "",
+        "antes": {
+          "h": 96
+        },
+        "despues": {
+          "h": 36
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 1087
+        },
+        "despues": {
+          "w": 855
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "DP",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "main",
+        "texto": "",
+        "antes": {
+          "h": 957
+        },
+        "despues": {
+          "h": 1184
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 861
+        },
+        "despues": {
+          "h": 1088
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 21
+        },
+        "despues": {
+          "h": 22
+        }
+      },
+      {
+        "tag": "a",
+        "texto": "",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Volver a programas",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 800
+        },
+        "despues": {
+          "h": 1026
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 800
+        },
+        "despues": {
+          "h": 1026
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 131
+        },
+        "despues": {
+          "h": 132
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 69
+        },
+        "despues": {
+          "h": 70
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "Sin restricción de universidad ni carrera",
+        "antes": {
+          "h": 61,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 62,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 131
+        },
+        "despues": {
+          "h": 132
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 69
+        },
+        "despues": {
+          "h": 70
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "Este programa no exige firmar compromiso; al acept",
+        "antes": {
+          "h": 61,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 62,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "aside",
+        "texto": "",
+        "antes": {
+          "h": 800
+        },
+        "despues": {
+          "h": 1026
+        }
+      }
+    ]
+  },
+  {
+    "rol": "Direccion",
+    "ruta": "/donantes",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/donantes",
+      "/donantes"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 900,
+      "alturaDespues": 900,
+      "pixelesDistintos": 154096,
+      "porcentaje": 11.89
+    },
+    "elementos": [
+      74,
+      74
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 450
+        },
+        "despues": {
+          "h": 388
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 426
+        },
+        "despues": {
+          "h": 364
+        }
+      },
+      {
+        "tag": "header",
+        "texto": "",
+        "antes": {
+          "h": 96
+        },
+        "despues": {
+          "h": 36
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 1087
+        },
+        "despues": {
+          "w": 855
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "DP",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 120
+        },
+        "despues": {
+          "h": 118
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 72
+        },
+        "despues": {
+          "h": 70
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 72
+        },
+        "despues": {
+          "h": 70
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Total aportado",
+        "antes": {
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 72
+        },
+        "despues": {
+          "h": 70
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Aportes registrados",
+        "antes": {
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "main",
+        "texto": "",
+        "antes": {
+          "h": 451
+        },
+        "despues": {
+          "h": 512
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 152
+        },
+        "despues": {
+          "h": 154
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 152
+        },
+        "despues": {
+          "h": 154
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 152
+        },
+        "despues": {
+          "h": 154
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 90
+        },
+        "despues": {
+          "h": 88
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 82
+        },
+        "despues": {
+          "h": 80
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 82
+        },
+        "despues": {
+          "h": 80
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 623,
+          "h": 50
+        },
+        "despues": {
+          "w": 629,
+          "h": 48
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 623
+        },
+        "despues": {
+          "w": 629
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "aportes@amigos-ingenieria.org · +58 212 5550000",
+        "antes": {
+          "w": 623,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 629,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 193
+        },
+        "despues": {
+          "w": 187
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 39
+        },
+        "despues": {
+          "h": 40
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "$ 10.000",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 113,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 107,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Ver aportes",
+        "antes": {
+          "w": 79,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 73,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "aside",
+        "texto": "",
+        "antes": {
+          "h": 152
+        },
+        "despues": {
+          "h": 154
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 152
+        },
+        "despues": {
+          "h": 154
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 98
+        },
+        "despues": {
+          "h": 100
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "Selecciona «Ver aportes» en un donante para revisa",
+        "antes": {
+          "h": 90,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 92,
+          "lh": "22px"
+        }
+      }
+    ]
+  },
+  {
+    "rol": "Direccion",
+    "ruta": "/universidades",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/universidades",
+      "/universidades"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 900,
+      "alturaDespues": 900,
+      "pixelesDistintos": 141864,
+      "porcentaje": 10.95
+    },
+    "elementos": [
+      59,
+      59
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 330
+        },
+        "despues": {
+          "h": 270
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 306
+        },
+        "despues": {
+          "h": 246
+        }
+      },
+      {
+        "tag": "header",
+        "texto": "",
+        "antes": {
+          "h": 96
+        },
+        "despues": {
+          "h": 36
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 1087
+        },
+        "despues": {
+          "w": 855
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "DP",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "main",
+        "texto": "",
+        "antes": {
+          "h": 570
+        },
+        "despues": {
+          "h": 630
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 131
+        },
+        "despues": {
+          "h": 132
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 77
+        },
+        "despues": {
+          "h": 78
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "Selecciona una universidad de la lista para ver su",
+        "antes": {
+          "h": 69,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 70,
+          "lh": "22px"
+        }
+      }
+    ]
+  },
+  {
+    "rol": "Direccion",
+    "ruta": "/calendario",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/calendario",
+      "/calendario"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 900,
+      "alturaDespues": 900,
+      "pixelesDistintos": 143624,
+      "porcentaje": 11.08
+    },
+    "elementos": [
+      83,
+      83
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 330
+        },
+        "despues": {
+          "h": 270
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 306
+        },
+        "despues": {
+          "h": 246
+        }
+      },
+      {
+        "tag": "header",
+        "texto": "",
+        "antes": {
+          "h": 96
+        },
+        "despues": {
+          "h": 36
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 1087
+        },
+        "despues": {
+          "w": 855
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "DP",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "main",
+        "texto": "",
+        "antes": {
+          "h": 570
+        },
+        "despues": {
+          "h": 630
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 333
+        },
+        "despues": {
+          "w": 329
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 81
+        },
+        "despues": {
+          "w": 78
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 81,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 78,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Detalle",
+        "antes": {
+          "w": 47,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 44,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 237
+        },
+        "despues": {
+          "w": 233
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 323
+        },
+        "despues": {
+          "w": 310
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 149,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 142,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Marcar actual",
+        "antes": {
+          "w": 93,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 86,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 77,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 74,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Cerrar",
+        "antes": {
+          "w": 43,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 40,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 81,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 78,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Detalle",
+        "antes": {
+          "w": 47,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 44,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 152
+        },
+        "despues": {
+          "h": 154
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 98
+        },
+        "despues": {
+          "h": 100
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "Selecciona «Detalle» en un periodo para revisar su",
+        "antes": {
+          "h": 90,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 92,
+          "lh": "22px"
+        }
+      }
+    ]
+  },
+  {
+    "rol": "Direccion",
+    "ruta": "/usuarios",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/usuarios",
+      "/usuarios"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 2269,
+      "alturaDespues": 2186,
+      "pixelesDistintos": 259460,
+      "porcentaje": 7.94
+    },
+    "elementos": [
+      567,
+      584
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 2269
+        },
+        "despues": {
+          "h": 2186
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 364
+        },
+        "despues": {
+          "h": 304
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 340
+        },
+        "despues": {
+          "h": 280
+        }
+      },
+      {
+        "tag": "header",
+        "texto": "",
+        "antes": {
+          "h": 96
+        },
+        "despues": {
+          "h": 36
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 1087
+        },
+        "despues": {
+          "w": 855
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "DP",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "main",
+        "texto": "",
+        "antes": {
+          "h": 1905
+        },
+        "despues": {
+          "h": 1882
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 1809
+        },
+        "despues": {
+          "h": 1786
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 1809
+        },
+        "despues": {
+          "h": 1786
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 1809
+        },
+        "despues": {
+          "h": 1786
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 1755
+        },
+        "despues": {
+          "h": 1732
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 1747
+        },
+        "despues": {
+          "h": 1724
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-21444555 · ana.mendez@ascenso.org · +58 414 2144",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-26999000 · andres.herrera@ascenso.org · +58 424 ",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-23666777 · carla.ruiz@ascenso.org · +58 414 2366",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-10000003 · carlos.finanzas@ascenso.org · +58 212",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-25888999 · daniela.castro@ascenso.org · +58 424 ",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-10000001 · direccion.prueba@ascenso.org · +58 21",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-10000004 · enlace.ucab@ascenso.org · +58 212 000",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-20333444 · gabriela.torres@ascenso.org · +58 414",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-19222333 · jose.perez@ascenso.org · +58 414 1922",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 613,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 613
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-10000002 · laura.coordinadora@ascenso.org · +58 ",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 613,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 613
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 102,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-22555666 · luis.gomez@ascenso.org · +58 414 2255",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-18111222 · maria.rojas@ascenso.org · +58 414 111",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-28111222 · miguel.suarez@ascenso.org · +58 424 2",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 117
+        },
+        "despues": {
+          "h": 115
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-24777888 · pedro.salazar@ascenso.org · +58 414 2",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 116
+        },
+        "despues": {
+          "h": 114
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721,
+          "h": 84
+        },
+        "despues": {
+          "w": 724,
+          "h": 82
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "V-27000111 · valeria.rios@ascenso.org · +58 424 27",
+        "antes": {
+          "w": 721,
+          "h": 20,
+          "lh": "19.5px"
+        },
+        "despues": {
+          "w": 724,
+          "h": 18,
+          "lh": "18px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 721
+        },
+        "despues": {
+          "w": 724
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 95,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 92,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "circle",
+        "texto": "",
+        "antes": {
+          "fs": "14px"
+        },
+        "despues": {
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Roles",
+        "antes": {
+          "w": 37,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 34,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "aside",
+        "texto": "",
+        "antes": {
+          "h": 1809
+        },
+        "despues": {
+          "h": 1786
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 138,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 130,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Editar permisos",
+        "antes": {
+          "w": 106,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 98,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 138,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 130,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Editar permisos",
+        "antes": {
+          "w": 106,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 98,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 138,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 130,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Editar permisos",
+        "antes": {
+          "w": 106,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 98,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 138,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 130,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Editar permisos",
+        "antes": {
+          "w": 106,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 98,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 138,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 130,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Editar permisos",
+        "antes": {
+          "w": 106,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 98,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 138,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 130,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Editar permisos",
+        "antes": {
+          "w": 106,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 98,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "w": 138,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 130,
+          "fs": "13px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Editar permisos",
+        "antes": {
+          "w": 106,
+          "fs": "14px"
+        },
+        "despues": {
+          "w": 98,
+          "fs": "13px"
+        }
+      }
+    ]
+  },
+  {
+    "rol": "Direccion",
+    "ruta": "/reportes-impacto",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/reportes-impacto",
+      "/reportes-impacto"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 900,
+      "alturaDespues": 900,
+      "pixelesDistintos": 140075,
+      "porcentaje": 10.81
+    },
+    "elementos": [
+      56,
+      56
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 364
+        },
+        "despues": {
+          "h": 304
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 340
+        },
+        "despues": {
+          "h": 280
+        }
+      },
+      {
+        "tag": "header",
+        "texto": "",
+        "antes": {
+          "h": 96
+        },
+        "despues": {
+          "h": 36
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 1087
+        },
+        "despues": {
+          "w": 855
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "DP",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "button",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "main",
+        "texto": "",
+        "antes": {
+          "h": 536
+        },
+        "despues": {
+          "h": 596
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 147
+        },
+        "despues": {
+          "h": 148
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 147
+        },
+        "despues": {
+          "h": 148
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 147
+        },
+        "despues": {
+          "h": 148
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 77
+        },
+        "despues": {
+          "h": 78
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "Todavía no hay reportes generados en S6.",
+        "antes": {
+          "h": 69,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 70,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 147
+        },
+        "despues": {
+          "h": 148
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 147
+        },
+        "despues": {
+          "h": 148
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 93
+        },
+        "despues": {
+          "h": 94
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 85,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 86,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Selecciona un reporte o genera uno nuevo para visu",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      }
+    ]
+  },
+  {
+    "rol": "Direccion",
+    "ruta": "/reporte-institucional",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/reporte-institucional",
+      "/reporte-institucional"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 900,
+      "alturaDespues": 900,
+      "pixelesDistintos": 145255,
+      "porcentaje": 11.21
+    },
+    "elementos": [
+      56,
+      56
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 330
+        },
+        "despues": {
+          "h": 270
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 306
+        },
+        "despues": {
+          "h": 246
+        }
+      },
+      {
+        "tag": "header",
+        "texto": "",
+        "antes": {
+          "h": 96
+        },
+        "despues": {
+          "h": 36
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 1087
+        },
+        "despues": {
+          "w": 855
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "DP",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "main",
+        "texto": "",
+        "antes": {
+          "h": 570
+        },
+        "despues": {
+          "h": 630
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 344
+        },
+        "despues": {
+          "h": 345
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 147
+        },
+        "despues": {
+          "h": 148
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 93
+        },
+        "despues": {
+          "h": 94
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 85,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 86,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "svg",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "path",
+        "texto": "",
+        "antes": {
+          "lh": "21px"
+        },
+        "despues": {
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "Elige el desglose y genera el reporte consolidado.",
+        "antes": {
+          "h": 21,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 22,
+          "lh": "22px"
+        }
+      }
+    ]
+  },
+  {
+    "rol": "Becaria",
+    "ruta": "/consentimientos",
+    "status": [
+      200,
+      200
+    ],
+    "url": [
+      "/consentimientos",
+      "/consentimientos"
+    ],
+    "letraRaiz": [
+      "16px",
+      "16px"
+    ],
+    "pixeles": {
+      "alturaAntes": 900,
+      "alturaDespues": 900,
+      "pixelesDistintos": 17111,
+      "porcentaje": 1.32
+    },
+    "elementos": [
+      65,
+      65
+    ],
+    "diferencias": [
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 398
+        },
+        "despues": {
+          "w": 472
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "MR",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "span",
+        "texto": "",
+        "antes": {
+          "rad": "999px"
+        },
+        "despues": {
+          "rad": "15984px"
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 498
+        },
+        "despues": {
+          "h": 496
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 498
+        },
+        "despues": {
+          "h": 496
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 498
+        },
+        "despues": {
+          "h": 496
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 98
+        },
+        "despues": {
+          "h": 100
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "No has otorgado consentimientos individuales todav",
+        "antes": {
+          "h": 90,
+          "lh": "21px"
+        },
+        "despues": {
+          "h": 92,
+          "lh": "22px"
+        }
+      },
+      {
+        "tag": "aside",
+        "texto": "",
+        "antes": {
+          "h": 498
+        },
+        "despues": {
+          "h": 496
+        }
+      },
+      {
+        "tag": "section",
+        "texto": "",
+        "antes": {
+          "h": 498
+        },
+        "despues": {
+          "h": 496
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 408
+        },
+        "despues": {
+          "h": 406
+        }
+      },
+      {
+        "tag": "form",
+        "texto": "",
+        "antes": {
+          "h": 400
+        },
+        "despues": {
+          "h": 398
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "h": 136
+        },
+        "despues": {
+          "h": 134
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "",
+        "antes": {
+          "w": 354
+        },
+        "despues": {
+          "w": 356
+        }
+      },
+      {
+        "tag": "p",
+        "texto": "Qué se comparte y qué nunca se comparte",
+        "antes": {
+          "w": 354
+        },
+        "despues": {
+          "w": 356
+        }
+      },
+      {
+        "tag": "div",
+        "texto": "Si aceptas, el donante verá únicamente tu nombre, ",
+        "antes": {
+          "w": 354
+        },
+        "despues": {
+          "w": 356
+        }
+      }
+    ]
+  }
+]
