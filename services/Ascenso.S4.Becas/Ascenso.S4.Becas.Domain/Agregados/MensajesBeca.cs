@@ -121,6 +121,10 @@ public static class MensajesBeca
 
     // RF-26 / HU-26.2: cierre de la ventana y excepción (literales de la HU y textos propuestos).
     public const string NoSolicitoRenovacion = "No solicitó la renovación dentro de la ventana";
+
+    /// <summary>Justificación del registro automático cuando la beca Renovada vuelve a Activa (HU-38.2).</summary>
+    public static string InicioPeriodoRenovado(string periodo) =>
+        $"Inicio del periodo {periodo}: la beca renovada vuelve a estar activa.";
     public const string JustificaLaExcepcion = "Justifica la excepción.";
     public const string TodasSolicitaronRenovacion = "Todas las becas activas del programa solicitaron la renovación.";
     public const string ExcepcionSoloBecaActivaSinSolicitud =

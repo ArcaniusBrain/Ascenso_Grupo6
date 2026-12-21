@@ -317,3 +317,30 @@ public sealed class ReferenciaPausaPrograma
         return true;
     }
 }
+
+/// <summary>
+/// Inicio de periodo recibido de S2 por <c>PeriodoMarcadoActual.v1</c> (HU-38.2; activar-becas-renovadas-al-iniciar-periodo).
+/// Es un registro de trabajo del proceso programado, no un agregado: <c>CompletadoUtc</c> marca que ya no quedan becas
+/// Renovada por activar para el periodo y <c>ReemplazadoUtc</c> que otro periodo se marcó después (HU-38.2 E6).
+/// </summary>
+public sealed class InicioPeriodo
+{
+    public Guid Id { get; private set; }
+    public string CodigoPeriodo { get; private set; } = string.Empty;
+    public DateTimeOffset MarcadoEnUtc { get; private set; }
+    public DateTimeOffset RecibidoUtc { get; private set; }
+    public DateTimeOffset? CompletadoUtc { get; private set; }
+    public DateTimeOffset? ReemplazadoUtc { get; private set; }
+
+    private InicioPeriodo()
+    {
+    }
+
+    public InicioPeriodo(Guid id, string codigoPeriodo, DateTimeOffset marcadoEnUtc, DateTimeOffset recibidoUtc)
+    {
+        Id = id;
+        CodigoPeriodo = codigoPeriodo;
+        MarcadoEnUtc = marcadoEnUtc;
+        RecibidoUtc = recibidoUtc;
+    }
+}

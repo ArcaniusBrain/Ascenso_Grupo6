@@ -37,7 +37,8 @@ public static class PoliticaDetalleEventoLineaTiempo
                 ["accionRequerida", "fechaRevision", "indefinida"],
                 ["accionRequerida", "fechaRevision", "indefinida"]),
             ["REVOCACION"] = new(["incumplimientoGrave", "montoNoDesembolsado", "moneda"], []),
-            ["INACTIVACION"] = new(["motivo"], ["motivo"])
+            ["INACTIVACION"] = new(["motivo"], ["motivo"]),
+            ["EXCEPCION_RENOVACION"] = new(["codigoPeriodo"], ["codigoPeriodo"])
         };
 
     /// <summary>Tipos cuya justificación el becario sí ve (el motivo ya se le comunica por HU-21.1).</summary>

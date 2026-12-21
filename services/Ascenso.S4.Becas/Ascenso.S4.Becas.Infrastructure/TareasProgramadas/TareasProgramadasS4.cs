@@ -36,6 +36,12 @@ public sealed class OpcionesTareasProgramadasS4
     /// cada 5 minutos.
     /// </summary>
     public string CronCierreVentanasRenovacion { get; set; } = "*/5 * * * *";
+
+    /// <summary>
+    /// Cron del inicio de periodo: activa las becas Renovada del periodo que S2 marcó como actual (HU-38.2). Por
+    /// defecto, cada 5 minutos.
+    /// </summary>
+    public string CronInicioPeriodo { get; set; } = "*/5 * * * *";
 }
 
 /// <summary>
@@ -49,6 +55,7 @@ public static class TareasProgramadasS4
     public const string IdExpiracionOfertas = "s4-expiracion-ofertas";
     public const string IdCierreVentanasRenovacion = "s4-cierre-ventanas-renovacion";
     public const string IdVencimientoPausas = "s4-vencimiento-pausas";
+    public const string IdInicioPeriodo = "s4-inicio-periodo";
 
     public static IServiceCollection AddS4TareasProgramadas(this IServiceCollection services, IConfiguration configuration)
     {
@@ -132,6 +139,17 @@ internal sealed class RegistroTareasRecurrentesS4(
             "Tarea recurrente {Tarea} registrada con cron {Cron} (HU-26.2).",
             TareasProgramadasS4.IdCierreVentanasRenovacion,
             opciones.Value.CronCierreVentanasRenovacion);
+        tareasRecurrentes.AddOrUpdate<ProcesarInicioPeriodoJob>(
+            TareasProgramadasS4.IdInicioPeriodo,
+            job => job.EjecutarAsync(CancellationToken.None),
+            opciones.Value.CronInicioPeriodo,
+            new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+
+        logger.LogInformation(
+            "Tarea recurrente {Tarea} registrada con cron {Cron} (HU-38.2).",
+            TareasProgramadasS4.IdInicioPeriodo,
+            opciones.Value.CronInicioPeriodo);
+
         tareasRecurrentes.AddOrUpdate<VigilarPausasJob>(
             TareasProgramadasS4.IdVencimientoPausas,
             job => job.EjecutarAsync(CancellationToken.None),

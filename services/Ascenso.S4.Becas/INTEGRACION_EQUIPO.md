@@ -418,6 +418,26 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 
 ---
 
+## `RF-26` / `HU-38.2` · La beca Renovada vuelve a Activa al marcarse el periodo actual (`activar-becas-renovadas-al-iniciar-periodo`, Sebas)
+
+- **Qué cambia:**
+  - S4 consume `PeriodoMarcadoActual.v1` de S2 (`ProcesadorInicioPeriodo`, cola actual de `ConsumidorEventosBecaRabbitMqWorker`, Inbox `s4.inicio-periodo`) y guarda el inicio pendiente en `s4_becas.inicios_periodo` (migración `AgregarIniciosPeriodo`).
+  - La tarea de Hangfire `s4-inicio-periodo` (`Hangfire:CronInicioPeriodo`, cada 5 minutos por defecto) ejecuta `ProcesarInicioPeriodoJob`. La tarea pasa a *Activa* cada beca *Renovada* con tramo de renovación para ese periodo (`Beca.IniciarNuevoPeriodo`), una transacción por beca. Cada transacción guarda un `RegistroDecision` `ACTIVACION` automático y publica `BecaActivada.v1`.
+- **Qué no cambia:** la inactivación de las renovaciones rechazadas la sigue haciendo el cierre de ventana (R38, DDD-22). Tampoco cambian los contratos: `PeriodoMarcadoActual.v1` y `BecaActivada.v1` ya existían.
+- **Pruebas:** `tests/Unit/InicioPeriodoRenovadaTests.cs`, `tests/Unit/InicioPeriodoHandlersTests.cs` y `tests/Integration/InicioPeriodoTests.cs`.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | S4 implementa su parte de `HU-38.2`: activar las becas *Renovada* al recibir `PeriodoMarcadoActual.v1` | Jesús (dueño de `RF-38`) | La historia es de su RF; S2 ya publica el evento y el contrato ya declaraba a S4 como consumidor. | **Pendiente** |
+| 2 | Método nuevo `Beca.IniciarNuevoPeriodo` y tabla `inicios_periodo` en S4 | Leonel | `Beca` se comparte entre Leonel y Sebas (DDD §2.2). | **Pendiente** |
+| 3 | Nuevo caso en que se publica `BecaActivada.v1` (descripción en `contracts/EVENTOS_E_INTERFACES.md`) | Daniel y Diego (S3 y S6), Sebas (S5) | Los consumidores lo tratan igual que una reanudación; no cambia el contrato. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+---
+
 ## Resumen de la beca y nombre del autor (`preparar-base-frontend-becas`, `HU-17.2`, `HU-18.1`, `HU-21.1`, Sebas)
 
 - **Ruta nueva:** `GET /api/v1/becas/{becaId}` (`ConsultarResumenBecaQuery`, handler delgado de solo lectura, en `GestionBecaController.cs`). Responde `becaId`, `programaId`, `nombrePrograma`, `universidadId`, `postulanteId`, `nombreTitular`, `codigoPeriodo` (periodo del último tramo, `Beca.PeriodoVigente()`), `estado` (texto de `EstadoBeca`), `montoAprobado` (suma de los tramos, `Beca.MontoAprobadoTotal()`), `montoRecibido` (`Beca.TotalDesembolsado`: pagos confirmados) y `moneda`. Documentada en `contracts/openapi.yaml` (`ResumenBecaResponse`).

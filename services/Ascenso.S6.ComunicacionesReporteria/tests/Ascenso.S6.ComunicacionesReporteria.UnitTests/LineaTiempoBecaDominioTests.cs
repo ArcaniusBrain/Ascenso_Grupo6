@@ -416,6 +416,60 @@ public sealed class LineaTiempoBecaDominioTests
         Assert.Equal("Sistema", detalle.ActorRol);
     }
 
+    // ── Excepción de renovación (mostrar-excepcion-renovacion-linea-tiempo, HU-26.2) ──
+
+    private const string DatosExcepcion = """{"codigoPeriodo":"2027-1","excepcionId":"3f2a5c1e-0000-4000-8000-000000000001"}""";
+
+    [Fact]
+    public void Excepcion_De_Renovacion_Categoria_RENOVACION()
+    {
+        var becaId = Guid.NewGuid();
+
+        var clasificacion = CatalogoEventosLineaTiempo.Clasificar("EXCEPCION_RENOVACION", "BECA", becaId.ToString(), DatosExcepcion);
+
+        Assert.NotNull(clasificacion);
+        Assert.Equal(becaId, clasificacion!.BecaId);
+        Assert.Equal(CategoriaEventoLineaTiempo.RENOVACION, clasificacion.Categoria);
+    }
+
+    [Fact]
+    public void Excepcion_De_Renovacion_Etiqueta_Legible()
+    {
+        Assert.Equal("Excepción de renovación", CatalogoEventosLineaTiempo.Etiqueta("EXCEPCION_RENOVACION"));
+        Assert.Equal("Excepción de renovación", CatalogoEventosLineaTiempo.Etiqueta("EXCEPCION_RENOVACION", DatosExcepcion));
+    }
+
+    [Fact]
+    public void El_Coordinador_Ve_La_Excepcion_Con_Su_Periodo_Y_Su_Justificacion()
+    {
+        var evento = Evento(Guid.NewGuid(), "EXCEPCION_RENOVACION", Base, datos: DatosExcepcion,
+            justificacion: "El programa exceptúa a quienes cursan la pasantía obligatoria.");
+
+        var detalle = PoliticaDetalleEventoLineaTiempo.Construir(evento, AudienciaLineaTiempo.INTERNA);
+
+        Assert.Equal("Excepción de renovación", detalle.Etiqueta);
+        Assert.Equal(CategoriaEventoLineaTiempo.RENOVACION, detalle.Categoria);
+        Assert.Equal("2027-1", detalle.Campos["codigoPeriodo"]);
+        Assert.Equal("El programa exceptúa a quienes cursan la pasantía obligatoria.", detalle.Justificacion);
+        Assert.Equal("COORDINADOR", detalle.ActorRol);
+        Assert.False(detalle.Campos.ContainsKey("excepcionId"));
+    }
+
+    [Fact]
+    public void La_Becaria_Ve_La_Excepcion_Sin_La_Justificacion()
+    {
+        var evento = Evento(Guid.NewGuid(), "EXCEPCION_RENOVACION", Base, datos: DatosExcepcion,
+            justificacion: "El programa exceptúa a quienes cursan la pasantía obligatoria.");
+
+        var detalle = PoliticaDetalleEventoLineaTiempo.Construir(evento, AudienciaLineaTiempo.BECARIO);
+
+        Assert.Equal("Excepción de renovación", detalle.Etiqueta);
+        Assert.Equal("2027-1", detalle.Campos["codigoPeriodo"]);
+        Assert.Null(detalle.Justificacion);
+        Assert.Null(detalle.ActorRol);
+        Assert.False(detalle.Campos.ContainsKey("excepcionId"));
+    }
+
     internal static EventoLineaTiempo Evento(
         Guid becaId,
         string tipo,

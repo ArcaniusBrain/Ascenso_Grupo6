@@ -80,3 +80,38 @@ public interface IConsultaCierreRenovacion
         string codigoPeriodo,
         CancellationToken ct = default);
 }
+
+/// <summary>
+/// Inicio de periodo pendiente de aplicar (HU-38.2): S4 lo guarda al recibir <c>PeriodoMarcadoActual.v1</c> de S2 y el
+/// proceso programado pasa a Activa las becas Renovada para ese periodo.
+/// </summary>
+public sealed record InicioPeriodoPendiente(Guid Id, string CodigoPeriodo, DateTimeOffset MarcadoEnUtc);
+
+/// <summary>Inicios de periodo recibidos de S2 (activar-becas-renovadas-al-iniciar-periodo, design decisión 3 y 4).</summary>
+public interface IInicioPeriodoRepositorio
+{
+    /// <summary>Inicios sin completar ni reemplazar, del más reciente al más antiguo.</summary>
+    Task<IReadOnlyList<InicioPeriodoPendiente>> ListarPendientesAsync(CancellationToken ct = default);
+
+    /// <summary>Marca de tiempo del periodo marcado más reciente que S4 recibió, esté o no completado.</summary>
+    Task<DateTimeOffset?> ObtenerUltimoMarcadoUtcAsync(CancellationToken ct = default);
+
+    Task MarcarCompletadoAsync(Guid id, DateTimeOffset ahoraUtc, CancellationToken ct = default);
+
+    /// <summary>Otro periodo se marcó después: este inicio ya no se aplica (HU-38.2 E6).</summary>
+    Task MarcarReemplazadoAsync(Guid id, DateTimeOffset ahoraUtc, CancellationToken ct = default);
+}
+
+/// <summary>Becas candidatas a volver a Activa al iniciar el periodo (HU-38.2).</summary>
+public interface IConsultaInicioPeriodo
+{
+    /// <summary>
+    /// Becas Renovada con un tramo de renovación para el periodo, ordenadas por Id y posteriores a
+    /// <paramref name="despuesDe"/>. El dominio repite el filtro antes de escribir.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListarIdsCandidatasInicioPeriodoAsync(
+        string codigoPeriodo,
+        Guid? despuesDe,
+        int tamano,
+        CancellationToken ct = default);
+}
