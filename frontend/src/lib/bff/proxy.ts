@@ -2,6 +2,7 @@ import { obtenerConfiguracionBff } from "@/lib/config/env";
 import { leerSesionServidor } from "@/lib/auth/cookies";
 import { resolverDestinoBackend } from "@/lib/bff/router";
 import type { SesionSellada } from "@/lib/auth/session";
+import { leerRespuestaBackend, type RespuestaBackendBff } from "@/lib/bff/respuestaProxy";
 
 export interface OpcionesLlamadaBackend {
   method?: string;
@@ -12,12 +13,7 @@ export interface OpcionesLlamadaBackend {
   sesionExplicita?: SesionSellada | null;
 }
 
-export interface RespuestaBackendBff {
-  status: number;
-  ok: boolean;
-  contentType: string;
-  bodyText: string;
-}
+export type { RespuestaBackendBff };
 
 export function crearProblemJson(
   status: number,
@@ -145,16 +141,8 @@ export async function llamarBackendDesdeBff(
       signal: AbortSignal.timeout(10000),
     });
 
-    const bodyText = await response.text();
-    const contentType =
-      response.headers.get("content-type") ?? "application/json; charset=utf-8";
-
-    return {
-      status: response.status,
-      ok: response.ok,
-      contentType,
-      bodyText,
-    };
+    // Bytes tal cual (archivos con su marca UTF-8 y su nombre) y texto para quien lee JSON (design D7).
+    return await leerRespuestaBackend(response);
   } catch {
     return {
       status: 503,

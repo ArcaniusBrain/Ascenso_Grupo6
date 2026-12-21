@@ -1,0 +1,6 @@
+﻿Archivo: C:\Users\sebas\Proyecto\Ascenso_Grupo6\.claude\worktrees\agent-a01aa98adf870719c\Evidencias\mostrar-estado-financiero-auditoria\recorrido\descargas\Finanzas estado-financiero-1ac4cb69ff034f4fab0fac0ecb8b450d-20261221-015620.csv
+Separador de lista de Windows: ; | decimal: ,
+Importado con Datos -> Desde texto (QueryTables): UTF-8, separador coma, decimal punto
+Filas: 2 | Columnas: 18
+fila 1: programaId | snapshotId | calculadoEnUtc | moneda | presupuestoTotal | comprometido | comprometidoBecas | comprometidoOfertasPendientes | comprometidoRenovacionesPendientes | desembolsado | disponible | becasActivas | becasSuspendidas | becasInactivas | becasRevocadas | ofertasPendientesCantidad | renovacionesPendientesCantidad | sinMovimientos
+fila 2: 1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d | 4dc6bb79-9c47-4dfe-a86e-39ece27b5b0c | 2026-12-21T01:56:20.0770000+00:00 | USD | 10000 | 10000 | 6000 | 4000 | 0 | 1000 | 0 | 4 | 3 | 0 | 0 | 4 | 2 | false

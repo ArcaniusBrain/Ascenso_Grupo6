@@ -1,0 +1,10 @@
+# Verificación de compilación y pruebas (20-dic-2026), worktree feat/mostrar-estado-financiero-auditoria
+exit=0 (agent-a01aa98adf870719c lint)
+exit=0 (agent-a01aa98adf870719c typecheck)
+exit=0 (agent-a01aa98adf870719c test)
+ Test Files  19 passed (19)
+      Tests  120 passed (120)
+## npm run build (ASCENSO_SESSION_SECRET de relleno, como en el CI)
+ ✓ Compiled successfully in 2.7s
+ ✓ Generating static pages (23/23)
+exit=0
