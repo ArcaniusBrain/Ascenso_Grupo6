@@ -100,6 +100,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-21",
   },
   {
+    id: "renovaciones",
+    etiqueta: "Renovaciones",
+    href: "/renovaciones",
+    rolesPermitidos: ["COORDINADOR"],
+    descripcion: "Solicitudes de renovación de tus programas, ventanas de renovación y becas sin solicitud.",
+    rf: "RF-26",
+  },
+  {
     id: "historial-becas",
     etiqueta: "Historial",
     href: "/historial-becas",

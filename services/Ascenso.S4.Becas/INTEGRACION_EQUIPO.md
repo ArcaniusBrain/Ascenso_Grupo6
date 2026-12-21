@@ -376,6 +376,29 @@ Con eso, el reporte institucional de S6 cuenta bien los Escenarios 11 y 12 de `H
 | 4 | Aviso al becario de la inactivación (`HU-29.1`) con `BecaInactivada.v1` | Daniel (S6) | El envío lo hace S6. | **Pendiente** |
 | 5 | Proyección de `BecaInactivada.v1` en S3, sin cambios de contrato | Daniel y Diego (S3) | S3 ya lo consume; ahora se publica de verdad. | **Pendiente** |
 
+### Frontend de RF-26 (`mostrar-renovacion`, Sebas)
+
+- **Pantallas:** aviso de la ventana en «Mi beca» con la única acción primaria «Solicitar renovación» (Figma 09) y pestaña «Renovación» (becario titular y coordinador del programa); bandeja `/renovaciones`, detalle `/renovaciones/{becaId}/{solicitudId}` y `/renovaciones/ventanas` (solo `COORDINADOR`).
+- **Rutas de S4 que usa (sin cambios en el servicio):**
+  1. `GET /api/v1/becas/{becaId}/renovacion`;
+  2. `POST /api/v1/becas/{becaId}/renovaciones`;
+  3. `GET /api/v1/becas/renovaciones/ventanas?programaId&codigoPeriodo`;
+  4. `POST /api/v1/becas/renovaciones/ventanas` (lee `ventanaExistente` del `409 VENTANA_YA_DEFINIDA`);
+  5. `GET /api/v1/becas/renovaciones/ventanas/{ventanaId}/becas-sin-solicitud`;
+  6. `POST /api/v1/becas/{becaId}/renovaciones/excepciones`;
+  7. `GET /api/v1/becas/renovaciones/solicitudes?programaId&estado`;
+  8. `GET /api/v1/becas/{becaId}/renovaciones/{solicitudId}`;
+  9. `POST …/{solicitudId}/aprobar`;
+  10. `POST …/{solicitudId}/rechazar`.
+
+  Además lee el resumen `GET /api/v1/becas/{becaId}` de la base.
+- **S2 (Jesús, sin cambios, solo lectura):** `GET /api/v1/periodos` (selector de periodo), `GET /api/v1/programas` (nombres de los programas asignados) y `GET /api/v1/programas/{programaId}/presupuesto` (disponible y renovaciones pendientes en el detalle; si falla, la decisión sigue disponible).
+- **Prefijo `/api/v1/renovaciones`:** en el BFF y en YARP sigue apuntando a S5 (acuerdo 6 de RF-26) y el frontend no lo usa; `router.test.ts` fija que las rutas de renovación bajo `/api/v1/becas` van a S4.
+- **Observaciones (no bloquean):**
+  - **H1:** no hay listado de las ventanas de un programa; el coordinador elige programa y periodo (HU-26.1 FA-2). Si se pide ver todas, se agrega una consulta de solo lectura en otro cambio.
+  - **H2:** el detalle de la solicitud no trae el nombre del becario; la pantalla lo toma del resumen de la beca.
+  - **H3:** `RenovacionBecaDto.mensaje` sin ventana dice «tu programa» también al coordinador; se muestra tal cual.
+
 ---
 
 ## `RF-27` · Pausar y reactivar una beca (`pausar-y-reactivar-beca`, `HU-27.1`, `HU-27.2`, Sebas)

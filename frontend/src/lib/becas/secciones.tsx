@@ -10,6 +10,7 @@ import { SeccionDatosPago } from "@/components/becas/secciones/SeccionDatosPago"
 import { ROLES_SECCION_DATOS_PAGO, ROLES_SECCION_DESEMBOLSOS } from "@/lib/desembolsos/roles";
 import { CondicionesPermanencia } from "@/components/becas/secciones/CondicionesPermanencia";
 import { ROLES_SECCION_PERMANENCIA } from "@/lib/permanencia/becario";
+import { RenovacionSeccion, avisoRenovacion } from "@/components/becas/secciones/RenovacionSeccion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EntradaConAlcance } from "@/lib/becas/pestanas";
@@ -92,4 +93,14 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
   { id: "suspension-becario", pestana: "mi-beca", orden: 5, roles: ["BECARIO"], componente: () => null, aviso: avisoSuspensionBecario },
   { id: "gestion-estado", pestana: "mi-beca", orden: 20, roles: ["COORDINADOR"], columna: "principal", componente: (ctx) => <GestionEstadoBeca ctx={ctx} /> },
   { id: "permanencia", pestana: "mi-beca", orden: 20, roles: ROLES_SECCION_PERMANENCIA, columna: "principal", componente: (ctx) => <CondicionesPermanencia ctx={ctx} /> }, // RF-25, mostrar-permanencia
+  {
+    // RF-26 (mostrar-renovacion): S4 solo responde al becario titular y al coordinador del programa.
+    id: "renovacion",
+    pestana: "renovacion",
+    orden: 10,
+    roles: ["BECARIO", "COORDINADOR"],
+    columna: "principal",
+    componente: (ctx) => <RenovacionSeccion ctx={ctx} />,
+    aviso: (ctx) => avisoRenovacion(ctx),
+  },
 ];
