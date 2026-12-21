@@ -73,9 +73,9 @@
 
   Verificación: capturas que muestran el `409` del código en uso con el código anterior intacto.
   - Verificado el 20-dic-2026: «Asignar código» a Ana con `UCAB-2024-03315` y la lista recargada (`Evidencias/mostrar-reportes-academicos/Enlace Asignar codigo Ana panel 1440.png`, `… Enlace Codigo de Ana asignado 1440.png`); el código de José en la beca de Ana devuelve «Ese código de estudiante ya está asignado a otro becario de la universidad.» (`… Enlace Codigo en uso 409 1440.png`) y Ana conserva `UCAB-2024-03315` (`… Enlace Codigo anterior intacto tras 409 1440.png`). Lista a 360 y 24 px y panel a 360 (`… Enlace Mi universidad lista …`, `… Enlace Panel de codigo 360.png`).
-- [ ] 4.5 `app/(app)/mi-universidad/[becaId]/page.tsx`: `notFound()` si la beca no está en la lista del enlace; datos de la beca; tabla de reportes; único primario «Registrar reporte académico» con el panel de 4.1. Verificación: capturas del registro (origen «Universidad del Norte») y del acceso a una beca de otra universidad.
+- [x] 4.5 `app/(app)/mi-universidad/[becaId]/page.tsx`: `notFound()` si la beca no está en la lista del enlace; datos de la beca; tabla de reportes; único primario «Registrar reporte académico» con el panel de 4.1. Verificación: capturas del registro (origen «Universidad del Norte») y del acceso a una beca de otra universidad.
   - Hecho el 20-dic-2026: registro incompleto con «Completa promedio, materias aprobadas, materias reprobadas y estado de matrícula.» y registro de un reporte de Luis (2026-2) con origen «Universidad Católica Andrés Bello» (`Evidencias/mostrar-reportes-academicos/Enlace Registro incompleto 1440.png`, `… Enlace Reporte de Luis registrado 1440.png`, `… 360.png` y `… letra 24px 1440.png`).
-  - **Sigue abierta:** S2 solo tiene una universidad aliada (UCAB), así que no hay una beca de otra universidad que abrir. Un identificador que no está en la lista del enlace responde la página 404 (`… Enlace Beca que no es de su universidad 1440.png`), pero no es el caso que pide la tarea.
+  - Beca de otra universidad, segunda ronda del 20-dic-2026: se creó por la API de S2 la «Universidad del Norte» (con su convenio y la carrera Medicina) y María obtuvo una beca *Activa* allí, en «Becas Salud» (`f095ab24-1382-4931-a175-21b17593e619`). El enlace de la UCAB no la ve en su lista y, al abrirla por dirección directa, recibe la página 404 (`Evidencias/mostrar-reportes-academicos/ronda2/Enlace 40 Mi universidad sin la beca de la Universidad del Norte …`, `Enlace 41 Beca de Maria en la Universidad del Norte 404 1440.png`, `… 360.png` y `… 1440-letra24.png`). Registrarle un reporte por la API responde «No se encontró la beca indicada.» (404). El registro con origen «Universidad del Norte» lo hizo un enlace nuevo de esa universidad (Rosa Enlace Norte, creada por la API de S1): reporte de María de 2026-2, «Reporte académico registrado.» y la fila con origen «Universidad del Norte» y «A tiempo» (`… ronda2/Enlace Norte 45 …` a `Enlace Norte 49 Reporte de Maria con origen Universidad del Norte 1440.png`, `… 360.png` y `… 1440-letra24.png`).
 - [x] 4.6 Revisión contra Figma («ASCENSO — Diseño mejorado»):
   - paleta azul → turquesa → verde, con ámbar solo en la entrega tardía y en las alertas;
   - una superficie por idea y un primario por vista;
@@ -98,7 +98,7 @@
 
 ## 6. Recorrido manual y verificación
 
-- [ ] 6.1 Con `deploy/docker-compose.yml`, S2, S4, S5 y el frontend en marcha, recorrer:
+- [x] 6.1 Con `deploy/docker-compose.yml`, S2, S4, S5 y el frontend en marcha, recorrer:
   - como becario: entregar a tiempo, entregar incompleto y abrir una beca ajena;
   - como coordinador: registrar la fecha límite, ver la alerta tardía, ver la matrícula no reconocida filtrada por programa y abrir la pestaña en solo lectura;
   - como enlace: lista, asignar código, código en uso, registrar reporte, registro incompleto y beca de otra universidad.
@@ -108,16 +108,15 @@
     - becaria: Ana entrega incompleto («Completa promedio, …») y a tiempo (2026-1, «A tiempo») y abre la beca de María (404);
     - coordinadora: alerta tardía, matrícula no reconocida filtrada por programa y periodo, y la pestaña en solo lectura;
     - enlace: lista, asignar código, código en uso, registro incompleto y registro del reporte de Luis.
-  - **Sigue abierta:** no se registró la fecha límite (el plazo del programa no estaba entre los datos asignados; solo se capturó el formulario) y no hay una beca de otra universidad (ver 4.5).
+  - Segunda ronda, 20-dic-2026: la coordinadora registró la fecha límite de 2026-1 de «Becas Ingeniería» (31-jul-2026); S5 respondió 201 y la sección muestra «31 jul 2026, 23:59 (UTC-4)» (`Evidencias/mostrar-reportes-academicos/ronda2/Coordinadora 42 …` a `Coordinadora 44 Fecha limite 2026-1 registrada 1440.png` y `… 360.png`); la beca de otra universidad, en 4.5.
 - [x] 6.2 Verificar todo. Verificación: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `dotnet test` de S5 y `openspec validate --all --strict` en verde.
 
 ## Workflow follow-up
 
 - Archivar el cambio en el mismo PR, antes de fusionarlo y después de `preparar-base-frontend-becas`.
 
-## Estado al archivar (20-dic-2026, revisado el mismo día)
 
-- Archivado a pedido de Sebas, en el mismo PR. Los recorridos interactivos se hicieron el 20-dic-2026 contra el stack local; las capturas están en `Evidencias/mostrar-reportes-academicos/`.
-- Quedan abiertas:
-  - 4.5, porque no hay una beca de otra universidad (S2 solo tiene la UCAB);
-  - 6.1, por ese mismo caso y porque no se registró una fecha límite: el plazo del programa no estaba entre los datos asignados a este recorrido. Se capturó el formulario de 2026-1 sin enviarlo.
+## Estado al archivar (actualizado el 20-dic-2026, segunda ronda)
+
+- Archivado a pedido de Sebas, en el mismo PR. Los recorridos interactivos se hicieron el 20-dic-2026 contra el stack local; las capturas están en `Evidencias/mostrar-reportes-academicos/` y las de la segunda ronda en `Evidencias/mostrar-reportes-academicos/ronda2/`.
+- Todas las tareas quedaron verificadas.
