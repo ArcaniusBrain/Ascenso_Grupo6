@@ -24,6 +24,7 @@ export function FranjaEstado({
   estadoBadge,
   acciones,
   cifras,
+  cifrasAlBorde = false,
   aviso,
   navegacion,
   children,
@@ -36,6 +37,11 @@ export function FranjaEstado({
   estadoBadge?: ReactNode;
   acciones?: ReactNode;
   cifras?: ReactNode;
+  /**
+   * Las cifras llegan hasta el borde inferior de la franja desde `md` (la escalera de «Mi beca», Figma 09). Por defecto
+   * dejan 3 rem de aire, como en las pantallas 07 y 08.
+   */
+  cifrasAlBorde?: boolean;
   /** Franja de aviso a todo el ancho entre la franja de estado y el contenido (Figma 22:61). */
   aviso?: ReactNode;
   /** Entradas que reemplazan a las del rol en la barra (Figma 09: pestañas de «Mi beca»). */
@@ -69,7 +75,7 @@ export function FranjaEstado({
             ) : null}
           </div>
 
-          {cifras ? <div className="pb-12 md:pb-0">{cifras}</div> : null}
+          {cifras ? <div className={cifrasAlBorde ? "pb-12 md:pb-0" : "pb-12"}>{cifras}</div> : null}
         </div>
       </div>
 

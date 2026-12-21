@@ -81,8 +81,13 @@ export function criterioListaBecas(
 ): CriterioListaBecas {
   const tiene = (rol: string) => roles.some((r) => r.trim().toUpperCase() === rol);
 
-  if (tiene("BECARIO") || tiene("POSTULANTE")) {
+  if (tiene("BECARIO")) {
     return sesion.cedula ? { tipo: "cedula", cedula: sesion.cedula } : { tipo: "sinAcceso", mensaje: SIN_CEDULA };
+  }
+  // S4 solo da el historial por cédula al BECARIO. El postulante entra por sus ofertas; si ya aceptó, «Ver mis becas»
+  // lo lleva a /becas/[id], que sí lo admite como titular (design §14).
+  if (tiene("POSTULANTE")) {
+    return { tipo: "redirigir", ruta: "/ofertas" };
   }
   if (tiene("COORDINADOR")) {
     const asignados = sesion.programasAsignados ?? [];
