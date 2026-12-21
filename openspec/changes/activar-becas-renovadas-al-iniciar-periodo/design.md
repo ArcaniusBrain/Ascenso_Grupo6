@@ -30,7 +30,7 @@
 ## Decisions
 
 1. **Dominio: `Beca.IniciarNuevoPeriodo(CodigoPeriodo periodo, DateTimeOffset ahoraUtc)`.**
-   - Devuelve `null` si la beca no está *Renovada* o si no tiene un tramo `OrigenTramo.Renovacion` para ese periodo. Así es idempotente y deja sin tocar las *Suspendida*, las *Renovada* para otro periodo y las que tienen una solicitud pendiente.
+   - Devuelve `false` si la beca no está *Renovada* o si no tiene un tramo `OrigenTramo.Renovacion` para ese periodo. Así es idempotente y deja sin tocar las *Suspendida*, las *Renovada* para otro periodo y las que tienen una solicitud pendiente.
    - Si aplica, `CambiarEstado(EstadoBeca.Activa)`, `IncrementarVersion()` (ADR-16, ADR-25) y `Registrar(new BecaActivada(...))`.
    - La regla vive en el agregado. El handler solo carga, invoca, persiste y publica.
 2. **Registro y evento.** Por beca, en la misma transacción (`UnidadAtomicaDecisiones`, ADR-12, D-6):

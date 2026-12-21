@@ -73,6 +73,10 @@ public static class DependencyInjection
         services.AddScoped<IConsultaSolicitudesRenovacion, ConsultaSolicitudesRenovacionEfCore>();
         services.AddScoped<IConsultaCierreRenovacion, ConsultaCierreRenovacionEfCore>();
         services.AddScoped<ProcesarCierreVentanasRenovacionJob>();
+        services.AddScoped<InicioPeriodoEfCore>();
+        services.AddScoped<IInicioPeriodoRepositorio>(sp => sp.GetRequiredService<InicioPeriodoEfCore>());
+        services.AddScoped<IConsultaInicioPeriodo>(sp => sp.GetRequiredService<InicioPeriodoEfCore>());
+        services.AddScoped<ProcesarInicioPeriodoJob>();
         services.AddScoped<IDatosPagoRepository, DatosPagoRepositoryEfCore>();
         services.AddScoped<IReferenciaPersonasBeca, ReferenciaPersonasBecaEfCore>();
         services.AddScoped<IConsultaCompromisoPrograma, ConsultaCompromisoProgramaEfCore>();
@@ -94,6 +98,7 @@ public static class DependencyInjection
         // BeneficiosPersona en una transacción aparte, con Inbox idempotente (DDD_v3.3, tabla de eventos; ADR-13).
         services.AddScoped<ProcesadorEventosBeneficios>();
         services.AddScoped<ProyectorCumplimientoBecas>();
+        services.AddScoped<ProcesadorInicioPeriodo>();
 
         // aplicar-consecuencia-incumplimiento (RF-25, HU-25.2): proyecciones locales de la política de consecuencias
         // (S2) y de los casos "No cumple" (S5), con Inbox, en la misma cola del consumidor de S4.

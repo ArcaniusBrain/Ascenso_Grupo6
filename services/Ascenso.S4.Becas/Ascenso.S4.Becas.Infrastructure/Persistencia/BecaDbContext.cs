@@ -31,6 +31,7 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
     public DbSet<ReferenciaPoliticaConsecuencias> PoliticasConsecuencias => Set<ReferenciaPoliticaConsecuencias>();
     public DbSet<CasoIncumplimientoLocal> CasosIncumplimiento => Set<CasoIncumplimientoLocal>();
     public DbSet<ReferenciaCumplimientoBeca> CumplimientosBecas => Set<ReferenciaCumplimientoBeca>();
+    public DbSet<InicioPeriodo> IniciosPeriodo => Set<InicioPeriodo>();
     public DbSet<SolicitudPausa> SolicitudesPausa => Set<SolicitudPausa>();
     public DbSet<ReferenciaPausaPrograma> ReferenciasPausaProgramas => Set<ReferenciaPausaPrograma>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
@@ -373,6 +374,20 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.CodigoPeriodo).HasColumnName("codigo_periodo").HasMaxLength(20).IsRequired();
             builder.Property(x => x.Resultado).HasColumnName("resultado").HasMaxLength(20).IsRequired();
             builder.Property(x => x.EvaluadoUtc).HasColumnName("evaluado_utc").IsRequired();
+        });
+
+        // HU-38.2: inicios de periodo recibidos de S2 (activar-becas-renovadas-al-iniciar-periodo).
+        modelBuilder.Entity<InicioPeriodo>(builder =>
+        {
+            builder.ToTable("inicios_periodo");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.CodigoPeriodo).HasColumnName("codigo_periodo").HasMaxLength(20).IsRequired();
+            builder.Property(x => x.MarcadoEnUtc).HasColumnName("marcado_en_utc").IsRequired();
+            builder.Property(x => x.RecibidoUtc).HasColumnName("recibido_utc").IsRequired();
+            builder.Property(x => x.CompletadoUtc).HasColumnName("completado_utc");
+            builder.Property(x => x.ReemplazadoUtc).HasColumnName("reemplazado_utc");
+            builder.HasIndex(x => x.MarcadoEnUtc).HasDatabaseName("ix_inicios_periodo_marcado");
         });
 
         modelBuilder.Entity<CasoIncumplimientoLocal>(builder =>
