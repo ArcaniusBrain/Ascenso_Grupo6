@@ -131,13 +131,14 @@ export function ConfirmacionConCodigo({
         </>
       }
     >
-        {advertencia ? <Aviso tono="alerta">{advertencia}</Aviso> : null}
-
         <div className="border-t-2 border-[var(--color-border-strong)] pt-2">
           {resumen.map((d) => (
             <FilaDato key={d.etiqueta} etiqueta={d.etiqueta} valor={d.valor} />
           ))}
         </div>
+
+        {/* Figma 20: la advertencia va después del resumen y antes del código. */}
+        {advertencia ? <Aviso tono="alerta">{advertencia}</Aviso> : null}
 
         {estado.fase === "confirmado" ? (
           <Aviso tono="exito">Operación confirmada.</Aviso>
