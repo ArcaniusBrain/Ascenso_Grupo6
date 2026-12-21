@@ -56,8 +56,8 @@
 
 ## 4. Backend mínimo
 
-- [ ] 4.1 Ninguno: no hay huecos que impidan las pantallas (design, «Huecos del backend»). Si el recorrido 6.2 muestra que YARP no enruta `/api/v1/reportes-academicos?becaId=`, se anota como acuerdo pendiente con el equipo; no se corrige en esta rama sin ese acuerdo. Verificación: resultado del recorrido anotado en el PR.
-  - Pendiente del recorrido: la configuración de YARP (`s5-reportes-academicos`, `/api/v1/reportes-academicos/{**catch-all}`) admite el resto vacío, así que `?becaId=` debería enrutarse; falta comprobarlo en el recorrido 6.2.
+- [x] 4.1 Ninguno: no hay huecos que impidan las pantallas (design, «Huecos del backend»). Si el recorrido 6.2 muestra que YARP no enruta `/api/v1/reportes-academicos?becaId=`, se anota como acuerdo pendiente con el equipo; no se corrige en esta rama sin ese acuerdo. Verificación: resultado del recorrido anotado en el PR.
+  - Verificado el 20-dic-2026: YARP enruta `GET /api/v1/reportes-academicos?becaId=` a S5. Se levantó `gateway/Ascenso.Gateway` en `http://localhost:5100` (entorno `Development`, clusters a `127.0.0.1:5101`–`5106`): con el token de José y las cabeceras de actor del BFF responde `200` con su reporte de 2026-2; sin token responde el `401` de S5, y una ruta inexistente, el `404` del gateway. Salida en `Evidencias/mostrar-pausa/YARP reportes-academicos por becaId hacia S5.txt`. No hace falta acuerdo con el equipo. El gateway se detuvo al terminar.
 
 ## 5. Acuerdos del equipo
 
@@ -69,20 +69,33 @@
 
 Con `deploy/docker-compose.yml`, S2, S4, S5 y el frontend en marcha. Capturas a 360 px y 1440 px de ancho y con letra de 24 px en el navegador.
 
-- [ ] 6.1 Como becario con beca *Activa*:
+- [x] 6.1 Como becario con beca *Activa*:
   - solicitar sin motivo (E9), con 6 meses (E2), con 4 meses (E7) y con 3 meses (E1);
   - ver la solicitud pendiente;
   - con la beca *Suspendida*, comprobar que no aparece «Solicitar pausa» y se ve el mensaje (E3, E8).
 
   Verificación: capturas.
-- [ ] 6.2 Como coordinador:
+  - Verificado el 20-dic-2026 en `Evidencias/mostrar-pausa/`:
+    - E9 sin motivo: «Selecciona el motivo de la pausa.» y conserva la duración y la explicación (`Becaria Maria 32 …`).
+    - La duración máxima de «Becas Ingeniería» en S2 es de **6 meses**, no 4 como en el ejemplo de la HU (el panel lo dice: «La duración máxima de pausa de tu programa es de 6 meses.»). Por eso E2 se probó con 7 meses: «La pausa no puede superar la duración máxima del programa (6 meses).» (`Becaria Gabriela 41 …`), y E7 con 6 meses, que queda pendiente (`Becaria Maria 33 …`).
+    - E1 con 3 meses por licencia médica: pendiente y la beca sigue *Activa* (`Becaria Gabriela 41b …`, `Becaria Gabriela 42 …`, `Becaria Maria 35 …`).
+    - E8 beca en pausa: sin «Solicitar pausa», con «Solo puedes pedir una pausa con una beca activa.» y «Hasta 20 dic 2026, 23:59» (`Becario Pedro 01 …`). E3 beca suspendida por otro motivo: sin el botón y con el mismo mensaje (`Becario Pedro 03 …`).
+    - Capturas a 1440 y 360 px y con letra de 24 px.
+- [x] 6.2 Como coordinador:
   - en `/pausas`, rechazar sin justificación (E10) y rechazar con justificación (E6);
   - aprobar (E4) y ver la beca en «Becas en pausa»;
   - reactivar sin verificación (HU-27.2 E2), no favorable (E3) y favorable tras ver el reporte de S5 (E1);
   - aprobar una solicitud cuya beca ya se suspendió por otro motivo (E11).
 
   Verificación: capturas y el resultado del enrutamiento de S5 por YARP.
-- [ ] 6.3 Como Dirección y como becario, abrir `/pausas` por dirección directa: acceso denegado sin datos. Verificación: capturas.
+  - Verificado el 20-dic-2026 en `Evidencias/mostrar-pausa/`:
+    - E10: «Justifica la decisión sobre la pausa.» y la solicitud sigue pendiente (`Coordinadora 21 …`). E6: Gabriela rechazada con «No presenta autorización de la universidad»; sale de pendientes y su beca sigue *Activa* (`Coordinadora 22 …`, `Becaria Gabriela 40 …`).
+    - E4: la nueva solicitud de Gabriela, aprobada con «Constancia médica recibida», aparece en «Becas en pausa» hasta el 20 mar 2027; Gabriela ve su beca *Suspendida* con la fecha y la justificación (`Coordinadora 26 …`, `Coordinadora 27 …`, `Becaria Gabriela 43 …`).
+    - HU-27.2 E8: Pedro, con la pausa que vencía hoy, destacado con «Vence hoy» y con «Reactivar» (`Coordinadora 10 …`). E2: «Debes verificar el estatus académico antes de reactivar.» (`Coordinadora 12 …`). E3 no favorable con «Sin matrícula vigente»: «La verificación quedó registrada. La beca sigue suspendida.» y Pedro sigue en pausa (`Coordinadora 14 …`, `Coordinadora 15 …`). E1 favorable con «Reinscrito en 2027-1» tras ver el reporte de S5 del panel: «La beca quedó activa.» y sale de la lista (`Coordinadora 11 …`, `Coordinadora 17 …` a `Coordinadora 19 …`).
+    - E11: la beca de Pedro, suspendida por «Documentación académica pendiente de verificar.», no admite la pausa: «La beca ya no está activa. No se puede aplicar la pausa.» y no aparece en «Becas en pausa» (`Coordinadora 28 …` a `Coordinadora 30 …`). El mismo mensaje sale al aprobar la pausa de José después de aprobar su renovación, porque la beca queda *Renovada* (`Coordinadora 24 …`).
+    - Enrutamiento de S5 por YARP: ver 4.1.
+- [x] 6.3 Como Dirección y como becario, abrir `/pausas` por dirección directa: acceso denegado sin datos. Verificación: capturas.
+  - Verificado el 20-dic-2026: Dirección y José no tienen «Pausas» en la navegación y, por dirección directa, ven solo «Solo el coordinador del programa de esta beca puede gestionarla.», sin solicitudes ni becas (`Evidencias/mostrar-pausa/Direccion 60 …`, `Evidencias/mostrar-pausa/Becario Jose 61 …`).
 
 ## 7. Verificación
 
@@ -91,10 +104,3 @@ Con `deploy/docker-compose.yml`, S2, S4, S5 y el frontend en marcha. Capturas a 
 ## Workflow follow-up
 
 - Archivar este cambio en el mismo PR, antes de fusionarlo, después de `preparar-base-frontend-becas`.
-
-## Estado al archivar (20-dic-2026)
-
-- Archivado a pedido de Sebas, en el mismo PR, con tareas sin marcar. Las que quedan abiertas arriba siguen abiertas; ninguna se marcó sin su verificación.
-- Las verificaciones que piden captura de la pantalla tienen evidencia con datos de prueba sembrados en S2, S4, S5 y S6, a 360 y 1440 px, en `Evidencias/mostrar-pausa/`. Esas pantallas se compararon con su marco de Figma.
-- Los recorridos interactivos (abrir paneles, enviar formularios, confirmar con código) no se ejecutaron: quedan para la revisión del PR.
-- La integración local de la base con los 9 bloques pasó `dotnet test Ascenso.sln` (1549 pruebas), el frontend (385 pruebas, lint, tipos y compilación) y `openspec validate --all --strict`.

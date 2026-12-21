@@ -1,0 +1,31 @@
+== 2026-12-21T02:15:06Z Comprobación de YARP (gateway local en :5100, ASPNETCORE_ENVIRONMENT=Development, clusters a 127.0.0.1:5101-5106)
+-- GET http://localhost:5100/health
+{"status":"Healthy","service":"Ascenso.Gateway"}
+-- POST http://localhost:5100/api/v1/auth/login (José, becario sin 2FA): enrutado a S1
+requiereSegundoFactor False roles ['BECARIO'] accessToken <omitido>
+-- GET http://localhost:5100/api/v1/reportes-academicos?becaId=40000000-0000-4000-8000-000000000002 (Bearer de José)
+HTTP/1.1 401 Unauthorized
+Content-Type: application/problem+json
+Server: Kestrel
+Cache-Control: no-cache,no-store
+Expires: -1
+Pragma: no-cache
+Transfer-Encoding: chunked
+X-Correlation-Id: 87be37a1-14c1-40bc-9aa1-4d632611344f
+
+{"title":"No autenticado","status":401,"detail":"Se requiere un usuario autenticado.","instance":"/api/v1/reportes-academicos","code":"NO_AUTENTICADO"}
+
+-- La misma ruta sin token: 401 de S5 (ProblemDetails de S5)
+401
+-- Ruta inexistente en YARP: 404 del gateway
+404
+
+-- Con las cabeceras de actor que agrega el BFF (lib/bff/proxy.ts): X-Actor-Usuario-Id, X-Actor-Rol=BECARIO, X-Actor-Cedula=V-19222333
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Server: Kestrel
+Transfer-Encoding: chunked
+X-Correlation-Id: 3a8daa8e-8c64-4787-baf4-463df1cbcd14
+
+[{"reporteId":"ddf6946b-1fea-45ec-9d3f-29d4b7bc8634","becaId":"40000000-0000-4000-8000-000000000002","codigoPeriodo":"2026-2","promedio":15.20,"materiasAprobadas":5,"materiasReprobadas":0,"estadoMatricula":"Inscrito","estadoMatriculaClasificado":"INSCRITO","origen":"BECARIO","origenDescripcion":"Becario","autorId":"99d4047b-7dae-4b64-964d-e72b03db8700","entregadoUtc":"2026-12-21T01:04:25.935525+00:00","tardio":false}]
+
