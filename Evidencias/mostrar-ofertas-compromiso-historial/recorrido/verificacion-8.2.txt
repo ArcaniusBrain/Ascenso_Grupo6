@@ -1,0 +1,44 @@
+# Verificación de la tarea 8.2 (20-dic-2026), en el worktree de feat/mostrar-ofertas-compromiso-historial
+
+## npm run lint
+exit=0 (agent-a98384800114e499f lint)
+## npm run typecheck
+exit=0 (agent-a98384800114e499f typecheck)
+## npm run test
+exit=0 (agent-a98384800114e499f test)
+
+## npm test (resumen)
+ Test Files  15 passed (15)
+      Tests  113 passed (113)
+
+## npm run build (ASCENSO_SESSION_SECRET de relleno, como en .github/workflows/frontend.yml)
+ ✓ Compiled successfully in 2.7s
+ ✓ Generating static pages (23/23)
+exit=0
+
+## dotnet test Ascenso.sln (por subst K:)
+Correctas! - Con error:     0, Superado:    46, Omitido:     0, Total:    46, Duración: 111 ms - Ascenso.S2.CatalogoFondos.UnitTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:    15, Omitido:     0, Total:    15, Duración: 117 ms - Ascenso.S1.Identidad.UnitTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:   126, Omitido:     0, Total:   126, Duración: 153 ms - Ascenso.S5.SeguimientoAcademico.UnitTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:    28, Omitido:     0, Total:    28, Duración: 1 s - Ascenso.Gateway.Tests.dll (net10.0)
+Correctas! - Con error:     0, Superado:   478, Omitido:     0, Total:   478, Duración: 460 ms - Ascenso.S4.Becas.UnitTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:    63, Omitido:     0, Total:    63, Duración: 2 s - Ascenso.BuildingBlocks.Tests.dll (net10.0)
+Correctas! - Con error:     0, Superado:     6, Omitido:     0, Total:     6, Duración: 48 ms - Ascenso.S6.ComunicacionesReporteria.ArchitectureTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:   152, Omitido:     0, Total:   152, Duración: 199 ms - Ascenso.S6.ComunicacionesReporteria.UnitTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:   106, Omitido:     0, Total:   106, Duración: 262 ms - Ascenso.S3.PostulacionEvaluacion.UnitTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:     8, Omitido:     0, Total:     8, Duración: 42 ms - Ascenso.S5.SeguimientoAcademico.ArchitectureTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:     3, Omitido:     0, Total:     3, Duración: 35 ms - Ascenso.S3.PostulacionEvaluacion.ArchitectureTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:     3, Omitido:     0, Total:     3, Duración: 46 ms - Ascenso.S1.Identidad.ArchitectureTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:    22, Omitido:     0, Total:    22, Duración: 4 s - Ascenso.S3.PostulacionEvaluacion.IntegrationTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:     8, Omitido:     0, Total:     8, Duración: 3 s - Ascenso.S1.Identidad.IntegrationTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:    71, Omitido:     0, Total:    71, Duración: 9 s - Ascenso.S5.SeguimientoAcademico.IntegrationTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:    15, Omitido:     0, Total:    15, Duración: 298 ms - Ascenso.S4.Becas.ArchitectureTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:   230, Omitido:     0, Total:   230, Duración: 11 s - Ascenso.S4.Becas.IntegrationTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:    86, Omitido:     0, Total:    86, Duración: 33 s - Ascenso.S6.ComunicacionesReporteria.IntegrationTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:     3, Omitido:     0, Total:     3, Duración: 26 ms - Ascenso.S2.CatalogoFondos.ArchitectureTests.dll (net10.0)
+Correctas! - Con error:     0, Superado:    27, Omitido:     0, Total:    27, Duración: 3 s - Ascenso.S2.CatalogoFondos.IntegrationTests.dll (net10.0)
+exit=0
+Total: 1496 pruebas, 0 con error.
+
+## openspec validate --all --strict
+Totals: 25 passed, 0 failed (25 items)
