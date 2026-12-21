@@ -80,6 +80,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     roles: ROLES_SECCION_DATOS_PAGO,
     columna: "principal",
     componente: (ctx) => <SeccionDatosPago ctx={ctx} />,
+  },
   // RF-24 (mostrar-reportes-academicos): S5 solo da lectura al becario dueño y al coordinador del programa.
   {
     id: "reporte-academico",
@@ -88,6 +89,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     roles: ["BECARIO", "COORDINADOR"],
     columna: "principal",
     componente: (ctx) => <ReporteAcademicoSeccion ctx={ctx} />,
+  },
   {
     // mostrar-pausa (RF-27): panel «Pausa» en «Mi beca» y «Solicitar pausa» en la franja (Figma 09). Dirección y
     // Finanzas no la ven: S4 solo autoriza al titular y al coordinador del programa (Anexo B #2 abierto).

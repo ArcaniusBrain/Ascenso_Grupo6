@@ -99,37 +99,6 @@ describe("Rutas nuevas de preparar-base-frontend-becas", () => {
     expect(beca.ok && beca.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/b1");
   });
 
-  it("mostrar-reportes-academicos: los becarios de la universidad y los reportes académicos van a S5", () => {
-    const becarios = resolverDestinoBackend("/api/v1/seguimiento/universidad/becarios", "", CONFIG_SERVICIOS);
-    const reportes = resolverDestinoBackend("/api/v1/reportes-academicos", "?becaId=b1", CONFIG_SERVICIOS);
-
-    expect(becarios.ok && becarios.urlDestino).toBe("http://s5.interno:5105/api/v1/seguimiento/universidad/becarios");
-    expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
-  });
-
-  it("mostrar-reportes-academicos: el becario no ve Seguimiento ni Mi universidad; el enlace solo Mi universidad", () => {
-    const becario = filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id);
-    expect(becario).not.toContain("seguimiento-academico");
-    expect(becario).not.toContain("mi-universidad");
-
-    expect(filtrarNavegacionPorRoles(["ENLACE_UNIVERSIDAD"]).map((x) => x.id)).toEqual(["inicio", "mi-universidad"]);
-    expect(filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id)).toContain("seguimiento-academico");
-  it("RF-25 (mostrar-permanencia): pendientes y evaluación a S5, consecuencias a S4", () => {
-    const pendientes = resolverDestinoBackend("/api/v1/seguimiento/evaluaciones-cumplimiento/pendientes", "?programaId=p1", CONFIG_SERVICIOS);
-    const evaluacion = resolverDestinoBackend("/api/v1/reportes-academicos/r1/evaluacion-cumplimiento", "", CONFIG_SERVICIOS);
-    const consecuencias = resolverDestinoBackend("/api/v1/becas/consecuencias/pendientes", "", CONFIG_SERVICIOS);
-
-    expect(pendientes.ok && pendientes.servicio).toBe("S5");
-    expect(evaluacion.ok && evaluacion.servicio).toBe("S5");
-    expect(consecuencias.ok && consecuencias.servicio).toBe("S4");
-  });
-
-  it("solo la coordinación ve «Permanencia» en la navegación (RF-25)", () => {
-    expect(filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id)).toContain("permanencia");
-    expect(filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id)).not.toContain("permanencia");
-    expect(filtrarNavegacionPorRoles(["FINANZAS"]).map((x) => x.id)).not.toContain("permanencia");
-  });
-
   it("las rutas de renovación de una beca van a S4, no al prefijo de renovaciones de S5", () => {
     const r = resolverDestinoBackend("/api/v1/becas/renovaciones/solicitudes", "", CONFIG_SERVICIOS);
     expect(r.ok && r.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/renovaciones/solicitudes");
@@ -167,6 +136,9 @@ describe("Rutas nuevas de mostrar-ofertas-compromiso-historial", () => {
     const direccion = filtrarNavegacionPorRoles(["DIRECCION"]).map((x) => x.id);
     expect(direccion).toContain("historial-becas");
     expect(direccion).not.toContain("ofertas");
+  });
+});
+
 describe("Estado financiero y auditoría (mostrar-estado-financiero-auditoria, RF-23 y RF-36)", () => {
   it("las rutas del estado financiero y de la auditoría van a S6", () => {
     const financiero = resolverDestinoBackend(
@@ -196,6 +168,40 @@ describe("Estado financiero y auditoría (mostrar-estado-financiero-auditoria, R
     const direccion = filtrarNavegacionPorRoles(["DIRECCION"]).map((x) => x.id);
     expect(direccion).toContain("estado-financiero");
     expect(direccion).toContain("auditoria");
+  });
+});
+  it("mostrar-reportes-academicos: los becarios de la universidad y los reportes académicos van a S5", () => {
+    const becarios = resolverDestinoBackend("/api/v1/seguimiento/universidad/becarios", "", CONFIG_SERVICIOS);
+    const reportes = resolverDestinoBackend("/api/v1/reportes-academicos", "?becaId=b1", CONFIG_SERVICIOS);
+
+    expect(becarios.ok && becarios.urlDestino).toBe("http://s5.interno:5105/api/v1/seguimiento/universidad/becarios");
+    expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
+  });
+
+  it("mostrar-reportes-academicos: el becario no ve Seguimiento ni Mi universidad; el enlace solo Mi universidad", () => {
+    const becario = filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id);
+    expect(becario).not.toContain("seguimiento-academico");
+    expect(becario).not.toContain("mi-universidad");
+
+    expect(filtrarNavegacionPorRoles(["ENLACE_UNIVERSIDAD"]).map((x) => x.id)).toEqual(["inicio", "mi-universidad"]);
+    expect(filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id)).toContain("seguimiento-academico");
+  });
+  it("RF-25 (mostrar-permanencia): pendientes y evaluación a S5, consecuencias a S4", () => {
+    const pendientes = resolverDestinoBackend("/api/v1/seguimiento/evaluaciones-cumplimiento/pendientes", "?programaId=p1", CONFIG_SERVICIOS);
+    const evaluacion = resolverDestinoBackend("/api/v1/reportes-academicos/r1/evaluacion-cumplimiento", "", CONFIG_SERVICIOS);
+    const consecuencias = resolverDestinoBackend("/api/v1/becas/consecuencias/pendientes", "", CONFIG_SERVICIOS);
+
+    expect(pendientes.ok && pendientes.servicio).toBe("S5");
+    expect(evaluacion.ok && evaluacion.servicio).toBe("S5");
+    expect(consecuencias.ok && consecuencias.servicio).toBe("S4");
+  });
+
+  it("solo la coordinación ve «Permanencia» en la navegación (RF-25)", () => {
+    expect(filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id)).toContain("permanencia");
+    expect(filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id)).not.toContain("permanencia");
+    expect(filtrarNavegacionPorRoles(["FINANZAS"]).map((x) => x.id)).not.toContain("permanencia");
+  });
+
 describe("Rutas de mostrar-renovacion (RF-26)", () => {
   it("la renovación de una beca, sus solicitudes, ventanas y excepciones van a S4, no al prefijo /api/v1/renovaciones de S5", () => {
     const rutas = [
@@ -218,6 +224,10 @@ describe("Rutas de mostrar-renovacion (RF-26)", () => {
     for (const ruta of ["/api/v1/programas/p1/presupuesto", "/api/v1/programas", "/api/v1/periodos"]) {
       const r = resolverDestinoBackend(ruta, "", CONFIG_SERVICIOS);
       expect(r.ok && r.servicio).toBe("S2");
+    }
+  });
+});
+
 describe("Rutas de la pausa (mostrar-pausa, RF-27)", () => {
   it("las bandejas y la reactivación van a S4 y los reportes académicos a S5 con la query intacta", () => {
     const pendientes = resolverDestinoBackend("/api/v1/becas/pausas/pendientes", "", CONFIG_SERVICIOS);
