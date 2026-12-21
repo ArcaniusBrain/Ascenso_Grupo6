@@ -112,6 +112,8 @@ describe("sección «Condiciones de permanencia» en `SECCIONES_BECA` (design §
     }
     const entrada = SECCIONES_BECA.find((e) => e.id === "permanencia");
     expect(entrada?.pestana).toBe("mi-beca");
+    // Figma 09: «Condiciones de permanencia» va en la columna ancha; «Datos de la beca» (resumen) en la lateral.
+    expect(entrada?.columna).toBe("principal");
     expect(ids(["BECARIO"]).indexOf("permanencia")).toBeGreaterThan(ids(["BECARIO"]).indexOf("resumen"));
   });
 });

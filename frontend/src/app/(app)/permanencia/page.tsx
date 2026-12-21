@@ -51,6 +51,7 @@ export default async function PermanenciaPage({ searchParams }: { searchParams: 
 
   return (
     <FranjaEstado
+      tono="proceso"
       usuario={usuario}
       periodoActual={listaPeriodos?.periodoActual ?? null}
       titulo="Permanencia"

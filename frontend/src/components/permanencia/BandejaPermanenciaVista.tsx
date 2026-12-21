@@ -1,17 +1,16 @@
-import Link from "next/link";
 import { Aviso } from "@/components/ui/Aviso";
 import { Estado } from "@/components/ui/Estado";
 import { SeccionPanel } from "@/components/ui/SeccionPanel";
 import { TablaResponsive } from "@/components/ui/TablaResponsive";
+import { EnlaceTerciario } from "@/components/permanencia/EnlaceTerciario";
 import { FiltroProgramaPermanencia } from "@/components/permanencia/FiltroProgramaPermanencia";
 import { etiquetaEstadoBeca, tonoEstadoBeca } from "@/lib/becas/presentacion";
 import type { FilaConsecuencia, FilaReporte, ModeloBandeja, OpcionPrograma } from "@/lib/permanencia/bandeja";
 
-const CLASE_ENLACE = "ascenso-focus text-etiqueta font-semibold whitespace-nowrap text-[var(--color-text-brand)] hover:underline";
-
 /**
  * Bandeja «Permanencia» del coordinador (RF-25; design §2 y §5): «Reportes por evaluar» (HU-25.1 paso 4) y
- * «Consecuencias por aplicar» (HU-25.2 pasos 1 y 2). Una superficie por idea, acciones por fila y sin botón primario.
+ * «Consecuencias por aplicar» (HU-25.2 pasos 1 y 2), como Figma 24: una superficie por idea, acciones terciarias por fila
+ * y sin botón primario.
  */
 export function BandejaPermanenciaVista({
   modelo,
@@ -27,7 +26,7 @@ export function BandejaPermanenciaVista({
   }
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-10">
       {opciones.length > 1 ? (
         <div className="max-w-sm">
           <FiltroProgramaPermanencia opciones={opciones} seleccionado={programaSeleccionado} />
@@ -53,7 +52,7 @@ export function BandejaPermanenciaVista({
               {
                 id: "entregado",
                 encabezado: "Entregado",
-                anchoRem: 12,
+                anchoRem: 14,
                 celda: (f) => (
                   <span className="inline-flex flex-wrap items-center justify-end gap-2 md:justify-start">
                     <span>{f.entregado}</span>
@@ -63,9 +62,7 @@ export function BandejaPermanenciaVista({
               },
             ]}
             acciones={(f) => (
-              <Link href={f.href} className={CLASE_ENLACE}>
-                Evaluar
-              </Link>
+              <EnlaceTerciario href={f.href}>Evaluar</EnlaceTerciario>
             )}
           />
         )}
@@ -86,7 +83,7 @@ export function BandejaPermanenciaVista({
               { id: "becario", encabezado: "Becario", principal: true, celda: (f) => f.becario },
               { id: "programa", encabezado: "Programa", anchoRem: 12, celda: (f) => f.programa },
               { id: "periodo", encabezado: "Periodo", anchoRem: 6, celda: (f) => f.periodo },
-              { id: "condicion", encabezado: "Condición incumplida", anchoRem: 14, celda: (f) => f.condicion },
+              { id: "condicion", encabezado: "Condición incumplida", anchoRem: 16, celda: (f) => f.condicion },
               {
                 id: "estado",
                 encabezado: "Estado de la beca",
@@ -95,9 +92,7 @@ export function BandejaPermanenciaVista({
               },
             ]}
             acciones={(f) => (
-              <Link href={f.href} className={CLASE_ENLACE}>
-                Aplicar consecuencia
-              </Link>
+              <EnlaceTerciario href={f.href}>Aplicar consecuencia</EnlaceTerciario>
             )}
           />
         )}

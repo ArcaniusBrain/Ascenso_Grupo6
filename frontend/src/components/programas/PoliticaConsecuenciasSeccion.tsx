@@ -6,7 +6,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/CampoArea";
 import { Estado } from "@/components/ui/Estado";
-import { Modal } from "@/components/ui/Modal";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { SeccionPanel } from "@/components/ui/SeccionPanel";
 import { llamarApiBff } from "@/lib/bff/client";
 import type { PoliticaConsecuenciasDto } from "@/lib/contratos/s2-permanencia";
@@ -17,7 +17,8 @@ import { cuerpoPolitica, modeloDesdeDto } from "@/lib/permanencia/politica";
 /**
  * «Política de consecuencias» del programa (RF-25, HU-25.1 pasos 1 a 3; design §2 y §4). Solo la recibe el coordinador
  * del programa o Dirección: la página no la pinta si S2 responde 403 (E7). Sin condiciones de permanencia muestra el
- * literal de E9 y remite al panel de condiciones de la misma página.
+ * literal de E9 y remite al panel de condiciones de la misma página. El formulario va en el panel lateral, como toda
+ * acción con formulario (decisión del 20-dic-2026).
  */
 export function PoliticaConsecuenciasSeccion({ politicaInicial }: { politicaInicial: PoliticaConsecuenciasDto }) {
   const router = useRouter();
@@ -117,13 +118,17 @@ export function PoliticaConsecuenciasSeccion({ politicaInicial }: { politicaInic
         </div>
       </SeccionPanel>
 
-      <Modal
+      <PanelLateral
         abierto={abierto}
         onCerrar={() => setAbierto(false)}
         titulo="Política de consecuencias"
-        descripcion="Marca las consecuencias que contempla el programa ante un incumplimiento. Van de menor a mayor gravedad y no tienen que aplicarse en orden."
+        bloquearCierre={guardando}
       >
-        <form onSubmit={guardar} className="flex flex-col gap-5">
+        <form onSubmit={guardar} className="flex flex-col gap-6">
+          <p className="text-cuerpo text-[var(--color-text-secondary)]">
+            Marca las consecuencias que contempla el programa ante un incumplimiento. Van de menor a mayor gravedad y no
+            tienen que aplicarse en orden.
+          </p>
           <fieldset className="flex flex-col gap-3">
             <legend className="pb-2 text-etiqueta font-medium text-[var(--color-text-secondary)]">Consecuencias contempladas</legend>
             {CONSECUENCIAS_POR_GRAVEDAD.map((c) => (
@@ -145,16 +150,16 @@ export function PoliticaConsecuenciasSeccion({ politicaInicial }: { politicaInic
             onChange={(e) => setDescripcion(e.target.value)}
           />
           {error ? <Aviso tono="peligro">{error}</Aviso> : null}
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={() => setAbierto(false)} disabled={guardando}>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <Boton variante="secundario" anchoCompleto onClick={() => setAbierto(false)} disabled={guardando}>
               Cancelar
             </Boton>
-            <Boton type="submit" cargando={guardando}>
+            <Boton type="submit" anchoCompleto cargando={guardando}>
               Guardar política
             </Boton>
           </div>
         </form>
-      </Modal>
+      </PanelLateral>
     </>
   );
 }

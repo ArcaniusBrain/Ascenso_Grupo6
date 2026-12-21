@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ArrowLeft } from "lucide-react";
+import { EnlaceTerciario } from "@/components/permanencia/EnlaceTerciario";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { Estado } from "@/components/ui/Estado";
@@ -75,16 +75,12 @@ export function EvaluarReporteVista({
   const resumen = evaluacion ? resumenEvaluacion(evaluacion) : null;
 
   return (
-    <div className="flex flex-col gap-10">
-      <Link
-        href="/permanencia"
-        className="ascenso-focus inline-flex w-fit items-center gap-2 rounded-[var(--radius-sm)] text-cuerpo font-semibold text-[var(--color-text-brand)] hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        <span>Volver a Permanencia</span>
-      </Link>
+    <div className="flex flex-col gap-6">
+      <EnlaceTerciario href="/permanencia" className="-ml-4 w-fit">
+        Volver a Permanencia
+      </EnlaceTerciario>
 
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_22.5rem] lg:gap-16">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-16">
         <div className="flex flex-col gap-6">
           {resumen ? (
             <SeccionPanel

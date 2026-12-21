@@ -51,5 +51,5 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
-  { id: "permanencia", pestana: "mi-beca", orden: 20, roles: ROLES_SECCION_PERMANENCIA, componente: (ctx) => <CondicionesPermanencia ctx={ctx} /> }, // RF-25, mostrar-permanencia
+  { id: "permanencia", pestana: "mi-beca", orden: 20, roles: ROLES_SECCION_PERMANENCIA, columna: "principal", componente: (ctx) => <CondicionesPermanencia ctx={ctx} /> }, // RF-25, mostrar-permanencia
 ];

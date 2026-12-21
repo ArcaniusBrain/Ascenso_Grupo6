@@ -49,7 +49,7 @@ export default async function AplicarConsecuenciaPage({
   }
   if (!opciones.ok) {
     return (
-      <FranjaEstado usuario={usuario} periodoActual={periodoActual} titulo="Aplicar consecuencia">
+      <FranjaEstado tono="proceso" usuario={usuario} periodoActual={periodoActual} titulo="Aplicar consecuencia">
         <Aviso tono={opciones.status === 403 ? "info" : "peligro"}>{opciones.mensaje}</Aviso>
       </FranjaEstado>
     );
@@ -60,6 +60,7 @@ export default async function AplicarConsecuenciaPage({
 
   return (
     <FranjaEstado
+      tono="proceso"
       usuario={usuario}
       periodoActual={periodoActual}
       titulo="Aplicar consecuencia"

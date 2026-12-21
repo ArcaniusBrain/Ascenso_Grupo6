@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ArrowLeft } from "lucide-react";
+import { Lock } from "lucide-react";
+import { EnlaceTerciario } from "@/components/permanencia/EnlaceTerciario";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
 import { CampoArea } from "@/components/ui/CampoArea";
@@ -36,9 +36,33 @@ import { etiquetaConsecuencia } from "@/lib/permanencia/etiquetas";
 /** Texto técnico: S4 no ofrece ninguna consecuencia (la política no contempla ninguna que el estado admita). */
 const SIN_CONSECUENCIAS_DISPONIBLES = "La política vigente del programa no contempla consecuencias aplicables a esta beca.";
 
-function claseOpcion(marcada: boolean): string {
-  return `flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-4 py-3 text-cuerpo ${
-    marcada ? "border-2 border-[var(--color-border-brand)]" : "border border-[var(--color-border-strong)]"
+/**
+ * Detalle de la opción «Revocación» (Figma 25, «Bloque/Opción de consecuencia», variante Peligro). Texto propuesto por el
+ * diseño: la revocación se confirma con el código de un solo uso (HU-22.1, `APLICAR_CONSECUENCIA_REVOCATORIA`).
+ */
+const DETALLE_REVOCACION = "Se confirma con código";
+
+/** Advertencia del panel de código al revocar (HU-25.2, regla transversal y FA-5): la beca revocada no se reactiva. */
+const ADVERTENCIA_REVOCACION = "La beca no se reactiva; para continuar, la persona debe postular de nuevo.";
+
+/*
+ * Tarjeta seleccionable de Figma 25 («Bloque/Opción de consecuencia»): borde de 1 px que pasa a 2 px de marca al
+ * marcarla; la revocación lleva tratamiento de peligro y su borde marcado es rojo. El rojo usa `--color-bg-danger`, del
+ * mismo valor que `color-border-danger` de Figma, que `globals.css` no define.
+ */
+function claseTarjeta(marcada: boolean, peligro: boolean): string {
+  const borde = !marcada
+    ? "border border-[var(--color-border-strong)]"
+    : peligro
+      ? "border-2 border-[var(--color-bg-danger)]"
+      : "border-2 border-[var(--color-border-brand)]";
+  return `flex flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] bg-[var(--color-bg-surface)] px-4 py-3 ${borde}`;
+}
+
+/** Radio de Figma (18 px, borde de 1,5 px que pasa a 5 px de color al marcarlo) sobre el `input` nativo. */
+function claseRadio(peligro: boolean): string {
+  return `ascenso-focus size-[1.125rem] shrink-0 cursor-pointer appearance-none rounded-full border-[0.09375rem] border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] checked:border-[0.3125rem] ${
+    peligro ? "checked:border-[var(--color-bg-danger)]" : "checked:border-[var(--color-border-brand)]"
   }`;
 }
 
@@ -50,9 +74,10 @@ function aErrorPlano(err: unknown): { status: number; code?: string; message: st
 
 /**
  * Aplicar la consecuencia de un incumplimiento (RF-25 · HU-25.2 pasos 2 a 5; design §2 y §6). Solo las consecuencias que
- * ofrece S4, en orden de gravedad y sin secuencia obligatoria (R41). La revocación se valida sin código y se confirma con
- * el panel «Confirmar con código» (Figma 10, `APLICAR_CONSECUENCIA_REVOCATORIA`). Mientras el código no se valida, la
- * beca se muestra en su estado anterior.
+ * ofrece S4, en orden de gravedad y sin secuencia obligatoria (R41), como tarjetas seleccionables (Figma 25). La
+ * revocación se valida sin código y se confirma en el panel «Confirmar revocación» (Figma 25, `Bloque/Confirmar
+ * revocación`; `APLICAR_CONSECUENCIA_REVOCATORIA`). Mientras el código no se valida, la beca se muestra en su estado
+ * anterior.
  */
 export function AplicarConsecuenciaVista({
   becaId,
@@ -144,16 +169,12 @@ export function AplicarConsecuenciaVista({
   const resuelto = aplicada !== null || casoResuelto(opciones);
 
   return (
-    <div className="flex flex-col gap-10">
-      <Link
-        href="/permanencia"
-        className="ascenso-focus inline-flex w-fit items-center gap-2 rounded-[var(--radius-sm)] text-cuerpo font-semibold text-[var(--color-text-brand)] hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        <span>Volver a Permanencia</span>
-      </Link>
+    <div className="flex flex-col gap-6">
+      <EnlaceTerciario href="/permanencia" className="-ml-4 w-fit">
+        Volver a Permanencia
+      </EnlaceTerciario>
 
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_22.5rem] lg:gap-16">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-16">
         <div className="flex flex-col gap-6">
           {resuelto ? (
             <SeccionPanel titulo="Consecuencia aplicada">
@@ -171,9 +192,9 @@ export function AplicarConsecuenciaVista({
                   />
                 </div>
                 <p className="text-pequeno text-[var(--color-text-muted)]">{NOTA_REGISTRO_DECISIONES}</p>
-                <Link href="/permanencia" className="ascenso-focus w-fit text-cuerpo font-semibold text-[var(--color-text-brand)] hover:underline">
+                <EnlaceTerciario href="/permanencia" className="-ml-4 w-fit">
                   Volver a Permanencia
-                </Link>
+                </EnlaceTerciario>
               </div>
             </SeccionPanel>
           ) : (
@@ -184,51 +205,68 @@ export function AplicarConsecuenciaVista({
                   <Aviso tono="info">{SIN_CONSECUENCIAS_DISPONIBLES}</Aviso>
                 </div>
               ) : (
-                <form onSubmit={enviar} className="flex flex-col gap-6 pt-4">
+                <form onSubmit={enviar} className="flex flex-col gap-6 pt-2">
                   <fieldset className="flex flex-col gap-3">
                     <legend className="pb-3 text-cuerpo text-[var(--color-text-secondary)]">
                       Elige la consecuencia que contempla la política del programa. Van de menor a mayor gravedad y puedes
                       elegir cualquiera.
                     </legend>
-                    <div className="flex flex-col gap-3 sm:flex-row">
-                      {disponibles.map((op) => (
-                        <label key={op.codigo} className={`${claseOpcion(form.consecuencia === op.codigo)} sm:flex-1`}>
-                          <input
-                            type="radio"
-                            name="consecuencia"
-                            value={op.codigo}
-                            checked={form.consecuencia === op.codigo}
-                            onChange={() => cambiar({ consecuencia: op.codigo })}
-                          />
-                          {op.etiqueta}
-                        </label>
-                      ))}
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+                      {disponibles.map((op) => {
+                        const marcada = form.consecuencia === op.codigo;
+                        const peligro = requiereCodigo({ consecuencia: op.codigo });
+                        return (
+                          <label key={op.codigo} className={claseTarjeta(marcada, peligro)}>
+                            <input
+                              type="radio"
+                              name="consecuencia"
+                              value={op.codigo}
+                              className={claseRadio(peligro)}
+                              checked={marcada}
+                              onChange={() => cambiar({ consecuencia: op.codigo })}
+                            />
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="text-cuerpo leading-[1.375rem] text-[var(--color-text-primary)]">{op.etiqueta}</span>
+                              {peligro ? (
+                                <span className="inline-flex items-center gap-1 text-pequeno text-[var(--color-text-danger)]">
+                                  <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+                                  {DETALLE_REVOCACION}
+                                </span>
+                              ) : null}
+                            </span>
+                          </label>
+                        );
+                      })}
                     </div>
                   </fieldset>
 
-                  <CampoArea
-                    etiqueta="Siguiente paso para el becario"
-                    rows={3}
-                    value={form.siguientePaso}
-                    onChange={(e) => cambiar({ siguientePaso: e.target.value })}
-                  />
-                  <CampoArea
-                    etiqueta="Motivo"
-                    rows={3}
-                    ayuda="Queda en el registro de decisiones."
-                    value={form.motivo}
-                    onChange={(e) => cambiar({ motivo: e.target.value })}
-                  />
+                  <div className="grid items-start gap-6 md:grid-cols-2">
+                    <CampoArea
+                      etiqueta="Siguiente paso para el becario"
+                      rows={3}
+                      value={form.siguientePaso}
+                      onChange={(e) => cambiar({ siguientePaso: e.target.value })}
+                    />
+                    <CampoArea
+                      etiqueta="Motivo"
+                      rows={3}
+                      ayuda="Queda en el registro de decisiones."
+                      value={form.motivo}
+                      onChange={(e) => cambiar({ motivo: e.target.value })}
+                    />
+                  </div>
 
                   {esSuspension(form) ? (
-                    <div className="flex flex-col gap-3">
-                      <CampoFecha
-                        etiqueta="Fecha de revisión"
-                        value={form.fechaRevision}
-                        disabled={form.indefinida}
-                        onChange={(e) => cambiar({ fechaRevision: e.target.value })}
-                      />
-                      <label className="flex cursor-pointer items-center gap-3 text-cuerpo text-[var(--color-text-primary)]">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
+                      <div className="w-full sm:w-80">
+                        <CampoFecha
+                          etiqueta="Fecha de revisión"
+                          value={form.fechaRevision}
+                          disabled={form.indefinida}
+                          onChange={(e) => cambiar({ fechaRevision: e.target.value })}
+                        />
+                      </div>
+                      <label className="flex cursor-pointer items-center gap-3 text-cuerpo text-[var(--color-text-primary)] sm:pb-[0.8125rem]">
                         <input
                           type="checkbox"
                           className="ascenso-focus size-4 accent-[var(--color-bg-brand)]"
@@ -272,6 +310,8 @@ export function AplicarConsecuenciaVista({
         abierto={panelAbierto}
         onCerrar={() => setPanelAbierto(false)}
         titulo="Confirmar revocación"
+        paso="Paso 2 de 2 · Código"
+        advertencia={ADVERTENCIA_REVOCACION}
         resumen={[
           { etiqueta: "Becario", valor: becario },
           { etiqueta: "Consecuencia", valor: etiquetaConsecuencia("REVOCACION") },

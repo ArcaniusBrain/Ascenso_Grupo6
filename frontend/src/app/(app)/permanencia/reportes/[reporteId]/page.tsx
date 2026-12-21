@@ -40,7 +40,7 @@ export default async function EvaluarReportePage({ params }: { params: Promise<{
   }
   if (!datos.ok) {
     return (
-      <FranjaEstado usuario={usuario} periodoActual={periodoActual} titulo="Evaluar reporte">
+      <FranjaEstado tono="proceso" usuario={usuario} periodoActual={periodoActual} titulo="Evaluar reporte">
         <Aviso tono={datos.status === 403 ? "info" : "peligro"}>{datos.mensaje}</Aviso>
       </FranjaEstado>
     );
@@ -55,6 +55,7 @@ export default async function EvaluarReportePage({ params }: { params: Promise<{
 
   return (
     <FranjaEstado
+      tono="proceso"
       usuario={usuario}
       periodoActual={periodoActual}
       titulo="Evaluar reporte"
