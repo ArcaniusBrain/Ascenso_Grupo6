@@ -29,18 +29,29 @@ Cada prueba nombra su escenario.
 
 ## 3. Componentes y páginas
 
-- [ ] 3.1 `components/programas/PoliticaConsecuenciasSeccion.tsx`: `SeccionPanel` «Política de consecuencias», con chips `Estado`, el terciario «Configurar política» y el `Modal` con tres casillas, `CampoArea` y el primario «Guardar política» (design §2 y §4). Verificación: `npm run build` y capturas del modal a 360 px y 1440 px.
-- [ ] 3.2 Conexión en la vista de Jesús, con el acuerdo de la tarea 5.1: `programas/[id]/page.tsx` carga la política en paralelo, y `ProgramaDetalleVista` recibe `seccionesAdicionales` y el ancla `condiciones-permanencia` (design §4). Verificación: captura antes y después de la vista como `FINANZAS` (igual) y como coordinador (con la sección).
-- [ ] 3.3 `app/(app)/permanencia/page.tsx` y `components/permanencia/BandejaPermanenciaVista.tsx`: franja «Permanencia», filtro de programa y las dos superficies con `TablaResponsive`. Sin botón primario. Verificación: capturas a 360 px (tarjetas) y 1440 px (tablas), y con la letra a 24 px.
+- [x] 3.1 `components/programas/PoliticaConsecuenciasSeccion.tsx`: `SeccionPanel` «Política de consecuencias», con chips `Estado`, el terciario «Configurar política» y el `Modal` con tres casillas, `CampoArea` y el primario «Guardar política» (design §2 y §4). Verificación: `npm run build` y capturas del modal a 360 px y 1440 px.
+  - Verificado el 20-dic-2026: `npm run build` en verde en esta rama (con `ASCENSO_SESSION_SECRET` de relleno, como en el CI); panel abierto (`Evidencias/mostrar-permanencia/Coordinadora Politica panel abierto 1440.png` y `… 360.png`); E2 «Marca al menos una consecuencia de la política del programa.» (`… Politica sin consecuencias E2 1440.png`); E1 guardada con las tres consecuencias y la descripción (`… Politica guardada E1 1440.png`). El formulario va en panel lateral por la decisión del 20-dic-2026.
+- [x] 3.2 Conexión en la vista de Jesús, con el acuerdo de la tarea 5.1: `programas/[id]/page.tsx` carga la política en paralelo, y `ProgramaDetalleVista` recibe `seccionesAdicionales` y el ancla `condiciones-permanencia` (design §4). Verificación: captura antes y después de la vista como `FINANZAS` (igual) y como coordinador (con la sección).
+  - Verificado el 20-dic-2026: Finanzas ve la ficha del programa sin «Política de consecuencias» (`Evidencias/mostrar-permanencia/Finanzas Programa sin Politica de consecuencias 1440.png` y `… 360.png`); la coordinadora la ve (`… Coordinadora Programa con Politica de consecuencias 1440.png`, `… Coordinadora Programa con Politica 360.png`).
+- [x] 3.3 `app/(app)/permanencia/page.tsx` y `components/permanencia/BandejaPermanenciaVista.tsx`: franja «Permanencia», filtro de programa y las dos superficies con `TablaResponsive`. Sin botón primario. Verificación: capturas a 360 px (tarjetas) y 1440 px (tablas), y con la letra a 24 px.
+  - Verificado el 20-dic-2026: `Evidencias/mostrar-permanencia/Coordinadora Bandeja Permanencia 1440.png`, `… tarjetas 360.png`, `… letra 24px 1440.png`, y tras evaluar y aplicar (`… Bandeja tras evaluar 1440.png` y `… 360.png`, `… Bandeja tras aplicar consecuencias 1440.png`). Sin botón primario.
 - [ ] 3.4 `app/(app)/permanencia/reportes/[reporteId]/page.tsx` y `EvaluarReporteVista.tsx`: encabezado con el resumen de beca, datos del reporte con `FilaDato`, condiciones con radios «Cumple» y «No cumple», y el primario «Registrar evaluación». Si ya está evaluado, solo lectura. 404 → `notFound()`. Verificación: capturas en los estados sin evaluar, evaluado «No cumple» y programa sin condiciones.
-- [ ] 3.5 `app/(app)/permanencia/consecuencias/[becaId]/page.tsx` y `AplicarConsecuenciaVista.tsx`:
+  - Hecho el 20-dic-2026: sin evaluar (`Evidencias/mostrar-permanencia/Coordinadora Evaluar Carla sin evaluar 1440.png`), E5 sin marcar (`… Evaluar sin marcar E5 1440.png`), «No cumple» de Carla con «Queda pendiente aplicar la consecuencia.» (`… Evaluacion Carla No cumple E4 1440.png` y `… 360.png`), «Cumple» de Luis (`… Evaluacion Luis Cumple E3 1440.png`) y E8 con dos pestañas: la segunda recibe «El reporte académico ya fue evaluado.» y muestra la evaluación válida (`… Evaluacion Luis pestana 2 conflicto E8 1440.png`).
+  - **Sigue abierta:** falta el estado «programa sin condiciones». El único programa sembrado, Becas Ingeniería, tiene condiciones, y cambiarlas no estaba entre los datos asignados.
+- [x] 3.5 `app/(app)/permanencia/consecuencias/[becaId]/page.tsx` y `AplicarConsecuenciaVista.tsx`:
   - Radios de las consecuencias disponibles, `CampoArea` «Siguiente paso para el becario» y «Motivo», y `CampoFecha` con la casilla «Suspensión indefinida».
   - Primario «Aplicar consecuencia».
   - `ConfirmacionConCodigo` (`APLICAR_CONSECUENCIA_REVOCATORIA`, `resourceId` = `becaId`) solo para la revocación.
   - 403 sin datos.
 
   Verificación: capturas del formulario y del panel de código (Figma 10) a 360 px y 1440 px.
-- [ ] 3.6 `components/becas/secciones/CondicionesPermanencia.tsx`: filas con chip por condición (Figma 09), las filas de consecuencia y siguiente paso, `Aviso` de revocación y «Evaluaciones anteriores». Solo lectura. Verificación: captura en «Mi beca» como becario en los estados cumple, suspensión y revocada.
+  - Verificado el 20-dic-2026:
+    - formulario a 1440 y 360 (`Evidencias/mostrar-permanencia/Coordinadora Aplicar consecuencia Luis Activa formulario 1440.png`, `… Aplicar consecuencia Ana formulario 360.png`);
+    - panel de código a 1440 y 360 (`… Confirmar revocacion panel de codigo 1440.png` y `… 360.png`);
+    - sin siguiente paso, «Indica el siguiente paso para el becario.» (`… Consecuencia sin siguiente paso E3 1440.png`);
+    - revocación sin motivo: S4 responde «Debes documentar el motivo de la revocación.» y no se pide el código (`… Revocacion sin motivo no pide codigo 360.png`).
+- [x] 3.6 `components/becas/secciones/CondicionesPermanencia.tsx`: filas con chip por condición (Figma 09), las filas de consecuencia y siguiente paso, `Aviso` de revocación y «Evaluaciones anteriores». Solo lectura. Verificación: captura en «Mi beca» como becario en los estados cumple, suspensión y revocada.
+  - Verificado el 20-dic-2026, a 1440, 360 y 24 px: cumple con María (`Evidencias/mostrar-permanencia/Becaria Maria Condiciones cumple E5 …`), suspensión con Ana (`… Becaria Ana Condiciones con suspension …`) y revocada con Luis, con «Tu beca no puede reactivarse. Para continuar, debes postular de nuevo.» y «Evaluaciones anteriores» (`… Becario Luis Condiciones con revocacion E9 …`).
 
 ## 4. Backend mínimo (S5, Sebas): resultado de cada condición para el becario
 
@@ -69,15 +80,28 @@ Grupos por capa, de Application a Api, cada uno con sus pruebas.
   3. Como becario: «Mi beca» en los estados cumple, suspensión y revocada (E4, E5 y E9). Como otro becario: E6.
 
   Capturas a **360 px** y **1440 px** de ancho y con la **letra del navegador a 24 px**. Verificación: las capturas se adjuntan al PR.
+  - Hecho el 20-dic-2026, todas las capturas sin desplazamiento horizontal (carpeta `Evidencias/mostrar-permanencia/`):
+    1. Coordinadora:
+       - política E1 y E2; bandeja E11 (vía «API de la universidad» en la fila de Pedro);
+       - evaluar E3, E4, E5 y E8 (dos pestañas);
+       - llamado de atención a Gabriela (E1): `Coordinadora Llamado de atencion aplicado a Gabriela E1 …`;
+       - suspensión de Ana (E2): `Coordinadora Suspension aplicada a Ana E2 1440.png`;
+       - revocación de Luis desde *Activa*: primero con código incorrecto, «El código no es válido. Solicita uno nuevo.», y después con el correcto (E7 y E11): `Coordinadora Revocacion codigo incorrecto E7 1440.png`, `… Revocacion aplicada a Luis desde Activa E11 1440.png`;
+       - código incorrecto y «Cancelar» con Ana, que sigue *Activa* (`… Revocacion codigo incorrecto E12 360.png`, `… Tras cancelar la revocacion Ana sigue Activa 360.png`).
+    2. Becarios: E4, E5 y E9 (ver 3.6); otro becario, Luis, abre la beca de María y recibe 404 (E6, `Otro becario Luis abre la beca de Maria E6 …`).
+  - **Sigue abierta:**
+    - política E9 (programa sin condiciones; ver 3.4);
+    - bandeja E6 (lista vacía con el literal de S5): quedan reportes de otros becarios por evaluar y no son datos de este recorrido;
+    - el paso 2, coordinadora de otro programa (E7 y E10): no existe en la siembra y crearla en S1 no estaba autorizado.
 - [x] 6.2 Verificar todo. Verificación: `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` en `frontend/`, `dotnet test` de S5, y `openspec validate mostrar-permanencia --strict` y `openspec validate --all --strict` en verde.
 
 ## Workflow follow-up
 
 - Archivar este cambio en el mismo PR, antes de fusionarlo, después de archivar `preparar-base-frontend-becas`.
 
-## Estado al archivar (20-dic-2026)
+## Estado al archivar (20-dic-2026, revisado el mismo día)
 
-- Archivado a pedido de Sebas, en el mismo PR, con tareas sin marcar. Las que quedan abiertas arriba siguen abiertas; ninguna se marcó sin su verificación.
-- Las verificaciones que piden captura de la pantalla tienen evidencia con datos de prueba sembrados en S2, S4, S5 y S6, a 360 y 1440 px, en `Evidencias/mostrar-permanencia/`. Esas pantallas se compararon con su marco de Figma.
-- Los recorridos interactivos (abrir paneles, enviar formularios, confirmar con código) no se ejecutaron: quedan para la revisión del PR.
-- La integración local de la base con los 9 bloques pasó `dotnet test Ascenso.sln` (1549 pruebas), el frontend (385 pruebas, lint, tipos y compilación) y `openspec validate --all --strict`.
+- Archivado a pedido de Sebas, en el mismo PR. Los recorridos interactivos se hicieron el 20-dic-2026 contra el stack local con datos de Ana, Luis, Carla y el llamado de atención de Gabriela; las capturas están en `Evidencias/mostrar-permanencia/`.
+- Quedan abiertas:
+  - 3.4, porque no hay un programa sin condiciones;
+  - 6.1, por ese caso, por la lista vacía de S5 y por la coordinadora de otro programa, que no existe en la siembra.
