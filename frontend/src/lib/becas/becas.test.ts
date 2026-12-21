@@ -18,8 +18,9 @@ describe("lista de becas según el rol (HU-18.1)", () => {
     expect(consultaHistorial(criterio)).toBe("?cedula=V-12345678");
   });
 
-  it("el postulante que aceptó la oferta también ve su beca (todavía no es BECARIO en S1)", () => {
-    expect(criterioListaBecas(["POSTULANTE"], { cedula: "V-1" }).tipo).toBe("cedula");
+  it("el postulante va a sus ofertas: S4 solo da el historial por cédula al BECARIO", () => {
+    expect(criterioListaBecas(["POSTULANTE"], { cedula: "V-1" })).toEqual({ tipo: "redirigir", ruta: "/ofertas" });
+    expect(criterioListaBecas(["POSTULANTE", "BECARIO"], { cedula: "V-1" }).tipo).toBe("cedula");
   });
 
   it("la coordinadora ve solo un programa asignado y no puede pedir otro", () => {
