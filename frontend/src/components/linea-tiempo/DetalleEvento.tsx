@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Estado } from "@/components/ui/Estado";
 import { FilaDato, SeccionPanel } from "@/components/ui/SeccionPanel";
 import type { EventoLineaTiempoDto } from "@/lib/contratos/s6-linea-tiempo";
+import { formatearFechaHora } from "@/lib/formato";
 import { camposDetalle } from "@/lib/linea-tiempo/campos";
-import { fechaConHora } from "@/lib/linea-tiempo/fechas";
 import { filaEstado, textoActor, tituloJustificacion } from "@/lib/linea-tiempo/presentacion";
 
 /** Un texto largo (motivo o justificación) va debajo de su nombre, no alineado a la derecha como un dato corto. */
@@ -28,7 +28,7 @@ export function DetalleEvento({ evento }: { evento: EventoLineaTiempoDto }) {
   return (
     <SeccionPanel titulo="Detalle del evento">
       <FilaDato conBorde etiqueta="Tipo" valor={evento.etiqueta} />
-      <FilaDato conBorde etiqueta="Fecha" valor={<time dateTime={evento.ocurridoEn}>{fechaConHora(evento.ocurridoEn)}</time>} />
+      <FilaDato conBorde etiqueta="Fecha" valor={<time dateTime={evento.ocurridoEn}>{formatearFechaHora(evento.ocurridoEn)}</time>} />
       {estado?.anterior ? (
         <FilaDato
           conBorde

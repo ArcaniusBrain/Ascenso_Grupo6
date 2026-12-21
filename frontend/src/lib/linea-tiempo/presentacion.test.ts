@@ -32,6 +32,11 @@ describe("filas de la línea de tiempo (design D4)", () => {
     expect(nombreAccesibleFila(pago)).toBe("Desembolso confirmado, $ 500, 15 nov 2026. Ver detalle");
   });
 
+  it("un evento a las 23:30 de UTC-4 conserva su día en la fila (R20, fechas de `lib/formato.ts`)", () => {
+    const tarde = evento({ tipo: "OFERTA_ACEPTADA", etiqueta: "Otorgamiento", ocurridoEn: "2026-11-15T23:30:00-04:00" });
+    expect(nombreAccesibleFila(tarde)).toBe("Otorgamiento, 15 nov 2026. Ver detalle");
+  });
+
   it("el reporte académico lleva su periodo y un evento sin complemento solo su etiqueta", () => {
     expect(textoFila(evento({ tipo: "REPORTE_ACADEMICO", etiqueta: "Reporte académico", detalle: { codigoPeriodo: "2026-2" } }))).toBe(
       "Reporte académico, periodo 2026-2"

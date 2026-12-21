@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { EventoLineaTiempoDto } from "@/lib/contratos/s6-linea-tiempo";
-import { fechaConHora, fechaCorta } from "@/lib/linea-tiempo/fechas";
+import { formatearFechaCorta, formatearFechaHora } from "@/lib/formato";
 import { nombreAccesibleFila, textoFila } from "@/lib/linea-tiempo/presentacion";
 
 /**
@@ -30,7 +30,7 @@ export function FilaEvento({
         dateTime={evento.ocurridoEn}
         className="shrink-0 text-pequeno whitespace-nowrap text-[var(--color-text-muted)] md:text-right"
       >
-        {conHora ? fechaConHora(evento.ocurridoEn) : fechaCorta(evento.ocurridoEn)}
+        {conHora ? formatearFechaHora(evento.ocurridoEn) : formatearFechaCorta(evento.ocurridoEn)}
       </time>
     </Link>
   );

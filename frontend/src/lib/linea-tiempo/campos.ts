@@ -1,5 +1,5 @@
 import type { EventoLineaTiempoDto } from "@/lib/contratos/s6-linea-tiempo";
-import { fechaConHora, fechaCorta } from "@/lib/linea-tiempo/fechas";
+import { formatearFechaCorta, formatearFechaHora } from "@/lib/formato";
 import { montoDetalle } from "@/lib/linea-tiempo/presentacion";
 
 /** Un campo del detalle con su nombre legible; `lista` cuando el valor es un arreglo (condiciones incumplidas). */
@@ -102,10 +102,10 @@ function formatear(clave: string, texto: string, formato: Formato): CampoDetalle
     return { clave, etiqueta, valor: siNo(texto) };
   }
   if (formato === "fecha") {
-    return { clave, etiqueta, valor: fechaCorta(texto) };
+    return { clave, etiqueta, valor: formatearFechaCorta(texto) };
   }
   if (formato === "fechaHora") {
-    return { clave, etiqueta, valor: fechaConHora(texto) };
+    return { clave, etiqueta, valor: formatearFechaHora(texto) };
   }
   if (formato === "lista") {
     const lista = leerLista(texto);

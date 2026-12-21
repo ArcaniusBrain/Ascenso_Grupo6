@@ -9,11 +9,12 @@ import { Aviso } from "@/components/ui/Aviso";
 import { SeccionPanel } from "@/components/ui/SeccionPanel";
 import { leerSesionServidor } from "@/lib/auth/cookies";
 import { extraerUsuarioPublico } from "@/lib/auth/session";
-import { textoPeriodo } from "@/lib/becas/presentacion";
+import { textoPeriodo, tonoFranjaBeca } from "@/lib/becas/presentacion";
 import { cargarListaPeriodosServidor } from "@/lib/bff/periodo";
 import { obtenerDelServicio } from "@/lib/bff/servidor";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { LineaTiempoBecaResponse } from "@/lib/contratos/s6-linea-tiempo";
+import { formatearFechaHora } from "@/lib/formato";
 import {
   TAMANO_PAGINA_COMPLETA,
   armarRutaLineaTiempo,
@@ -21,7 +22,6 @@ import {
   hrefLineaTiempo,
   leerPagina,
 } from "@/lib/linea-tiempo/consulta";
-import { fechaConHora } from "@/lib/linea-tiempo/fechas";
 import { armarPaginacion, textoCantidadEventos } from "@/lib/linea-tiempo/paginacion";
 import { consultarLineaTiempo } from "@/lib/linea-tiempo/servidor";
 
@@ -57,6 +57,8 @@ export default async function LineaTiempoPage({
     redirect("/login");
   }
   const periodoActual = listaPeriodos?.periodoActual ?? null;
+  // Mismo color que «Mi beca» (Figma 29); si S4 no responde, el azul por defecto.
+  const tono = beca.ok ? tonoFranjaBeca(beca.datos.estado) : undefined;
   // Si S4 no responde, la vista sigue sin subtítulo: la autoridad sobre lo que se ve es S6.
   const subtitulo =
     linea.tipo === "ok" && beca.ok
@@ -71,7 +73,7 @@ export default async function LineaTiempoPage({
 
   if (linea.tipo === "aviso") {
     return (
-      <FranjaEstado usuario={usuario} periodoActual={periodoActual} titulo="Línea de tiempo">
+      <FranjaEstado tono={tono} usuario={usuario} periodoActual={periodoActual} titulo="Línea de tiempo">
         <div className="flex flex-col gap-6">
           {volverBeca}
           <Aviso tono={linea.tono}>{linea.mensaje}</Aviso>
@@ -84,11 +86,11 @@ export default async function LineaTiempoPage({
   const paginacion = armarPaginacion(total, pagina, tamanoPagina, (p) => hrefLineaTiempo(id, p));
 
   return (
-    <FranjaEstado usuario={usuario} periodoActual={periodoActual} titulo="Línea de tiempo" subtitulo={subtitulo}>
+    <FranjaEstado tono={tono} usuario={usuario} periodoActual={periodoActual} titulo="Línea de tiempo" subtitulo={subtitulo}>
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           {volverBeca}
-          <p className="text-pequeno text-[var(--color-text-muted)]">Actualizado: {fechaConHora(actualizadoEnUtc)}</p>
+          <p className="text-pequeno text-[var(--color-text-muted)]">Actualizado: {formatearFechaHora(actualizadoEnUtc)}</p>
         </div>
 
         <SeccionPanel

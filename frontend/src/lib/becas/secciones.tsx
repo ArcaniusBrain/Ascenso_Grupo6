@@ -50,6 +50,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     componente: (ctx) => <ResumenBecaSeccion ctx={ctx} />,
   },
   // Línea de tiempo (RF-28 · HU-28.1, mostrar-linea-tiempo): solo los roles que S6 admite; Dirección y Finanzas recibirían 403.
-  { id: "linea-tiempo", pestana: "mi-beca", orden: 50, roles: ["BECARIO", "COORDINADOR"], componente: (ctx) => <LineaTiempoSeccion ctx={ctx} /> },
+  // Va en la columna lateral de 360 de Figma 09 (nodo 26:768).
+  { id: "linea-tiempo", pestana: "mi-beca", orden: 50, roles: ["BECARIO", "COORDINADOR"], columna: "lateral", componente: (ctx) => <LineaTiempoSeccion ctx={ctx} /> },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
 ];

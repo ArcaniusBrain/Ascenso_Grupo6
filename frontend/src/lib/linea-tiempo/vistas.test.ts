@@ -30,6 +30,10 @@ describe("sección «Línea de tiempo» de «Mi beca» (design D1 y D8)", () => 
     expect(entrada?.pestana).toBe("mi-beca");
     expect(ids(["BECARIO"]).indexOf("linea-tiempo")).toBeGreaterThan(ids(["BECARIO"]).indexOf("resumen"));
   });
+
+  it("va en la columna lateral de 360 de Figma 09 (nodo 26:768)", () => {
+    expect(SECCIONES_BECA.find((e) => e.id === "linea-tiempo")?.columna).toBe("lateral");
+  });
 });
 
 describe("lista de eventos", () => {

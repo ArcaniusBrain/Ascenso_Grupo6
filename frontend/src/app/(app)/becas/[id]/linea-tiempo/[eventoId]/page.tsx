@@ -8,13 +8,13 @@ import { CLASES_ENLACE_TERCIARIO } from "@/components/linea-tiempo/enlaces";
 import { Aviso } from "@/components/ui/Aviso";
 import { leerSesionServidor } from "@/lib/auth/cookies";
 import { extraerUsuarioPublico } from "@/lib/auth/session";
-import { textoPeriodo } from "@/lib/becas/presentacion";
+import { textoPeriodo, tonoFranjaBeca } from "@/lib/becas/presentacion";
 import { cargarListaPeriodosServidor } from "@/lib/bff/periodo";
 import { obtenerDelServicio } from "@/lib/bff/servidor";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { EventoLineaTiempoResponse } from "@/lib/contratos/s6-linea-tiempo";
+import { formatearFechaHora } from "@/lib/formato";
 import { armarRutaEvento, hrefLineaTiempo, leerPagina } from "@/lib/linea-tiempo/consulta";
-import { fechaConHora } from "@/lib/linea-tiempo/fechas";
 import { consultarLineaTiempo } from "@/lib/linea-tiempo/servidor";
 
 export const metadata: Metadata = { title: "Evento de la línea de tiempo" };
@@ -47,6 +47,8 @@ export default async function EventoLineaTiempoPage({
     redirect("/login");
   }
   const periodoActual = listaPeriodos?.periodoActual ?? null;
+  // Mismo color que «Mi beca»; si S4 no responde, el azul por defecto.
+  const tono = beca.ok ? tonoFranjaBeca(beca.datos.estado) : undefined;
   const volver = (
     <Link href={hrefLineaTiempo(id, pagina)} className={`${CLASES_ENLACE_TERCIARIO} -ml-4 w-fit`}>
       <ArrowLeft className="size-4" aria-hidden="true" />
@@ -56,7 +58,7 @@ export default async function EventoLineaTiempoPage({
 
   if (respuesta.tipo === "aviso") {
     return (
-      <FranjaEstado usuario={usuario} periodoActual={periodoActual} titulo="Línea de tiempo">
+      <FranjaEstado tono={tono} usuario={usuario} periodoActual={periodoActual} titulo="Línea de tiempo">
         <div className="flex flex-col gap-6">
           {volver}
           <Aviso tono={respuesta.tono}>{respuesta.mensaje}</Aviso>
@@ -72,15 +74,16 @@ export default async function EventoLineaTiempoPage({
 
   return (
     <FranjaEstado
+      tono={tono}
       usuario={usuario}
       periodoActual={periodoActual}
       titulo={evento.etiqueta}
-      subtitulo={`${programa}${fechaConHora(evento.ocurridoEn)}`}
+      subtitulo={`${programa}${formatearFechaHora(evento.ocurridoEn)}`}
     >
       <div className="flex max-w-[48rem] flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           {volver}
-          <p className="text-pequeno text-[var(--color-text-muted)]">Actualizado: {fechaConHora(actualizadoEnUtc)}</p>
+          <p className="text-pequeno text-[var(--color-text-muted)]">Actualizado: {formatearFechaHora(actualizadoEnUtc)}</p>
         </div>
         <DetalleEvento evento={evento} />
       </div>

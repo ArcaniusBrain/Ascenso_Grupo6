@@ -1,8 +1,7 @@
 import type { TonoEstado } from "@/components/ui/Estado";
 import { etiquetaEstadoBeca, tonoEstadoBeca } from "@/lib/becas/presentacion";
 import type { EventoLineaTiempoDto } from "@/lib/contratos/s6-linea-tiempo";
-import { formatearMoneda } from "@/lib/formato";
-import { fechaCorta } from "@/lib/linea-tiempo/fechas";
+import { formatearFechaCorta, formatearMoneda } from "@/lib/formato";
 
 function valor(detalle: EventoLineaTiempoDto["detalle"] | undefined, clave: string): string | null {
   const v = detalle?.[clave];
@@ -34,7 +33,7 @@ export function textoFila(evento: Pick<EventoLineaTiempoDto, "etiqueta" | "detal
 
 /** Nombre accesible del enlace de una fila: «Desembolso confirmado, $ 500, 15 nov 2026. Ver detalle». */
 export function nombreAccesibleFila(evento: Pick<EventoLineaTiempoDto, "etiqueta" | "detalle" | "ocurridoEn">): string {
-  return `${textoFila(evento)}, ${fechaCorta(evento.ocurridoEn)}. Ver detalle`;
+  return `${textoFila(evento)}, ${formatearFechaCorta(evento.ocurridoEn)}. Ver detalle`;
 }
 
 /**

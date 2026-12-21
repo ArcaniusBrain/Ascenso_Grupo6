@@ -107,7 +107,7 @@ La motivación está en `proposal.md` y los requisitos en `specs/becas/spec.md`.
 ### D4. Contenido de cada fila
 
 - **Texto:** `etiqueta`, más un complemento corto si el detalle lo trae: el monto formateado en los desembolsos con `monto` («Desembolso confirmado, $ 500», como en Figma) o el periodo en los eventos con `codigoPeriodo` o `periodo` («Reporte académico, periodo 2026-2»). Sin complemento, solo la etiqueta.
-- **Fecha:** `ocurridoEn`, que ya viene con `-04:00` (R20). Se formatea en `America/Caracas` para no depender de la zona del navegador ni del servidor: fecha corta en la fila («15 nov 2026») y fecha con hora en la vista completa y el detalle («15 nov 2026, 10:32»). Las funciones van en `lib/linea-tiempo/fechas.ts` y no en `lib/formato.ts`, para no chocar con otros bloques.
+- **Fecha:** `ocurridoEn`, que ya viene con `-04:00` (R20). Se formatea en `America/Caracas` para no depender de la zona del navegador ni del servidor: fecha corta en la fila («15 nov 2026») y fecha con hora en la vista completa y el detalle («15 nov 2026, 10:32»). Se usan `formatearFechaCorta` y `formatearFechaHora` de `lib/formato.ts`, que la base agregó con los meses de Figma (ajuste del 20-dic-2026: se borró `lib/linea-tiempo/fechas.ts`).
 - **Sin color por categoría.** El color de la plataforma sube con el avance y no distingue tipos de evento; un tono por categoría pintaría una pausa rechazada como una suspensión. Solo `Estado` lleva color en el detalle.
 - Cada fila es un enlace a su detalle, con un nombre accesible completo («Desembolso confirmado, $ 500, 15 nov 2026. Ver detalle»).
 - La vista completa es una lista ordenada (`<ol>`): no es una tabla y no necesita `TablaResponsive`. Por debajo de `md`, la fecha pasa debajo del texto.
@@ -186,7 +186,7 @@ Orden, con `FilaDato` y una sola superficie:
 ### D10. Unidades y responsive
 
 - Solo tokens de la base: `text-h1`, `text-h3`, `text-cuerpo`, `text-pequeno`, `gap-2`, `py-2`, `rounded-md`, `max-w-contenido`. Ningún `[Npx]` mayor que 2 (lo comprueba `unidades.test.ts` de la base).
-- Mobile-first: por debajo de `md`, la fila del evento apila el texto y la fecha, y la paginación ocupa el ancho. La sección ocupa todo el ancho por debajo de `lg` y desde `lg` la columna estrecha de Figma (360 de 1312), según el *grid* que defina `DetalleBeca` en la base.
+- Mobile-first: por debajo de `md`, la fila del evento apila el texto y la fecha, y la paginación ocupa el ancho. La sección ocupa todo el ancho por debajo de `lg` y desde `lg` la columna estrecha de Figma (360 de 1312), según el *grid* que defina `DetalleBeca` en la base: la entrada lleva `columna: "lateral"` (22,5 rem desde `lg`).
 - Con letra de 24 px, el texto de la fila se ajusta en varias líneas y la fecha nunca se corta (`whitespace-nowrap` solo en la fecha).
 
 ### D11. Lógica en `lib/linea-tiempo/` y pruebas sin navegador
@@ -196,7 +196,7 @@ Como el molde (D7 de `mostrar-reporte-institucional`), Vitest corre en `node` si
 - `consulta.ts`: `leerPagina(searchParams)` y `armarRutaLineaTiempo(becaId, { pagina, tamanoPagina, orden })`.
 - `presentacion.ts`: `textoFila(evento)`, `ordenCronologico(eventos)` (para la sección), `filaEstado(evento)` y `tituloJustificacion(evento)`.
 - `campos.ts`: `camposDetalle(detalle)`.
-- `fechas.ts`: `fechaCorta(iso)` y `fechaConHora(iso)` en `America/Caracas`.
+- Fechas: `formatearFechaCorta(iso)` y `formatearFechaHora(iso)` de `lib/formato.ts` (base), en `America/Caracas`.
 - `paginacion.ts`: `armarPaginacion(total, pagina, tamanoPagina, hrefBase)`.
 - `errores.ts`: `interpretarRespuestaLineaTiempo(respuesta)`.
 
@@ -209,7 +209,7 @@ Los componentes solo pintan lo que devuelven esas funciones. Ningún componente 
   - `lib/becas/secciones.ts`: una línea por bloque; se resuelve al rebasar;
   - `lib/navegacion.ts`: este bloque no lo toca;
   - `DetalleBeca`: no se toca; el *grid* que pone la línea de tiempo junto a «Condiciones de permanencia» (bloque de RF-25) lo decide la base con el orden de `secciones.ts`;
-  - `lib/formato.ts`: no se toca (las fechas van en `lib/linea-tiempo/fechas.ts`);
+  - `lib/formato.ts`: no se toca; se usan sus formateadores de fecha;
   - `lib/contratos/s6.ts`: no se toca; los tipos van en `lib/contratos/s6-linea-tiempo.ts`;
   - S6 `Program.cs`, `contracts/openapi.yaml` e `INTEGRACION_EQUIPO.md` de S6: los puede tocar otro bloque de S6 (RF-23 o RF-36); los cambios aquí son locales a la ruta de línea de tiempo y se resuelven al rebasar.
 - **[El becario de S4 se identifica por cédula y el de S6 por `UsuarioId`]** → la beca debe tener el mismo titular en las dos fuentes. Si S6 aún no completó el titular de la cabecera (suspensión que llega antes del otorgamiento), el becario recibe `404` (*fail closed*) hasta que llegue el evento con titular. Se acepta: es la decisión 6 del backend.
