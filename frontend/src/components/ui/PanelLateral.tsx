@@ -13,6 +13,7 @@ export function PanelLateral({
   onCerrar,
   titulo,
   antetitulo,
+  descripcion,
   children,
   pie,
   bloquearCierre = false,
@@ -22,6 +23,8 @@ export function PanelLateral({
   titulo: string;
   /** Texto pequeño sobre el título, por ejemplo «Paso 2 de 2». */
   antetitulo?: string;
+  /** Línea bajo el título, por ejemplo «María Rodríguez · periodo 2026-2» (Figma 12). */
+  descripcion?: ReactNode;
   children: ReactNode;
   /** Botones de la acción (Cancelar y el único primario) y notas finales. */
   pie?: ReactNode;
@@ -63,6 +66,7 @@ export function PanelLateral({
             <h2 id={tituloId} className="font-display text-h1 font-bold md:text-display">
               {titulo}
             </h2>
+            {descripcion ? <p className="text-cuerpo text-[var(--color-text-secondary)]">{descripcion}</p> : null}
           </div>
           <button
             type="button"
