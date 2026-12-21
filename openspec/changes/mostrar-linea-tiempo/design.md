@@ -240,3 +240,7 @@ No hay migraciones. Orden: base fusionada → S6 con el parámetro `orden` (comp
 | H5 | Sin roles distintos de becario y coordinador | S6 (pendiente del cliente) | La línea de tiempo para Dirección y Finanzas | Pregunta abierta 2; sin acción |
 
 Ninguno es de S1, S2 o S3: no hay acuerdos nuevos con otros integrantes.
+
+## Decisión sobre la pregunta abierta 3 (H2)
+
+- **Sebas, 20-dic-2026:** no se amplía la lista blanca de la línea de tiempo. `CONSECUENCIA_APLICADA` y `RENOVACION_*` siguen mostrando solo etiqueta y fecha (y la justificación para el coordinador). Por eso la tarea 4.2 («solo si se aprueba») no se aplica.

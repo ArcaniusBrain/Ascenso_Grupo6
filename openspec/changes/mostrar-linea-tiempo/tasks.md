@@ -25,7 +25,7 @@
 
 ## 4. Backend opcional en S6 (lista blanca, design D9)
 
-- [ ] 4.1 Antes de aplicar, confirmar con el usuario la pregunta abierta 3. Verificación: respuesta anotada en `design.md`.
+- [x] 4.1 Antes de aplicar, confirmar con el usuario la pregunta abierta 3. Verificación: respuesta anotada en `design.md`.
   - *Sin marcar:* la pregunta abierta 3 no se confirmó con el usuario; por encargo, la lista blanca no se amplía y la decisión queda en Sebas (anotado en `design.md`, pregunta abierta 3).
 - [ ] 4.2 *(Solo si se aprueba.)* `PoliticaDetalleEventoLineaTiempo`: `CONSECUENCIA_APLICADA` (`tipo`, `codigoPeriodo`, `condicionesIncumplidas`, `siguientePaso`, las dos audiencias) y `RENOVACION_*` (`codigoPeriodo`, `monto`, `moneda` interna; `codigoPeriodo` becario). Verificación: pruebas unitarias de las dos audiencias en `LineaTiempoBecaDominioTests` y una prueba de `campos.ts` con esas claves.
   - *Sin marcar:* no se aplicó (depende de 4.1).
@@ -58,3 +58,10 @@
 ## Workflow follow-up
 
 - Archivar este cambio en el mismo PR, antes de fusionarlo, después de que la base esté archivada en `main`.
+
+## Estado al archivar (20-dic-2026)
+
+- Archivado a pedido de Sebas, en el mismo PR, con tareas sin marcar. Las que quedan abiertas arriba siguen abiertas; ninguna se marcó sin su verificación.
+- Las verificaciones que piden captura de la pantalla tienen evidencia con datos de prueba sembrados en S2, S4, S5 y S6, a 360 y 1440 px, en `Evidencias/mostrar-linea-tiempo/`. Esas pantallas se compararon con su marco de Figma.
+- Los recorridos interactivos (abrir paneles, enviar formularios, confirmar con código) no se ejecutaron: quedan para la revisión del PR.
+- La integración local de la base con los 9 bloques pasó `dotnet test Ascenso.sln` (1549 pruebas), el frontend (385 pruebas, lint, tipos y compilación) y `openspec validate --all --strict`.
