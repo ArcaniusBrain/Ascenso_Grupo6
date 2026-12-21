@@ -1,0 +1,24 @@
+[
+  {
+    "paso": "pantalla",
+    "texto": "Comprometido\nBecas otorgadas sin desembolsar\n$ 6.000\nOfertas pendientes\n$ 4.000 · 4 ofertas\nRenovaciones pendientes\n$ 0 · 2 renovaciones\nBecas por estado\nActivas\n4\nSuspendidas\n3\nInactivas\n0\nRevocadas\n0\nExportar\nFormato\nCSV (hoja de cálculo)\nJSON\n\nEl archivo lleva las mismas cifras que ves en pantalla.\n\nExportar\nTodavía no exportaste este programa en esta sesión."
+  },
+  {
+    "paso": "programas durante la exportación",
+    "titulo": "Programas de becas"
+  },
+  {
+    "paso": "csv",
+    "archivo": "Finanzas estado-financiero-1ac4cb69ff034f4fab0fac0ecb8b450d-20261221-015620.csv",
+    "bytes": 500,
+    "primeros": "ef bb bf",
+    "texto": "﻿programaId,snapshotId,calculadoEnUtc,moneda,presupuestoTotal,comprometido,comprometidoBecas,comprometidoOfertasPendientes,comprometidoRenovacionesPendientes,desembolsado,disponible,becasActivas,becasSuspendidas,becasInactivas,becasRevocadas,ofertasPendientesCantidad,renovacionesPendientesCantidad,sinMovimientos\r\n1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,4dc6bb79-9c47-4dfe-a86e-39ece27b5b0c,2026-12-21T01:56:20.0770000+00:00,USD,10000.00,10000.00,6000.00,4000.00,0.00,1000.00,0.00,4,3,0,0,4,2,false\r\n"
+  },
+  {
+    "paso": "json",
+    "archivo": "Finanzas estado-financiero-1ac4cb69ff034f4fab0fac0ecb8b450d-20261221-015624.json",
+    "bytes": 634,
+    "primeros": "7b 0d 0a",
+    "texto": "{\r\n  \"programaId\": \"1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d\",\r\n  \"snapshotId\": \"c8eb3d77-7ba4-4bfc-ab9f-6ae76494f578\",\r\n  \"calculadoEnUtc\": \"2026-12-21T01:56:24.294+00:00\",\r\n  \"moneda\": \"USD\",\r\n  \"presupuestoTotal\": 10000,\r\n  \"comprometido\": 10000.00,\r\n  \"comprometidoBecas\": 6000.0,\r\n  \"comprometidoOfertasPendientes\": 4000.00,\r\n  \"comprometidoRenovacionesPendientes\": 0,\r\n  \"desembolsado\": 1000,\r\n  \"disponible\": 0,\r\n  \"desgloseBecas\": {\r\n    \"activas\": 4,\r\n    \"suspendidas\": 3,\r\n    \"inactivas\": 0,\r\n    \"revocadas\": 0,\r\n    \"ofertasPendientesCantidad\": 4,\r\n    \"renovacionesPendientesCantidad\": 2\r\n  },\r\n  \"sinMovimientos\": false\r\n}"
+  }
+]

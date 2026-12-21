@@ -1,0 +1,106 @@
+[
+  {
+    "ruta": "/programas",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Direccion 07 Programas sigue cargando 1440.png",
+    "url": "/programas",
+    "h1": "Programas de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Programas"
+    ],
+    "botones": [
+      "Becas Ingeniería",
+      "Presupuesto y detalle"
+    ],
+    "texto": "Catálogo de programas\nBecas Ingeniería\nPrograma completo\n\n$ 500 por periodo · Pago semestral · Duración: 2 periodos · Inicio 2026-2\n\nCupo total\n\n10 becarios\n\nPresupuesto y detalle"
+  },
+  {
+    "ruta": "/programas",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Direccion 07 Programas sigue cargando 360.png",
+    "url": "/programas",
+    "h1": "Programas de becas",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Programas"
+    ],
+    "botones": [
+      "Becas Ingeniería",
+      "Presupuesto y detalle"
+    ],
+    "texto": "Catálogo de programas\nBecas Ingeniería\nPrograma completo\n\n$ 500 por periodo · Pago semestral · Duración: 2 periodos · Inicio 2026-2\n\nCupo total\n\n10 becarios\n\nPresupuesto y detalle"
+  },
+  {
+    "ruta": "/reporte-institucional",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Direccion 08 Reporte institucional sigue cargando 1440.png",
+    "url": "/reporte-institucional",
+    "h1": "Reporte institucional",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Institucional"
+    ],
+    "botones": [
+      "Generar reporte"
+    ],
+    "texto": "Desglose\nDesglosar por\nVista general\nPeriodo\nUniversidad\nCarrera\nValor\nNo aplica\nGenerar reporte\nCifras\nElige el desglose y genera el reporte consolidado."
+  },
+  {
+    "ruta": "/reporte-institucional",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Direccion 08 Reporte institucional sigue cargando 360.png",
+    "url": "/reporte-institucional",
+    "h1": "Reporte institucional",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Institucional"
+    ],
+    "botones": [
+      "Generar reporte"
+    ],
+    "texto": "Desglose\nDesglosar por\nVista general\nPeriodo\nUniversidad\nCarrera\nValor\nNo aplica\nGenerar reporte\nCifras\nElige el desglose y genera el reporte consolidado."
+  },
+  {
+    "ruta": "/estado-financiero?programa=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "variante": "1440",
+    "status": 200,
+    "archivo": "Direccion 09 Estado financiero 1440.png",
+    "url": "/estado-financiero?programa=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "h1": "Estado financiero",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Estado financiero"
+    ],
+    "botones": [
+      "Exportar"
+    ],
+    "texto": "Comprometido\nBecas otorgadas sin desembolsar\n$ 4.750\nOfertas pendientes\n$ 3.000 · 3 ofertas\nRenovaciones pendientes\n$ 500 · 1 renovación\nBecas por estado\nActivas\n3\nSuspendidas\n2\nInactivas\n0\nRevocadas\n2\nExportar\nFormato\nCSV (hoja de cálculo)\nJSON\n\nEl archivo lleva las mismas cifras que ves en pantalla.\n\nExportar\nTodavía no exportaste este programa en esta sesión."
+  },
+  {
+    "ruta": "/estado-financiero?programa=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "variante": "360",
+    "status": 200,
+    "archivo": "Direccion 09 Estado financiero 360.png",
+    "url": "/estado-financiero?programa=1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+    "h1": "Estado financiero",
+    "desborde": 0,
+    "avisos": [],
+    "activos": [
+      "Estado financiero"
+    ],
+    "botones": [
+      "Exportar"
+    ],
+    "texto": "Comprometido\nBecas otorgadas sin desembolsar\n$ 4.750\nOfertas pendientes\n$ 3.000 · 3 ofertas\nRenovaciones pendientes\n$ 500 · 1 renovación\nBecas por estado\nActivas\n3\nSuspendidas\n2\nInactivas\n0\nRevocadas\n2\nExportar\nFormato\nCSV (hoja de cálculo)\nJSON\n\nEl archivo lleva las mismas cifras que ves en pantalla.\n\nExportar\nTodavía no exportaste este programa en esta sesión."
+  }
+]

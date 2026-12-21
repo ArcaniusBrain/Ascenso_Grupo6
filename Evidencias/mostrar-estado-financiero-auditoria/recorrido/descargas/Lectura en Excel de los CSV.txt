@@ -1,0 +1,8 @@
+﻿separador de lista de Excel: ; | decimal: ,
+== ef.csv filas=2 columnas=1
+programaId,snapshotId,calculadoEnUtc,moneda,presupuestoTotal,comprometido,comprometidoBecas,comprometidoOfertasPendientes,comprometidoRenovacionesPendientes,desembolsado,disponible,becasActivas,becasSuspendidas,becasInactivas,becasRevocadas,ofertasPendientesCantidad,renovacionesPendientesCantidad,sinMovimientos = 1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,4dc6bb79-9c47-4dfe-a86e-39ece27b5b0c,2026-12-21T01:56:20.0770000+00:00,USD,10000.00,10000.00,6000.00,4000.00,0.00,1000.00,0.00,4,3,0,0,4,2,false
+== dec.csv filas=51 columnas=1
+fila 1: registro_decision_id,tipo_decision,tipo_sujeto,sujeto_id,programa_id,actor,actor_rol,actor_es_sistema,ocurrido_en_utc,justificacion,estado_anterior,estado_nuevo,servicio_origen
+fila 2: 141437a0-24bf-4a6b-b101-234ee54d7cf6,OFERTA_ACEPTADA,POSTULACION,42000000-0000-4000-8000-000000000002,1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,99d4047b-7dae-4b64-964d-e72b03db8700,POSTULANTE,false,2026-09-10T15:30:00.0000000+00:00,Aceptación formal de la oferta de beca por el postulante titular.,Pendiente,Aceptada,S4
+fila 3: 1b67464f-a5c6-4a22-9f14-96fbf3b1e679,OFERTA_ACEPTADA,POSTULACION,42000000-0000-4000-8000-000000000001,1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,fb5eb1f0-1506-46c6-9d88-31c00fb5db0b,POSTULANTE,false,2026-09-10T15:30:00.0000000+00:00,Aceptación formal de la oferta de beca por el postulante titular.,Pendiente,Aceptada,S4
+fila 4: 2481b08e-f84c-4022-8864-03949afa05f0,OFERTA_ACEPTADA,POSTULACION,42000000-0000-4000-8000-000000000003,1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,e6d6e49e-c181-4c9c-b877-4ba017fe86c3,POSTULANTE,false,2026-09-10T15:30:00.0000000+00:00,Aceptación formal de la oferta de beca por el postulante titular.,Pendiente,Aceptada,S4

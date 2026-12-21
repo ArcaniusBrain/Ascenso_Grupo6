@@ -1,0 +1,22 @@
+{
+  "programaId": "1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d",
+  "snapshotId": "c8eb3d77-7ba4-4bfc-ab9f-6ae76494f578",
+  "calculadoEnUtc": "2026-12-21T01:56:24.294+00:00",
+  "moneda": "USD",
+  "presupuestoTotal": 10000,
+  "comprometido": 10000.00,
+  "comprometidoBecas": 6000.0,
+  "comprometidoOfertasPendientes": 4000.00,
+  "comprometidoRenovacionesPendientes": 0,
+  "desembolsado": 1000,
+  "disponible": 0,
+  "desgloseBecas": {
+    "activas": 4,
+    "suspendidas": 3,
+    "inactivas": 0,
+    "revocadas": 0,
+    "ofertasPendientesCantidad": 4,
+    "renovacionesPendientesCantidad": 2
+  },
+  "sinMovimientos": false
+}

@@ -1,0 +1,2 @@
+﻿programaId,snapshotId,calculadoEnUtc,moneda,presupuestoTotal,comprometido,comprometidoBecas,comprometidoOfertasPendientes,comprometidoRenovacionesPendientes,desembolsado,disponible,becasActivas,becasSuspendidas,becasInactivas,becasRevocadas,ofertasPendientesCantidad,renovacionesPendientesCantidad,sinMovimientos
+1ac4cb69-ff03-4f4f-ab0f-ac0ecb8b450d,4dc6bb79-9c47-4dfe-a86e-39ece27b5b0c,2026-12-21T01:56:20.0770000+00:00,USD,10000.00,10000.00,6000.00,4000.00,0.00,1000.00,0.00,4,3,0,0,4,2,false
