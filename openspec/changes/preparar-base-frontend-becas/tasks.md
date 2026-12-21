@@ -35,3 +35,7 @@
 ## Workflow follow-up
 
 - Archivar el cambio en el mismo PR, antes de fusionarlo. Los 9 bloques se rebasan después sobre `main`.
+
+## Estado al archivar (20-dic-2026)
+
+- Archivado a pedido de Sebas, en el mismo PR. La tarea 1.1 sigue abierta: faltan las capturas «antes» del paso a `rem` para compararlas con las de después. Las de después, con datos y con letra de 24 px, están en `Evidencias/preparar-base-frontend-becas/`.
