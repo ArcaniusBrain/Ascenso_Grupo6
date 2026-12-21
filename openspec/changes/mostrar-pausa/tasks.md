@@ -38,10 +38,10 @@
 - [x] 3.1 `components/becas/secciones/SeccionPausa.tsx`:
   - parte de servidor: carga `GET /pausas` y, para el becario, la duración máxima de S2, y pasa al cliente solo `duracionMaxPausaMeses`;
   - paneles de cliente `PanelPausaBecario` y `PanelPausaCoordinador`;
-  - formulario `FormularioSolicitudPausa` en `Modal`, abierto con `?accion=solicitar-pausa` (design D2).
+  - formulario `FormularioSolicitudPausa` en el `PanelLateral` de la base, abierto con `?accion=solicitar-pausa` (design D2).
 
   Verificación: `npm run build` en verde y recorrido 6.1.
-  - `npm run build` en verde. El recorrido se verifica en 6.1. La parte de servidor de la acción de franja es `accionSolicitarPausa` (mismo archivo); el formulario vive en `components/pausas/FormularioSolicitudPausa.tsx` y se abre en un panel lateral (`components/pausas/PanelLateral.tsx`, molde de Figma 10).
+  - `npm run build` en verde. El recorrido se verifica en 6.1. La parte de servidor de la acción de franja es `accionSolicitarPausa` (mismo archivo); el formulario vive en `components/pausas/FormularioSolicitudPausa.tsx` y se abre en el `PanelLateral` de la base (`components/ui/PanelLateral.tsx`, molde de Figma 10; el panel propio del bloque se borró al rebasar sobre la base del 20-dic-2026).
 - [x] 3.2 `components/pausas/PanelResolverPausa.tsx` y `components/pausas/PanelReactivarPausa.tsx` (design D3): un solo primario por panel, opciones sin valor por defecto, `detail` literal y recarga al confirmar. El panel de reactivación trae los reportes de S5, con «Reintentar» si falla. Verificación: `npm run build` y recorrido 6.2.
   - `npm run build` en verde. El recorrido se verifica en 6.2.
 - [x] 3.3 `app/(app)/pausas/page.tsx` y `components/pausas/BandejaPausas.tsx`:
@@ -51,8 +51,8 @@
 
   Verificación: `npm run build` y recorrido 6.2 y 6.3.
   - `npm run build` en verde. El recorrido se verifica en 6.2 y 6.3.
-- [ ] 3.4 Revisar contra Figma: franja de 09 (`26:642`) con «Solicitar pausa» secundario sobre color y un solo primario en la vista; bandeja según 07 (`16:268`) y 08 (`26:507`); sin `[Npx]` mayores de 2 px. Verificación: `unidades.test.ts` en verde y capturas para el PR.
-  - Pendiente: revisado contra Figma 09 (`26:642`) y 07 (`16:268`) con capturas de Figma, y `unidades.test.ts` en verde; faltan las capturas de la plataforma para el PR (recorrido de Sebas). 08 (`26:507`) no se revisó.
+- [x] 3.4 Revisar contra Figma: franja de 09 (`26:642`) con «Solicitar pausa» secundario sobre color y un solo primario en la vista; bandeja según 07 (`16:268`) y 08 (`26:507`); sin `[Npx]` mayores de 2 px. Verificación: `unidades.test.ts` en verde y capturas para el PR.
+  - Comparado con `get_design_context` contra 09 (`26:642`) y contra la pantalla propia del bloque, 28 «Coordinador — Pausas» (`78:809`), que reemplaza a 07 y 08 como referencia de la bandeja y del panel «Resolver solicitud» (componentes `78:835`, `78:847` y `78:872`). `unidades.test.ts` en verde. Las capturas de la plataforma para el PR quedan en el recorrido de Sebas (6.1 a 6.3).
 
 ## 4. Backend mínimo
 

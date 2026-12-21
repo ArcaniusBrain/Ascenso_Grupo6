@@ -19,7 +19,7 @@
   - **09 · Becario — Mi beca** (nodo `26:642`, revisado el 20-dic-2026): franja verde con «Activa», el resumen y dos botones secundarios sobre color, «Hacer una consulta» y «Solicitar pausa». La única acción primaria es «Solicitar renovación», en el aviso a todo el ancho. Debajo van «Condiciones de permanencia» y «Línea de tiempo».
   - **10 · Finanzas — Confirmar desembolso con código** (nodo `29:629`): molde del panel lateral con resumen en filas y acciones Cancelar/Confirmar.
   - **08 · Coordinador — Programa: presupuesto y cupo** (`26:507`) y **07 · Coordinador — Ranking** (`16:268`): referencia de las bandejas del coordinador. No se pudieron abrir en esta planificación (límite de llamadas de Figma), así que se revisan al implementar.
-  - **No hay pantalla de pausas en Figma.** La bandeja `/pausas` y los paneles se componen con los componentes existentes y sus principios: una superficie por idea, un botón primario por vista, y ámbar solo para avisos.
+  - **28 · Coordinador — Pausas** (nodo `78:809`, agregada el 20-dic-2026 y revisada con `get_design_context`): la bandeja con «Solicitudes pendientes» y «Becas en pausa» y el panel lateral «Resolver solicitud». Sus componentes locales son `Bloque/Fila de pausa pendiente` (`78:835`), `Bloque/Fila de beca en pausa` (`78:847`, con «Vence hoy») y `Bloque/Opción de decisión` (`78:872`). Desde entonces es la referencia de la bandeja y de los paneles, en lugar de 07 y 08.
 
 ## Goals / Non-Goals
 
@@ -68,7 +68,7 @@
   - Solo aparece si el rol es `BECARIO`, la sesión es la del titular (el resumen se cargó por su cédula) y la beca está *Activa*.
   - Abre el formulario con `?accion=solicitar-pausa`, para que el enlace se pueda compartir y el botón Atrás lo cierre.
   - La base no define cómo una sección pone una acción en la franja. Se propone un campo opcional `accionFranja` (`etiqueta`, `accion`, `visible(resumen, sesion)`) en la entrada de `secciones.ts`, que `DetalleBeca` pinta en la franja. Lo necesita también «Hacer una consulta» (RF-32). Ver Riesgos.
-- **Formulario** (`Modal`: panel lateral desde `md`, pantalla completa por debajo):
+- **Formulario** (`PanelLateral` de la base: 35 rem a la derecha desde `md`, pantalla completa por debajo; decisión del 20-dic-2026, toda acción con formulario va en este panel):
   - motivo con `CampoSelect`: «Licencia médica» o «Retiro temporal autorizado por la universidad», sin opción por defecto;
   - duración en meses con `Campo type="number"`, `min=1` y paso 1;
   - explicación con `CampoArea`, opcional porque S4 no la exige.
@@ -100,13 +100,13 @@
     - La fila que vence hoy (UTC-4) lleva `Estado` tono `alerta` «Vence hoy» (HU-27.2 E8). La calcula `lib/pausas` con la fecha de hoy inyectada, sin `Date.now()` dentro de la lógica.
   - Cada fila enlaza también al detalle `/becas/[id]`.
   - La bandeja no tiene botón primario propio: el único primario está dentro del panel abierto.
-- **Panel «Resolver solicitud»** (`Modal`):
+- **Panel «Resolver solicitud»** (`PanelLateral` de la base, Figma 28):
   - Muestra el resumen en `FilaDato`: becario, programa, motivo, duración, fecha y explicación.
-  - Pide «Aprobar» o «Rechazar» con dos opciones (radio) sin opción por defecto y la justificación con `CampoArea`.
+  - Pide «Aprobar» o «Rechazar» con dos tarjetas seleccionables (`Bloque/Opción de decisión`, radio sin opción por defecto) y la justificación con `CampoArea`. «Cancelar» es terciario.
   - La única primaria es «Registrar decisión». Una decisión sin elegir viaja como `null` (S4 responde «Indica si apruebas o rechazas la solicitud de pausa.»).
   - **Al confirmar:** cierra el panel, muestra la confirmación y recarga las dos listas (`router.refresh()`).
   - **Ante un error:** muestra el `detail` y la solicitud sigue en la lista.
-- **Panel «Reactivar»** (`Modal`):
+- **Panel «Reactivar»** (`PanelLateral` de la base; sin pantalla propia en Figma, sigue el molde de «Resolver solicitud»):
   1. Al abrirse, trae de S5 los reportes de la beca y muestra el más reciente: periodo, promedio, materias aprobadas y reprobadas, estado de matrícula, origen, fecha de entrega y, si aplica, «Entregado tarde».
      - Si no hay reportes, lo dice («No hay reportes académicos registrados para esta beca.») y deja registrar la verificación: la HU no exige que exista un reporte.
      - Si S5 falla, muestra su `detail` y el botón «Reintentar», y deshabilita «Registrar verificación» hasta que la información cargue. El paso 2 de HU-27.2 manda mostrarla antes de decidir.
