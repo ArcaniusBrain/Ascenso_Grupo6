@@ -41,7 +41,8 @@ public static class CatalogoEventosLineaTiempo
             ["CONSECUENCIA_APLICADA"] = CategoriaEventoLineaTiempo.SEGUIMIENTO_ACADEMICO,
             ["RENOVACION_SOLICITADA"] = CategoriaEventoLineaTiempo.RENOVACION,
             ["RENOVACION_APROBADA"] = CategoriaEventoLineaTiempo.RENOVACION,
-            ["RENOVACION_RECHAZADA"] = CategoriaEventoLineaTiempo.RENOVACION
+            ["RENOVACION_RECHAZADA"] = CategoriaEventoLineaTiempo.RENOVACION,
+            ["EXCEPCION_RENOVACION"] = CategoriaEventoLineaTiempo.RENOVACION
         };
 
     private static readonly IReadOnlyDictionary<string, string> Etiquetas =
@@ -67,7 +68,8 @@ public static class CatalogoEventosLineaTiempo
             ["CONSECUENCIA_APLICADA"] = "Consecuencia aplicada",
             ["RENOVACION_SOLICITADA"] = "Renovación solicitada",
             ["RENOVACION_APROBADA"] = "Renovación aprobada",
-            ["RENOVACION_RECHAZADA"] = "Renovación rechazada"
+            ["RENOVACION_RECHAZADA"] = "Renovación rechazada",
+            ["EXCEPCION_RENOVACION"] = "Excepción de renovación"
         };
 
     /// <summary>
@@ -107,6 +109,14 @@ public static class CatalogoEventosLineaTiempo
 
         return new ClasificacionEventoLineaTiempo(becaId, categoria);
     }
+
+    /// <summary>
+    /// Categoría que el catálogo da hoy a un tipo de decisión, o null si no lo conoce. La lectura la usa para corregir
+    /// eventos proyectados antes de que el tipo entrara al catálogo (por ejemplo EXCEPCION_RENOVACION guardado como
+    /// OTRO), sin volver a proyectarlos.
+    /// </summary>
+    public static CategoriaEventoLineaTiempo? CategoriaDe(string? tipoDecision) =>
+        Categorias.TryGetValue((tipoDecision ?? string.Empty).Trim(), out var categoria) ? categoria : null;
 
     /// <summary>
     /// Nombre legible del evento; un tipo desconocido se muestra con su texto original. La pausa y la reactivación

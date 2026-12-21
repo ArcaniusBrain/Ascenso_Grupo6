@@ -155,6 +155,40 @@ public sealed class LineaTiempoMongoTests(MongoLecturaFixture mongo)
         Assert.Equal(Base.AddDays(2), cabecera.ActualizadoEnUtc);
     }
 
+    [Fact]
+    public async Task Excepcion_Registrada_Antes_De_La_Correccion_Se_Lee_Como_Excepcion_De_Renovacion()
+    {
+        var db = mongo.CrearBaseAislada("lt_excepcion_antigua");
+        await ColeccionesLineaTiempo.AsegurarIndicesAsync(db);
+        var proyeccion = new ProyeccionLineaTiempoMongo(db);
+        var consulta = new ConsultaLineaTiempoMongo(db);
+
+        var programa = Guid.NewGuid();
+        var titular = Guid.NewGuid();
+        var becaId = Guid.NewGuid();
+        await proyeccion.GuardarCabeceraAsync(new CabeceraLineaTiempoBeca(becaId, programa, titular, Base, Base));
+
+        // Así quedó guardada antes de la corrección: el catálogo no conocía el tipo y la proyectó como OTRO.
+        var antigua = Evento(becaId, "EXCEPCION_RENOVACION", Base.AddDays(1)) with
+        {
+            Categoria = CategoriaEventoLineaTiempo.OTRO,
+            DatosResumenJson = """{"codigoPeriodo":"2027-1","excepcionId":"3f2a5c1e-0000-4000-8000-000000000001"}"""
+        };
+        await proyeccion.AgregarEventoSiNoExisteAsync(antigua);
+        var guardada = await db.GetCollection<BsonDocument>(ColeccionesLineaTiempo.Eventos)
+            .Find(Builders<BsonDocument>.Filter.Eq("tipoDecision", "EXCEPCION_RENOVACION")).FirstAsync();
+        Assert.Equal("OTRO", guardada["categoria"].AsString);
+
+        var alcance = PoliticaAccesoLineaTiempo.ResolverAlcance(titular, "BECARIO", null);
+        var linea = await consulta.ObtenerLineaTiempoAsync(alcance, becaId, 1, 50);
+
+        var evento = Assert.Single(linea!.Eventos);
+        Assert.Equal(CategoriaEventoLineaTiempo.RENOVACION, evento.Categoria);
+        var detalle = PoliticaDetalleEventoLineaTiempo.Construir(evento, AudienciaLineaTiempo.BECARIO);
+        Assert.Equal("Excepción de renovación", detalle.Etiqueta);
+        Assert.Equal("2027-1", detalle.Campos["codigoPeriodo"]);
+    }
+
     private static EventoLineaTiempo Evento(Guid becaId, string tipo, DateTimeOffset ocurrido, string? estadoNuevo = null) =>
         new(
             Guid.NewGuid(),

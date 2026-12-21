@@ -139,6 +139,30 @@ public sealed class ProyectorLineaTiempoBecaTests(MongoLecturaFixture mongo)
         Assert.Equal(0L, await db.GetCollection<BsonDocument>(ColeccionesLineaTiempo.Eventos).CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
     }
 
+    [Fact]
+    public async Task Excepcion_De_Renovacion_Se_Proyecta_En_La_Categoria_De_Renovacion()
+    {
+        var (db, proyector, consulta) = Preparar("lt_excepcion");
+        var becaId = Guid.NewGuid();
+        var programa = Guid.NewGuid();
+        var titular = Guid.NewGuid();
+        await proyector.ProcesarAsync(Otorgamiento(becaId, programa, titular, Base));
+
+        var resultado = await proyector.ProcesarAsync(DeBeca(
+            TipoDecision.EXCEPCION_RENOVACION, becaId, programa, titular, Base.AddDays(30),
+            new { codigoPeriodo = "2027-1", excepcionId = Guid.NewGuid() },
+            justificacion: "El programa exceptúa a quienes cursan la pasantía obligatoria.",
+            estadoNuevo: "Activa"));
+
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, resultado);
+        var guardada = await db.GetCollection<BsonDocument>(ColeccionesLineaTiempo.Eventos)
+            .Find(Builders<BsonDocument>.Filter.Eq("tipoDecision", "EXCEPCION_RENOVACION")).FirstAsync();
+        Assert.Equal("RENOVACION", guardada["categoria"].AsString);
+        var linea = await consulta.ObtenerLineaTiempoAsync(Becario(titular), becaId, 1, 50);
+        var excepcion = Assert.Single(linea!.Eventos, e => e.TipoDecision == "EXCEPCION_RENOVACION");
+        Assert.Equal(CategoriaEventoLineaTiempo.RENOVACION, excepcion.Categoria);
+    }
+
     private (IMongoDatabase Db, ProyectorLineaTiempoBeca Proyector, ConsultaLineaTiempoMongo Consulta) Preparar(string prefijo)
     {
         var db = mongo.CrearBaseAislada(prefijo);
