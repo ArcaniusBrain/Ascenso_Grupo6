@@ -102,3 +102,12 @@ Migración `AgregarProgramasAsignados` en S1, aditiva. Al desplegar, Dirección 
 ## Open Questions
 
 - ¿Un coordinador puede tener asignados programas que todavía no existen en S2? Provisional: S1 guarda los identificadores sin validarlos, porque ADR-02 no permite S1 → S2, y la pantalla de `/usuarios` solo ofrece los programas que lista S2.
+
+## Comparación antes y después del paso a `rem` (tarea 1.1, 20-dic-2026)
+
+La comparación de 11 pantallas existentes (`Evidencias/preparar-base-frontend-becas/antes-despues/`) encontró cuatro diferencias:
+
+1. **Interlineado de 14 px:** `text-[14px]` sin interlineado propio pasó a `text-cuerpo`, y la línea va de 21 a 22 px. Es el estilo «Cuerpo/Regular» de Figma (14/22); se acepta como alineación con Figma.
+2. **Interlineado de 13 px:** `text-[13px]` pasó a `text-etiqueta`, y el interlineado va de 19,5 a 18 px. Es el estilo «Etiqueta/Medio» de Figma (13/18); se acepta por la misma razón.
+3. **Botones pequeños:** los botones con `text-[13px]` en su `className` se veían a 14 px, porque el tamaño de `Boton` ganaba al valor arbitrario. Ahora se ven a 13 px, que es lo que su autor pidió en el `className`. Se acepta y se avisa al dueño de esas pantallas.
+4. **Franja con cifras (regresión corregida):** se habían quitado 48 px bajo las cifras de la franja desde `md` (`pb-12 md:pb-0`), un cambio pensado solo para la escalera de «Mi beca». Ahora las cifras dejan sus 3 rem en todas las pantallas, y solo «Mi beca» las lleva al borde con `cifrasAlBorde`.
