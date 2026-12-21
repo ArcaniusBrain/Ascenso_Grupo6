@@ -20,6 +20,26 @@ Al cerrar el acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
 
 ---
 
+## Corrección de la lectura del sobre de eventos (`corregir-lectura-sobre-eventos-s6`, Sebas)
+
+- **Problema:** S4 y S5 publican cada evento dentro del sobre `IntegrationEventEnvelope`, con el evento en `payload` (`contracts/EVENTOS_E_INTERFACES.md`, ADR-13); S2 y S3 lo publican solo. `ProyectorEventosImpacto` (`RF-33`), `ProyectorEstadoFinanciero` (`RF-23`) y `ProyectorConsolidadoInstitucional` (`RF-34`) leían el JSON completo como si fuera el evento, así que los eventos de S4 quedaban con todos sus campos por defecto. En local, cada `PagoConfirmado.v1` quedaba en un bucle de reintentos (`23502: null value in column "moneda" of relation "proyeccion_desembolsos_impacto"`), y el estado financiero y el consolidado proyectaban los eventos de S4 con `Guid.Empty`, sin monto ni moneda.
+- **Corrección:** `Infrastructure/Mensajeria/LectorEventoIntegracion.cs` lee el `payload` del sobre o, si no hay sobre, el evento solo. Es la regla que ya usaban `ProyectorLineaTiempoBeca` (`RF-28`) y `ProyectorAuditoriaDecisiones` (`RF-36`). Ahora la usan los cinco proyectores; en esos dos últimos no cambia el comportamiento. No cambian contratos, colas, rutas ni índices.
+- **Pruebas:** una prueba por proyector afectado con los eventos dentro del sobre real (`tests/.../IntegrationTests/SobreEventoPrueba.cs`). Las pruebas con el evento solo siguen en verde.
+- **Datos ya proyectados:** los eventos de S4 que ya se consumieron con el error quedaron marcados en `ef_inbox` y `ci_inbox`, así que no vuelven a llegar. Sus documentos en `ef_*` y `ci_*` siguen con `Guid.Empty` y hay que reproyectarlos. El repositorio no tiene un mecanismo de reproyección: es el mismo pendiente del acuerdo 5 de `RF-28`, el 4 de `RF-23` y el 5 de `RF-36`. Mientras tanto, en desarrollo se reconstruye el entorno con `docker compose`. La proyección de impacto (`RF-33`) no necesita reproyección: los `PagoConfirmado.v1` fallidos nunca se marcaron en `inbox_messages` y siguen en la cola `s6.proyeccion-impacto` hasta que se procesen bien.
+
+### Acuerdos pendientes con el equipo (antes de fusionar el PR)
+
+| # | Qué se acuerda | Con quién | Por qué | Estado |
+|---|---|---|---|---|
+| 1 | Lector compartido `LectorEventoIntegracion` en los cinco proyectores de S6 | Daniel y Diego (base de S6) | Es código base de S6 que usarán los próximos consumidores. | **Pendiente** |
+| 2 | Cambio en `ProyectorEventosImpacto` | Jesús (`RF-33`) | Es un proyector de otro integrante. | **Pendiente** |
+| 3 | Cambio en `ProyectorEstadoFinanciero` y reproyección de `ef_*` con `Guid.Empty` | Leonel (`RF-23`) | Es un proyector de otro integrante; sin reproyectar, el estado financiero del programa sigue saliendo en 0 para los eventos de S4 ya consumidos. | **Pendiente** |
+| 4 | Cambio en `ProyectorConsolidadoInstitucional` y reproyección de `ci_*` con `Guid.Empty` | Sebas (`RF-34`) | Sin reproyectar, el consolidado mantiene becas y pagos con `Guid.Empty`. | **Pendiente** |
+
+Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)**.
+
+---
+
 ## `RF-28` · Línea de tiempo de la beca (`consultar-linea-tiempo-beca`, `HU-28.1`) — Sebas
 
 - **Estado:** implementado en S6 (proyección de lectura y consulta). S4 es el dueño funcional de RF-28 y la fuente autoritativa de sus decisiones; S6 solo proyecta.

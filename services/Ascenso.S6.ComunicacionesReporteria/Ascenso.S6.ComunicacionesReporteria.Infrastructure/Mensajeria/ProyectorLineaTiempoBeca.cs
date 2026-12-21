@@ -117,18 +117,6 @@ public sealed class ProyectorLineaTiempoBeca
     }
 
     /// <summary>Acepta el sobre IntegrationEventEnvelope o el payload solo.</summary>
-    private static DecisionRegistradaV1 Deserializar(string payloadJson)
-    {
-        using var documento = JsonDocument.Parse(payloadJson);
-        var raiz = documento.RootElement;
-
-        var cuerpo = raiz.ValueKind == JsonValueKind.Object
-                     && raiz.TryGetProperty("payload", out var payload)
-                     && payload.ValueKind == JsonValueKind.Object
-            ? payload
-            : raiz;
-
-        return cuerpo.Deserialize<DecisionRegistradaV1>(JsonOptions)
-               ?? throw new InvalidOperationException("No se pudo deserializar DecisionRegistradaV1.");
-    }
+    private static DecisionRegistradaV1 Deserializar(string payloadJson) =>
+        LectorEventoIntegracion.Deserializar<DecisionRegistradaV1>(payloadJson, JsonOptions);
 }
