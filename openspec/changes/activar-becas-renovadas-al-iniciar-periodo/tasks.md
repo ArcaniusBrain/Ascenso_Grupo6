@@ -19,7 +19,7 @@
 
 ## 3. Infrastructure (S4)
 
-- [ ] 3.1 Entidad `InicioPeriodo`, su configuración de EF Core y la migración `AgregarIniciosPeriodo`. Verificación: `dotnet ef migrations add` genera la tabla `inicios_periodo` en el schema de S4 y las pruebas de integración aplican la migración.
+- [x] 3.1 Entidad `InicioPeriodo`, su configuración de EF Core y la migración `AgregarIniciosPeriodo`. Verificación: `dotnet ef migrations add` genera la tabla `inicios_periodo` en el schema de S4 y las pruebas de integración aplican la migración. (hecho el 21-dic-2026. `dotnet ef migrations add` con `DesignTimeMigrations=true` generó `20261221043902_AgregarIniciosPeriodo`, con solo `CreateTable inicios_periodo` y su índice. Se aplicó en el PostgreSQL local con `--migrar` y el rol `s4_becas_migrator`; la tabla quedó con sus seis columnas. Las pruebas de integración de S4 usan SQLite con `EnsureCreated` y no aplican migraciones.)
 - [x] 3.2 `ProcesadorInicioPeriodo` para `PeriodoMarcadoActual.v1`: Inbox, una fila por periodo pendiente, y su routing key y su rama en `ConsumidorEventosBecaRabbitMqWorker`. Verificación: pruebas de integración: (hecho: `ProcesadorInicioPeriodo`. Pruebas en `tests/Integration/InicioPeriodoTests.cs`: «El_Mismo_Mensaje_Dos_Veces_Deja_Un_Solo_Inicio» y «Marcar_Otra_Vez_El_Mismo_Periodo_Actual».)
   - el mismo mensaje dos veces deja una sola fila;
   - «Marcar otra vez el mismo periodo actual»: no cambia ninguna beca ni crea registros.
@@ -37,8 +37,8 @@
 
 ## 5. Verificación
 
-- [ ] 5.1 Ejecutar `dotnet test services/Ascenso.S4.Becas` y `openspec validate --all --strict`. Verificación: todo en verde.
-- [ ] 5.2 Recorrido en el stack local: aprobar la renovación de una beca para el periodo siguiente, marcar ese periodo como actual en S2 como Dirección y esperar al trabajo. Verificación:
+- [x] 5.1 Ejecutar `dotnet test services/Ascenso.S4.Becas` y `openspec validate --all --strict`. Verificación: todo en verde. (21-dic-2026: S4 con 467 pruebas unitarias, 221 de integración y 15 de arquitectura en verde; `openspec validate --all --strict` en verde.)
+- [x] 5.2 Recorrido en el stack local: aprobar la renovación de una beca para el periodo siguiente, marcar ese periodo como actual en S2 como Dirección y esperar al trabajo. Verificación: (verificado el 21-dic-2026 en `Evidencias/activar-becas-renovadas-al-iniciar-periodo/`. La beca de José estaba *Renovada* para 2027-1 y mostraba «Solo puedes pedir una pausa con una beca activa.» (`Becario Jose 01`). Dirección marcó 2027-1 como actual en el calendario (`Direccion 01` y `02`). S4 recibió `PeriodoMarcadoActual.v1` y la tarea de las 00:55 pasó la beca a *Activa*, con un registro `ACTIVACION` y `BecaActivada.v1`. «Mi beca» muestra *Activa* sin el aviso de pausa y la línea de tiempo muestra «Activación, 21 dic 2026» (`Becario Jose 02` y `03`). La coordinadora ve la beca *Activa* en 2027-1 y ya puede resolver su pausa pendiente (`Coordinadora 01`). Capturas a 1440 y 360 px. Nota: el primer clic en «Marcar actual» no registró el cambio y hubo que repetirlo; queda como observación para el frontend del calendario, que no es de este cambio.)
   - «Mi beca» muestra la beca *Activa*;
   - la línea de tiempo muestra «Activación»;
   - ya se puede pedir una pausa;
