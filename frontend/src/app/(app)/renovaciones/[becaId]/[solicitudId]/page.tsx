@@ -14,18 +14,18 @@ import { etiquetaEstadoBeca, tonoEstadoBeca } from "@/lib/becas/presentacion";
 import type { PresupuestoProgramaDto } from "@/lib/contratos/s2";
 import type { ResumenBecaDto } from "@/lib/contratos/s4-becas";
 import type { SolicitudRenovacionDetalleDto } from "@/lib/contratos/s4-renovacion";
-import { formatearMoneda } from "@/lib/formato";
+import { formatearFechaHora, formatearMoneda } from "@/lib/formato";
 import { estadoEvaluacion, estadoSolicitud } from "@/lib/renovacion/etiquetas";
-import { formatearInstante } from "@/lib/renovacion/fechas";
 import { admiteDecision, NOTA_MONTO, notaCompromiso, SIN_PRESUPUESTO } from "@/lib/renovacion/resolucion";
 
 export const metadata: Metadata = { title: "Solicitud de renovación" };
 
+/** Cifra de la franja («Dato/KPI» de Figma 27: Bricolage Grotesque 34/38, semibold). */
 function Cifra({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div className="flex flex-col gap-1">
       <span className="text-etiqueta font-medium text-[var(--color-text-on-brand-muted)]">{etiqueta}</span>
-      <span className="font-display text-[2.25rem] font-bold leading-[2.625rem] tracking-[-0.02em] text-[var(--color-text-on-brand)]">
+      <span className="font-display text-[2.125rem] font-semibold leading-[2.375rem] tracking-[-0.02em] text-[var(--color-text-on-brand)]">
         {valor}
       </span>
     </div>
@@ -34,7 +34,8 @@ function Cifra({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 
 /**
  * Detalle de una solicitud de renovación para el coordinador del programa (HU-26.2 pasos 1 a 5): la solicitud, la
- * última evaluación de cumplimiento y el presupuesto del programa (Figma 08 como referencia de cifras y listas).
+ * última evaluación de cumplimiento y el presupuesto del programa (Figma 27, nodo 78:808): franja turquesa con las cifras
+ * del presupuesto, «Solicitud» y «Última evaluación» a la izquierda y «Decisión» a la derecha.
  */
 export default async function SolicitudRenovacionPage({
   params,
@@ -94,7 +95,7 @@ export default async function SolicitudRenovacionPage({
       acciones={volver}
       cifras={
         presupuesto?.ok ? (
-          <div className="flex flex-wrap gap-x-12 gap-y-6">
+          <div className="flex flex-wrap gap-x-12 gap-y-6 md:pb-12">
             <Cifra etiqueta="Disponible" valor={formatearMoneda(presupuesto.datos.presupuestoDisponible, presupuesto.datos.moneda)} />
             <Cifra
               etiqueta="Renovaciones pendientes"
@@ -109,11 +110,13 @@ export default async function SolicitudRenovacionPage({
           <SeccionPanel titulo="Solicitud">
             {!beca.ok ? <Aviso tono="peligro" className="mt-4">{beca.mensaje}</Aviso> : null}
             <FilaDato conBorde etiqueta="Periodo" valor={solicitud.codigoPeriodo} />
-            <FilaDato conBorde etiqueta="Solicitada" valor={formatearInstante(solicitud.solicitadaUtc)} />
+            <FilaDato conBorde etiqueta="Solicitada" valor={formatearFechaHora(solicitud.solicitadaUtc)} />
             <FilaDato conBorde etiqueta="Beca" valor={<Estado texto={etiquetaEstadoBeca(detalle.datos.estadoBeca)} tono={tonoEstadoBeca(detalle.datos.estadoBeca)} />} />
             <FilaDato etiqueta="Monto" valor={formatearMoneda(solicitud.montoComprometido, solicitud.moneda)} />
-            <p className="text-pequeno text-[var(--color-text-muted)]">{NOTA_MONTO}</p>
-            <p className="pb-2 text-pequeno text-[var(--color-text-muted)]">{notaCompromiso(solicitud.excedeDuracionOriginal)}</p>
+            <div className="flex flex-col gap-1 pb-2 text-pequeno text-[var(--color-text-muted)]">
+              <p>{NOTA_MONTO}</p>
+              <p>{notaCompromiso(solicitud.excedeDuracionOriginal)}</p>
+            </div>
           </SeccionPanel>
 
           <SeccionPanel titulo="Última evaluación">
@@ -121,7 +124,7 @@ export default async function SolicitudRenovacionPage({
             {ultimaEvaluacion ? (
               <>
                 <FilaDato conBorde etiqueta="Periodo evaluado" valor={ultimaEvaluacion.codigoPeriodo} />
-                <FilaDato etiqueta="Evaluada" valor={formatearInstante(ultimaEvaluacion.evaluadoUtc)} />
+                <FilaDato etiqueta="Evaluada" valor={formatearFechaHora(ultimaEvaluacion.evaluadoUtc)} />
               </>
             ) : null}
           </SeccionPanel>
@@ -140,7 +143,7 @@ export default async function SolicitudRenovacionPage({
             <SeccionPanel titulo="Decisión">
               <FilaDato conBorde etiqueta="Solicitud" valor={<Estado {...estadoSolicitud(solicitud.estado)} />} />
               {detalle.datos.resueltaUtc ? (
-                <FilaDato conBorde etiqueta="Resuelta" valor={formatearInstante(detalle.datos.resueltaUtc)} />
+                <FilaDato conBorde etiqueta="Resuelta" valor={formatearFechaHora(detalle.datos.resueltaUtc)} />
               ) : null}
               {detalle.datos.justificacionResolucion ? (
                 <div className="flex flex-col gap-1 py-4 text-cuerpo">

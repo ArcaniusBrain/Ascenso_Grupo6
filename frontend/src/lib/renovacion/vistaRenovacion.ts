@@ -1,5 +1,10 @@
 import type { RenovacionBecaDto, SolicitudRenovacionDto, VentanaRenovacionDto } from "@/lib/contratos/s4-renovacion";
-import { formatearCierre } from "@/lib/renovacion/fechas";
+import { formatearFechaCorta } from "@/lib/formato";
+
+/** El día de cierre de la ventana se incluye hasta las 23:59 en UTC-4 (R20): «15 dic 2026, 23:59». */
+export function formatearCierre(cierre: string): string {
+  return `${formatearFechaCorta(cierre)}, 23:59`;
+}
 
 /** Literal de HU-26.1 FA-4 (cubre E6 y HU-26.2 E11). */
 export const SOLO_BECA_ACTIVA = "Solo puedes solicitar la renovación con una beca activa.";

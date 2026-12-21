@@ -8,7 +8,7 @@ import { CampoArea } from "@/components/ui/CampoArea";
 import { CampoFecha } from "@/components/ui/CampoFecha";
 import { CampoSelect } from "@/components/ui/CampoSelect";
 import { Estado } from "@/components/ui/Estado";
-import { Modal } from "@/components/ui/Modal";
+import { PanelLateral } from "@/components/ui/PanelLateral";
 import { FilaDato, SeccionPanel } from "@/components/ui/SeccionPanel";
 import { TablaResponsive } from "@/components/ui/TablaResponsive";
 import type {
@@ -19,9 +19,10 @@ import type {
 } from "@/lib/contratos/s4-renovacion";
 import { vistaBecasSinSolicitud, type FilaBecaSinSolicitud } from "@/lib/renovacion/becasSinSolicitud";
 import { estadoVentana } from "@/lib/renovacion/etiquetas";
-import { formatearCierre, formatearDia } from "@/lib/renovacion/fechas";
+import { formatearFechaCorta } from "@/lib/formato";
 import { ejecutarOperacion, siguienteOperacionId } from "@/lib/renovacion/operacion";
 import { cuerpoExcepcion, rutaExcepcion } from "@/lib/renovacion/resolucion";
+import { formatearCierre } from "@/lib/renovacion/vistaRenovacion";
 
 function nuevoId(): string {
   return crypto.randomUUID();
@@ -83,7 +84,7 @@ export function DatosVentana({ ventana, nota }: { ventana: VentanaRenovacionDto;
           {nota}
         </Aviso>
       ) : null}
-      <FilaDato conBorde etiqueta="Abre" valor={formatearDia(ventana.apertura)} />
+      <FilaDato conBorde etiqueta="Abre" valor={formatearFechaCorta(ventana.apertura)} />
       <FilaDato conBorde etiqueta="Cierra" valor={formatearCierre(ventana.cierre)} />
       <FilaDato etiqueta="Estado" valor={<Estado {...estadoVentana(ventana.estadoVentana)} />} />
     </SeccionPanel>
@@ -154,8 +155,9 @@ export function FormularioVentana({ programaId, codigoPeriodo }: { programaId: s
 }
 
 /**
- * Becas sin solicitud de la ventana (HU-26.2 pasos 6 a 8): la excepción se registra en un `Modal` con su justificación,
- * solo sobre las becas *Activa* sin excepción (design §7).
+ * Becas sin solicitud de la ventana (HU-26.2 pasos 6 a 8): la excepción es un formulario, así que se registra en el
+ * `PanelLateral` (decisión de Sebas, 20-dic-2026) con su justificación, solo sobre las becas *Activa* sin excepción
+ * (design §7).
  */
 export function BecasSinSolicitudVista({ datos }: { datos: BecasSinSolicitudDto }) {
   const router = useRouter();
@@ -216,30 +218,35 @@ export function BecasSinSolicitudVista({ datos }: { datos: BecasSinSolicitudDto 
           ) : null
         }
       />
-      <Modal
+      <PanelLateral
         abierto={seleccionada !== null}
         onCerrar={() => setSeleccionada(null)}
         titulo="Registrar excepción"
-        descripcion={seleccionada ? `Beca de ${seleccionada.becario}, renovación para ${datos.codigoPeriodo}.` : undefined}
-      >
-        <div className="flex flex-col gap-4">
-          <CampoArea
-            etiqueta="Justificación"
-            value={justificacion}
-            onChange={(e) => setJustificacion(e.target.value)}
-            disabled={registrando}
-          />
-          {error ? <Aviso tono="peligro">{error}</Aviso> : null}
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={() => setSeleccionada(null)} disabled={registrando}>
+        bloquearCierre={registrando}
+        pie={
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <Boton variante="secundario" anchoCompleto onClick={() => setSeleccionada(null)} disabled={registrando}>
               Cancelar
             </Boton>
-            <Boton variante="primario" cargando={registrando} onClick={registrar}>
+            <Boton variante="primario" anchoCompleto cargando={registrando} onClick={registrar}>
               Registrar excepción
             </Boton>
           </div>
-        </div>
-      </Modal>
+        }
+      >
+        {seleccionada ? (
+          <p className="text-cuerpo text-[var(--color-text-secondary)]">
+            Beca de {seleccionada.becario}, renovación para {datos.codigoPeriodo}.
+          </p>
+        ) : null}
+        <CampoArea
+          etiqueta="Justificación"
+          value={justificacion}
+          onChange={(e) => setJustificacion(e.target.value)}
+          disabled={registrando}
+        />
+        {error ? <Aviso tono="peligro">{error}</Aviso> : null}
+      </PanelLateral>
     </SeccionPanel>
   );
 }

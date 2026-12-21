@@ -11,6 +11,8 @@
 ## 2. Lógica en `lib/renovacion/` (Vitest, sin navegador)
 
 - [x] 2.1 `fechas.ts`: formatear `DateOnly` («15 dic 2026» y «15 dic 2026, 23:59») sin pasar por la zona horaria del dispositivo, y formatear instantes en UTC-4 (design §4). Verificación: prueba «Dispositivo en otra zona horaria», con el mismo resultado con `TZ=UTC`, `America/Caracas` y `Asia/Tokyo`.
+
+  Al rebasar sobre la base nueva, `fechas.ts` se borró: se usan `formatearFechaCorta` y `formatearFechaHora` de `lib/formato.ts` (con su prueba de zonas horarias) y `formatearCierre` en `vistaRenovacion.ts` agrega «, 23:59».
 - [x] 2.2 `vistaRenovacion.ts`: de `RenovacionBecaDto` y el rol a un estado de vista (con solicitud, sin ventana, beca no activa, ventana no abierta, puede solicitar) y a `mostrarAviso`, en el orden del dominio (design §3). Verificación: una prueba por escenario:
   - HU-26.1 E3: sin ventana, mensaje de S4.
   - HU-26.1 E4: puede solicitar y hay aviso.
@@ -34,7 +36,7 @@
 
 - [ ] 3.1 `components/renovacion/AvisoRenovacion.tsx` (Figma 09, `26:642`): un `Aviso` a todo el ancho con icono de reloj y el texto de Figma armado con las fechas de 2.1, y el único botón primario «Solicitar renovación». Solicita con `POST /api/v1/becas/{id}/renovaciones` y recarga la vista. Se monta con una línea en `DetalleBeca`, o en el hueco de avisos si la base lo ofrece (design §9). Verificación: `npm run build`, y capturas a 360 px y 1440 px contra Figma 09.
 
-  Implementado en `components/renovacion/AvisoRenovacion.tsx`, montado con el hueco `aviso` de su entrada en `secciones.tsx` (sin tocar `DetalleBeca`). `npm run build` en verde; **faltan las capturas** (tarea 6.1).
+  Implementado en `components/renovacion/AvisoRenovacion.tsx`, montado con el hueco `aviso` de su entrada en `secciones.tsx` (sin tocar `DetalleBeca`), con `AvisoFranja` en tono `info`. Comparado con Figma 09 (`26:731`) con `get_design_context`. `npm run build` en verde; **faltan las capturas** (tarea 6.1).
 
 - [ ] 3.2 `components/becas/secciones/Renovacion.tsx`: ventana con su estado, solicitud o motivo (design §3), «Solicitar renovación» para el becario y «Revisar solicitud» para el coordinador cuando hay una pendiente. Verificación: `npm run build` y recorrido de HU-26.1 E3, E4, E5 y E6 (tarea 6.1).
 
@@ -42,7 +44,7 @@
 
 - [ ] 3.3 `app/(app)/renovaciones/page.tsx` (servidor: sesión, programas de S2 y primera carga de solicitudes) y `components/renovacion/SolicitudesRenovacionVista.tsx` (cliente: filtros y `TablaResponsive` con «Revisar»). Enlace secundario a «Ventanas de renovación». Verificación: `npm run build` y recorrido de HU-26.2 E9 con una coordinadora de otro programa.
 
-  Implementado con `components/renovacion/FiltrosSolicitudes.tsx` (cliente) en lugar de `SolicitudesRenovacionVista.tsx`: los filtros quedan en la dirección y la tabla la pinta el servidor. `npm run build` en verde; **falta el recorrido** (tarea 6.1).
+  Implementado con `components/renovacion/FiltrosSolicitudes.tsx` (cliente) en lugar de `SolicitudesRenovacionVista.tsx`: los filtros quedan en la dirección y la tabla la pinta el servidor. Comparado con Figma 26 (`78:807`) con `get_design_context`. `npm run build` en verde; **falta el recorrido** (tarea 6.1).
 
 - [ ] 3.4 `app/(app)/renovaciones/[becaId]/[solicitudId]/page.tsx` y `components/renovacion/ResolverRenovacionVista.tsx`:
   - resumen de la base y detalle de la solicitud;
@@ -53,12 +55,12 @@
 
   Verificación: `npm run build` y recorrido de HU-26.2 E1, E2, E8 y E13.
 
-  Implementado (`ResolverRenovacionVista` recarga con `router.refresh()`). `npm run build` en verde; **falta el recorrido** (tarea 6.1).
+  Implementado (`ResolverRenovacionVista` recarga con `router.refresh()`). Comparado con Figma 27 (`78:808`) con `get_design_context`. `npm run build` en verde; **falta el recorrido** (tarea 6.1).
 
 - [ ] 3.5 `app/(app)/renovaciones/ventanas/page.tsx` y `components/renovacion/VentanasRenovacionVista.tsx`:
   - selectores de programa (los asignados) y periodo (S2);
   - consulta de la ventana; si no existe (`404`), formulario con `CampoFecha` y «Guardar ventana»;
-  - debajo, las becas sin solicitud con `Modal` y `CampoArea` para «Registrar excepción».
+  - debajo, las becas sin solicitud con `PanelLateral` y `CampoArea` para «Registrar excepción» (antes `Modal`; toda acción con formulario va en el panel).
 
   Verificación: `npm run build` y recorrido de HU-26.1 E1, E2 y E10 y HU-26.2 E5, E6, E12 y E14.
 
@@ -90,7 +92,7 @@
     - registrar la excepción con y sin justificación.
   - **Como coordinadora de otro programa:** comprobar el acceso denegado.
 
-  Capturas a 360 px y a 1440 px, y con letra de 24 px, comparadas con Figma 09 (`26:642`) y 08 (`26:507`). Verificación: capturas en la carpeta local `Evidencias/` para el PR.
+  Capturas a 360 px y a 1440 px, y con letra de 24 px, comparadas con Figma 09 (`26:642`), 26 (`78:807`) y 27 (`78:808`). Verificación: capturas en la carpeta local `Evidencias/` para el PR.
 
 ## 7. Verificación
 

@@ -46,6 +46,7 @@ export function AvisoRenovacion({ becaId, codigoPeriodo, texto }: { becaId: stri
 
   return (
     <AvisoFranja
+      tono="info"
       texto={
         <>
           {texto}

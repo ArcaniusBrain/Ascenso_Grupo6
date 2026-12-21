@@ -56,6 +56,7 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     pestana: "renovacion",
     orden: 10,
     roles: ["BECARIO", "COORDINADOR"],
+    columna: "principal",
     componente: (ctx) => <RenovacionSeccion ctx={ctx} />,
     aviso: (ctx) => avisoRenovacion(ctx),
   },

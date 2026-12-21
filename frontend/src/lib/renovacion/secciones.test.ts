@@ -24,4 +24,13 @@ describe("renovación en «Mi beca» y en la navegación (RF-26)", () => {
       expect(navegacion([rol])).not.toContain("renovaciones");
     }
   });
+
+  it("«Renovaciones» va después de «Becas» en el orden global de la barra", () => {
+    const ids = navegacion(["COORDINADOR"]);
+    expect(ids.indexOf("renovaciones")).toBe(ids.indexOf("becas") + 1);
+  });
+
+  it("la sección «Renovación» va en la columna principal de «Mi beca»", () => {
+    expect(SECCIONES_BECA.find((e) => e.id === "renovacion")?.columna ?? "principal").toBe("principal");
+  });
 });

@@ -7,7 +7,8 @@
   - `/becas/[id]` con `DetalleBeca` y las secciones de `lib/becas/secciones.ts`;
   - el resumen `GET /api/v1/becas/{becaId}`;
   - los tokens `rem`;
-  - `TablaResponsive`, `CampoArea`, `CampoFecha`, `Boton`, `Aviso`, `Estado`, `SeccionPanel`/`FilaDato`, `Modal` y `CampoSelect`.
+  - `TablaResponsive`, `CampoArea`, `CampoFecha`, `Boton`, `Aviso`, `AvisoFranja`, `Estado`, `SeccionPanel`/`FilaDato`, `PanelLateral` y `CampoSelect`;
+  - `formatearFechaCorta` y `formatearFechaHora` de `lib/formato.ts` (UTC-4, sin desplazar los `DateOnly`).
 - **Molde:** `archive/2026-12-17-mostrar-reporte-institucional`:
   - página de servidor y componente de cliente;
   - `llamarBackendDesdeBff` en el servidor y `llamarApiBff` en el cliente;
@@ -28,7 +29,9 @@
 - **Figma «ASCENSO — Diseño mejorado»** (`O6cSuVpUirhAEekNpwsH72`), nodos revisados:
   - **`26:642` · 09 Becario — Mi beca:** aviso a todo el ancho, en superficie turquesa clara con icono de reloj. Texto: «La ventana de renovación está abierta hasta el 15 dic 2026, 23:59. La renovación no es automática: debes solicitarla.». Botón primario azul «Solicitar renovación», el único de la vista. Pestaña «Renovación».
   - **`26:507` · 08 Coordinador — Programa: presupuesto y cupo:** franja verde con cifras grandes («Renovaciones pendientes», «Disponible») y listas con filas separadas por línea. Es la referencia del detalle de la solicitud y de las bandejas.
-  - **Sin pantalla en Figma:** la bandeja de solicitudes, el detalle de la solicitud, la ventana y las becas sin solicitud se componen con los componentes y principios de la base: una superficie por idea, un botón primario por vista, color que sube con el avance, y ámbar solo para avisos. Se revisan contra Figma en el recorrido manual (tasks 6.1).
+  - **`78:807` · 26 Coordinador — Renovaciones:** franja azul con «Ventanas de renovación» como botón secundario sobre color; filtros «Programa» y «Estado»; sección «Solicitudes» con la tabla (componente `78:815` «Bloque/Fila de renovación») y «Revisar» como botón terciario.
+  - **`78:808` · 27 Coordinador — Resolver renovación:** franja turquesa (`proceso`) con el nombre del becario, el estado de la solicitud, «Volver a renovaciones» y las cifras «Disponible» y «Renovaciones pendientes»; dos columnas: a la izquierda «Solicitud» y «Última evaluación» (filas con estado, componente `78:861`), a la derecha «Decisión» con la justificación, «Aprobar renovación» (primario) y «Rechazar» (secundario).
+  - **Sin pantalla en Figma:** `/renovaciones/ventanas` se compone con los componentes y principios de la base. «Registrar excepción» es un formulario: va en el `PanelLateral` (decisión de Sebas, 20-dic-2026).
 
 ## Goals / Non-Goals
 
@@ -55,7 +58,7 @@
 | `COORDINADOR` (del programa) | `/becas/[id]`, sección «Renovación» | Lo mismo que el becario, sin la acción de solicitar | Ir a la solicitud pendiente | «Revisar solicitud», si hay una pendiente |
 | `COORDINADOR` | `/renovaciones` | Solicitudes de sus programas (`TablaResponsive`): becario, programa, periodo, monto, solicitada, evaluación y estado. Filtros por programa y por estado (Pendientes, Aprobadas, Rechazadas, Todas) | Abrir cada solicitud («Revisar», en la fila) | Ninguno: la acción va en la fila |
 | `COORDINADOR` | `/renovaciones/[becaId]/[solicitudId]` | Becario y beca (resumen de la base); solicitud (periodo, monto fijado, «excede la duración original» o «cubierta por la oferta», fecha); última evaluación o «Sin evaluación»; presupuesto del programa (disponible y renovaciones pendientes, de S2); justificación y fecha si ya está resuelta | Aprobar o rechazar con justificación (`CampoArea`) | «Aprobar renovación». «Rechazar» es secundario |
-| `COORDINADOR` | `/renovaciones/ventanas` | Selector de programa (sus asignados, con nombre de S2) y de periodo (calendario de S2). Muestra la ventana definida o el formulario para definirla; debajo, las becas sin solicitud de esa ventana | Definir la ventana; registrar la excepción (en la fila, abre un `Modal` con `CampoArea`) | «Guardar ventana» si no hay ventana; si la hay, ninguno. En el `Modal`, «Registrar excepción» |
+| `COORDINADOR` | `/renovaciones/ventanas` | Selector de programa (sus asignados, con nombre de S2) y de periodo (calendario de S2). Muestra la ventana definida o el formulario para definirla; debajo, las becas sin solicitud de esa ventana | Definir la ventana; registrar la excepción (en la fila, abre el `PanelLateral` con `CampoArea`) | «Guardar ventana» si no hay ventana; si la hay, ninguno. En el `PanelLateral`, «Registrar excepción» |
 | `DIRECCION`, `FINANZAS` y otros | — | La sección «Renovación» no se declara para ellos: S4 responde `404` en `GET /renovacion` | — | — |
 
 - La sección «Renovación» se declara en `secciones.ts` con los roles `BECARIO` y `COORDINADOR`.
@@ -104,10 +107,10 @@ El cliente **no** calcula si la ventana está abierta: usa `estadoVentana` de S4
 ### 4. Fechas `DateOnly` sin desplazamiento
 
 `apertura` y `cierre` llegan como `"yyyy-MM-dd"`.
-- **Problema:** `formatearFechaCorta` (`new Date(iso)`) las interpreta como medianoche UTC. En un dispositivo en UTC-4, «2026-12-15» se vería como el 14.
-- **Solución:** `lib/renovacion/fechas.ts` formatea partiendo el texto (día, mes abreviado en español y año) sin pasar por la zona horaria del dispositivo. El cierre se muestra con «, 23:59», como en Figma («15 dic 2026, 23:59»).
-- `solicitadaUtc`, `evaluadoUtc` y `resueltaUtc` sí son instantes. Se muestran en `America/Caracas` (UTC-4) con `Intl.DateTimeFormat` y `timeZone` explícito.
-- Prueba: el mismo resultado con `TZ` en UTC, UTC-4 y UTC+9.
+- **Problema:** con `new Date(iso)` se interpretan como medianoche UTC. En un dispositivo en UTC-4, «2026-12-15» se vería como el 14.
+- **Solución:** `formatearFechaCorta` de la base (`lib/formato.ts`) toma un `DateOnly` tal cual, sin pasar por la zona horaria del dispositivo («15 dic 2026»). El cierre se muestra con «, 23:59» (`formatearCierre` en `lib/renovacion/vistaRenovacion.ts`), como en Figma («15 dic 2026, 23:59»).
+- `solicitadaUtc`, `evaluadoUtc` y `resueltaUtc` sí son instantes. Se muestran en UTC-4 con `formatearFechaHora` de la base («15 dic 2026, 09:40»).
+- Prueba: la de la base (`lib/formato.fecha.test.ts`), con el mismo resultado en varias zonas horarias del dispositivo.
 
 ### 5. Acciones e idempotencia
 

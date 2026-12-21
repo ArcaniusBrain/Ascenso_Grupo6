@@ -4,12 +4,11 @@ import { FilaDato, SeccionPanel } from "@/components/ui/SeccionPanel";
 import { AvisoRenovacion } from "@/components/renovacion/AvisoRenovacion";
 import { EnlaceBoton } from "@/components/renovacion/EnlaceBoton";
 import type { ContextoSeccion } from "@/lib/becas/secciones";
-import { formatearMoneda } from "@/lib/formato";
+import { formatearFechaCorta, formatearFechaHora, formatearMoneda } from "@/lib/formato";
 import { estadoSolicitud, estadoVentana } from "@/lib/renovacion/etiquetas";
-import { formatearCierre, formatearDia, formatearInstante } from "@/lib/renovacion/fechas";
 import { NOTA_MONTO } from "@/lib/renovacion/resolucion";
 import { cargarRenovacionBeca } from "@/lib/renovacion/servidor";
-import { calcularVistaRenovacion } from "@/lib/renovacion/vistaRenovacion";
+import { calcularVistaRenovacion, formatearCierre } from "@/lib/renovacion/vistaRenovacion";
 
 /** Solo el becario titular solicita (S4 autoriza por rol `BECARIO` y cédula). */
 function puedeSolicitar(ctx: ContextoSeccion): boolean {
@@ -62,7 +61,7 @@ export async function RenovacionSeccion({ ctx }: { ctx: ContextoSeccion }) {
       accion={
         vista.accion === "revisar" && solicitud ? (
           <EnlaceBoton
-            variante="primario"
+            variante="terciario"
             href={`/renovaciones/${encodeURIComponent(ctx.beca.becaId)}/${encodeURIComponent(solicitud.solicitudId)}`}
           >
             Revisar solicitud
@@ -80,7 +79,7 @@ export async function RenovacionSeccion({ ctx }: { ctx: ContextoSeccion }) {
       {ventana ? (
         <div className="mt-2">
           <FilaDato conBorde etiqueta="Periodo a renovar" valor={ventana.codigoPeriodo} />
-          <FilaDato conBorde etiqueta="Abre" valor={formatearDia(ventana.apertura)} />
+          <FilaDato conBorde etiqueta="Abre" valor={formatearFechaCorta(ventana.apertura)} />
           <FilaDato conBorde etiqueta="Cierra" valor={formatearCierre(ventana.cierre)} />
           <FilaDato
             conBorde={Boolean(solicitud)}
@@ -93,7 +92,7 @@ export async function RenovacionSeccion({ ctx }: { ctx: ContextoSeccion }) {
       {solicitud ? (
         <div>
           <FilaDato conBorde etiqueta="Solicitud" valor={<Estado {...estadoSolicitud(solicitud.estado)} />} />
-          <FilaDato conBorde etiqueta="Solicitada" valor={formatearInstante(solicitud.solicitadaUtc)} />
+          <FilaDato conBorde etiqueta="Solicitada" valor={formatearFechaHora(solicitud.solicitadaUtc)} />
           <FilaDato etiqueta="Monto" valor={formatearMoneda(solicitud.montoComprometido, solicitud.moneda)} />
           <p className="pt-1 text-pequeno text-[var(--color-text-muted)]">{NOTA_MONTO}</p>
         </div>

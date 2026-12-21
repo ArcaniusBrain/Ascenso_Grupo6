@@ -1,9 +1,8 @@
 import type { TonoEstado } from "@/components/ui/Estado";
 import { SIN_PROGRAMAS } from "@/lib/becas/presentacion";
 import type { FiltroEstadoSolicitud, SolicitudRenovacionResumenDto } from "@/lib/contratos/s4-renovacion";
-import { formatearMoneda } from "@/lib/formato";
+import { formatearFechaHora, formatearMoneda } from "@/lib/formato";
 import { estadoEvaluacion, estadoSolicitud } from "@/lib/renovacion/etiquetas";
-import { formatearInstante } from "@/lib/renovacion/fechas";
 
 export { SIN_PROGRAMAS };
 
@@ -77,7 +76,7 @@ export function filaSolicitud(item: SolicitudRenovacionResumenDto, nombresProgra
     programa: nombresPrograma.get(item.programaId) ?? "Programa sin nombre registrado",
     periodo: item.codigoPeriodo,
     monto: formatearMoneda(item.montoComprometido, item.moneda),
-    solicitada: formatearInstante(item.solicitadaUtc),
+    solicitada: formatearFechaHora(item.solicitadaUtc),
     evaluacion: item.periodoCumplimiento && item.resultadoCumplimiento
       ? { ...evaluacion, texto: `${evaluacion.texto}, ${item.periodoCumplimiento}` }
       : evaluacion,
