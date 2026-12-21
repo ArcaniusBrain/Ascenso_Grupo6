@@ -37,7 +37,7 @@ La siembra solo corre en `Development`, es idempotente y toma los datos de `apps
 | Compañero | Qué conecta / comparte | Punto exacto en código | Qué queda pendiente |
 |---|---|---|---|
 | **Jesús** (S2 — calendario y universidades) | Periodos registrados y vía de datos académicos del convenio. | `ProyectorReferenciasSeguimiento` (consume `PeriodoMarcadoActual.v1`); tablas `referencia_periodos` y `referencia_universidades` | 1) y 2) **Resueltos** con `PeriodoAbierto.v1` (`RF-34`) y `ConvenioUniversidadActualizado.v1` (`HU-24.3`). 3) **Conflicto a resolver:** `HU-24.2` E2 / FA-1 rechaza al enlace cuando "el convenio no incluye intercambio de datos académicos", pero el DDD v3.3 (cambio #9) quitó `NINGUNA` y `ViaDatosAcademicos` solo admite `API` o `MANUAL`. Mientras no se decida, S5 no bloquea por la vía del convenio. |
-| **Daniel** (S3 — postulante) | Nombre del becario para la alerta (`HU-24.1` E3) y dueño de la beca. | `referencia_personas`; `ReferenciaBecaSeguimiento.PropietarioUsuarioId` | 1) Confirmar que `PostulanteId` coincide con el `UsuarioId` del becario. Es la convención que ya usa S4 (`propietarioUsuarioId: beca.PostulanteId`) y que S5 replica. 2) Indicar qué evento publicará el nombre de la persona para reemplazar la siembra. |
+| **Daniel** (S3 — postulante) | Nombre del becario para la alerta (`HU-24.1` E3) y dueño de la beca. | `referencia_personas`; `ReferenciaBecaSeguimiento.PropietarioUsuarioId` | 1) ~~Confirmar que `PostulanteId` coincide con el `UsuarioId` del becario.~~ **Ya se cumple en el código:** S3 crea el `Postulante` con `Id == UsuarioId` (`ProcesadorEventosIntegracionS3`, `ADR-30`); ver `mostrar-reportes-academicos`. 2) Indicar qué evento publicará el nombre de la persona para reemplazar la siembra (sigue **pendiente**; hueco H2 de `mostrar-reportes-academicos`). |
 | **Daniel** (S6 — notificaciones, `RF-29`) | Aviso al coordinador de la entrega tardía. | `ReporteAcademicoRegistrado.v1` (`Tardio`, `OrigenReporte`) en `building-blocks/Ascenso.Contracts/Eventos/EventosSeguimientoV1.cs` | Consumir el evento y avisar al coordinador del programa cuando `Tardio = true`. S5 ya expone la alerta para consulta en `GET /api/v1/seguimiento/alertas-entrega-tardia`. |
 | **Sebas** (S6 — línea de tiempo, `HU-28.1`) | Reportes académicos y evaluaciones de cumplimiento en la línea de tiempo de la beca. | `DecisionRegistrada.v1` (`REPORTE_ACADEMICO`, `CUMPLIMIENTO_EVALUADO`) | **Resuelto** (`consultar-linea-tiempo-beca`): ya se proyectan en `linea_tiempo_beca` (MongoDB, consumidor `s6.linea-tiempo-beca`). Conservar el sujeto `BECA`, `programaId` y `propietarioUsuarioId` en esas decisiones. |
 | **Leonel** (S4 — `Beca` compartido) | `Beca.UniversidadId` y `BecaActivada.v1` con `UniversidadId`. | Ver `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md` | Conservar `UniversidadId` en cualquier nueva vía de creación de becas. |
@@ -153,7 +153,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 - **Credencial:** `Api/Seguridad/AutenticacionUniversidadApi.cs` verifica el token de Keycloak (firma, emisor, audiencia, vigencia, permiso `universidad.reportes.crear` y claim `universidad_id`). Estas rutas no leen las cabeceras `X-Actor-*`. El esquema solo se usa aquí.
 - **Proceso:** `LoteAcademicoRecibido.v1` por Outbox a la cola `s5.lotes-academicos`. Cada reporte va en su propia transacción; si el proceso se cae, continúa con las filas pendientes.
 - **Persistencia:** migración `AgregarLotesPorApi` (`lotes_reportes`, `lotes_reportes_filas`, `codigos_estudiante` e índice único parcial de un reporte por API por beca y periodo).
-- **Frontend pendiente:** asignar el código de estudiante y ver la alerta de matrícula.
+- **Frontend:** ~~pendiente~~ **resuelto** en `mostrar-reportes-academicos` (`/mi-universidad` asigna el código y muestra la alerta de matrícula; `/seguimiento-academico` la muestra al coordinador).
 
 ### Aviso de seguridad para todo el equipo
 
@@ -172,3 +172,20 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 17 | Verificar el token en todas las rutas (ver el aviso de seguridad) | Jesús y todo el equipo | Afecta al gateway y a los seis servicios; va en otro cambio. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
+
+---
+
+## `RF-24` · Pantallas de reportes académicos (`mostrar-reportes-academicos`, `HU-24.1` a `HU-24.3`, Sebas)
+
+- **Estado:** frontend de `RF-24` implementado: pestaña «Reporte académico» de «Mi beca» (becario y coordinador), `/seguimiento-academico` (coordinador) y `/mi-universidad` con `/mi-universidad/[becaId]` (enlace).
+- **Cambio en S5 (aditivo, sin dominio, migración ni eventos):** `AlertaMatriculaNoReconocidaDto` trae `ProgramaId`, y `GET /api/v1/seguimiento/alertas-matricula-no-reconocida` admite `programaId` opcional. Con el coordinador exige que el programa sea suyo (`403` `PROGRAMA_NO_ASIGNADO`, igual que `alertas-entrega-tardia`); con el enlace filtra dentro de su universidad. `contracts/openapi.yaml` actualizado (campo requerido y parámetro opcional).
+- **Identidad del becario:** el acuerdo con Daniel sobre `PostulanteId == UsuarioId` ya se cumple en S3 (`ADR-30`).
+- **Contratos del frontend:** `frontend/src/lib/contratos/s5-reportes-academicos.ts` define `ReporteAcademicoDto` y los demás tipos de `RF-24`. El bloque de `RF-25` (evaluación de permanencia) debe importarlos de ahí en lugar de duplicarlos; si agrega la fila «Reporte académico · Entregado» de «Condiciones de permanencia» (Figma 09), lee estos mismos reportes.
+
+### Conexiones por compañero
+
+| Compañero | Qué conecta / comparte | Punto exacto en código | Qué queda pendiente |
+|---|---|---|---|
+| **Daniel** (S3 — postulante) | Nombre del becario en la lista del enlace y en las alertas. | `referencia_personas` (hoy solo con la siembra de desarrollo) | Hueco H2: mientras S3 no publique el nombre, la lista del enlace muestra «becario sin nombre registrado» con un aviso informativo. |
+| **Jesús** (S2 — convenios) | `HU-24.2` E2 / FA-1: convenio sin intercambio de datos académicos. | `ViaDatosAcademicos` (solo `API` o `MANUAL` desde DDD v3.3 #9) | **Conflicto abierto** (punto 3 de la fila de Jesús en `registrar-reporte-academico`). La vista ofrece siempre el registro; si S5 respondiera `403` `CONVENIO_SIN_INTERCAMBIO`, muestra el mensaje tal cual sin datos. |
+| **Bloque `RF-25`** (frontend) | `ReporteAcademicoDto`. | `frontend/src/lib/contratos/s5-reportes-academicos.ts` | Importar los tipos de ese archivo. |

@@ -99,6 +99,23 @@ describe("Rutas nuevas de preparar-base-frontend-becas", () => {
     expect(beca.ok && beca.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/b1");
   });
 
+  it("mostrar-reportes-academicos: los becarios de la universidad y los reportes académicos van a S5", () => {
+    const becarios = resolverDestinoBackend("/api/v1/seguimiento/universidad/becarios", "", CONFIG_SERVICIOS);
+    const reportes = resolverDestinoBackend("/api/v1/reportes-academicos", "?becaId=b1", CONFIG_SERVICIOS);
+
+    expect(becarios.ok && becarios.urlDestino).toBe("http://s5.interno:5105/api/v1/seguimiento/universidad/becarios");
+    expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
+  });
+
+  it("mostrar-reportes-academicos: el becario no ve Seguimiento ni Mi universidad; el enlace solo Mi universidad", () => {
+    const becario = filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id);
+    expect(becario).not.toContain("seguimiento-academico");
+    expect(becario).not.toContain("mi-universidad");
+
+    expect(filtrarNavegacionPorRoles(["ENLACE_UNIVERSIDAD"]).map((x) => x.id)).toEqual(["inicio", "mi-universidad"]);
+    expect(filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id)).toContain("seguimiento-academico");
+  });
+
   it("las rutas de renovación de una beca van a S4, no al prefijo de renovaciones de S5", () => {
     const r = resolverDestinoBackend("/api/v1/becas/renovaciones/solicitudes", "", CONFIG_SERVICIOS);
     expect(r.ok && r.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/renovaciones/solicitudes");

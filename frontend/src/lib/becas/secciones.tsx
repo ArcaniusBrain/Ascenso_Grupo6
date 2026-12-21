@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { avisoSuspensionBecario } from "@/components/becas/secciones/AvisoSuspensionBecario";
 import { GestionEstadoBeca } from "@/components/becas/secciones/GestionEstadoBeca";
+import { ReporteAcademicoSeccion } from "@/components/becas/secciones/ReporteAcademico";
 import { ResumenBecaSeccion } from "@/components/becas/secciones/ResumenBecaSeccion";
 import { CompromisoBeca, avisoCompromiso } from "@/components/becas/secciones/CompromisoBeca";
 import { ROLES_COMPROMISO } from "@/lib/ofertas/compromiso";
@@ -74,6 +75,14 @@ export const SECCIONES_BECA: EntradaSeccion[] = [
     roles: ROLES_SECCION_DATOS_PAGO,
     columna: "principal",
     componente: (ctx) => <SeccionDatosPago ctx={ctx} />,
+  // RF-24 (mostrar-reportes-academicos): S5 solo da lectura al becario dueño y al coordinador del programa.
+  {
+    id: "reporte-academico",
+    pestana: "reporte-academico",
+    orden: 10,
+    roles: ["BECARIO", "COORDINADOR"],
+    columna: "principal",
+    componente: (ctx) => <ReporteAcademicoSeccion ctx={ctx} />,
   },
   // Cada bloque agrega aquí su entrada, una por línea (mostrar-*).
   // mostrar-gestion-estado-beca (RF-21, RF-22; Figma 19 y 21): aviso de suspensión del becario bajo la franja y

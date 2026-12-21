@@ -8,6 +8,7 @@ namespace Ascenso.S5.SeguimientoAcademico.Application.CasosDeUso.Consultas;
 public sealed record AlertaMatriculaNoReconocidaDto(
     Guid ReporteId,
     Guid BecaId,
+    Guid ProgramaId,
     string CodigoPeriodo,
     string NombreBecario,
     string EstadoMatricula,
@@ -16,9 +17,10 @@ public sealed record AlertaMatriculaNoReconocidaDto(
 
 /// <summary>
 /// Reportes por API con matrícula no reconocida (HU-24.3): el coordinador ve los de sus programas y el enlace, los de su
-/// universidad. Solo informa: no cambia el reporte ni aplica consecuencias.
+/// universidad. Ambos pueden filtrar por programa; el coordinador solo por uno que coordina (mostrar-reportes-academicos
+/// D9). Solo informa: no cambia el reporte ni aplica consecuencias.
 /// </summary>
-public sealed record ListarAlertasMatriculaQuery(ActorActual? Actor, string? CodigoPeriodo)
+public sealed record ListarAlertasMatriculaQuery(ActorActual? Actor, string? CodigoPeriodo, Guid? ProgramaId = null)
     : IRequest<IReadOnlyList<AlertaMatriculaNoReconocidaDto>>;
 
 public sealed class ListarAlertasMatriculaHandler(IConsultaReportesSeguimiento consultaReportes, IConsultaPersonas personas)
@@ -30,6 +32,7 @@ public sealed class ListarAlertasMatriculaHandler(IConsultaReportesSeguimiento c
     {
         IReadOnlyCollection<Guid>? programas = null;
         Guid? universidadId = null;
+        var programaFiltro = request.ProgramaId is { } pedido && pedido != Guid.Empty ? pedido : (Guid?)null;
         if (PoliticaAutorizacionSeguimiento.TieneRol(request.Actor, PoliticaAutorizacionSeguimiento.RolEnlaceUniversidad))
         {
             universidadId = PoliticaAutorizacionSeguimiento.ExigirUniversidadDelEnlace(request.Actor);
@@ -37,12 +40,17 @@ public sealed class ListarAlertasMatriculaHandler(IConsultaReportesSeguimiento c
         else
         {
             PoliticaAutorizacionSeguimiento.ExigirRol(request.Actor, PoliticaAutorizacionSeguimiento.RolCoordinador);
+            if (programaFiltro is { } programaId)
+            {
+                PoliticaAutorizacionSeguimiento.ExigirCoordinadorDePrograma(request.Actor, programaId);
+            }
+
             programas = request.Actor!.ProgramasAsignados ?? [];
         }
 
         var periodo = string.IsNullOrWhiteSpace(request.CodigoPeriodo) ? null : request.CodigoPeriodo;
         var sinReconocer = await consultaReportes.ListarMatriculaNoReconocidaAsync(
-            programas, universidadId, periodo, cancellationToken);
+            programas, universidadId, programaFiltro, periodo, cancellationToken);
         var nombres = await personas.ObtenerNombresAsync(
             sinReconocer.Select(r => r.PostulanteId).Distinct().ToList(),
             cancellationToken);
@@ -57,6 +65,7 @@ public sealed class ListarAlertasMatriculaHandler(IConsultaReportesSeguimiento c
                 return new AlertaMatriculaNoReconocidaDto(
                     r.ReporteId,
                     r.BecaId,
+                    r.ProgramaId,
                     r.CodigoPeriodo,
                     nombre,
                     r.EstadoMatricula,
