@@ -90,9 +90,11 @@ export function resolverDestinoBackend(
     };
   }
 
+  // Una página del servidor puede pasar la consulta dentro de la ruta («/api/v1/desembolsos?desde=…»): el prefijo se
+  // compara sin ella.
+  const rutaSinConsulta = rutaNormalizada.split("?")[0];
   const coincidencia = PREFIJOS_SERVICIOS.find(
-    (entry) =>
-      rutaNormalizada === entry.prefijo || rutaNormalizada.startsWith(`${entry.prefijo}/`)
+    (entry) => rutaSinConsulta === entry.prefijo || rutaSinConsulta.startsWith(`${entry.prefijo}/`)
   );
 
   if (!coincidencia) {

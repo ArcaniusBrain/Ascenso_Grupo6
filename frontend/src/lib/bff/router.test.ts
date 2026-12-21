@@ -104,3 +104,13 @@ describe("Rutas nuevas de preparar-base-frontend-becas", () => {
     expect(r.ok && r.urlDestino).toBe("http://s4.interno:5104/api/v1/becas/renovaciones/solicitudes");
   });
 });
+
+describe("consulta dentro de la ruta (páginas del servidor)", () => {
+  it("encuentra el servicio aunque la consulta vaya pegada al prefijo", () => {
+    const desembolsos = resolverDestinoBackend("/api/v1/desembolsos?desde=2026-12-01&hasta=2026-12-31", "", CONFIG_SERVICIOS);
+    const reportes = resolverDestinoBackend("/api/v1/reportes-academicos?becaId=b1", "", CONFIG_SERVICIOS);
+
+    expect(desembolsos.ok && desembolsos.urlDestino).toBe("http://s4.interno:5104/api/v1/desembolsos?desde=2026-12-01&hasta=2026-12-31");
+    expect(reportes.ok && reportes.urlDestino).toBe("http://s5.interno:5105/api/v1/reportes-academicos?becaId=b1");
+  });
+});
