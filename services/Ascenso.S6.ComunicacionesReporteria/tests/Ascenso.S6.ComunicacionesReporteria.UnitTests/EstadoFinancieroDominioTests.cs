@@ -273,7 +273,9 @@ public sealed class EstadoFinancieroDominioTests
         Assert.Equal("text/csv; charset=utf-8", csv.ContentType);
 
         var textoCsv = Encoding.UTF8.GetString(csv.Contenido);
-        Assert.Contains("40000.00", textoCsv);
+        Assert.StartsWith("programaId;snapshotId;", textoCsv.TrimStart('\uFEFF'));
+        Assert.DoesNotContain("sep=", textoCsv, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("40000,00", textoCsv);
         Assert.Contains(snapshotId.ToString("D"), textoCsv);
 
         Assert.Equal("application/json; charset=utf-8", json.ContentType);
@@ -297,8 +299,8 @@ public sealed class EstadoFinancieroDominioTests
         var csv = FormateadorExportacionFinanciera.Formatear(resultado, Guid.NewGuid(), T0, FormatoExportacionFinanciera.CSV);
         var texto = Encoding.UTF8.GetString(csv.Contenido);
 
-        Assert.Contains("25000.00,0.00,0.00,0.00,0.00,0.00,25000.00", texto);
-        Assert.Contains(",true", texto);
+        Assert.Contains("25000,00;0,00;0,00;0,00;0,00;0,00;25000,00", texto);
+        Assert.Contains(";true", texto);
     }
 
     [Fact]

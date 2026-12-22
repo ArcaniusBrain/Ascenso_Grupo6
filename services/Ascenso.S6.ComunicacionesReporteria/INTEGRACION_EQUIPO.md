@@ -189,3 +189,12 @@ Sin cambios de código en S6. El postulante entra a su oferta desde «Mis oferta
 | 1 | S6 consume `OfertaEmitida.v1` y envía el correo con el enlace `/ofertas/{ofertaId}` (H6) | Daniel (S6) y Leonel (S4) | `HU-15.1` Escenario 5: «abre el correo y entra a la oferta». | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** aquí y en `services/Ascenso.S4.Becas/INTEGRACION_EQUIPO.md`.
+
+---
+
+## Corrección · Formato CSV compatible con Excel regional en español (`corregir-costo-matricula-s4-y-csv-s6`, `RF-23`, `RF-36`, Leonel)
+
+- **Problema resuelto:** al abrir los CSV descargados con doble clic en Excel con configuración regional en español (separador `;`, decimal `,`), las filas quedaban en una sola columna y los montos con punto decimal se leían como texto.
+- **Qué cambia en S6 (`Domain`):** `FormateadorExportacionFinanciera.cs` (`RF-23`) y `FormateadorExportacionAuditoria.cs` (`RF-36`) emiten ahora delimitador `;`, montos con decimal `,` sin separador de miles (ej. `40000,00`) y escape RFC 4180 para `;`, `"`, `\r` y `\n`, manteniendo el BOM UTF-8 (`EF BB BF`) y sin agregar líneas auxiliares `sep=`.
+- **Sin cambios en:** `JSON`, rutas, contratos, `frontend/` ni BFF (el proxy binario sigue entregando los bytes tal cual).
+- **Pruebas:** `EstadoFinancieroDominioTests.cs`, `EstadoFinancieroHandlersTests.cs`, `AuditoriaExportacionDominioTests.cs`, `EstadoFinancieroApiTests.cs` y `AuditoriaApiTests.cs`.

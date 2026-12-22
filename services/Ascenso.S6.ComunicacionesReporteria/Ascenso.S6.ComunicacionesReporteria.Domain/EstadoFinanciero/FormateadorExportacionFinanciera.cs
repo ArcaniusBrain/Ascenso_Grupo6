@@ -23,10 +23,10 @@ public static class FormateadorExportacionFinanciera
     };
 
     private const string EncabezadoCsv =
-        "programaId,snapshotId,calculadoEnUtc,moneda,presupuestoTotal,comprometido," +
-        "comprometidoBecas,comprometidoOfertasPendientes,comprometidoRenovacionesPendientes," +
-        "desembolsado,disponible,becasActivas,becasSuspendidas,becasInactivas,becasRevocadas," +
-        "ofertasPendientesCantidad,renovacionesPendientesCantidad,sinMovimientos";
+        "programaId;snapshotId;calculadoEnUtc;moneda;presupuestoTotal;comprometido;" +
+        "comprometidoBecas;comprometidoOfertasPendientes;comprometidoRenovacionesPendientes;" +
+        "desembolsado;disponible;becasActivas;becasSuspendidas;becasInactivas;becasRevocadas;" +
+        "ofertasPendientesCantidad;renovacionesPendientesCantidad;sinMovimientos";
 
     public static FormatoExportacionFinanciera ParsearFormato(string? formato)
     {
@@ -91,7 +91,7 @@ public static class FormateadorExportacionFinanciera
             r.SinMovimientos ? "true" : "false"
         };
 
-        var fila = string.Join(",", valores.Select(EscaparCsv));
+        var fila = string.Join(";", valores.Select(EscaparCsv));
         var contenidoTexto = $"{EncabezadoCsv}\r\n{fila}\r\n";
 
         var bom = Utf8ConBom.GetPreamble();
@@ -144,11 +144,11 @@ public static class FormateadorExportacionFinanciera
     }
 
     private static string FormatearMonto(decimal valor) =>
-        valor.ToString("0.00", CultureInfo.InvariantCulture);
+        valor.ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ',');
 
     private static string EscaparCsv(string valor)
     {
-        if (valor.Contains(',') || valor.Contains('"') || valor.Contains('\r') || valor.Contains('\n'))
+        if (valor.Contains(';') || valor.Contains('"') || valor.Contains('\r') || valor.Contains('\n'))
         {
             return $"\"{valor.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
         }

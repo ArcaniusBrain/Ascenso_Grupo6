@@ -9,13 +9,13 @@
 
 ## 2. Bloque 2 · S6 (CSV compatible con Excel regional)
 
-- [ ] 2.1 **Domain (`RF-23` y `RF-36`):** actualizar `FormateadorExportacionFinanciera.cs` (`Domain/EstadoFinanciero/`) y `FormateadorExportacionAuditoria.cs` (`Domain/Auditoria/`) para usar delimitador de columnas `;`, montos con decimal `,` sin separador de miles (ej. `40000,00`), escape RFC 4180 para `;`, `"`, `\r` y `\n`, y mantener BOM UTF-8 sin líneas `sep=`. Dejar `JSON` intacto. Verificación: compilación de `Ascenso.S6.ComunicacionesReporteria` sin errores ni advertencias.
-- [ ] 2.2 **Pruebas unitarias y de integración S6:** actualizar `EstadoFinancieroDominioTests.cs`, `EstadoFinancieroHandlersTests.cs`, `AuditoriaExportacionDominioTests.cs`, `EstadoFinancieroApiTests.cs` y `AuditoriaApiTests.cs` verificando BOM UTF-8, separador `;`, decimal `,`, escape de `;` y comillas, ausencia de `sep=`, y preservación de `JSON` (nombrando los escenarios de `specs/reportes/spec.md` y `specs/registro-decisiones/spec.md`). Verificación: `dotnet test` de `Ascenso.S6.ComunicacionesReporteria` (Unit, Architecture e Integration sin Mongo) en verde.
-- [ ] 2.3 **Documentación y verificación Bloque 2:** actualizar `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md` documentando el cambio de delimitador `;` y decimal `,` en los CSV de `RF-23` y `RF-36`. Verificación: `dotnet build` y `dotnet test` de `Ascenso.S6.ComunicacionesReporteria` en verde (listo para el segundo commit del PR).
+- [x] 2.1 **Domain (`RF-23` y `RF-36`):** actualizar `FormateadorExportacionFinanciera.cs` (`Domain/EstadoFinanciero/`) y `FormateadorExportacionAuditoria.cs` (`Domain/Auditoria/`) para usar delimitador de columnas `;`, montos con decimal `,` sin separador de miles (ej. `40000,00`), escape RFC 4180 para `;`, `"`, `\r` y `\n`, y mantener BOM UTF-8 sin líneas `sep=`. Dejar `JSON` intacto. Verificación: compilación de `Ascenso.S6.ComunicacionesReporteria` sin errores ni advertencias.
+- [x] 2.2 **Pruebas unitarias y de integración S6:** actualizar `EstadoFinancieroDominioTests.cs`, `EstadoFinancieroHandlersTests.cs`, `AuditoriaExportacionDominioTests.cs`, `EstadoFinancieroApiTests.cs` y `AuditoriaApiTests.cs` verificando BOM UTF-8, separador `;`, decimal `,`, escape de `;` y comillas, ausencia de `sep=`, y preservación de `JSON` (nombrando los escenarios de `specs/reportes/spec.md` y `specs/registro-decisiones/spec.md`). Verificación: `dotnet test` de `Ascenso.S6.ComunicacionesReporteria` (Unit, Architecture e Integration sin Mongo) en verde.
+- [x] 2.3 **Documentación y verificación Bloque 2:** actualizar `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md` documentando el cambio de delimitador `;` y decimal `,` en los CSV de `RF-23` y `RF-36`. Verificación: `dotnet build` y `dotnet test` de `Ascenso.S6.ComunicacionesReporteria` en verde (listo para el segundo commit del PR).
 
 ## 3. Validación final
 
-- [ ] 3.1 Ejecutar `openspec validate corregir-costo-matricula-s4-y-csv-s6 --strict` y verificar que ambos bloques queden probados y listos para archivar. Verificación: 0 errores de validación en OpenSpec y todas las pruebas de S4 y S6 en verde.
+- [x] 3.1 Ejecutar `openspec validate corregir-costo-matricula-s4-y-csv-s6 --strict` y verificar que ambos bloques queden probados y listos para archivar. Verificación: 0 errores de validación en OpenSpec y todas las pruebas de S4 y S6 en verde.
 
 ## Workflow follow-up
 

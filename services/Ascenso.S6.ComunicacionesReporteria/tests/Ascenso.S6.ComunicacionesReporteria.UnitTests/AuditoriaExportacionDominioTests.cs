@@ -67,10 +67,12 @@ public sealed class AuditoriaExportacionDominioTests
         Assert.Equal(0xBB, csv.Contenido[1]);
         Assert.Equal(0xBF, csv.Contenido[2]);
         var texto = Encoding.UTF8.GetString(csv.Contenido, 3, csv.Contenido.Length - 3);
+        Assert.StartsWith("tipo_fila;programa_id;", texto);
+        Assert.DoesNotContain("sep=", texto, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("RESUMEN_PROGRAMA", texto);
-        Assert.Contains("20000.00", texto);
-        Assert.Contains("8000.00", texto);
-        Assert.Contains("12000.00", texto);
+        Assert.Contains("20000,00", texto);
+        Assert.Contains("8000,00", texto);
+        Assert.Contains("12000,00", texto);
         Assert.Contains("DESEMBOLSO", texto);
         Assert.Contains("2026-10-05", texto);
         Assert.Contains("Transferencia", texto);
@@ -117,7 +119,7 @@ public sealed class AuditoriaExportacionDominioTests
         var csv = FormateadorExportacionAuditoria.Formatear(contenido, FormatoExportacionAuditoria.CSV);
         var texto = Encoding.UTF8.GetString(csv.Contenido, 3, csv.Contenido.Length - 3);
         Assert.Contains("Sin desembolsos registrados", texto);
-        Assert.DoesNotContain("DESEMBOLSO,", texto);
+        Assert.DoesNotContain("DESEMBOLSO;", texto);
     }
 
     [Fact]
@@ -127,7 +129,7 @@ public sealed class AuditoriaExportacionDominioTests
         var actorId = Guid.NewGuid();
         var d1 = new DecisionAuditoriaEntrada(
             Guid.NewGuid(), "SUSPENSION", "BECA", Guid.NewGuid().ToString("D"), programaId,
-            actorId, "COORDINADOR", false, Ahora.AddDays(-10), "No entregó constancia, se \"suspende\"", "Activa", "Suspendida", "S4");
+            actorId, "COORDINADOR", false, Ahora.AddDays(-10), "No entregó constancia; se \"suspende\"", "Activa", "Suspendida", "S4");
         var d2 = new DecisionAuditoriaEntrada(
             Guid.NewGuid(), "INACTIVACION", "BECA", Guid.NewGuid().ToString("D"), programaId,
             null, "SISTEMA", true, Ahora.AddDays(-5), "Cierre de ventana", "Activa", "Inactiva", "S4");
@@ -144,7 +146,7 @@ public sealed class AuditoriaExportacionDominioTests
 
         var csv = FormateadorExportacionAuditoria.Formatear(contenido, FormatoExportacionAuditoria.CSV);
         var texto = Encoding.UTF8.GetString(csv.Contenido, 3, csv.Contenido.Length - 3);
-        Assert.Contains("\"No entregó constancia, se \"\"suspende\"\"\"", texto);
+        Assert.Contains("\"No entregó constancia; se \"\"suspende\"\"\"", texto);
     }
 
     [Fact]
