@@ -461,7 +461,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
 | 1 | S4 implementa su parte de `HU-38.2`: activar las becas *Renovada* al recibir `PeriodoMarcadoActual.v1` | Jesús (dueño de `RF-38`) | La historia es de su RF; S2 ya publica el evento y el contrato ya declaraba a S4 como consumidor. | **Pendiente** |
-| 2 | Método nuevo `Beca.IniciarNuevoPeriodo` y tabla `inicios_periodo` en S4 | Leonel | `Beca` se comparte entre Leonel y Sebas (DDD §2.2). | **Pendiente** |
+| 2 | Método nuevo `Beca.IniciarNuevoPeriodo` y tabla `inicios_periodo` en S4 | Leonel | `Beca` se comparte entre Leonel y Sebas (DDD §2.2). | **Acordado (22-dic-2026, Leonel)** |
 | 3 | Nuevo caso en que se publica `BecaActivada.v1` (descripción en `contracts/EVENTOS_E_INTERFACES.md`) | Daniel y Diego (S3 y S6), Sebas (S5) | Los consumidores lo tratan igual que una reanudación; no cambia el contrato. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
@@ -482,9 +482,9 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Ruta `GET /api/v1/becas/{becaId}` y lecturas `PeriodoVigente()`, `PeriodosOrdenados()` y `MontoAprobadoTotal()` en `Beca` (archivo `BecaResumen.cs`) | Leonel (`Beca` compartido) | El agregado y el controlador de la beca son compartidos; el cambio es aditivo y de solo lectura. | **Pendiente** |
-| 2 | `X-Actor-Nombre` viaja codificado con `encodeURIComponent` desde el BFF y S4 lo decodifica | Leonel (RF-20 usa el nombre del autor en HU-20.2 y HU-20.3) | Una cabecera HTTP no admite tildes; sin codificar, «José Pérez» no llega bien. | **Pendiente** |
-| 3 | El resumen admite al titular con rol `POSTULANTE` mientras S1 no cambie el rol a `BECARIO` al aceptar la oferta | Jesús (S1) y Leonel | Hoy la persona sigue con el rol de postulante después de aceptar (design §14). Cuando S1 lo cambie, se puede quitar `POSTULANTE`. | **Pendiente** |
+| 1 | Ruta `GET /api/v1/becas/{becaId}` y lecturas `PeriodoVigente()`, `PeriodosOrdenados()` y `MontoAprobadoTotal()` en `Beca` (archivo `BecaResumen.cs`) | Leonel (`Beca` compartido) | El agregado y el controlador de la beca son compartidos; el cambio es aditivo y de solo lectura. | **Acordado (22-dic-2026, Leonel)** |
+| 2 | `X-Actor-Nombre` viaja codificado con `encodeURIComponent` desde el BFF y S4 lo decodifica | Leonel (RF-20 usa el nombre del autor en HU-20.2 y HU-20.3) | Una cabecera HTTP no admite tildes; sin codificar, «José Pérez» no llega bien. | **Acordado (22-dic-2026, Leonel)** |
+| 3 | El resumen admite al titular con rol `POSTULANTE` mientras S1 no cambie el rol a `BECARIO` al aceptar la oferta | Jesús (S1) y Leonel | Hoy la persona sigue con el rol de postulante después de aceptar (design §14). Cuando S1 lo cambie, se puede quitar `POSTULANTE`. | **Acordado por Leonel (22-dic-2026)**; falta el OK de Jesús (S1) |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`).
 
@@ -528,7 +528,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Rutas `mias` y `candidatas`, `OfertaAceptadaRespuesta` y `nombrePrograma` en el detalle (cambios aditivos en `OfertasController` y `contracts/openapi.yaml`) | Leonel (RF-15 y RF-16) | El controlador y el contrato de ofertas son suyos. | **Pendiente** |
+| 1 | Rutas `mias` y `candidatas`, `OfertaAceptadaRespuesta` y `nombrePrograma` en el detalle (cambios aditivos en `OfertasController` y `contracts/openapi.yaml`) | Leonel (RF-15 y RF-16) | El controlador y el contrato de ofertas son suyos. | **Acordado (22-dic-2026, Leonel)** |
 | 2 | S3 publica `PostulacionSeleccionada.v1` y los cambios a *Retirada*, y muestra el ranking y la lista de espera (H5; `HU-15.2` Escenarios 2, 3 y 7) | Diego y Daniel (S3) | Sin esa proyección la bandeja del coordinador queda vacía en entornos reales (hoy muestra un aviso de dependencia). | **Pendiente** |
 | 3 | S6 envía el correo de oferta emitida con el enlace `/ofertas/{ofertaId}` (H6; `HU-15.1` Escenario 5, `RF-29`) | Daniel (S6) | «Abre el correo y entra a la oferta». Mientras tanto, «Mis ofertas» lo mitiga. | **Pendiente** |
 | 4 | S1 cambia el tipo de usuario de `POSTULANTE` a `BECARIO` al aceptar la oferta (H7) | Jesús (S1) | La entrada «Becas» de la barra es la del becario. Mitigación: la sección «Compromiso» y el resumen de beca admiten `POSTULANTE` como titular. | **Pendiente** |
@@ -537,18 +537,18 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 | 7 | Mientras la beca está *Otorgada*, el bloque de renovación no declara otra acción primaria en «Mi beca», para que «Leer y firmar» del compromiso sea la única | Bloque `mostrar-renovacion` | Un primario por vista (Figma). El compromiso declara su `aviso` con orden 20 en la pestaña «Mi beca». | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte (`services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`, `services/Ascenso.S3.PostulacionEvaluacion/INTEGRACION_EQUIPO.md`, `services/Ascenso.S6.ComunicacionesReporteria/INTEGRACION_EQUIPO.md`).
-| 1 | Las dos consultas nuevas de Finanzas, `ExigirAlcanceFinanzas` en la política del calendario y `MotivoNoModificable` en `DatosPagoDto` | Leonel (RF-19 y RF-20) | Son rutas y DTO de su servicio; el cambio es aditivo y de solo lectura. | **Pendiente** |
-| 2 | Corrección de `Beca.ProgramarDesembolsos`: conservar el desembolso con un pago registrado pendiente de confirmar (D8) | Leonel (`Beca` compartido) | Es una regla más estricta en su agregado; sin ella, editar el calendario borra un pago registrado (HU-20.1 paso 2). | **Pendiente** |
-| 3 | `CalendarioDesembolsosDto` entrega al becario los nombres del personal que registró, confirmó o marcó cada pago (H8) | Leonel y el equipo | La vista del becario no los muestra; si el equipo prefiere no enviarlos, se omiten en el DTO cuando consulta el titular. | **Pendiente** |
+| 1 | Las dos consultas nuevas de Finanzas, `ExigirAlcanceFinanzas` en la política del calendario y `MotivoNoModificable` en `DatosPagoDto` | Leonel (RF-19 y RF-20) | Son rutas y DTO de su servicio; el cambio es aditivo y de solo lectura. | **Acordado (22-dic-2026, Leonel)** |
+| 2 | Corrección de `Beca.ProgramarDesembolsos`: conservar el desembolso con un pago registrado pendiente de confirmar (D8) | Leonel (`Beca` compartido) | Es una regla más estricta en su agregado; sin ella, editar el calendario borra un pago registrado (HU-20.1 paso 2). | **Acordado (22-dic-2026, Leonel)** |
+| 3 | `CalendarioDesembolsosDto` entrega al becario los nombres del personal que registró, confirmó o marcó cada pago (H8) | Leonel y el equipo | La vista del becario no los muestra; si el equipo prefiere no enviarlos, se omiten en el DTO cuando consulta el titular. | **Acordado por Leonel (22-dic-2026)**; pendiente confirmación del resto del equipo |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo.
-| 1 | Ruta nueva `GET /api/v1/becas/suspensiones/vigentes` en `GestionBecaController` (solo lectura, sin cambios en `Beca`) | Leonel (controlador y `BecaDbContext` compartidos) | Cambio aditivo en un archivo compartido. | **Pendiente** |
+| 1 | Ruta nueva `GET /api/v1/becas/suspensiones/vigentes` en `GestionBecaController` (solo lectura, sin cambios en `Beca`) | Leonel (controlador y `BecaDbContext` compartidos) | Cambio aditivo en un archivo compartido. | **Acordado (22-dic-2026, Leonel)** |
 | 2 | `POST /api/v1/otp/challenges` acepta `operacion` y `canal` como texto (H2 del design) | Jesús (S1) | La revocación pide el código desde `ConfirmacionConCodigo` con `REVOCAR_BECA` y `CORREO`/`SMS`. Ya lo resolvió la base (`preparar-base-frontend-becas`, acuerdo #4 de `services/Ascenso.S1.Identidad/INTEGRACION_EQUIPO.md`); aquí solo depende de que ese acuerdo se cierre. | **Pendiente (depende de la base)** |
 | 3 | Correo de suspensión al becario (`BecaSuspendida.v1`) y aviso de revisión al coordinador (`RevisionSuspensionAlcanzada.v1`) con enlace a `/becas/{becaId}` (H3) | Daniel (S6, RF-29) | HU-21.1 E1 y E5, HU-21.3 E1 y paso 6. Mientras no exista, la bandeja `/suspensiones` muestra la revisión pendiente en la plataforma. | **Pendiente** |
 | 4 | Consumidor de `BecaRevocada.v1` en S2 para liberar presupuesto y cupo (H4, recordatorio de `RF-22`) | Jesús (S2) | HU-22.2 E1 y E4; el disponible se ve en `/programas/[id]`. | **Pendiente** |
 | 5 | Los bloques de pausas (RF-27) y de permanencia (RF-25) importan `AccionesBecaResponse` y `SuspensionVigenteResponse` de `frontend/src/lib/contratos/s4-gestion-estado.ts` en vez de duplicarlos | Bloques `mostrar-*` de pausas y permanencia | Las mismas rutas `acciones` y `suspension` sirven a los tres bloques. Quien se fusione después rebasa. | **Pendiente** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo y en el de la otra parte.
-| 1 | Las acciones de `RF-25` viven en `/permanencia` y no en «Mi beca»; el bloque de `RF-21`/`RF-22` usa `ConfirmacionConCodigo` con `REVOCAR_BECA` y este con `APLICAR_CONSECUENCIA_REVOCATORIA` | Leonel | Las dos pantallas suspenden o revocan la misma beca; así no se duplican botones ni se mezclan operaciones de código. | **Pendiente** |
+| 1 | Las acciones de `RF-25` viven en `/permanencia` y no en «Mi beca»; el bloque de `RF-21`/`RF-22` usa `ConfirmacionConCodigo` con `REVOCAR_BECA` y este con `APLICAR_CONSECUENCIA_REVOCATORIA` | Leonel | Las dos pantallas suspenden o revocan la misma beca; así no se duplican botones ni se mezclan operaciones de código. | **Acordado (22-dic-2026, Leonel)** |
 
 Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este archivo.
