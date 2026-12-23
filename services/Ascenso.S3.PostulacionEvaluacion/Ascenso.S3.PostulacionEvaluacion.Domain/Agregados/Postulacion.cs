@@ -15,6 +15,12 @@ public sealed class Postulacion : RaizDeAgregado<Guid>
     public const string MensajeBloqueoRetiroEnEvaluacion =
         "Tu postulación ya está en evaluación. No se puede retirar.";
 
+    public const string MensajeMotivoRechazoObligatorio =
+        "Indica el motivo del rechazo.";
+
+    public const string MensajeJustificacionAnulacionObligatoria =
+        "Indica la justificación para anular este resultado.";
+
     private readonly List<DocumentoCargado> _documentos = [];
     private readonly List<AsignacionEvaluador> _evaluadoresAsignados = [];
 
@@ -29,9 +35,19 @@ public sealed class Postulacion : RaizDeAgregado<Guid>
     public MotivoRetiro? MotivoRetiro { get; private set; }
     public string? JustificacionRetiro { get; private set; }
     public Guid? OfertaPendienteId { get; private set; }
+    public MotivoNoElegibilidad? MotivoNoElegibilidad { get; private set; }
+    public DateTimeOffset? VerificadaEnUtc { get; private set; }
+    public ViaDatosAcademicos? ViaPromedioVerificado { get; private set; }
+    public string? OrigenPromedioVerificado { get; private set; }
 
     public IReadOnlyCollection<DocumentoCargado> Documentos => _documentos.AsReadOnly();
     public IReadOnlyCollection<AsignacionEvaluador> EvaluadoresAsignados => _evaluadoresAsignados.AsReadOnly();
+
+    public bool TieneDocumentosObligatoriosCompletos =>
+        _documentos.Where(d => d.Obligatorio).All(d => d.EstaCargadoOValidado);
+
+    public IReadOnlyList<DocumentoCargado> ObtenerDocumentosObligatoriosPendientes()
+        => _documentos.Where(d => d.Obligatorio && !d.EstaCargadoOValidado).ToList();
 
     private Postulacion()
     {
@@ -149,6 +165,294 @@ public sealed class Postulacion : RaizDeAgregado<Guid>
             Agregados.MotivoRetiro.Voluntario,
             JustificacionRetiro,
             ahoraUtc));
+    }
+
+    /// <summary>
+    /// Registra la carga o resubida de un documento de soporte con ReferenciaArchivo privada (HU-03.1, HU-03.2, ADR-06, ADR-17, ADR-25).
+    /// Si todos los documentos obligatorios quedan cargados, transiciona automáticamente de Recibida a EnVerificacion.
+    /// </summary>
+    public DocumentoCargado CargarDocumento(
+        Guid documentoId,
+        ReferenciaArchivo referencia,
+        string nombreArchivoOriginal,
+        string? tipoMime,
+        long tamanoBytes,
+        DateOnly hoyNegocioUtc4,
+        DateTimeOffset ahoraUtc)
+    {
+        if (Estado != EstadoPostulacion.Recibida)
+        {
+            throw new ExcepcionDeDominio(
+                $"No se pueden cargar documentos cuando la postulación está en estado {Estado}.",
+                "ESTADO_NO_PERMITE_CARGA_DOCUMENTO");
+        }
+
+        var documento = ObtenerDocumento(documentoId);
+        var huboCambio = documento.RegistrarCarga(
+            referencia,
+            nombreArchivoOriginal,
+            tipoMime,
+            tamanoBytes,
+            hoyNegocioUtc4,
+            ahoraUtc);
+
+        if (!huboCambio)
+        {
+            return documento;
+        }
+
+        if (TieneDocumentosObligatoriosCompletos)
+        {
+            ExigirTransicionPermitida(EstadoPostulacion.EnVerificacion);
+            Estado = EstadoPostulacion.EnVerificacion;
+            Registrar(new DocumentosCompletadosDominio(
+                Id,
+                PostulanteId,
+                CicloId,
+                ProgramaId,
+                ahoraUtc));
+        }
+
+        IncrementarVersion();
+        return documento;
+    }
+
+    /// <summary>
+    /// Rechaza un documento cargado en estado Recibida exigiendo motivo obligatorio y fecha límite de resubida en UTC-4 (HU-03.2, R20, ADR-25).
+    /// </summary>
+    public DocumentoCargado RechazarDocumento(
+        Guid documentoId,
+        string? motivo,
+        FechaLimite fechaLimiteResubida,
+        Guid coordinadorId,
+        DateTimeOffset ahoraUtc)
+    {
+        if (Estado != EstadoPostulacion.Recibida)
+        {
+            throw new ExcepcionDeDominio(
+                $"Solo se pueden rechazar documentos cuando la postulación está en estado Recibida (estado actual: {Estado}).",
+                "ESTADO_NO_PERMITE_RECHAZO_DOCUMENTO");
+        }
+
+        if (string.IsNullOrWhiteSpace(motivo))
+        {
+            throw new ExcepcionDeDominio(
+                MensajeMotivoRechazoObligatorio,
+                "MOTIVO_RECHAZO_OBLIGATORIO");
+        }
+
+        return RechazarDocumento(
+            documentoId,
+            new Justificacion(motivo),
+            fechaLimiteResubida,
+            coordinadorId,
+            ahoraUtc);
+    }
+
+    /// <summary>
+    /// Rechaza un documento cargado en estado Recibida exigiendo motivo obligatorio y fecha límite de resubida en UTC-4 (HU-03.2, R20, ADR-25).
+    /// </summary>
+    public DocumentoCargado RechazarDocumento(
+        Guid documentoId,
+        Justificacion? motivo,
+        FechaLimite fechaLimiteResubida,
+        Guid coordinadorId,
+        DateTimeOffset ahoraUtc)
+    {
+        if (Estado != EstadoPostulacion.Recibida)
+        {
+            throw new ExcepcionDeDominio(
+                $"Solo se pueden rechazar documentos cuando la postulación está en estado Recibida (estado actual: {Estado}).",
+                "ESTADO_NO_PERMITE_RECHAZO_DOCUMENTO");
+        }
+
+        if (motivo is null)
+        {
+            throw new ExcepcionDeDominio(
+                MensajeMotivoRechazoObligatorio,
+                "MOTIVO_RECHAZO_OBLIGATORIO");
+        }
+
+        if (fechaLimiteResubida is null)
+        {
+            throw new ExcepcionDeDominio(
+                "La fecha límite de resubida es obligatoria.",
+                "FECHA_LIMITE_RESUBIDA_OBLIGATORIA");
+        }
+
+        var documento = ObtenerDocumento(documentoId);
+        documento.RegistrarRechazo(motivo, fechaLimiteResubida, coordinadorId, ahoraUtc);
+        IncrementarVersion();
+        return documento;
+    }
+
+    /// <summary>
+    /// Si la postulación permanece en Recibida y no tiene documentos obligatorios pendientes, la transiciona a EnVerificacion.
+    /// Si falta al menos un documento obligatorio, mantiene Recibida y lanza excepción de dominio (HU-04.1).
+    /// </summary>
+    public void IniciarVerificacionSiCompleta(DateTimeOffset ahoraUtc)
+    {
+        if (Estado == EstadoPostulacion.EnVerificacion)
+        {
+            return;
+        }
+
+        if (Estado != EstadoPostulacion.Recibida)
+        {
+            ExigirTransicionPermitida(EstadoPostulacion.EnVerificacion);
+        }
+
+        if (!TieneDocumentosObligatoriosCompletos)
+        {
+            throw new ExcepcionDeDominio(
+                "La postulación está incompleta. Faltan documentos obligatorios por cargar.",
+                "POSTULACION_INCOMPLETA");
+        }
+
+        ExigirTransicionPermitida(EstadoPostulacion.EnVerificacion);
+        Estado = EstadoPostulacion.EnVerificacion;
+        IncrementarVersion();
+
+        Registrar(new DocumentosCompletadosDominio(
+            Id,
+            PostulanteId,
+            CicloId,
+            ProgramaId,
+            ahoraUtc));
+    }
+
+    /// <summary>
+    /// Registra el resultado de la verificación automática de elegibilidad sobre una postulación en EnVerificacion (HU-04.1, C5, R35).
+    /// Si el promedio requerido aún está pendiente, mantiene EnVerificacion sin inventar transición a NoElegible (Anexo B HU-04.1 #3).
+    /// </summary>
+    public void RegistrarVerificacion(
+        ResultadoVerificacionElegibilidad resultado,
+        DateTimeOffset ahoraUtc)
+    {
+        ArgumentNullException.ThrowIfNull(resultado);
+
+        if (Estado != EstadoPostulacion.EnVerificacion)
+        {
+            throw new ExcepcionDeDominio(
+                $"Solo se puede verificar la elegibilidad cuando la postulación está en estado EnVerificacion (estado actual: {Estado}).",
+                "TRANSICION_POSTULACION_INVALIDA");
+        }
+
+        if (resultado.PendientePromedio)
+        {
+            return;
+        }
+
+        if (resultado.EsElegible)
+        {
+            ExigirTransicionPermitida(EstadoPostulacion.EnEvaluacion);
+            Estado = EstadoPostulacion.EnEvaluacion;
+            MotivoNoElegibilidad = null;
+            VerificadaEnUtc = ahoraUtc;
+            ViaPromedioVerificado = resultado.ViaEntradaPromedio;
+            OrigenPromedioVerificado = resultado.OrigenPromedio;
+            IncrementarVersion();
+
+            Registrar(new PostulacionVerificadaDominio(Id, true, ahoraUtc));
+            return;
+        }
+
+        var motivo = resultado.MotivoNoElegibilidad
+            ?? throw new ExcepcionDeDominio(
+                "El motivo de no elegibilidad es obligatorio cuando la postulación no es elegible.",
+                "MOTIVO_NO_ELEGIBILIDAD_OBLIGATORIO");
+
+        ExigirTransicionPermitida(EstadoPostulacion.NoElegible);
+        Estado = EstadoPostulacion.NoElegible;
+        MotivoNoElegibilidad = motivo;
+        VerificadaEnUtc = ahoraUtc;
+        ViaPromedioVerificado = resultado.ViaEntradaPromedio;
+        OrigenPromedioVerificado = resultado.OrigenPromedio;
+        IncrementarVersion();
+
+        Registrar(new PostulacionVerificadaDominio(Id, false, ahoraUtc));
+    }
+
+    /// <summary>
+    /// Anula un resultado NoElegible con justificación obligatoria, transicionando la postulación a EnEvaluacion (HU-04.2, ADR-25).
+    /// Impide la anulación desde cualquier otro estado y bloquea la doble anulación.
+    /// </summary>
+    public void AnularNoElegible(
+        Guid coordinadorId,
+        string? justificacion,
+        DateTimeOffset ahoraUtc)
+    {
+        if (coordinadorId == Guid.Empty)
+        {
+            throw new ExcepcionDeDominio(
+                "El identificador del coordinador es obligatorio para anular un resultado NoElegible.",
+                "COORDINADOR_INVALIDO");
+        }
+
+        if (Estado != EstadoPostulacion.NoElegible)
+        {
+            throw new ExcepcionDeDominio(
+                $"Solo se puede anular un resultado cuando la postulación está en estado NoElegible (estado actual: {Estado}).",
+                "ANULACION_NO_ELEGIBLE_NO_PERMITIDA");
+        }
+
+        if (string.IsNullOrWhiteSpace(justificacion))
+        {
+            throw new ExcepcionDeDominio(
+                MensajeJustificacionAnulacionObligatoria,
+                "JUSTIFICACION_ANULACION_OBLIGATORIA");
+        }
+
+        AnularNoElegible(coordinadorId, new Justificacion(justificacion), ahoraUtc);
+    }
+
+    /// <summary>
+    /// Anula un resultado NoElegible con justificación obligatoria, transicionando la postulación a EnEvaluacion (HU-04.2, ADR-25).
+    /// Impide la anulación desde cualquier otro estado y bloquea la doble anulación.
+    /// </summary>
+    public void AnularNoElegible(
+        Guid coordinadorId,
+        Justificacion? justificacion,
+        DateTimeOffset ahoraUtc)
+    {
+        if (coordinadorId == Guid.Empty)
+        {
+            throw new ExcepcionDeDominio(
+                "El identificador del coordinador es obligatorio para anular un resultado NoElegible.",
+                "COORDINADOR_INVALIDO");
+        }
+
+        if (Estado != EstadoPostulacion.NoElegible)
+        {
+            throw new ExcepcionDeDominio(
+                $"Solo se puede anular un resultado cuando la postulación está en estado NoElegible (estado actual: {Estado}).",
+                "ANULACION_NO_ELEGIBLE_NO_PERMITIDA");
+        }
+
+        if (justificacion is null)
+        {
+            throw new ExcepcionDeDominio(
+                MensajeJustificacionAnulacionObligatoria,
+                "JUSTIFICACION_ANULACION_OBLIGATORIA");
+        }
+
+        ExigirTransicionPermitida(EstadoPostulacion.EnEvaluacion);
+        Estado = EstadoPostulacion.EnEvaluacion;
+        MotivoNoElegibilidad = null;
+        IncrementarVersion();
+    }
+
+    private DocumentoCargado ObtenerDocumento(Guid documentoId)
+    {
+        var documento = _documentos.FirstOrDefault(d => d.Id == documentoId);
+        if (documento is null)
+        {
+            throw new ExcepcionDeDominio(
+                "El documento indicado no pertenece a esta postulación.",
+                "DOCUMENTO_NO_ENCONTRADO");
+        }
+
+        return documento;
     }
 
     public void MarcarEnVerificacion()
