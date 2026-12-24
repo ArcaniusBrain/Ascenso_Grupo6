@@ -3,6 +3,7 @@ using Ascenso.S6.ComunicacionesReporteria.Api.Endpoints;
 using Ascenso.S6.ComunicacionesReporteria.Api.Workers;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.TareasProgramadas;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +26,14 @@ if (args.Contains("--migrar", StringComparer.OrdinalIgnoreCase))
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ComunicacionesDbContext>();
     await db.Database.MigrateAsync();
+    if (db.Database.IsNpgsql())
+    {
+        var cadenaConexion = db.Database.GetConnectionString();
+        if (!string.IsNullOrWhiteSpace(cadenaConexion))
+        {
+            TareasProgramadasS6.InstalarAlmacenamiento(cadenaConexion);
+        }
+    }
     Console.WriteLine($"S6 migrado correctamente (schema '{ComunicacionesDbContext.Schema}').");
     return;
 }
@@ -35,6 +44,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "Healthy", service = "Asce
 app.MapReportesImpactoEndpoints();
 app.MapLineaTiempoYInstitucionalEndpoints();
 app.MapEstadoFinancieroYAuditoriaEndpoints();
+app.MapNotificacionesEndpoints();
 
 app.Run();
 

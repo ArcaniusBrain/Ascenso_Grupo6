@@ -90,6 +90,46 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                     b.ToTable("outbox_messages", "s6_comunicaciones");
                 });
 
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.ConfiguracionNotificacionPrograma", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ActualizadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en_utc");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<string>("_canalesAdicionales")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("canales_adicionales");
+
+                    b.Property<string>("_diasAnticipacionRecordatorio")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("dias_anticipacion_recordatorio");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProgramaId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_configuraciones_notificacion_programa_unico");
+
+                    b.ToTable("configuraciones_notificacion_programa", "s6_comunicaciones");
+                });
+
             modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.ConsentimientoDonante", b =>
                 {
                     b.Property<Guid>("Id")
@@ -120,6 +160,110 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                         .HasDatabaseName("ix_consentimientos_donante_becario_donante_unico");
 
                     b.ToTable("consentimientos_donante", "s6_comunicaciones");
+                });
+
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.RegistroEnvio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ActualizadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en_utc");
+
+                    b.Property<int>("AnticipacionDias")
+                        .HasColumnType("integer")
+                        .HasColumnName("anticipacion_dias");
+
+                    b.Property<string>("Asunto")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("asunto");
+
+                    b.Property<string>("Canal")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("canal");
+
+                    b.Property<DateTimeOffset>("CreadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en_utc");
+
+                    b.Property<string>("Cuerpo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cuerpo");
+
+                    b.Property<string>("DestinatarioDireccion")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("destinatario_direccion");
+
+                    b.Property<Guid>("DestinatarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destinatario_id");
+
+                    b.Property<string>("DetalleError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("detalle_error");
+
+                    b.Property<DateTimeOffset?>("EntregadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("entregado_en_utc");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<string>("Hito")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("hito");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("integer")
+                        .HasColumnName("intentos");
+
+                    b.Property<Guid?>("LoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lote_id");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<Guid>("SujetoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sujeto_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Estado")
+                        .HasDatabaseName("ix_registros_envio_estado");
+
+                    b.HasIndex("LoteId")
+                        .HasDatabaseName("ix_registros_envio_lote");
+
+                    b.HasIndex("ProgramaId")
+                        .HasDatabaseName("ix_registros_envio_programa");
+
+                    b.HasIndex("DestinatarioId", "Hito", "AnticipacionDias", "SujetoId", "Canal")
+                        .IsUnique()
+                        .HasDatabaseName("ix_registros_envio_idempotencia_unico");
+
+                    b.ToTable("registros_envio", "s6_comunicaciones");
                 });
 
             modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.SolicitudReporteImpacto", b =>
@@ -302,6 +446,100 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                     b.ToTable("proyeccion_becarios_impacto", "s6_comunicaciones");
                 });
 
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.ContactoUsuarioNotificacionEntidad", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<DateTimeOffset>("ActualizadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en_utc");
+
+                    b.Property<string>("Correo")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("correo");
+
+                    b.Property<string>("NombreCompleto")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre_completo");
+
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("telefono");
+
+                    b.Property<string>("TipoUsuario")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("tipo_usuario");
+
+                    b.HasKey("UsuarioId");
+
+                    b.ToTable("notif_contactos_usuario", "s6_comunicaciones");
+                });
+
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.CoordinadorProgramaNotificacionEntidad", b =>
+                {
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<Guid>("CoordinadorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("coordinador_usuario_id");
+
+                    b.Property<DateTimeOffset>("RegistradoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registrado_en_utc");
+
+                    b.HasKey("ProgramaId", "CoordinadorUsuarioId");
+
+                    b.ToTable("notif_coordinadores_programa", "s6_comunicaciones");
+                });
+
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.CorrelacionReferenciaNotificacionEntidad", b =>
+                {
+                    b.Property<string>("TipoReferencia")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo_referencia");
+
+                    b.Property<Guid>("ReferenciaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("referencia_id");
+
+                    b.Property<DateTimeOffset>("ActualizadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en_utc");
+
+                    b.Property<Guid?>("CicloId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ciclo_id");
+
+                    b.Property<string>("EstadoActual")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("estado_actual");
+
+                    b.Property<Guid>("PostulanteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("postulante_id");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.HasKey("TipoReferencia", "ReferenciaId");
+
+                    b.HasIndex("TipoReferencia", "CicloId", "ProgramaId")
+                        .HasDatabaseName("ix_notif_correlacion_ciclo_programa");
+
+                    b.ToTable("notif_correlacion_referencias", "s6_comunicaciones");
+                });
+
             modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.DesembolsoImpactoProyeccion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -400,6 +638,66 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                         .HasDatabaseName("ix_proyeccion_academicos_programa_periodo");
 
                     b.ToTable("proyeccion_reportes_academicos_impacto", "s6_comunicaciones");
+                });
+
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.VencimientoRecordatorioProyeccionEntidad", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ActualizadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en_utc");
+
+                    b.Property<bool>("Cumplido")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cumplido");
+
+                    b.Property<Guid>("DestinatarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destinatario_id");
+
+                    b.Property<string>("EstadoCaso")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("estado_caso");
+
+                    b.Property<DateOnly>("FechaLimiteUtc4")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_limite_utc4");
+
+                    b.Property<string>("NombrePlazo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre_plazo");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<Guid>("SujetoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sujeto_id");
+
+                    b.Property<string>("TipoPlazo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("tipo_plazo");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Cumplido", "FechaLimiteUtc4")
+                        .HasDatabaseName("ix_notif_vencimientos_activos");
+
+                    b.HasIndex("TipoPlazo", "SujetoId", "DestinatarioId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notif_vencimientos_clave_unica");
+
+                    b.ToTable("notif_vencimientos_proyeccion", "s6_comunicaciones");
                 });
 
             modelBuilder.Entity("Ascenso.SharedKernel.Trazabilidad.RegistroDecision", b =>

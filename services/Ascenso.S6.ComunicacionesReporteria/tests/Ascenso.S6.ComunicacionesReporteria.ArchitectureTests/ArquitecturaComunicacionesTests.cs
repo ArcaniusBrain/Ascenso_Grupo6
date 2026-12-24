@@ -24,7 +24,8 @@ public sealed class ArquitecturaComunicacionesTests
         "Google.Cloud",
         "RabbitMQ",
         "Hangfire",
-        "System.Net.Http"
+        "System.Net.Http",
+        "System.Net.Mail"
     ];
 
     private static readonly string[] DependenciasProhibidasEnApplication =
@@ -188,7 +189,9 @@ public sealed class ArquitecturaComunicacionesTests
         var raicesEsperadas = new[]
         {
             typeof(ConsentimientoDonante),
-            typeof(SolicitudReporteImpacto)
+            typeof(SolicitudReporteImpacto),
+            typeof(ConfiguracionNotificacionPrograma),
+            typeof(RegistroEnvio)
         };
 
         foreach (var raiz in raicesEsperadas)
@@ -196,6 +199,37 @@ public sealed class ArquitecturaComunicacionesTests
             Assert.True(
                 raiz.BaseType == typeof(RaizDeAgregado<Guid>),
                 $"{raiz.Name} debe heredar de RaizDeAgregado<Guid> (ADR-25).");
+        }
+    }
+
+    [Fact]
+    public void Notificaciones_Puertos_Y_Casos_De_Uso_No_Dependen_De_Tecnologia_Externa()
+    {
+        var prohibidas = new[] { "Microsoft.EntityFrameworkCore", "RabbitMQ", "MongoDB", "Npgsql", "Hangfire", "System.Net.Mail" };
+        var tipos = new[]
+        {
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.ICanalNotificacion),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IColaDespachoNotificaciones),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IConsultaVencimientosRecordatorios),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IRepositorioCorrelacionNotificaciones),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones.ActualizarCanalesNotificacionHandler),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones.ActualizarRecordatoriosProgramaHandler),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones.DespacharNotificacionHitoHandler),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones.IniciarEnvioMasivoCicloHandler),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones.ProcesarRecordatoriosDiariosHandler)
+        };
+
+        foreach (var tipo in tipos)
+        {
+            var dependencias = tipo.GetMethods()
+                .SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType))
+                .Concat(tipo.GetConstructors().SelectMany(c => c.GetParameters().Select(p => p.ParameterType)))
+                .Select(t => t.Namespace ?? string.Empty);
+
+            foreach (var prohibida in prohibidas)
+            {
+                Assert.DoesNotContain(dependencias, n => n.StartsWith(prohibida, StringComparison.OrdinalIgnoreCase));
+            }
         }
     }
 }

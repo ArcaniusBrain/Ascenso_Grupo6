@@ -9,8 +9,10 @@ using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.ConsolidadoInst
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.EstadoFinanciero;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.LineaTiempo;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Mensajeria;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Notificaciones;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Procesamiento;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.TareasProgramadas;
 using Ascenso.SharedKernel.Tiempo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -67,6 +69,22 @@ public static class DependencyInjection
         services.AddScoped<ProyectorEventosImpacto>();
         services.AddOutboxRabbitMqDispatcher<ComunicacionesDbContext>(configuration, "s6-comunicaciones");
         services.AddHostedService<ConsumidorEventosImpactoRabbitMqWorker>();
+
+        // Módulo de notificaciones automáticas, envíos masivos y recordatorios (RF-29, RF-30)
+        services.Configure<NotificacionesOptions>(configuration.GetSection(NotificacionesOptions.Seccion));
+        services.AddScoped<IRepositorioNotificaciones, RepositorioNotificacionesEfCore>();
+        services.AddScoped<IRepositorioCorrelacionNotificaciones, RepositorioCorrelacionNotificacionesEfCore>();
+        services.AddScoped<IConsultaVencimientosRecordatorios, ConsultaVencimientosLocalAdapter>();
+        services.AddScoped<ICanalNotificacion, CorreoSmtpAdapter>();
+        services.AddScoped<ICanalNotificacion, SmsAdapter>();
+        services.AddScoped<ManejadorEventosNotificaciones>();
+
+        services.AddSingleton<ColaDespachoNotificacionesChannel>();
+        services.AddSingleton<IColaDespachoNotificaciones>(sp => sp.GetRequiredService<ColaDespachoNotificacionesChannel>());
+        services.AddHostedService<DespachadorNotificacionesWorker>();
+        services.AddHostedService<ConsumidorNotificacionesRabbitMqWorker>();
+
+        services.AddS6TareasProgramadas(configuration);
 
         return services;
     }
