@@ -1,7 +1,10 @@
+using System.Text.Json;
 using Ascenso.Messaging.Outbox;
 using Ascenso.S3.PostulacionEvaluacion.Domain.Agregados;
+using Ascenso.S3.PostulacionEvaluacion.Domain.ValueObjects;
 using Ascenso.SharedKernel.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia;
 
@@ -200,6 +203,28 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
             builder.Property(x => x.JustificacionRetiro).HasColumnName("justificacion_retiro").HasMaxLength(1000);
             builder.Property(x => x.OfertaPendienteId).HasColumnName("oferta_pendiente_id");
 
+            var motivoComparer = new ValueComparer<MotivoNoElegibilidad?>(
+                (a, b) => SerializarMotivoNoElegibilidad(a) == SerializarMotivoNoElegibilidad(b),
+                m => m == null ? 0 : SerializarMotivoNoElegibilidad(m)!.GetHashCode(StringComparison.Ordinal),
+                m => m == null ? null : DeserializarMotivoNoElegibilidad(SerializarMotivoNoElegibilidad(m)));
+
+            builder.Property(x => x.MotivoNoElegibilidad)
+                .HasColumnName("motivo_no_elegibilidad_json")
+                .HasColumnType("text")
+                .HasConversion(
+                    m => SerializarMotivoNoElegibilidad(m),
+                    s => DeserializarMotivoNoElegibilidad(s))
+                .Metadata.SetValueComparer(motivoComparer);
+
+            builder.Property(x => x.VerificadaEnUtc).HasColumnName("verificada_en_utc");
+            builder.Property(x => x.ViaPromedioVerificado)
+                .HasColumnName("promedio_via_entrada")
+                .HasConversion<string>()
+                .HasMaxLength(30);
+            builder.Property(x => x.OrigenPromedioVerificado)
+                .HasColumnName("promedio_origen")
+                .HasMaxLength(200);
+
             builder.OwnsOne(x => x.CopiaPerfil, copia =>
             {
                 copia.Property(c => c.TomadaEnUtc).HasColumnName("copia_tomada_en_utc").IsRequired();
@@ -280,6 +305,46 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
                 .HasMaxLength(30)
                 .IsRequired();
 
+            builder.Property(d => d.Referencia)
+                .HasColumnName("referencia_archivo")
+                .HasConversion(
+                    r => r == null ? null : r.RutaFirebase,
+                    s => string.IsNullOrWhiteSpace(s) ? null : new ReferenciaArchivo(s))
+                .HasMaxLength(500);
+
+            builder.Property(d => d.NombreArchivoOriginal)
+                .HasColumnName("nombre_archivo_original")
+                .HasMaxLength(255);
+
+            builder.Property(d => d.TipoMime)
+                .HasColumnName("tipo_mime")
+                .HasMaxLength(120);
+
+            builder.Property(d => d.TamanoBytes)
+                .HasColumnName("tamano_bytes");
+
+            builder.Property(d => d.CargadoEnUtc)
+                .HasColumnName("cargado_en_utc");
+
+            builder.Property(d => d.MotivoRechazo)
+                .HasColumnName("motivo_rechazo")
+                .HasConversion(
+                    j => j == null ? null : j.Texto,
+                    s => string.IsNullOrWhiteSpace(s) ? null : new Justificacion(s))
+                .HasMaxLength(1000);
+
+            builder.Property(d => d.FechaLimiteResubida)
+                .HasColumnName("fecha_limite_resubida")
+                .HasConversion(
+                    f => f == null ? (DateOnly?)null : f.Fecha,
+                    d => d.HasValue ? new FechaLimite(d.Value) : null);
+
+            builder.Property(d => d.RechazadoEnUtc)
+                .HasColumnName("rechazado_en_utc");
+
+            builder.Property(d => d.RechazadoPorUsuarioId)
+                .HasColumnName("rechazado_por_usuario_id");
+
             builder.HasIndex(d => d.PostulacionId)
                 .HasDatabaseName("ix_postulacion_documentos_postulacion");
         });
@@ -312,5 +377,38 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
             builder.HasIndex(x => new { x.RecursoTipo, x.RecursoId, x.OcurridoEnUtc })
                 .HasDatabaseName("ix_auditoria_accesos_denegados_recurso");
         });
+    }
+
+    private sealed record DetalleIncumplimientoSerializado(string CodigoRegla, string Mensaje);
+
+    private static string? SerializarMotivoNoElegibilidad(MotivoNoElegibilidad? motivo)
+    {
+        if (motivo is null)
+        {
+            return null;
+        }
+
+        var items = motivo.Detalles
+            .Select(d => new DetalleIncumplimientoSerializado(d.CodigoRegla, d.Mensaje))
+            .ToArray();
+
+        return JsonSerializer.Serialize(items);
+    }
+
+    private static MotivoNoElegibilidad? DeserializarMotivoNoElegibilidad(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        var items = JsonSerializer.Deserialize<List<DetalleIncumplimientoSerializado>>(json);
+        if (items is null || items.Count == 0)
+        {
+            return null;
+        }
+
+        return new MotivoNoElegibilidad(
+            items.Select(i => new DetalleIncumplimientoElegibilidad(i.CodigoRegla, i.Mensaje)));
     }
 }

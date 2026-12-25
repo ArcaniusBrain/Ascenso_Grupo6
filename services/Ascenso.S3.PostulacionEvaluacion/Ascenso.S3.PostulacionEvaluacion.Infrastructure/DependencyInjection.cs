@@ -3,6 +3,9 @@ using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Ciclos;
 using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
 using Ascenso.S3.PostulacionEvaluacion.Domain.Repositorios;
+using Ascenso.S3.PostulacionEvaluacion.Domain.Servicios;
+using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Academico;
+using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Almacenamiento;
 using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Integracion;
 using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Mensajeria;
 using Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia;
@@ -10,6 +13,7 @@ using Ascenso.SharedKernel.Tiempo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure;
 
@@ -62,6 +66,12 @@ public static class DependencyInjection
         services.AddScoped<IEscritorOutboxPostulacionEvaluacion, EscritorOutboxPostulacionEvaluacionEfCore>();
         services.AddHttpClient<IConsultorCatalogoS2, ConsultorCatalogoS2Http>();
         services.AddHttpClient<IConsultaBeneficiosPersona, ConsultaBeneficiosPersonaHttp>();
+
+        services.TryAddSingleton<AlmacenamientoArchivosPrivadoAdapter>();
+        services.TryAddSingleton<IAlmacenamientoArchivos>(sp => sp.GetRequiredService<AlmacenamientoArchivosPrivadoAdapter>());
+        services.TryAddSingleton<FuenteAcademicaS3Configurable>();
+        services.TryAddSingleton<IFuenteAcademicaS3>(sp => sp.GetRequiredService<FuenteAcademicaS3Configurable>());
+        services.TryAddSingleton<VerificadorElegibilidad>();
 
         services.AddScoped<ProcesadorEventosIntegracionS3>();
         services.AddHostedService<ConsumidorEventosPostulacionRabbitMqWorker>();

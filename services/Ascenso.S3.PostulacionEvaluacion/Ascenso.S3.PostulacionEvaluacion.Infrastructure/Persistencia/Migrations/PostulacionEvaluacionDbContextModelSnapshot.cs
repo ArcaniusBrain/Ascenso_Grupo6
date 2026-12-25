@@ -164,17 +164,35 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("CargadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cargado_en_utc");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("estado");
 
+                    b.Property<DateOnly?>("FechaLimiteResubida")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_limite_resubida");
+
+                    b.Property<string>("MotivoRechazo")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("motivo_rechazo");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nombre");
+
+                    b.Property<string>("NombreArchivoOriginal")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("nombre_archivo_original");
 
                     b.Property<bool>("Obligatorio")
                         .HasColumnType("boolean")
@@ -183,6 +201,28 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                     b.Property<Guid>("PostulacionId")
                         .HasColumnType("uuid")
                         .HasColumnName("postulacion_id");
+
+                    b.Property<DateTimeOffset?>("RechazadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rechazado_en_utc");
+
+                    b.Property<Guid?>("RechazadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rechazado_por_usuario_id");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("referencia_archivo");
+
+                    b.Property<long?>("TamanoBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tamano_bytes");
+
+                    b.Property<string>("TipoMime")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("tipo_mime");
 
                     b.HasKey("Id");
 
@@ -227,6 +267,10 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("justificacion_retiro");
 
+                    b.Property<string>("MotivoNoElegibilidad")
+                        .HasColumnType("text")
+                        .HasColumnName("motivo_no_elegibilidad_json");
+
                     b.Property<string>("MotivoRetiro")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
@@ -236,6 +280,11 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                         .HasColumnType("uuid")
                         .HasColumnName("oferta_pendiente_id");
 
+                    b.Property<string>("OrigenPromedioVerificado")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("promedio_origen");
+
                     b.Property<Guid>("PostulanteId")
                         .HasColumnType("uuid")
                         .HasColumnName("postulante_id");
@@ -244,10 +293,19 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                         .HasColumnType("uuid")
                         .HasColumnName("programa_id");
 
+                    b.Property<DateTimeOffset?>("VerificadaEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verificada_en_utc");
+
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
                         .HasColumnName("version");
+
+                    b.Property<string>("ViaPromedioVerificado")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("promedio_via_entrada");
 
                     b.HasKey("Id");
 

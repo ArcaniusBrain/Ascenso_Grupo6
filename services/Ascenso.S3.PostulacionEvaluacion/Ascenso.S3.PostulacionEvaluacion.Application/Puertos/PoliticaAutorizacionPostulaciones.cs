@@ -11,6 +11,7 @@ public static class PoliticaAutorizacionPostulaciones
     public const string RolPostulante = "POSTULANTE";
     public const string RolEvaluador = "EVALUADOR";
     public const string RolAdminFinanciero = "ADMIN_FINANCIERO";
+    public const string RolSistema = "SISTEMA";
 
     public static bool TieneRol(ActorActual? actor, string rol)
         => actor is not null
@@ -22,6 +23,8 @@ public static class PoliticaAutorizacionPostulaciones
     public static bool EsEvaluador(ActorActual? actor) => TieneRol(actor, RolEvaluador);
 
     public static bool EsAdminFinanciero(ActorActual? actor) => TieneRol(actor, RolAdminFinanciero);
+
+    public static bool EsSistema(ActorActual? actor) => TieneRol(actor, RolSistema);
 
     public static void ExigirPostulante(ActorActual? actor, string codigoError, string mensaje)
     {
@@ -52,4 +55,16 @@ public static class PoliticaAutorizacionPostulaciones
 
         return false;
     }
+
+    /// <summary>
+    /// Solo el titular, el coordinador del programa o un evaluador asignado a la postulación pueden consultar/descargar sus documentos (HU-03.1).
+    /// </summary>
+    public static bool PuedeAccederADocumentos(ActorActual actor, Postulacion postulacion)
+        => PuedeVerDatosSocioeconomicos(actor, postulacion);
+
+    /// <summary>
+    /// Solo el titular, el coordinador del programa o un evaluador asignado pueden visualizar el motivo de no elegibilidad (HU-04.1).
+    /// </summary>
+    public static bool PuedeVerMotivoNoElegibilidad(ActorActual actor, Postulacion postulacion)
+        => PuedeVerDatosSocioeconomicos(actor, postulacion);
 }
