@@ -1,0 +1,6 @@
+# Diseño: Verificación criptográfica JWT en Gateway, S1 y S2 (H-8)
+
+1. **Saneamiento incondicional en el borde (`Gateway`):** `AutenticacionYSaneamientoMiddleware` remueve toda cabecera con prefijo `X-Actor-` antes de enrutar cualquier solicitud (pública, M2M universitaria o autenticada).
+2. **Reconstrucción desde JWT firmado (`S1` → `Gateway`):** `ServicioSesionAutenticadaJwt` incluye `cedula`, `universidad_id` y `programas_asignados` dentro del JWT HS256 firmado. `ValidadorJwtSesionGateway` verifica `alg == "HS256"`, firma en tiempo constante (`CryptographicOperations.FixedTimeEquals`), `iss`, `aud`, `exp`, `nbf` y `sub`, y reconstruye `X-Actor-*` exclusivamente desde esos claims. En `Production`, si `SesionToken:SigningKey` está vacía, falla cerrado (`503 AUTENTICACION_NO_CONFIGURADA`).
+3. **Convivencia con API universitaria de `S5` (`HU-24.3`):** las rutas `/api/v1/universidades/{id}/reportes-academicos/**` exigen cabecera `Authorization: Bearer` y se reenvían sin `X-Actor-*` para que `S5` valide el JWT RS256 de Keycloak mediante JWKS.
+4. **Fronteras internas `S1` y `S2`:** `ValidadorScopeInternoOtp` y `ValidadorScopeInternoFondos` soportan `HS256` (`SeguridadInterna:SigningKey`) y `RS256` (`SeguridadInterna:PublicKeyPem`), rechazan `alg=none`, firmas alteradas y tokens expirados, y fallan cerrado si ninguna clave está configurada.
