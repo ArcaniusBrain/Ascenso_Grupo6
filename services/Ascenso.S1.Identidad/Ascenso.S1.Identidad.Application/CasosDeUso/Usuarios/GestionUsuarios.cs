@@ -1,8 +1,10 @@
+using Ascenso.Contracts.Eventos;
 using Ascenso.S1.Identidad.Application.Puertos;
 using Ascenso.S1.Identidad.Domain.Agregados;
 using Ascenso.S1.Identidad.Domain.Repositorios;
 using Ascenso.S1.Identidad.Domain.Servicios;
 using Ascenso.SharedKernel.Seguridad;
+using Ascenso.SharedKernel.Tiempo;
 using Ascenso.SharedKernel.TiposBase;
 using Ascenso.SharedKernel.ValueObjects;
 using MediatR;
@@ -56,8 +58,12 @@ public sealed class CrearUsuarioInternoHandler(
     IUsuarioRepository usuarios,
     ITipoUsuarioRepository tipos,
     IProveedorIdentidadKeycloak keycloak,
-    IUnidadTrabajoIdentidad uow) : IRequestHandler<CrearUsuarioInternoCommand, UsuarioDto>
+    IUnidadTrabajoIdentidad uow,
+    IEscritorOutboxIdentidad? outbox = null,
+    IRelojNegocio? reloj = null) : IRequestHandler<CrearUsuarioInternoCommand, UsuarioDto>
 {
+    public const string NombreEventoUsuarioRegistrado = "UsuarioRegistrado.v1";
+
     public async Task<UsuarioDto> Handle(CrearUsuarioInternoCommand request, CancellationToken cancellationToken)
     {
         var actor = await usuarios.ObtenerPorIdAsync(request.ActorUsuarioId, cancellationToken)
@@ -102,6 +108,10 @@ public sealed class CrearUsuarioInternoHandler(
             request.ContrasenaTemporal,
             cancellationToken);
 
+        var ahoraUtc = (reloj?.AhoraUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        var esPostulante = tiposResueltos.Any(t =>
+            string.Equals(t.NombreNormalizado, "POSTULANTE", StringComparison.OrdinalIgnoreCase));
+
         var nuevoUsuario = Usuario.Crear(
             cedula: cedula,
             nombreCompleto: request.NombreCompleto,
@@ -111,9 +121,38 @@ public sealed class CrearUsuarioInternoHandler(
             programasAsignados: programas,
             universidadId: request.UniversidadId,
             esEvaluadorExterno: request.EsEvaluadorExterno,
-            keycloakUserId: keycloakId);
+            keycloakUserId: keycloakId,
+            emitirEventoRegistroPostulante: esPostulante,
+            ahoraUtc: ahoraUtc);
 
         await usuarios.AgregarAsync(nuevoUsuario, cancellationToken);
+
+        if (outbox is not null)
+        {
+            var tipoUsuarioEvento = esPostulante
+                ? "POSTULANTE"
+                : tiposResueltos
+                    .Select(t => t.NombreNormalizado)
+                    .OrderBy(n => n, StringComparer.Ordinal)
+                    .First();
+
+            var correlationId = Guid.NewGuid();
+            await outbox.RegistrarEventoAsync(
+                Guid.NewGuid(),
+                NombreEventoUsuarioRegistrado,
+                schemaVersion: 1,
+                new UsuarioRegistradoV1(
+                    nuevoUsuario.Id,
+                    nuevoUsuario.Cedula.Numero,
+                    nuevoUsuario.Contacto.Correo,
+                    nuevoUsuario.Contacto.Telefono,
+                    tipoUsuarioEvento),
+                correlationId: correlationId,
+                causationId: correlationId,
+                occurredAtUtc: ahoraUtc,
+                cancellationToken: cancellationToken);
+        }
+
         await uow.GuardarCambiosAsync(cancellationToken);
 
         return Mapear(nuevoUsuario, tiposResueltos);

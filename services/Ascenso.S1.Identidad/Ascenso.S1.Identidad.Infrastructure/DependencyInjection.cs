@@ -5,6 +5,7 @@ using Ascenso.S1.Identidad.Application.CasosDeUso.Otp;
 using Ascenso.S1.Identidad.Application.Puertos;
 using Ascenso.S1.Identidad.Domain.Repositorios;
 using Ascenso.S1.Identidad.Infrastructure.Keycloak;
+using Ascenso.S1.Identidad.Infrastructure.Mensajeria;
 using Ascenso.S1.Identidad.Infrastructure.Notificaciones;
 using Ascenso.S1.Identidad.Infrastructure.Persistencia;
 using Ascenso.S1.Identidad.Infrastructure.Seguridad;
@@ -63,8 +64,10 @@ public static class DependencyInjection
         services.AddScoped<IDesafioOtpOperacionRepository, DesafioOtpOperacionRepositoryEfCore>();
         services.AddScoped<IBloqueoOtpOperacionRepository, BloqueoOtpOperacionRepositoryEfCore>();
         services.AddScoped<IUnidadTrabajoIdentidad, UnidadTrabajoIdentidadEfCore>();
+        services.AddScoped<IEscritorOutboxIdentidad, EscritorOutboxIdentidadEfCore>();
         services.AddScoped<IServicioOtp, ServicioOtpAplicacion>();
         services.AddSingleton<ValidadorScopeInternoOtp>();
+        services.AddScoped<ProcesadorEventosIdentidad>();
 
         services.AddHttpClient<IProveedorIdentidadKeycloak, ProveedorIdentidadKeycloakHttp>(client =>
         {
@@ -77,6 +80,7 @@ public static class DependencyInjection
         services.AddSingleton<IServicioSesionAutenticada, ServicioSesionAutenticadaJwt>();
 
         services.AddOutboxRabbitMqDispatcher<IdentidadDbContext>(configuration, "s1-identidad");
+        services.AddHostedService<ConsumidorEventosIdentidadRabbitMqWorker>();
 
         return services;
     }

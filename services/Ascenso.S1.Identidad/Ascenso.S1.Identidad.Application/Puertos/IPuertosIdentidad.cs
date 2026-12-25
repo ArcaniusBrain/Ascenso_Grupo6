@@ -90,3 +90,19 @@ public interface IServicioSesionAutenticada
         string? accessTokenKeycloak,
         CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Puerto de Application para escribir eventos de integración en el Outbox dentro de la misma transacción (ADR-12, ADR-30).
+/// </summary>
+public interface IEscritorOutboxIdentidad
+{
+    Task RegistrarEventoAsync<TEvento>(
+        Guid eventId,
+        string eventType,
+        int schemaVersion,
+        TEvento payload,
+        Guid correlationId,
+        Guid causationId,
+        DateTimeOffset occurredAtUtc,
+        CancellationToken cancellationToken = default);
+}
