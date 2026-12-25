@@ -1,10 +1,16 @@
 using System.Text.Json;
 using Ascenso.Contracts.Eventos;
+using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Modelos;
+using Ascenso.S6.ComunicacionesReporteria.Domain.Servicios;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.Impacto;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Mensajeria;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia;
 using Ascenso.SharedKernel.Tiempo;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Ascenso.S6.ComunicacionesReporteria.IntegrationTests;
@@ -240,6 +246,179 @@ public sealed class ProyectorEventosImpactoTests
             Assert.Equal(15000m, aporte.MontoAportado);
             Assert.Equal("USD", aporte.Moneda);
         });
+    }
+
+    [Fact]
+    public async Task ProyectorEventosImpacto_PeriodoAbiertoYCodigoPeriodoExplicitoEnPago_SeRespetan()
+    {
+        await ConBaseSqliteAsync(async (db, proyector) =>
+        {
+            var programaId = Guid.NewGuid();
+            var pagoId = Guid.NewGuid();
+
+            var resPeriodo = await proyector.ProcesarEventoAsync(
+                Guid.NewGuid(),
+                ProyectorEventosImpacto.EventoPeriodoAbierto,
+                JsonSerializer.Serialize(new PeriodoAbiertoV1(Guid.NewGuid(), "2026-1", Ahora), JsonOptions));
+            Assert.Equal(ResultadoConsumoEvento.PROCESADO, resPeriodo);
+
+            await proyector.ProcesarEventoAsync(
+                Guid.NewGuid(),
+                ProyectorEventosImpacto.EventoPeriodoMarcadoActual,
+                JsonSerializer.Serialize(new PeriodoMarcadoActualV1(Guid.NewGuid(), "2026-2", "2026-1"), JsonOptions));
+
+            var resPago = await proyector.ProcesarEventoAsync(
+                Guid.NewGuid(),
+                ProyectorEventosImpacto.EventoPagoConfirmado,
+                JsonSerializer.Serialize(
+                    new PagoConfirmadoV1(
+                        Guid.NewGuid(),
+                        programaId,
+                        Guid.NewGuid(),
+                        pagoId,
+                        1800m,
+                        "USD",
+                        "UCAB",
+                        new DateOnly(2026, 10, 15),
+                        CodigoPeriodo: "2026-1"),
+                    JsonOptions));
+            Assert.Equal(ResultadoConsumoEvento.PROCESADO, resPago);
+
+            var periodos = await db.ProyeccionPeriodos.Select(p => p.CodigoPeriodo).ToListAsync();
+            Assert.Contains("2026-1", periodos);
+            Assert.Contains("2026-2", periodos);
+
+            var desembolso = Assert.Single(await db.ProyeccionDesembolsos.ToListAsync());
+            Assert.Equal("2026-1", desembolso.CodigoPeriodo);
+            Assert.Equal(EstadoDesembolsoProyectado.CONFIRMADO, desembolso.Estado);
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ProyectorEventosImpacto_PagoFallidoYDevuelto_AntesODespuesDeConfirmado_SeExcluyenDelReporte(
+        bool incidenciaPrimero)
+    {
+        await ConBaseSqliteAsync(async (db, proyector) =>
+        {
+            var donanteId = Guid.NewGuid();
+            var programaId = Guid.NewGuid();
+            var becaId = Guid.NewGuid();
+            var pagoValidoId = Guid.NewGuid();
+            var pagoFallidoId = Guid.NewGuid();
+            var pagoDevueltoId = Guid.NewGuid();
+
+            await proyector.ProcesarEventoAsync(
+                Guid.NewGuid(),
+                ProyectorEventosImpacto.EventoAporteRegistrado,
+                JsonSerializer.Serialize(
+                    new AporteRegistradoV1(Guid.NewGuid(), donanteId, "Fundación Horizonte", programaId, "2026-1", 10000m, "USD", Ahora),
+                    JsonOptions));
+
+            var jsonConfirmadoFallido = JsonSerializer.Serialize(
+                new PagoConfirmadoV1(becaId, programaId, Guid.NewGuid(), pagoFallidoId, 500m, "USD", "UCAB", new DateOnly(2026, 3, 10), "2026-1"),
+                JsonOptions);
+            var jsonFallido = JsonSerializer.Serialize(
+                new PagoFallidoV1(becaId, Guid.NewGuid(), pagoFallidoId, "Cuenta rechazada", "2026-1"),
+                JsonOptions);
+
+            var jsonConfirmadoDevuelto = JsonSerializer.Serialize(
+                new PagoConfirmadoV1(becaId, programaId, Guid.NewGuid(), pagoDevueltoId, 300m, "USD", "UCAB", new DateOnly(2026, 3, 11), "2026-1"),
+                JsonOptions);
+            var jsonDevuelto = JsonSerializer.Serialize(
+                new PagoDevueltoV1(becaId, Guid.NewGuid(), pagoDevueltoId, "Transferencia reversada", "2026-1"),
+                JsonOptions);
+
+            var evFallidoId = Guid.NewGuid();
+            if (incidenciaPrimero)
+            {
+                await proyector.ProcesarEventoAsync(evFallidoId, ProyectorEventosImpacto.EventoPagoFallido, jsonFallido);
+                await proyector.ProcesarEventoAsync(Guid.NewGuid(), ProyectorEventosImpacto.EventoPagoConfirmado, jsonConfirmadoFallido);
+                await proyector.ProcesarEventoAsync(Guid.NewGuid(), ProyectorEventosImpacto.EventoPagoDevuelto, jsonDevuelto);
+                await proyector.ProcesarEventoAsync(Guid.NewGuid(), ProyectorEventosImpacto.EventoPagoConfirmado, jsonConfirmadoDevuelto);
+            }
+            else
+            {
+                await proyector.ProcesarEventoAsync(Guid.NewGuid(), ProyectorEventosImpacto.EventoPagoConfirmado, jsonConfirmadoFallido);
+                await proyector.ProcesarEventoAsync(evFallidoId, ProyectorEventosImpacto.EventoPagoFallido, jsonFallido);
+                await proyector.ProcesarEventoAsync(Guid.NewGuid(), ProyectorEventosImpacto.EventoPagoConfirmado, jsonConfirmadoDevuelto);
+                await proyector.ProcesarEventoAsync(Guid.NewGuid(), ProyectorEventosImpacto.EventoPagoDevuelto, jsonDevuelto);
+            }
+
+            // Duplicado en Inbox de PagoFallido.v1 debe ser omitido.
+            Assert.Equal(
+                ResultadoConsumoEvento.DUPLICADO_OMITIDO,
+                await proyector.ProcesarEventoAsync(evFallidoId, ProyectorEventosImpacto.EventoPagoFallido, jsonFallido));
+
+            await proyector.ProcesarEventoAsync(
+                Guid.NewGuid(),
+                ProyectorEventosImpacto.EventoPagoConfirmado,
+                JsonSerializer.Serialize(
+                    new PagoConfirmadoV1(becaId, programaId, Guid.NewGuid(), pagoValidoId, 4000m, "USD", "UCAB", new DateOnly(2026, 3, 12), "2026-1"),
+                    JsonOptions));
+
+            var desembolsos = await db.ProyeccionDesembolsos.AsNoTracking().ToListAsync();
+            Assert.Equal(EstadoDesembolsoProyectado.FALLIDO, desembolsos.Single(d => d.Id == pagoFallidoId).Estado);
+            Assert.Equal(EstadoDesembolsoProyectado.DEVUELTO, desembolsos.Single(d => d.Id == pagoDevueltoId).Estado);
+            Assert.Equal(EstadoDesembolsoProyectado.CONFIRMADO, desembolsos.Single(d => d.Id == pagoValidoId).Estado);
+
+            var repo = new RepositorioProyeccionImpactoEfCore(db);
+            var aportes = await repo.ObtenerAportesDonanteEnPeriodoAsync(donanteId, "2026-1");
+            var desembolsosPeriodo = await repo.ObtenerDesembolsosEnPeriodoAsync([programaId], "2026-1");
+
+            var reporte = ServicioAnonimizacionImpacto.ConstruirReporte(
+                donanteId,
+                "Fundación Horizonte",
+                "2026-1",
+                aportes,
+                [],
+                desembolsosPeriodo,
+                [],
+                new HashSet<Guid>(),
+                Ahora);
+
+            Assert.Equal(4000m, reporte.TotalDesembolsadoConfirmado);
+            Assert.Equal(4000m, Assert.Single(reporte.Programas).EjecucionPresupuestaria.DesembolsadoConfirmado);
+        });
+    }
+
+    [Fact]
+    public void AddComunicacionesReporteriaService_SeleccionaMongoCuandoLecturaMongoEstaHabilitadaYEfCoreSiNo()
+    {
+        var configSinMongo = new ConfigurationBuilder().Build();
+        var serviciosSinMongo = new ServiceCollection();
+        serviciosSinMongo.AddLogging();
+        serviciosSinMongo.AddComunicacionesReporteriaService(configSinMongo, o => o.UseSqlite("Data Source=:memory:"));
+        using (var sp = serviciosSinMongo.BuildServiceProvider(validateScopes: true))
+        using (var scope = sp.CreateScope())
+        {
+            Assert.IsType<RepositorioProyeccionImpactoEfCore>(
+                scope.ServiceProvider.GetRequiredService<IRepositorioProyeccionImpacto>());
+            Assert.IsType<RepositorioProyeccionImpactoEfCore>(
+                scope.ServiceProvider.GetRequiredService<IAlmacenProyeccionImpacto>());
+            Assert.NotNull(scope.ServiceProvider.GetRequiredService<ProyectorEventosImpacto>());
+        }
+
+        var configConMongo = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["LecturaMongo:ConnectionString"] = "mongodb://localhost:27017",
+                ["LecturaMongo:DatabaseName"] = "ascenso_s6_lectura"
+            })
+            .Build();
+        var serviciosConMongo = new ServiceCollection();
+        serviciosConMongo.AddLogging();
+        serviciosConMongo.AddComunicacionesReporteriaService(configConMongo, o => o.UseSqlite("Data Source=:memory:"));
+        using (var sp = serviciosConMongo.BuildServiceProvider(validateScopes: true))
+        using (var scope = sp.CreateScope())
+        {
+            Assert.IsType<ProyeccionImpactoMongo>(
+                scope.ServiceProvider.GetRequiredService<IRepositorioProyeccionImpacto>());
+            Assert.IsType<ProyeccionImpactoMongo>(
+                scope.ServiceProvider.GetRequiredService<IAlmacenProyeccionImpacto>());
+            Assert.NotNull(scope.ServiceProvider.GetRequiredService<ProyectorEventosImpacto>());
+        }
     }
 
     private static readonly DateTimeOffset Ahora = new(2026, 11, 26, 18, 0, 0, TimeSpan.Zero);

@@ -7,6 +7,7 @@ using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.Auditoria;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.ConsolidadoInstitucional;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.EstadoFinanciero;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.Impacto;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.LineaTiempo;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Mensajeria;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Notificaciones;
@@ -53,6 +54,7 @@ public static class DependencyInjection
         });
 
         services.AddLecturaMongo(configuration);
+        services.AddProyeccionImpacto(configuration);
         services.AddLineaTiempoBeca();
         services.AddConsolidadoInstitucional(configuration);
         services.AddEstadoFinanciero(configuration);
@@ -60,15 +62,12 @@ public static class DependencyInjection
 
         services.AddScoped<IConsentimientoDonanteRepository, ConsentimientoDonanteRepositoryEfCore>();
         services.AddScoped<ISolicitudReporteImpactoRepository, SolicitudReporteImpactoRepositoryEfCore>();
-        services.AddScoped<IRepositorioProyeccionImpacto, RepositorioProyeccionImpactoEfCore>();
         services.AddScoped<IUnidadTrabajoComunicaciones, UnidadTrabajoComunicacionesEfCore>();
 
         services.AddSingleton<ColaReportesImpactoChannel>();
         services.AddSingleton<IColaProcesamientoReportesImpacto>(sp => sp.GetRequiredService<ColaReportesImpactoChannel>());
 
-        services.AddScoped<ProyectorEventosImpacto>();
         services.AddOutboxRabbitMqDispatcher<ComunicacionesDbContext>(configuration, "s6-comunicaciones");
-        services.AddHostedService<ConsumidorEventosImpactoRabbitMqWorker>();
 
         // Módulo de notificaciones automáticas, envíos masivos y recordatorios (RF-29, RF-30)
         services.Configure<NotificacionesOptions>(configuration.GetSection(NotificacionesOptions.Seccion));

@@ -1,7 +1,9 @@
+using Ascenso.Messaging.Outbox;
 using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Agregados;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Modelos;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Repositorios;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.Impacto;
 using Ascenso.SharedKernel.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
@@ -84,7 +86,7 @@ public sealed class SolicitudReporteImpactoRepositoryEfCore : ISolicitudReporteI
     }
 }
 
-public sealed class RepositorioProyeccionImpactoEfCore : IRepositorioProyeccionImpacto
+public sealed class RepositorioProyeccionImpactoEfCore : IRepositorioProyeccionImpacto, IAlmacenProyeccionImpacto
 {
     private readonly ComunicacionesDbContext _db;
 
@@ -179,6 +181,163 @@ public sealed class RepositorioProyeccionImpactoEfCore : IRepositorioProyeccionI
                 r.Origen))
             .ToListAsync(ct);
     }
+
+    // ── Escrituras idempotentes del proyector (IAlmacenProyeccionImpacto) ──
+
+    public Task<bool> ExisteInboxAsync(string consumidor, Guid eventId, CancellationToken ct = default) =>
+        _db.InboxMessages
+            .AsNoTracking()
+            .AnyAsync(x => x.ConsumerName == consumidor && x.EventId == eventId, ct);
+
+    public async Task RegistrarInboxAsync(
+        string consumidor,
+        Guid eventId,
+        string eventType,
+        DateTimeOffset procesadoEnUtc,
+        CancellationToken ct = default)
+    {
+        var inbox = InboxMessage.Crear(consumidor, eventId, eventType, procesadoEnUtc);
+        await _db.InboxMessages.AddAsync(inbox, ct);
+    }
+
+    public async Task AsegurarPeriodoAsync(string codigoPeriodo, CancellationToken ct = default)
+    {
+        var codigo = codigoPeriodo.Trim();
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return;
+        }
+
+        var existeEnDb = await _db.ProyeccionPeriodos
+            .AsNoTracking()
+            .AnyAsync(p => p.CodigoPeriodo == codigo, ct);
+
+        var existeEnTracker = _db.ProyeccionPeriodos.Local
+            .Any(p => string.Equals(p.CodigoPeriodo, codigo, StringComparison.OrdinalIgnoreCase));
+
+        if (!existeEnDb && !existeEnTracker)
+        {
+            await _db.ProyeccionPeriodos.AddAsync(
+                new PeriodoCalendarioProyeccion { CodigoPeriodo = codigo },
+                ct);
+        }
+    }
+
+    public Task<string?> ObtenerPeriodoMasRecienteAsync(CancellationToken ct = default) =>
+        _db.ProyeccionPeriodos
+            .AsNoTracking()
+            .OrderByDescending(p => p.CodigoPeriodo)
+            .Select(p => p.CodigoPeriodo)
+            .FirstOrDefaultAsync(ct);
+
+    public async Task UpsertAporteAsync(
+        Guid aporteId,
+        Guid donanteId,
+        string nombreDonante,
+        Guid programaId,
+        string codigoPeriodo,
+        decimal monto,
+        string moneda,
+        CancellationToken ct = default)
+    {
+        var yaExisteAporte = await _db.ProyeccionAportes
+            .AsNoTracking()
+            .AnyAsync(a => a.Id == aporteId, ct);
+
+        if (yaExisteAporte)
+        {
+            return;
+        }
+
+        var nombreProgramaExistente = await _db.ProyeccionAportes
+            .AsNoTracking()
+            .Where(a => a.ProgramaId == programaId)
+            .Select(a => a.NombrePrograma)
+            .FirstOrDefaultAsync(ct);
+
+        var nombrePrograma = !string.IsNullOrWhiteSpace(nombreProgramaExistente)
+            ? nombreProgramaExistente
+            : $"Programa {programaId.ToString()[..8]}";
+
+        await _db.ProyeccionAportes.AddAsync(
+            new AporteImpactoProyeccion
+            {
+                Id = aporteId,
+                DonanteId = donanteId,
+                NombreDonante = nombreDonante,
+                ProgramaId = programaId,
+                NombrePrograma = nombrePrograma,
+                CodigoPeriodo = codigoPeriodo.Trim(),
+                MontoAportado = monto,
+                Moneda = moneda
+            },
+            ct);
+    }
+
+    public async Task UpsertPagoConfirmadoAsync(
+        Guid pagoId,
+        Guid programaId,
+        string codigoPeriodo,
+        decimal monto,
+        string moneda,
+        CancellationToken ct = default)
+    {
+        var existente = await _db.ProyeccionDesembolsos
+            .FirstOrDefaultAsync(d => d.Id == pagoId, ct);
+
+        if (existente is not null)
+        {
+            existente.ProgramaId = programaId;
+            existente.CodigoPeriodo = codigoPeriodo.Trim();
+            existente.Monto = monto;
+            existente.Moneda = moneda;
+            // Preserva FALLIDO / DEVUELTO si la incidencia llegó antes que PagoConfirmado.v1.
+            return;
+        }
+
+        await _db.ProyeccionDesembolsos.AddAsync(
+            new DesembolsoImpactoProyeccion
+            {
+                Id = pagoId,
+                ProgramaId = programaId,
+                CodigoPeriodo = codigoPeriodo.Trim(),
+                Monto = monto,
+                Moneda = moneda,
+                Estado = EstadoDesembolsoProyectado.CONFIRMADO
+            },
+            ct);
+    }
+
+    public async Task MarcarIncidenciaPagoAsync(
+        Guid pagoId,
+        EstadoDesembolsoProyectado estadoIncidencia,
+        string? codigoPeriodo = null,
+        CancellationToken ct = default)
+    {
+        var existente = await _db.ProyeccionDesembolsos
+            .FirstOrDefaultAsync(d => d.Id == pagoId, ct);
+
+        if (existente is not null)
+        {
+            existente.Estado = estadoIncidencia;
+            return;
+        }
+
+        await _db.ProyeccionDesembolsos.AddAsync(
+            new DesembolsoImpactoProyeccion
+            {
+                Id = pagoId,
+                ProgramaId = Guid.Empty,
+                CodigoPeriodo = string.IsNullOrWhiteSpace(codigoPeriodo) ? string.Empty : codigoPeriodo.Trim(),
+                Monto = 0m,
+                Moneda = "USD",
+                Estado = estadoIncidencia
+            },
+            ct);
+    }
+
+    public Task GuardarCambiosSiAplicaAsync(CancellationToken ct = default) =>
+        _db.SaveChangesAsync(ct);
 }
 
 public sealed class UnidadTrabajoComunicacionesEfCore : IUnidadTrabajoComunicaciones
