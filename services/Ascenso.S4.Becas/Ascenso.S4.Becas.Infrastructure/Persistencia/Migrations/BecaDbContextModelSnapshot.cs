@@ -995,6 +995,12 @@ namespace Ascenso.S4.Becas.Infrastructure.Persistencia.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("monto_cantidad");
 
+                    b.Property<int>("VersionRegistro")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("version_registro");
+
                     b.HasKey("UniversidadId", "CodigoPeriodo");
 
                     b.ToTable("costos_matricula_vigentes", "s4_becas");

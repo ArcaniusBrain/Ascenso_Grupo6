@@ -23,12 +23,12 @@ public static class FormateadorExportacionAuditoria
     };
 
     private const string EncabezadoUsoFondosCsv =
-        "tipo_fila,programa_id,moneda,presupuesto_total,comprometido,desembolsado,disponible," +
-        "observacion,beca_id,desembolso_id,pago_id,fecha_pago,monto,metodo,destinatario,estado,codigo_periodo";
+        "tipo_fila;programa_id;moneda;presupuesto_total;comprometido;desembolsado;disponible;" +
+        "observacion;beca_id;desembolso_id;pago_id;fecha_pago;monto;metodo;destinatario;estado;codigo_periodo";
 
     private const string EncabezadoDecisionesCsv =
-        "registro_decision_id,tipo_decision,tipo_sujeto,sujeto_id,programa_id,actor,actor_rol," +
-        "actor_es_sistema,ocurrido_en_utc,justificacion,estado_anterior,estado_nuevo,servicio_origen";
+        "registro_decision_id;tipo_decision;tipo_sujeto;sujeto_id;programa_id;actor;actor_rol;" +
+        "actor_es_sistema;ocurrido_en_utc;justificacion;estado_anterior;estado_nuevo;servicio_origen";
 
     public static TipoExportacionAuditoria ParsearTipo(string? tipo)
     {
@@ -111,7 +111,7 @@ public static class FormateadorExportacionAuditoria
                     string.Empty,
                     string.Empty
                 };
-                sb.Append(string.Join(",", resumen.Select(EscaparCsv))).Append("\r\n");
+                sb.Append(string.Join(";", resumen.Select(EscaparCsv))).Append("\r\n");
 
                 foreach (var d in p.Desembolsos)
                 {
@@ -135,7 +135,7 @@ public static class FormateadorExportacionAuditoria
                         d.Estado,
                         d.CodigoPeriodo ?? string.Empty
                     };
-                    sb.Append(string.Join(",", fila.Select(EscaparCsv))).Append("\r\n");
+                    sb.Append(string.Join(";", fila.Select(EscaparCsv))).Append("\r\n");
                 }
             }
         }
@@ -160,7 +160,7 @@ public static class FormateadorExportacionAuditoria
                     d.EstadoNuevo ?? string.Empty,
                     d.ServicioOrigen
                 };
-                sb.Append(string.Join(",", fila.Select(EscaparCsv))).Append("\r\n");
+                sb.Append(string.Join(";", fila.Select(EscaparCsv))).Append("\r\n");
             }
         }
 
@@ -200,11 +200,11 @@ public static class FormateadorExportacionAuditoria
     }
 
     private static string FormatearMonto(decimal valor) =>
-        valor.ToString("0.00", CultureInfo.InvariantCulture);
+        valor.ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ',');
 
     private static string EscaparCsv(string valor)
     {
-        if (valor.Contains(',') || valor.Contains('"') || valor.Contains('\r') || valor.Contains('\n'))
+        if (valor.Contains(';') || valor.Contains('"') || valor.Contains('\r') || valor.Contains('\n'))
         {
             return $"\"{valor.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
         }
