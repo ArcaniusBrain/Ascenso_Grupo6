@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CalendarCheck2, Plus } from "lucide-react";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
 import { Boton } from "@/components/ui/Boton";
@@ -32,11 +32,18 @@ export function CalendarioVista({
   const [modalAbrir, setModalAbrir] = useState(false);
   const [codigoNuevo, setCodigoNuevo] = useState("");
   const [procesando, setProcesando] = useState(false);
+  const [accionEnCurso, setAccionEnCurso] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [exitoMsg, setExitoMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    setCalendario(calendarioInicial);
+  }, [calendarioInicial]);
+
   async function recargarCalendario() {
-    const lista = await llamarApiBff<ListaPeriodosDto>("/api/v1/periodos");
+    const lista = await llamarApiBff<ListaPeriodosDto>("/api/v1/periodos", {
+      cache: "no-store",
+    });
     setCalendario(lista);
     router.refresh();
   }
@@ -60,16 +67,23 @@ export function CalendarioVista({
 
   async function abrirPeriodo(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (procesando) {
+      return;
+    }
+
+    const codigo = codigoNuevo.trim();
     setErrorMsg(null);
+    setExitoMsg(null);
     setProcesando(true);
+    setAccionEnCurso("abrir");
     try {
       await llamarApiBff("/api/v1/periodos", {
         method: "POST",
-        body: { codigoPeriodo: codigoNuevo.trim() },
+        body: { codigoPeriodo: codigo },
       });
       setModalAbrir(false);
       setCodigoNuevo("");
-      setExitoMsg(`Periodo ${codigoNuevo.trim()} abierto correctamente.`);
+      setExitoMsg(`Periodo ${codigo} abierto correctamente.`);
       await recargarCalendario();
     } catch (err) {
       setErrorMsg(
@@ -77,15 +91,21 @@ export function CalendarioVista({
       );
     } finally {
       setProcesando(false);
+      setAccionEnCurso(null);
     }
   }
 
   async function marcarComoActual(codigo: string) {
+    if (procesando) {
+      return;
+    }
+
     setErrorMsg(null);
     setExitoMsg(null);
     setProcesando(true);
+    setAccionEnCurso(`marcar:${codigo}`);
     try {
-      await llamarApiBff("/api/v1/periodos/actual", {
+      const resultado = await llamarApiBff<{ estado?: string }>("/api/v1/periodos/actual", {
         method: "POST",
         body: {
           codigoPeriodo: codigo,
@@ -93,7 +113,9 @@ export function CalendarioVista({
         },
       });
       setExitoMsg(
-        `Periodo ${codigo} marcado como actual. Evento PeriodoMarcadoActual.v1 emitido al Outbox.`
+        resultado?.estado === "SIN_CAMBIOS"
+          ? `El periodo ${codigo} ya estaba marcado como actual.`
+          : `Periodo ${codigo} marcado como actual. Evento PeriodoMarcadoActual.v1 emitido al Outbox.`
       );
       await recargarCalendario();
       await verDetalle(codigo);
@@ -105,13 +127,19 @@ export function CalendarioVista({
       );
     } finally {
       setProcesando(false);
+      setAccionEnCurso(null);
     }
   }
 
   async function cerrarPeriodo(codigo: string) {
+    if (procesando) {
+      return;
+    }
+
     setErrorMsg(null);
     setExitoMsg(null);
     setProcesando(true);
+    setAccionEnCurso(`cerrar:${codigo}`);
     try {
       await llamarApiBff(`/api/v1/periodos/${encodeURIComponent(codigo)}/cerrar`, {
         method: "POST",
@@ -125,6 +153,7 @@ export function CalendarioVista({
       );
     } finally {
       setProcesando(false);
+      setAccionEnCurso(null);
     }
   }
 
@@ -195,6 +224,7 @@ export function CalendarioVista({
                           variante="terciario"
                           icono={<CalendarCheck2 className="size-4" aria-hidden="true" />}
                           disabled={procesando}
+                          cargando={accionEnCurso === `marcar:${p.codigo}`}
                           onClick={() => marcarComoActual(p.codigo)}
                           className="h-9.5 px-3 text-etiqueta"
                         >
@@ -205,6 +235,7 @@ export function CalendarioVista({
                         <Boton
                           variante="secundario"
                           disabled={procesando}
+                          cargando={accionEnCurso === `cerrar:${p.codigo}`}
                           onClick={() => cerrarPeriodo(p.codigo)}
                           className="h-9.5 px-3 text-etiqueta"
                         >

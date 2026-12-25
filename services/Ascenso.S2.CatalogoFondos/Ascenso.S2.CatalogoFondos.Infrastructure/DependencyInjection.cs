@@ -4,6 +4,7 @@ using Ascenso.S2.CatalogoFondos.Application.CasosDeUso.Calendario;
 using Ascenso.S2.CatalogoFondos.Application.Puertos;
 using Ascenso.S2.CatalogoFondos.Domain.Repositorios;
 using Ascenso.S2.CatalogoFondos.Infrastructure.Integracion;
+using Ascenso.S2.CatalogoFondos.Infrastructure.Mensajeria;
 using Ascenso.S2.CatalogoFondos.Infrastructure.Persistencia;
 using Ascenso.S2.CatalogoFondos.Infrastructure.Seguridad;
 using Ascenso.SharedKernel.Tiempo;
@@ -58,10 +59,12 @@ public static class DependencyInjection
         services.AddScoped<IEjecutorConcurrenciaPresupuesto, EjecutorConcurrenciaPresupuestoEfCore>();
         services.AddScoped<ISincronizadorPresupuestoPrograma, SincronizadorPresupuestoProgramaEfCore>();
         services.AddScoped<IUnidadTrabajoCatalogo, UnidadTrabajoCatalogoEfCore>();
+        services.AddScoped<ProcesadorEventosPresupuesto>();
         services.AddSingleton<ValidadorScopeInternoFondos>();
         services.AddHttpClient<IConsultorVinculoReservaS4, ConsultorVinculoReservaS4Http>();
 
         services.AddOutboxRabbitMqDispatcher<CatalogoFondosDbContext>(configuration, "s2-catalogo-fondos");
+        services.AddHostedService<ConsumidorEventosCatalogoRabbitMqWorker>();
 
         return services;
     }

@@ -17,6 +17,11 @@ export interface ListaPeriodosDto {
   periodos: PeriodoResumenDto[];
 }
 
+export interface PeriodoActualDto {
+  calendarioId: string;
+  codigoPeriodoActual: string | null;
+}
+
 export interface InicioInscripcionesDto {
   id: string;
   universidadId: string;
