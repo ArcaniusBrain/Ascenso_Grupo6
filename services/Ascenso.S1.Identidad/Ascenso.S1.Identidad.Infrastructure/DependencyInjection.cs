@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.Configure<KeycloakOptions>(configuration.GetSection(KeycloakOptions.SectionName));
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
         services.Configure<SesionTokenOptions>(configuration.GetSection(SesionTokenOptions.SectionName));
+        services.Configure<SeguridadInternaOptions>(configuration.GetSection(SeguridadInternaOptions.SectionName));
 
         services.AddDbContext<IdentidadDbContext>((sp, options) =>
         {

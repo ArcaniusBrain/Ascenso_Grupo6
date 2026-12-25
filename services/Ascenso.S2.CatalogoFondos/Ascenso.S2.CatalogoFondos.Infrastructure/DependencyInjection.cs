@@ -24,6 +24,8 @@ public static class DependencyInjection
 
         services.AddSingleton<IRelojNegocio>(new RelojSistemaCaracas(TimeProvider.System));
         services.AddSingleton<AppendOnlyRegistroDecisionInterceptor>();
+        services.Configure<SeguridadInternaFondosOptions>(
+            configuration.GetSection(SeguridadInternaFondosOptions.SectionName));
 
         services.AddDbContext<CatalogoFondosDbContext>((sp, options) =>
         {
