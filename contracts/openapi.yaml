@@ -4234,6 +4234,286 @@ components:
           - Cargado
           - Validado
           - Rechazado
+        nombreArchivoOriginal:
+          type:
+          - string
+          - 'null'
+        tipoMime:
+          type:
+          - string
+          - 'null'
+        tamanoBytes:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        cargadoEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        motivoRechazo:
+          type:
+          - string
+          - 'null'
+        fechaLimiteResubida:
+          type:
+          - string
+          - 'null'
+          format: date
+        rechazadoEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    MotivoNoElegibilidadDto:
+      type: object
+      additionalProperties: false
+      required:
+      - criteriosIncumplidos
+      - resumen
+      properties:
+        criteriosIncumplidos:
+          type: array
+          items:
+            type: string
+        resumen:
+          type: string
+    ListaDocumentosPostulacionDto:
+      type: object
+      additionalProperties: false
+      required:
+      - postulacionId
+      - estadoPostulacion
+      - completa
+      - faltantesObligatorios
+      - mensajeEstado
+      - documentos
+      properties:
+        postulacionId:
+          $ref: '#/components/schemas/Id'
+        estadoPostulacion:
+          type: string
+          enum:
+          - Recibida
+          - EnVerificacion
+          - NoElegible
+          - EnEvaluacion
+          - Otorgada
+          - Rechazada
+          - Retirada
+        completa:
+          type: boolean
+        faltantesObligatorios:
+          type: array
+          items:
+            type: string
+        mensajeEstado:
+          type: string
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoCargadoDto'
+    CargarDocumentoRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - nombreArchivoOriginal
+      - contenidoBase64
+      properties:
+        nombreArchivoOriginal:
+          type: string
+          maxLength: 255
+        tipoMime:
+          type:
+          - string
+          - 'null'
+          maxLength: 120
+        contenidoBase64:
+          type: string
+          description: Contenido binario del archivo codificado en Base64.
+    CargaDocumentoResultadoDto:
+      type: object
+      additionalProperties: false
+      required:
+      - postulacionId
+      - estadoPostulacion
+      - completa
+      - mensajeEstado
+      - documento
+      - version
+      properties:
+        postulacionId:
+          $ref: '#/components/schemas/Id'
+        estadoPostulacion:
+          type: string
+          enum:
+          - Recibida
+          - EnVerificacion
+          - NoElegible
+          - EnEvaluacion
+          - Otorgada
+          - Rechazada
+          - Retirada
+        completa:
+          type: boolean
+        mensajeEstado:
+          type: string
+        documento:
+          $ref: '#/components/schemas/DocumentoCargadoDto'
+        version:
+          type: integer
+    EnlaceDescargaDocumentoDto:
+      type: object
+      additionalProperties: false
+      required:
+      - postulacionId
+      - documentoId
+      - nombreDocumento
+      - urlTemporal
+      - expiraEnUtc
+      properties:
+        postulacionId:
+          $ref: '#/components/schemas/Id'
+        documentoId:
+          $ref: '#/components/schemas/Id'
+        nombreDocumento:
+          type: string
+        nombreArchivoOriginal:
+          type:
+          - string
+          - 'null'
+        urlTemporal:
+          type: string
+          format: uri
+        expiraEnUtc:
+          type: string
+          format: date-time
+    RechazarDocumentoRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - motivo
+      - fechaLimiteResubida
+      properties:
+        motivo:
+          type: string
+        fechaLimiteResubida:
+          type: string
+          format: date
+    RechazoDocumentoResultadoDto:
+      type: object
+      additionalProperties: false
+      required:
+      - postulacionId
+      - estadoPostulacion
+      - documento
+      - correlationId
+      - version
+      properties:
+        postulacionId:
+          $ref: '#/components/schemas/Id'
+        estadoPostulacion:
+          type: string
+          enum:
+          - Recibida
+          - EnVerificacion
+          - NoElegible
+          - EnEvaluacion
+          - Otorgada
+          - Rechazada
+          - Retirada
+        documento:
+          $ref: '#/components/schemas/DocumentoCargadoDto'
+        correlationId:
+          $ref: '#/components/schemas/Id'
+        version:
+          type: integer
+    VerificacionElegibilidadResultadoDto:
+      type: object
+      additionalProperties: false
+      required:
+      - postulacionId
+      - estado
+      - elegible
+      - pendientePromedio
+      - viaEntradaPromedio
+      - version
+      properties:
+        postulacionId:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+          enum:
+          - Recibida
+          - EnVerificacion
+          - NoElegible
+          - EnEvaluacion
+          - Otorgada
+          - Rechazada
+          - Retirada
+        elegible:
+          type: boolean
+        pendientePromedio:
+          type: boolean
+        motivoNoElegibilidad:
+          oneOf:
+          - $ref: '#/components/schemas/MotivoNoElegibilidadDto'
+          - type: 'null'
+        viaEntradaPromedio:
+          type: string
+          enum:
+          - API_UNIVERSIDAD
+          - REGISTRO_MANUAL
+          - NO_APLICA
+        origenPromedio:
+          type:
+          - string
+          - 'null'
+        mensajeInformativo:
+          type:
+          - string
+          - 'null'
+        correlationId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        version:
+          type: integer
+    AnularNoElegibleRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - justificacion
+      properties:
+        justificacion:
+          type: string
+    AnulacionNoElegibleResultadoDto:
+      type: object
+      additionalProperties: false
+      required:
+      - postulacionId
+      - estado
+      - correlationId
+      - version
+      properties:
+        postulacionId:
+          $ref: '#/components/schemas/Id'
+        estado:
+          type: string
+          enum:
+          - Recibida
+          - EnVerificacion
+          - NoElegible
+          - EnEvaluacion
+          - Otorgada
+          - Rechazada
+          - Retirada
+        correlationId:
+          $ref: '#/components/schemas/Id'
+        version:
+          type: integer
     PostulacionDto:
       type: object
       additionalProperties: false
@@ -4308,6 +4588,11 @@ components:
           - string
           - 'null'
           format: uuid
+        motivoNoElegibilidad:
+          oneOf:
+          - $ref: '#/components/schemas/MotivoNoElegibilidadDto'
+          - type: 'null'
+          description: Visible únicamente al titular y roles autorizados cuando el estado es NoElegible (HU-04.1).
     RetirarPostulacionRequest:
       type: object
       additionalProperties: false
@@ -7385,19 +7670,245 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/postulaciones/{postulacionId}/documentos:
+    get:
+      tags:
+      - S3
+      summary: Listar documentos de soporte de una postulación e indicador de completitud (HU-03.1, HU-03.2)
+      operationId: S3getapiv1postulacionespostulacionIddocumentos
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: postulacionId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Lista de documentos y estado de completitud
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaDocumentosPostulacionDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/postulaciones/{postulacionId}/documentos/{documentoId}/cargar:
+    post:
+      tags:
+      - S3
+      summary: Cargar o volver a subir un documento de soporte en almacenamiento privado (HU-03.1, HU-03.2)
+      operationId: S3postapiv1postulacionespostulacionIddocumentosdocumentoIdcargar
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: postulacionId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: documentoId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CargarDocumentoRequest'
+      responses:
+        '200':
+          description: Resultado de carga y actualización de completitud
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CargaDocumentoResultadoDto'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/postulaciones/{postulacionId}/documentos/{documentoId}/descarga:
+    get:
+      tags:
+      - S3
+      summary: Obtener enlace temporal firmado de corta vigencia para descargar un documento (HU-03.1)
+      operationId: S3getapiv1postulacionespostulacionIddocumentosdocumentoIddescarga
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: postulacionId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: documentoId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Enlace temporal privado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnlaceDescargaDocumentoDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/postulaciones/{postulacionId}/documentos/{documentoId}/rechazar:
+    post:
+      tags:
+      - S3
+      summary: Rechazar un documento cargado exigiendo motivo y fecha límite de resubida en UTC-4 (HU-03.2)
+      operationId: S3postapiv1postulacionespostulacionIddocumentosdocumentoIdrechazar
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: postulacionId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: documentoId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RechazarDocumentoRequest'
+      responses:
+        '200':
+          description: Resultado del rechazo documental con trazabilidad inmutable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RechazoDocumentoResultadoDto'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/postulaciones/{postulacionId}/verificar:
     post:
       tags:
       - S3
-      summary: Verificar elegibilidad según políticas vigentes
+      summary: Verificar elegibilidad según políticas vigentes (HU-04.1)
       operationId: S3postapiv1postulacionespostulacionIdverificar
       responses:
         '200':
-          description: Resultado tipado de la operación
+          description: Resultado tipado de la verificación de elegibilidad
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OperacionConfirmada'
+                $ref: '#/components/schemas/VerificacionElegibilidadResultadoDto'
         '400':
           description: Error estructurado RFC 9457
           content:
@@ -7450,11 +7961,69 @@ paths:
           type: string
           format: uuid
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/JustificarCommand'
+  /api/v1/postulaciones/{postulacionId}/anular-no-elegible:
+    post:
+      tags:
+      - S3
+      summary: Anular resultado NoElegible con justificación obligatoria (HU-04.2)
+      operationId: S3postapiv1postulacionespostulacionIdanularnoelegible
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: postulacionId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnularNoElegibleRequest'
+      responses:
+        '200':
+          description: Resultado de la anulación con transición a EnEvaluacion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnulacionNoElegibleResultadoDto'
+        '400':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/postulaciones/{postulacionId}/retirar:
     post:
       tags:

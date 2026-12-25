@@ -93,8 +93,8 @@ public sealed class EstadoFinancieroHandlersTests
         var archivo = await new DescargarArchivoExportacionFinancieraHandler(doble, doble)
             .Handle(new DescargarArchivoExportacionFinancieraQuery(Direccion(), exp.ExportacionId), default);
         var csv = Encoding.UTF8.GetString(archivo.Contenido);
-        Assert.Contains("40000.00", csv);
-        Assert.DoesNotContain("50000.00", csv);
+        Assert.Contains("40000,00", csv);
+        Assert.DoesNotContain("50000,00", csv);
     }
 
     [Fact]

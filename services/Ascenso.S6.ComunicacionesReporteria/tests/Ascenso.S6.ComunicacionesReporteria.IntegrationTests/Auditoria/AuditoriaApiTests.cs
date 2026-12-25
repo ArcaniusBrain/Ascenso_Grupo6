@@ -156,14 +156,14 @@ public sealed class AuditoriaApiTests
         Assert.Equal(0xBB, bytesCsv[1]);
         Assert.Equal(0xBF, bytesCsv[2]);
         var textoCsv = Encoding.UTF8.GetString(bytesCsv, 3, bytesCsv.Length - 3);
-        Assert.Contains("20000.00", textoCsv);
-        Assert.Contains("8000.00", textoCsv);
-        Assert.Contains("12000.00", textoCsv);
+        Assert.Contains("20000,00", textoCsv);
+        Assert.Contains("8000,00", textoCsv);
+        Assert.Contains("12000,00", textoCsv);
         Assert.Contains("Transferencia", textoCsv);
         Assert.Contains("BECARIO", textoCsv);
         Assert.Contains(pagoFallidoId.ToString("D"), textoCsv);
         Assert.Contains("FALLIDO", textoCsv);
-        Assert.Contains($"RESUMEN_PROGRAMA,{programaConPagos:D},USD,40000.00,20000.00,8000.00,12000.00", textoCsv);
+        Assert.Contains($"RESUMEN_PROGRAMA;{programaConPagos:D};USD;40000,00;20000,00;8000,00;12000,00", textoCsv);
 
         // Solicitar JSON para programaSinPagos
         var postJson = await cliente.SendAsync(AuditoriaApiFactory.Solicitud(

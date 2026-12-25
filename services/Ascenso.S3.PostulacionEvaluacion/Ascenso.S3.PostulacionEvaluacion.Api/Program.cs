@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Ascenso.S3.PostulacionEvaluacion.Api.Endpoints;
 using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Ciclos;
 using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Postulaciones;
 using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Postulantes;
@@ -371,6 +372,8 @@ app.MapPost("/api/v1/postulaciones/{postulacionId:guid}/retirar", async (
     return Results.Ok(resultado);
 });
 
+app.MapDocumentosYElegibilidadEndpoints(ResolverActor, ResolverCorrelationId, NoAutenticado);
+
 app.Run();
 
 static IResult NoAutenticado(HttpContext http) =>
@@ -440,10 +443,23 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
         var c when c.Contains("_NO_ENCONTRAD", StringComparison.Ordinal)
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
-        "CICLO_YA_PUBLICADO" or "RETIRO_NO_PERMITIDO" or "CEDULA_DUPLICADA"
+        "CICLO_YA_PUBLICADO"
+            or "RETIRO_NO_PERMITIDO"
+            or "CEDULA_DUPLICADA"
+            or "ESTADO_NO_PERMITE_CARGA_DOCUMENTO"
+            or "ESTADO_NO_PERMITE_RECHAZO_DOCUMENTO"
+            or "DOCUMENTO_YA_CARGADO"
+            or "DOCUMENTO_NO_RECHAZABLE"
+            or "DOCUMENTO_SIN_ARCHIVO"
+            or "RESUBIDA_DOCUMENTO_VENCIDA"
+            or "POSTULACION_INCOMPLETA"
+            or "TRANSICION_POSTULACION_INVALIDA"
+            or "ANULACION_NO_ELEGIBLE_NO_PERMITIDA"
             => (StatusCodes.Status409Conflict, "Conflicto de negocio", ex.Codigo, ex.Message),
         var c when c.StartsWith("DOBLE_BENEFICIO_", StringComparison.Ordinal)
             => (StatusCodes.Status409Conflict, "Conflicto de doble beneficio", ex.Codigo, ex.Message),
+        "ERROR_ALMACENAMIENTO_DOCUMENTO"
+            => (StatusCodes.Status503ServiceUnavailable, "Servicio de almacenamiento no disponible", ex.Codigo, ex.Message),
         ConsultorCatalogoS2Http.CodigoServicioNoDisponible
             => (StatusCodes.Status503ServiceUnavailable, "Servicio de catálogo no disponible", ex.Codigo, ex.Message),
         ConsultaBeneficiosPersonaHttp.CodigoServicioNoDisponible
