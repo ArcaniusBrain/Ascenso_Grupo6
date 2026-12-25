@@ -1,7 +1,10 @@
+using System.Globalization;
 using Ascenso.Messaging.Outbox;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Agregados;
+using Ascenso.S6.ComunicacionesReporteria.Domain.Modelos;
 using Ascenso.SharedKernel.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia;
 
@@ -22,6 +25,12 @@ public sealed class ComunicacionesDbContext : DbContext
     public DbSet<ReporteAcademicoImpactoProyeccion> ProyeccionReportesAcademicos => Set<ReporteAcademicoImpactoProyeccion>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+    public DbSet<ConfiguracionNotificacionPrograma> ConfiguracionesNotificacionPrograma => Set<ConfiguracionNotificacionPrograma>();
+    public DbSet<RegistroEnvio> RegistrosEnvio => Set<RegistroEnvio>();
+    public DbSet<ContactoUsuarioNotificacionEntidad> NotifContactosUsuario => Set<ContactoUsuarioNotificacionEntidad>();
+    public DbSet<CorrelacionReferenciaNotificacionEntidad> NotifCorrelacionReferencias => Set<CorrelacionReferenciaNotificacionEntidad>();
+    public DbSet<CoordinadorProgramaNotificacionEntidad> NotifCoordinadoresPrograma => Set<CoordinadorProgramaNotificacionEntidad>();
+    public DbSet<VencimientoRecordatorioProyeccionEntidad> NotifVencimientosProyeccion => Set<VencimientoRecordatorioProyeccionEntidad>();
 
     public ComunicacionesDbContext(DbContextOptions<ComunicacionesDbContext> options) : base(options)
     {
@@ -158,6 +167,161 @@ public sealed class ComunicacionesDbContext : DbContext
 
             builder.HasIndex(x => new { x.ProgramaId, x.CodigoPeriodo })
                 .HasDatabaseName("ix_proyeccion_academicos_programa_periodo");
+        });
+
+        ConfigurarModuloNotificaciones(modelBuilder);
+    }
+
+    private static void ConfigurarModuloNotificaciones(ModelBuilder modelBuilder)
+    {
+        var comparadorCanales = new ValueComparer<List<CanalNotificacionTipo>>(
+            (a, b) => (a ?? new List<CanalNotificacionTipo>()).SequenceEqual(b ?? new List<CanalNotificacionTipo>()),
+            c => c.Aggregate(0, (h, v) => HashCode.Combine(h, v.GetHashCode())),
+            c => c.ToList());
+
+        var comparadorDias = new ValueComparer<List<int>>(
+            (a, b) => (a ?? new List<int>()).SequenceEqual(b ?? new List<int>()),
+            c => c.Aggregate(0, (h, v) => HashCode.Combine(h, v.GetHashCode())),
+            c => c.ToList());
+
+        modelBuilder.Entity<ConfiguracionNotificacionPrograma>(builder =>
+        {
+            builder.ToTable("configuraciones_notificacion_programa");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+            builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
+
+            builder.Ignore(x => x.CanalesAdicionales);
+            builder.Ignore(x => x.DiasAnticipacionRecordatorio);
+
+            builder.Property<List<CanalNotificacionTipo>>("_canalesAdicionales")
+                .HasColumnName("canales_adicionales")
+                .HasMaxLength(200)
+                .HasConversion(
+                    v => string.Join(',', v.Select(c => c.ToString())),
+                    s => string.IsNullOrWhiteSpace(s)
+                        ? new List<CanalNotificacionTipo>()
+                        : s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                            .Select(x => Enum.Parse<CanalNotificacionTipo>(x, ignoreCase: true))
+                            .ToList())
+                .Metadata.SetValueComparer(comparadorCanales);
+
+            builder.Property<List<int>>("_diasAnticipacionRecordatorio")
+                .HasColumnName("dias_anticipacion_recordatorio")
+                .HasMaxLength(200)
+                .HasConversion(
+                    v => string.Join(',', v.Select(d => d.ToString(CultureInfo.InvariantCulture))),
+                    s => string.IsNullOrWhiteSpace(s)
+                        ? new List<int>()
+                        : s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                            .Select(x => int.Parse(x, CultureInfo.InvariantCulture))
+                            .ToList())
+                .Metadata.SetValueComparer(comparadorDias);
+
+            builder.ConfigurarVersionExplicita<ConfiguracionNotificacionPrograma, Guid>();
+
+            builder.HasIndex(x => x.ProgramaId)
+                .IsUnique()
+                .HasDatabaseName("ix_configuraciones_notificacion_programa_unico");
+        });
+
+        modelBuilder.Entity<RegistroEnvio>(builder =>
+        {
+            builder.ToTable("registros_envio");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+            builder.Property(x => x.DestinatarioId).HasColumnName("destinatario_id").IsRequired();
+            builder.Property(x => x.DestinatarioDireccion).HasColumnName("destinatario_direccion").HasMaxLength(320);
+            builder.Property(x => x.Hito).HasColumnName("hito").HasMaxLength(100).IsRequired();
+            builder.Property(x => x.AnticipacionDias).HasColumnName("anticipacion_dias").IsRequired();
+            builder.Property(x => x.SujetoId).HasColumnName("sujeto_id").IsRequired();
+            builder.Property(x => x.Canal).HasColumnName("canal").HasConversion<string>().HasMaxLength(30).IsRequired();
+            builder.Property(x => x.LoteId).HasColumnName("lote_id");
+            builder.Property(x => x.Asunto).HasColumnName("asunto").HasMaxLength(300).IsRequired();
+            builder.Property(x => x.Cuerpo).HasColumnName("cuerpo").IsRequired();
+            builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.Property(x => x.Intentos).HasColumnName("intentos").IsRequired();
+            builder.Property(x => x.DetalleError).HasColumnName("detalle_error").HasMaxLength(1000);
+            builder.Property(x => x.CreadoEnUtc).HasColumnName("creado_en_utc").IsRequired();
+            builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
+            builder.Property(x => x.EntregadoEnUtc).HasColumnName("entregado_en_utc");
+            builder.Ignore(x => x.ClaveIdempotencia);
+            builder.ConfigurarVersionExplicita<RegistroEnvio, Guid>();
+
+            builder.HasIndex(x => new { x.DestinatarioId, x.Hito, x.AnticipacionDias, x.SujetoId, x.Canal })
+                .IsUnique()
+                .HasDatabaseName("ix_registros_envio_idempotencia_unico");
+
+            builder.HasIndex(x => x.Estado)
+                .HasDatabaseName("ix_registros_envio_estado");
+
+            builder.HasIndex(x => x.LoteId)
+                .HasDatabaseName("ix_registros_envio_lote");
+
+            builder.HasIndex(x => x.ProgramaId)
+                .HasDatabaseName("ix_registros_envio_programa");
+        });
+
+        modelBuilder.Entity<ContactoUsuarioNotificacionEntidad>(builder =>
+        {
+            builder.ToTable("notif_contactos_usuario");
+            builder.HasKey(x => x.UsuarioId);
+            builder.Property(x => x.UsuarioId).HasColumnName("usuario_id").ValueGeneratedNever();
+            builder.Property(x => x.Correo).HasColumnName("correo").HasMaxLength(320);
+            builder.Property(x => x.Telefono).HasColumnName("telefono").HasMaxLength(50);
+            builder.Property(x => x.TipoUsuario).HasColumnName("tipo_usuario").HasMaxLength(50);
+            builder.Property(x => x.NombreCompleto).HasColumnName("nombre_completo").HasMaxLength(200);
+            builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
+        });
+
+        modelBuilder.Entity<CorrelacionReferenciaNotificacionEntidad>(builder =>
+        {
+            builder.ToTable("notif_correlacion_referencias");
+            builder.HasKey(x => new { x.TipoReferencia, x.ReferenciaId });
+            builder.Property(x => x.TipoReferencia).HasColumnName("tipo_referencia").HasMaxLength(30).IsRequired();
+            builder.Property(x => x.ReferenciaId).HasColumnName("referencia_id").ValueGeneratedNever();
+            builder.Property(x => x.PostulanteId).HasColumnName("postulante_id").IsRequired();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+            builder.Property(x => x.CicloId).HasColumnName("ciclo_id");
+            builder.Property(x => x.EstadoActual).HasColumnName("estado_actual").HasMaxLength(60);
+            builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
+
+            builder.HasIndex(x => new { x.TipoReferencia, x.CicloId, x.ProgramaId })
+                .HasDatabaseName("ix_notif_correlacion_ciclo_programa");
+        });
+
+        modelBuilder.Entity<CoordinadorProgramaNotificacionEntidad>(builder =>
+        {
+            builder.ToTable("notif_coordinadores_programa");
+            builder.HasKey(x => new { x.ProgramaId, x.CoordinadorUsuarioId });
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").ValueGeneratedNever();
+            builder.Property(x => x.CoordinadorUsuarioId).HasColumnName("coordinador_usuario_id").ValueGeneratedNever();
+            builder.Property(x => x.RegistradoEnUtc).HasColumnName("registrado_en_utc").IsRequired();
+        });
+
+        modelBuilder.Entity<VencimientoRecordatorioProyeccionEntidad>(builder =>
+        {
+            builder.ToTable("notif_vencimientos_proyeccion");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.TipoPlazo).HasColumnName("tipo_plazo").HasConversion<string>().HasMaxLength(40).IsRequired();
+            builder.Property(x => x.SujetoId).HasColumnName("sujeto_id").IsRequired();
+            builder.Property(x => x.DestinatarioId).HasColumnName("destinatario_id").IsRequired();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+            builder.Property(x => x.NombrePlazo).HasColumnName("nombre_plazo").HasMaxLength(200).IsRequired();
+            builder.Property(x => x.FechaLimiteUtc4).HasColumnName("fecha_limite_utc4").IsRequired();
+            builder.Property(x => x.EstadoCaso).HasColumnName("estado_caso").HasMaxLength(60).IsRequired();
+            builder.Property(x => x.Cumplido).HasColumnName("cumplido").IsRequired();
+            builder.Property(x => x.ActualizadoEnUtc).HasColumnName("actualizado_en_utc").IsRequired();
+
+            builder.HasIndex(x => new { x.TipoPlazo, x.SujetoId, x.DestinatarioId })
+                .IsUnique()
+                .HasDatabaseName("ix_notif_vencimientos_clave_unica");
+
+            builder.HasIndex(x => new { x.Cumplido, x.FechaLimiteUtc4 })
+                .HasDatabaseName("ix_notif_vencimientos_activos");
         });
     }
 }

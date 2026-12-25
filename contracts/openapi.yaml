@@ -5398,6 +5398,217 @@ components:
           - string
           - 'null'
           format: date-time
+    CanalNotificacionTipo:
+      type: string
+      enum:
+      - Correo
+      - Sms
+    EstadoEnvioNotificacion:
+      type: string
+      enum:
+      - PENDIENTE
+      - ENTREGADO
+      - FALLIDO
+    ConfiguracionNotificacionProgramaDto:
+      type: object
+      required:
+      - programaId
+      - correoActivo
+      - canalesAdicionales
+      - canalesActivos
+      - diasAnticipacionRecordatorio
+      - version
+      properties:
+        programaId:
+          $ref: '#/components/schemas/Id'
+        correoActivo:
+          type: boolean
+        canalesAdicionales:
+          type: array
+          items:
+            $ref: '#/components/schemas/CanalNotificacionTipo'
+        canalesActivos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CanalNotificacionTipo'
+        diasAnticipacionRecordatorio:
+          type: array
+          items:
+            type: integer
+            format: int32
+        version:
+          type: integer
+          format: int32
+        actualizadoEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    ActualizarCanalesNotificacionRequest:
+      type: object
+      required:
+      - incluirCorreo
+      properties:
+        incluirCorreo:
+          type: boolean
+        canalesAdicionales:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/CanalNotificacionTipo'
+    ActualizarRecordatoriosProgramaRequest:
+      type: object
+      required:
+      - diasAnticipacion
+      properties:
+        diasAnticipacion:
+          type: array
+          items:
+            type: integer
+            format: int32
+    DestinatarioEnvioMasivoDto:
+      type: object
+      required:
+      - destinatarioId
+      - sujetoId
+      - resultado
+      properties:
+        destinatarioId:
+          $ref: '#/components/schemas/Id'
+        sujetoId:
+          $ref: '#/components/schemas/Id'
+        nombreDestinatario:
+          type:
+          - string
+          - 'null'
+        resultado:
+          type: string
+        accionEsperada:
+          type:
+          - string
+          - 'null'
+    IniciarEnvioMasivoCicloRequest:
+      type: object
+      required:
+      - programaId
+      - cicloId
+      - nombreCiclo
+      - hito
+      properties:
+        programaId:
+          $ref: '#/components/schemas/Id'
+        cicloId:
+          $ref: '#/components/schemas/Id'
+        nombreCiclo:
+          type: string
+        hito:
+          type: string
+        destinatarios:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/DestinatarioEnvioMasivoDto'
+        loteId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    ResultadoEnvioMasivoDto:
+      type: object
+      required:
+      - totalDestinatarios
+      - enviosEncolados
+      - omitidosPorIdempotencia
+      properties:
+        loteId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        totalDestinatarios:
+          type: integer
+          format: int32
+        enviosEncolados:
+          type: integer
+          format: int32
+        omitidosPorIdempotencia:
+          type: integer
+          format: int32
+    ReintentarEnviosFallidosRequest:
+      type: object
+      required:
+      - programaId
+      properties:
+        programaId:
+          $ref: '#/components/schemas/Id'
+    ResultadoReintentoLoteDto:
+      type: object
+      required:
+      - loteId
+      - enviosReencolados
+      properties:
+        loteId:
+          $ref: '#/components/schemas/Id'
+        enviosReencolados:
+          type: integer
+          format: int32
+    RegistroEnvioDto:
+      type: object
+      required:
+      - id
+      - programaId
+      - destinatarioId
+      - hito
+      - anticipacionDias
+      - sujetoId
+      - canal
+      - estado
+      - intentos
+      - creadoEnUtc
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        destinatarioId:
+          $ref: '#/components/schemas/Id'
+        destinatarioDireccion:
+          type:
+          - string
+          - 'null'
+        hito:
+          type: string
+        anticipacionDias:
+          type: integer
+          format: int32
+        sujetoId:
+          $ref: '#/components/schemas/Id'
+        canal:
+          $ref: '#/components/schemas/CanalNotificacionTipo'
+        loteId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        estado:
+          $ref: '#/components/schemas/EstadoEnvioNotificacion'
+        intentos:
+          type: integer
+          format: int32
+        detalleError:
+          type:
+          - string
+          - 'null'
+        creadoEnUtc:
+          type: string
+          format: date-time
+        entregadoEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
 paths:
   /api/v1/tipos-usuario:
     get:
@@ -12893,6 +13104,289 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '503':
           description: Error RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/notificaciones/programas/{programaId}/configuracion:
+    get:
+      tags:
+      - S6
+      summary: Consultar configuración de canales y recordatorios de un programa (HU-29.1, HU-30.1)
+      operationId: ObtenerConfiguracionNotificacionesPrograma
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: programaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Configuración activa del programa (correo siempre activo como canal mínimo)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfiguracionNotificacionProgramaDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Coordinador sin permiso sobre el programa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/notificaciones/programas/{programaId}/configuracion/canales:
+    put:
+      tags:
+      - S6
+      summary: Actualizar canales adicionales de notificación de un programa (HU-29.1)
+      operationId: ActualizarCanalesNotificacionPrograma
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: programaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarCanalesNotificacionRequest'
+      responses:
+        '200':
+          description: Configuración de canales actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfiguracionNotificacionProgramaDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Coordinador sin permiso sobre el programa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflicto de concurrencia optimista (ADR-25)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Intento de desactivar el correo electrónico como canal mínimo
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/notificaciones/programas/{programaId}/configuracion/recordatorios:
+    put:
+      tags:
+      - S6
+      summary: Configurar días de anticipación para recordatorios proactivos de un programa (HU-30.1)
+      operationId: ActualizarRecordatoriosPrograma
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: programaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarRecordatoriosProgramaRequest'
+      responses:
+        '200':
+          description: Configuración de recordatorios actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfiguracionNotificacionProgramaDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Coordinador sin permiso sobre el programa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflicto de concurrencia optimista (ADR-25)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Valor de anticipación inválido (cero, negativo o vacío)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/notificaciones/envios-masivos:
+    post:
+      tags:
+      - S6
+      summary: Encolar envío masivo de notificaciones por ciclo en segundo plano (HU-29.2)
+      operationId: IniciarEnvioMasivoCiclo
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IniciarEnvioMasivoCicloRequest'
+      responses:
+        '202':
+          description: Envío masivo aceptado y encolado en segundo plano
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultadoEnvioMasivoDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Coordinador sin permiso sobre el programa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Regla de negocio incumplida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/notificaciones/envios-masivos/{loteId}/reintentar-fallidos:
+    post:
+      tags:
+      - S6
+      summary: Reencolar únicamente los envíos fallidos de un lote masivo (HU-29.2)
+      operationId: ReintentarEnviosFallidosLote
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: loteId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReintentarEnviosFallidosRequest'
+      responses:
+        '202':
+          description: Reintento selectivo aceptado y encolado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultadoReintentoLoteDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Coordinador sin permiso sobre el programa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/notificaciones/registros:
+    get:
+      tags:
+      - S6
+      summary: Consultar trazabilidad de registros de envío de notificaciones por programa (HU-29.1, HU-29.2)
+      operationId: ConsultarRegistrosEnvioNotificaciones
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: query
+        name: programaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: loteId
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: estado
+        required: false
+        schema:
+          $ref: '#/components/schemas/EstadoEnvioNotificacion'
+      - in: query
+        name: hito
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: pagina
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - in: query
+        name: tamanoPagina
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+      responses:
+        '200':
+          description: Lista paginada de registros de envío
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegistroEnvioDto'
+        '400':
+          description: Paginación inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Coordinador sin permiso sobre el programa
           content:
             application/problem+json:
               schema:

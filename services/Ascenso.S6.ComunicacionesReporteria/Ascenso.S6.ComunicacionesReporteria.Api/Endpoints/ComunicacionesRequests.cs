@@ -1,4 +1,6 @@
+using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones;
 using Ascenso.S6.ComunicacionesReporteria.Domain.ConsolidadoInstitucional;
+using Ascenso.S6.ComunicacionesReporteria.Domain.Modelos;
 
 // Contratos HTTP de entrada de S6 en el espacio de nombres global para preservar
 // compatibilidad directa con las pruebas de integración existentes.
@@ -26,3 +28,24 @@ public sealed record SolicitarExportacionAuditoriaRequest(
     string? Tipo = null,
     string? ProgramaId = null,
     string? Formato = null);
+
+/// <summary>Actualización de canales de notificación por programa (RF-29 · HU-29.1).</summary>
+public sealed record ActualizarCanalesNotificacionRequest(
+    bool IncluirCorreo,
+    IReadOnlyCollection<CanalNotificacionTipo>? CanalesAdicionales = null);
+
+/// <summary>Actualización de días de anticipación para recordatorios por programa (RF-30 · HU-30.1).</summary>
+public sealed record ActualizarRecordatoriosProgramaRequest(
+    IReadOnlyCollection<int>? DiasAnticipacion = null);
+
+/// <summary>Disparo de envío masivo por ciclo en segundo plano (RF-29 · HU-29.2).</summary>
+public sealed record IniciarEnvioMasivoCicloRequest(
+    Guid ProgramaId,
+    Guid CicloId,
+    string NombreCiclo,
+    string Hito,
+    IReadOnlyList<DestinatarioEnvioMasivoDto>? Destinatarios = null,
+    Guid? LoteId = null);
+
+/// <summary>Solicitud de reintento selectivo de envíos fallidos de un lote (RF-29 · HU-29.2).</summary>
+public sealed record ReintentarEnviosFallidosRequest(Guid ProgramaId);

@@ -110,7 +110,7 @@ internal static class ComunicacionesHttpHelpers
             "NO_AUTENTICADO"
                 => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
             "ACCESO_DENEGADO_CONSENTIMIENTO" or "ACCESO_DENEGADO_REPORTES" or "ACCESO_DENEGADO_LINEA_TIEMPO"
-                or "ACCESO_DENEGADO_AUDITORIA"
+                or "ACCESO_DENEGADO_AUDITORIA" or "ACCESO_DENEGADO_NOTIFICACIONES"
                 => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
             "PERIODO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO" or "LINEA_TIEMPO_NO_ENCONTRADA" or "PERIODO_INEXISTENTE"
                 or "SNAPSHOT_NO_ENCONTRADO" or "EXPORTACION_NO_ENCONTRADA"
