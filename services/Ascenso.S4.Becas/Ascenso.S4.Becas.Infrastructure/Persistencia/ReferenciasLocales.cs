@@ -109,6 +109,7 @@ public sealed class ReferenciaCostoMatricula
     public string CodigoPeriodo { get; private set; } = string.Empty;
     public decimal MontoCantidad { get; private set; }
     public string Moneda { get; private set; } = "USD";
+    public int VersionRegistro { get; private set; }
     public DateTimeOffset ActualizadoUtc { get; private set; }
 
     private ReferenciaCostoMatricula()
@@ -120,13 +121,34 @@ public sealed class ReferenciaCostoMatricula
         string codigoPeriodo,
         decimal montoCantidad,
         string moneda,
-        DateTimeOffset actualizadoUtc)
+        DateTimeOffset actualizadoUtc,
+        int versionRegistro = 0)
     {
         UniversidadId = universidadId;
         CodigoPeriodo = codigoPeriodo;
         MontoCantidad = montoCantidad;
         Moneda = moneda;
         ActualizadoUtc = actualizadoUtc;
+        VersionRegistro = versionRegistro;
+    }
+
+    /// <summary>
+    /// Actualiza el costo vigente si la versión es mayor o, con la misma versión, si la fecha es posterior.
+    /// Devuelve <c>false</c> cuando el evento es más viejo o igual (se ignora).
+    /// </summary>
+    public bool Actualizar(decimal montoCantidad, string moneda, int versionRegistro, DateTimeOffset vigenteDesdeUtc)
+    {
+        if (versionRegistro < VersionRegistro ||
+            (versionRegistro == VersionRegistro && vigenteDesdeUtc <= ActualizadoUtc))
+        {
+            return false;
+        }
+
+        MontoCantidad = montoCantidad;
+        Moneda = string.IsNullOrWhiteSpace(moneda) ? "USD" : moneda.Trim().ToUpperInvariant();
+        VersionRegistro = versionRegistro;
+        ActualizadoUtc = vigenteDesdeUtc;
+        return true;
     }
 }
 

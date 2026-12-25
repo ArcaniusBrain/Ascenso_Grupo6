@@ -103,6 +103,7 @@ public static class DependencyInjection
         services.AddScoped<ProcesadorEventosBeneficios>();
         services.AddScoped<ProyectorCumplimientoBecas>();
         services.AddScoped<ProcesadorInicioPeriodo>();
+        services.AddScoped<ProcesadorCostoMatricula>();
 
         // aplicar-consecuencia-incumplimiento (RF-25, HU-25.2): proyecciones locales de la política de consecuencias
         // (S2) y de los casos "No cumple" (S5), con Inbox, en la misma cola del consumidor de S4.

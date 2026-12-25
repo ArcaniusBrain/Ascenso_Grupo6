@@ -683,6 +683,7 @@ public sealed class BecaDbContext(DbContextOptions<BecaDbContext> options) : DbC
             builder.Property(x => x.CodigoPeriodo).HasColumnName("codigo_periodo").HasMaxLength(20).ValueGeneratedNever();
             builder.Property(x => x.MontoCantidad).HasColumnName("monto_cantidad").HasPrecision(18, 2).IsRequired();
             builder.Property(x => x.Moneda).HasColumnName("monto_moneda").HasMaxLength(3).IsRequired();
+            builder.Property(x => x.VersionRegistro).HasColumnName("version_registro").HasDefaultValue(0).IsRequired();
             builder.Property(x => x.ActualizadoUtc).HasColumnName("actualizado_utc").IsRequired();
         });
 

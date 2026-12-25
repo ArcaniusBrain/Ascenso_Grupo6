@@ -173,8 +173,8 @@ public sealed class EstadoFinancieroApiTests
         Assert.Equal(0xBF, bytes[2]);
 
         var csv = Encoding.UTF8.GetString(bytes);
-        Assert.Contains("40000.00", csv);
-        Assert.DoesNotContain("45000.00", csv);
+        Assert.Contains("40000,00", csv);
+        Assert.DoesNotContain("45000,00", csv);
         Assert.DoesNotContain("ingreso", csv, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("cedula", csv, StringComparison.OrdinalIgnoreCase);
 
