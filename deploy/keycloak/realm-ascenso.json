@@ -23,7 +23,8 @@
       { "name": "evaluador", "description": "Evaluador interno o externo de comité" },
       { "name": "finanzas", "description": "Administrador financiero" },
       { "name": "enlace_universidad", "description": "Enlace de universidad aliada" },
-      { "name": "postulante", "description": "Postulante o becario" }
+      { "name": "postulante", "description": "Postulante a una convocatoria de becas" },
+      { "name": "becario", "description": "Becario con beca otorgada" }
     ]
   },
   "clientScopes": [
