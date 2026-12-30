@@ -14,6 +14,10 @@ internal static class CalendarioEndpoints
             CatalogoHttpHelpers.ConActorAsync(http, async actor =>
                 Results.Ok(await mediator.Send(new ListarPeriodosQuery(actor), ct))));
 
+        grupo.MapGet("/actual", (HttpContext http, IMediator mediator, CancellationToken ct) =>
+            CatalogoHttpHelpers.ConActorAsync(http, async actor =>
+                Results.Ok(await mediator.Send(new ConsultarPeriodoActualQuery(actor), ct))));
+
         grupo.MapPost("", (HttpContext http, AbrirPeriodoRequest body, IMediator mediator, CancellationToken ct) =>
             CatalogoHttpHelpers.ConActorAsync(http, async actor =>
             {

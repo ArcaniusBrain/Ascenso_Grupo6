@@ -1,0 +1,10 @@
+# Diseño: Integración de eventos en S1/S2 y periodo actual para roles no internos
+
+## Decisiones técnicas
+
+1. **Outbox atómico en S1 (`ADR-12`, `ADR-30`):** `CrearUsuarioInternoHandler` registra `UsuarioRegistrado.v1` a través de `IEscritorOutboxIdentidad` dentro del mismo `SaveChangesAsync` que persiste `Usuario`. El campo `TipoUsuario` emite `"POSTULANTE"` cuando el usuario tiene ese rol (para que `S3` proyecte `Postulante` y `S6` guarde contacto) y el `NombreNormalizado` principal para los demás roles (para que `S3` omita la proyección y `S6` guarde contacto).
+2. **Inbox idempotente en S1 (`ADR-13`, `C14`):** `ProcesadorEventosIdentidad` usa `ConsumerName = "s1.identidad-eventos"`, soporta tanto `IntegrationEventEnvelope<T>` como JSON plano y ejecuta la promoción `POSTULANTE → BECARIO` + `InboxMessage` en una sola transacción. Si `Keycloak` falla transitoriamente al cerrar sesiones, registra advertencia sin revertir la rotación de `SelloSeguridad`.
+3. **Inbox idempotente con reintento optimista en S2 (`ADR-13`, `ADR-25`):** `ProcesadorEventosPresupuesto` usa `ConsumerName = "s2.presupuesto-eventos"` envuelto en `IEjecutorConcurrenciaPresupuesto`, confirmando mutación de `PresupuestoPrograma`, eventual `CupoLiberado.v1` en `OutboxMessages` e `InboxMessage` en un único `SaveChangesAsync`.
+4. **Lectura del periodo actual sin romper `HU-38.1 E8`:** `GET /api/v1/periodos/actual` exige únicamente usuario autenticado (`ExigirUsuarioAutenticado`) y devuelve `{ calendarioId, codigoPeriodoActual }`, preservando el `403` en `GET /api/v1/periodos` y `GET /api/v1/periodos/{codigo}` para roles externos.
+5. **Frontend sin lecturas en caché:** `llamarApiBff` aplica `cache: "no-store"` por defecto y `CalendarioVista` sincroniza `calendarioInicial`, evita envíos concurrentes y marca `cargando` en el botón activo.
+6. **Sin migraciones ni cambios en contratos compartidos:** las tablas `outbox_messages` e `inbox_messages` ya existen en `s1_identidad` y `s2_catalogo_fondos`, y todos los eventos v1 ya existen en `Ascenso.Contracts`.

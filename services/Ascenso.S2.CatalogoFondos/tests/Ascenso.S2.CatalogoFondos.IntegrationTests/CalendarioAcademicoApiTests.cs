@@ -367,4 +367,32 @@ public sealed class CalendarioAcademicoApiTests
         Assert.Equal("2026-1", payload!.CodigoPeriodo);
         Assert.NotEqual(Guid.Empty, payload.CalendarioId);
     }
+
+    [Fact]
+    public async Task PeriodoActual_AccesibleParaBecarioYPostulante_MientrasListaCompletaSigueBloqueada()
+    {
+        await using var factory = new CatalogoFondosApiFactory();
+        using var client = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.Created, (await client.SendAsync(CrearSolicitud(HttpMethod.Post, "/api/v1/periodos", "DIRECCION", new AbrirPeriodoRequest("2026-2")))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(CrearSolicitud(HttpMethod.Post, "/api/v1/periodos/actual", "DIRECCION", new MarcarPeriodoRequest("2026-2", Guid.NewGuid())))).StatusCode);
+
+        // Sin autenticación -> 401
+        var respAnon = await client.GetAsync("/api/v1/periodos/actual");
+        Assert.Equal(HttpStatusCode.Unauthorized, respAnon.StatusCode);
+
+        // BECARIO y POSTULANTE leen solo el periodo actual (200), pero siguen sin acceso a la lista completa (403, HU-38.1 E8)
+        foreach (var rol in new[] { "BECARIO", "POSTULANTE", "ENLACE_UNIVERSIDAD" })
+        {
+            var respLista = await client.SendAsync(CrearSolicitud(HttpMethod.Get, "/api/v1/periodos", rol));
+            Assert.Equal(HttpStatusCode.Forbidden, respLista.StatusCode);
+
+            var respActual = await client.SendAsync(CrearSolicitud(HttpMethod.Get, "/api/v1/periodos/actual", rol));
+            Assert.Equal(HttpStatusCode.OK, respActual.StatusCode);
+
+            var dto = await respActual.Content.ReadFromJsonAsync<PeriodoActualDto>(JsonOptions);
+            Assert.NotNull(dto);
+            Assert.Equal("2026-2", dto.CodigoPeriodoActual);
+        }
+    }
 }
