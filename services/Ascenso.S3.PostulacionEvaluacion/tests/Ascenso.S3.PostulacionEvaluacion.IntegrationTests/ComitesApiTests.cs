@@ -42,7 +42,7 @@ public sealed partial class CiclosPostulacionApiTests
                 ["amr"] = new[] { mfa ? "mfa" : "pwd" },
                 ["permisos"] = rol switch
                 {
-                    "DIRECCION" => new[] { "periodos.gestionar" },
+                    "DIRECCION" or "Dirección" => new[] { "periodos.gestionar" },
                     "COORDINADOR" => new[] { "programas.gestionar" },
                     "COMITE" => new[] { "evaluaciones.puntuar", "evaluaciones.ver_ajenas_post_cierre" },
                     _ => new[] { "evaluaciones.puntuar" }

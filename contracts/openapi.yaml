@@ -2017,19 +2017,48 @@ components:
         recibidos:
           type: integer
           minimum: 0
+    MetricaDireccion:
+      type: object
+      required: [estado, valor]
+      properties:
+        estado: { type: string, enum: [SIN_CICLOS, DEFINICION_PENDIENTE, DISPONIBLE] }
+        valor: { type: [number, 'null'] }
     Indicadores:
       type: object
-      required:
-      - actualizadoEnUtc
-      - indicadores
+      required: [actualizadoEnUtc, consultadoEnUtc, ciclos, indicadores]
       properties:
-        actualizadoEnUtc:
-          type: string
-          format: date-time
+        actualizadoEnUtc: { type: [string, 'null'], format: date-time }
+        consultadoEnUtc: { type: string, format: date-time }
+        ciclos:
+          type: array
+          items:
+            type: object
+            required: [cicloId, programaId, codigoPeriodo, apertura, cierre]
+            properties:
+              cicloId: { type: string, format: uuid }
+              programaId: { type: string, format: uuid }
+              codigoPeriodo: { type: string }
+              apertura: { type: string, format: date }
+              cierre: { type: string, format: date }
         indicadores:
           type: object
-          additionalProperties:
-            type: number
+          required: [postulantesActivos, tasaAprobacion, becariosEnRiesgo, presupuestos]
+          properties:
+            postulantesActivos: { $ref: '#/components/schemas/MetricaDireccion' }
+            tasaAprobacion: { $ref: '#/components/schemas/MetricaDireccion' }
+            becariosEnRiesgo: { $ref: '#/components/schemas/MetricaDireccion' }
+            presupuestos:
+              type: array
+              description: Acumulado de RF-23 por programa. No se mezclan monedas ni se presupone saldo sin aportes.
+              items:
+                type: object
+                required: [programaId, moneda, ejecutado, disponible, estado]
+                properties:
+                  programaId: { type: string, format: uuid }
+                  moneda: { type: [string, 'null'] }
+                  ejecutado: { type: [number, 'null'] }
+                  disponible: { type: [number, 'null'] }
+                  estado: { type: string, enum: [SIN_APORTES, INCOMPLETO, SIN_DATOS, DISPONIBLE] }
     ConsultaRegistrada:
       type: object
       required:
@@ -12524,6 +12553,7 @@ paths:
       - S6
       summary: Consultar panel CQRS con marca actualizadoEnUtc
       operationId: S6getapiv1indicadores
+      description: Dirección con MFA y reportes.institucional. Volver a consultar al recibir IndicadoresActualizados por /hubs/indicadores o al reconectar.
       responses:
         '200':
           description: Resultado tipado de la operación

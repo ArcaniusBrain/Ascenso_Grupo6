@@ -25,7 +25,9 @@ IConflictoInteresRepository,Domain/S3,ConflictoInteresRepository EF Core,"Buscar
 IComiteRepository,Domain/S3,ComiteRepository EF Core,"ObtenerAsync, Agregar",Un comité por programa,HU-06.1
 IDirectorioComite,Application/S3,DirectorioComite vía BFF y S1,"Autor, NombreEvaluador",Evaluadores activos y coordinador asignado,HU-06.1
 
-IFondosSeleccion,Application/S3,Infrastructure S3 FondosSeleccionS2,ConsultarAsync,"GET /internal/v1/fondos/{programaId}/disponibilidad con fondos.consultar y monto del catálogo de programa",HU-09.2 y HU-10.1
+IFondosSeleccion,Application/S3,Infrastructure S3 FondosSeleccionS2,ConsultarAsync,"GET /internal/v1/fondos/{programaId}/disponibilidad con fondos.consultar y monto por período multiplicado por DuracionPeriodos de S2",HU-09.2 y HU-10.1
 IPoliticaTotal,Domain/S3,TotalPorDefinir,Calcular,No calcular un total individual hasta resolver R15,HU-09.1
 IVigenciaComite,Application/S6,Infrastructure S6 VigenciaComite,PrepararIntentoAsync,Verificar con S3 por Outbox antes de cada intento,HU-31.1
+IConsultaPanel,Application/S6,Infrastructure S6 ProyectorIndicadores,LeerAsync,MongoDB indicadores e indicadores_saldos por programa con fecha UTC,HU-40.1
+IAvisoPanel,Application/S6,Api S6 AvisoPanel,ActualizarAsync,SignalR IndicadoresActualizados sin datos individuales,HU-40.1
 ICasosSeleccion,Application/S3,Infrastructure S3 CasosSeleccion,"LeerAsync y NotasAsync",Transacción de ciclo y evaluaciones enviadas,HU-09 y HU-10

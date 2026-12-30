@@ -21,7 +21,7 @@ internal sealed class FondosSeleccionS2(HttpClient http, IConfiguration config, 
         if (string.IsNullOrWhiteSpace(token) || !Uri.TryCreate(raiz, UriKind.Absolute, out var uri)
             || (uri.Scheme != Uri.UriSchemeHttps && !uri.IsLoopback)) throw Indisponible();
         var datos = await catalogo.ObtenerProgramaAsync(programa, ct);
-        if (datos is not { Activo: true, MontoPeriodo: > 0 } || datos.ProgramaId != programa) throw Indisponible();
+        if (datos is not { Activo: true, MontoPeriodo: > 0, DuracionPeriodos: > 0 } || datos.ProgramaId != programa) throw Indisponible();
         using var req = new HttpRequestMessage(HttpMethod.Get, $"{raiz}/internal/v1/fondos/{programa}/disponibilidad");
         req.Headers.Authorization = new("Bearer", token);
         try
@@ -30,7 +30,8 @@ internal sealed class FondosSeleccionS2(HttpClient http, IConfiguration config, 
             if (!respuesta.IsSuccessStatusCode) throw Indisponible();
             var saldo = await respuesta.Content.ReadFromJsonAsync<Saldo>(ct);
             if (saldo?.Disponible is not decimal monto || saldo.CupoDisponible is not int cupo) throw Indisponible();
-            return new(monto, cupo, datos.MontoPeriodo);
+            // S2 reserva el importe de toda la duración al emitir la oferta (HU-12.1).
+            return new(monto, cupo, datos.MontoPeriodo * datos.DuracionPeriodos.Value);
         }
         catch (Exception e) when (!ct.IsCancellationRequested &&
             e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)

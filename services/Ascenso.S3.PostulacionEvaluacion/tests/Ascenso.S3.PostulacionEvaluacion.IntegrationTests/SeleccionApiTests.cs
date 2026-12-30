@@ -31,19 +31,31 @@ public sealed partial class CiclosPostulacionApiTests
         }
     }
 
-    [Fact]
-    public async Task HU09_2_ConsultaSaldoNetoSinReservarConCredencialDeServicio()
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(2, 1)]
+    [InlineData(3, 0)]
+    [InlineData(null, null)]
+    [InlineData(0, null)]
+    public async Task HU09_2_ConsultaSaldoNetoSinReservarConCredencialDeServicio(int? duracion, int? cupo)
     {
         var programa = Guid.NewGuid();
-        await using var factory = new PostulacionEvaluacionApiFactory(catalogo: new CatalogoS2Stub().ConPrograma(programa));
+        await using var factory = new PostulacionEvaluacionApiFactory(catalogo: new CatalogoS2Stub { DuracionPeriodos = duracion }.ConPrograma(programa));
         using var host = factory.WithWebHostBuilder(b => b.UseSetting("Integracion:S2:BaseUrl","https://s2.invalid")
             .UseSetting("Integracion:S2:TokenFondos","servicio-prueba")
             .ConfigureServices(s => s.AddHttpClient(nameof(IFondosSeleccion))
                 .ConfigurePrimaryHttpMessageHandler(() => new RespuestaFondos(programa))));
         using var scope = host.Services.CreateScope();
-        var fondos = await scope.ServiceProvider.GetRequiredService<IFondosSeleccion>().ConsultarAsync(programa, default);
-        Assert.Equal(new Fondos(2500m,8,1000m),fondos);
-        Assert.Equal(2,Ranking.Generar([],5,fondos).Cupo);
+        var servicio = scope.ServiceProvider.GetRequiredService<IFondosSeleccion>();
+        if (cupo == null)
+        {
+            await Assert.ThrowsAsync<Ascenso.SharedKernel.TiposBase.ExcepcionDeDominio>(
+                () => servicio.ConsultarAsync(programa, default));
+            return;
+        }
+        var fondos = await servicio.ConsultarAsync(programa, default);
+        Assert.Equal(new Fondos(2500m, 8, 1000m * duracion!.Value), fondos);
+        Assert.Equal(cupo.Value, Ranking.Generar([], 5, fondos).Cupo);
     }
 
     private sealed class FondosPrueba : IFondosSeleccion, IPoliticaTotal

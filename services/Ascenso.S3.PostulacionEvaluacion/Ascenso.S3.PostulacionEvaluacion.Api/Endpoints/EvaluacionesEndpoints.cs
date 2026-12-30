@@ -21,7 +21,8 @@ internal static class EvaluacionesEndpoints
             var sesion = await SesionEvaluacion.ValidarAsync(h);
             if (sesion is null) return Results.Unauthorized();
             var periodos = await bus.Send(new Periodos(Guid.Parse(sesion.FindFirst("sub")!.Value),
-                sesion.Puede("DIRECCION", "periodos.gestionar"), id, datos, correlacion(h)), ct);
+                sesion.Puede("DIRECCION", "periodos.gestionar") || sesion.Puede("Dirección", "periodos.gestionar"),
+                id, datos, correlacion(h)), ct);
             return datos is null ? Results.Ok(periodos) : Results.Ok(periodos.Single());
         }
 

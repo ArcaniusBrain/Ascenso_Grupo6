@@ -217,7 +217,7 @@ public sealed class ConsultorCatalogoS2Http : IConsultorCatalogoS2
                 Moneda: string.IsNullOrWhiteSpace(dto.Moneda) ? "USD" : dto.Moneda.Trim().ToUpperInvariant(),
                 UniversidadesPermitidas: universidadesPermitidas,
                 CarrerasPermitidas: carrerasPermitidas,
-                Activo: true);
+                Activo: true) { DuracionPeriodos = dto.DuracionPeriodos };
         }
 
         throw CrearErrorNoDisponible(
@@ -381,6 +381,7 @@ public sealed class ConsultorCatalogoS2Http : IConsultorCatalogoS2
         Guid Id,
         string Nombre,
         decimal MontoPorPeriodo,
+        int? DuracionPeriodos,
         string Moneda,
         string Alcance,
         bool PermiteAcumulacion,

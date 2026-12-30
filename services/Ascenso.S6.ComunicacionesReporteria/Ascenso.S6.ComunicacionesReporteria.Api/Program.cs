@@ -13,6 +13,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 builder.Services.AddProblemDetails();
+builder.Services.AgregarPanel(builder.Configuration);
 builder.Services.AddComunicacionesReporteriaService(builder.Configuration);
 builder.Services.AddHostedService<ProcesadorReportesImpactoWorker>();
 builder.Services.AddHostedService<ProcesadorReportesInstitucionalesWorker>();
@@ -45,6 +46,7 @@ app.MapReportesImpactoEndpoints();
 app.MapLineaTiempoYInstitucionalEndpoints();
 app.MapEstadoFinancieroYAuditoriaEndpoints();
 app.MapNotificacionesEndpoints();
+app.MapIndicadores();
 
 app.Run();
 

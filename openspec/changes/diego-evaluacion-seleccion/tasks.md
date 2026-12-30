@@ -153,19 +153,23 @@ En cada incremento acordar primero cualquier dependencia externa del diseño. Al
 
 ### Domain
 
-- [ ] 8.1 Probar compromisos, liberaciones y beca inactiva. Exigir definiciones aprobadas antes de probar las tres fórmulas abiertas.
+- [x] 8.1 Probar compromisos, liberaciones y beca inactiva, distinguir datos ausentes y cero.
+- [ ] 8.1a Obtener definiciones aprobadas antes de calcular y probar activos, aprobación y riesgo.
 
 ### Application
 
-- [ ] 8.2 Verificar con responsables S2–S5 la cobertura de eventos por indicador. Probar consulta sin datos individuales.
+- [ ] 8.2 Verificar con responsables S2–S5 la cobertura de eventos por indicador.
+- [x] 8.2a Probar consulta agregada e invalidación sin datos individuales.
 
 ### Infrastructure
 
-- [ ] 8.3 Proyectar en MongoDB y probar repetición, simultaneidad y actualización sin bloquear escrituras transaccionales.
+- [x] 8.3 Proyectar en MongoDB y probar repetición, simultaneidad y recuperación de saldos.
+- [ ] 8.3a Verificar con RabbitMQ que la actualización no bloquea escrituras transaccionales.
 
 ### Api
 
-- [ ] 8.4 Probar GET indicadores y hub con Dirección y rol denegado, incluida reconexión y ciclo vacío.
+- [x] 8.4 Probar GET indicadores y hub con Dirección, rol denegado y ciclo vacío. Probar con cliente simulado la recarga de la instantánea al reconectar.
+- [ ] 8.4a Probar reconexión de navegador a través de BFF y YARP con servicios desplegados.
 
 ### Frontend
 
@@ -174,5 +178,5 @@ En cada incremento acordar primero cualquier dependencia externa del diseño. Al
 ## 9. Verificación final
 
 - [ ] 9.1 Contrastar las 122 referencias HU y E con pruebas ejecutadas y resolver pendientes antes de declarar cobertura completa.
-- [ ] 9.2 Ejecutar build y pruebas de solución y frontend. Confirmar regresiones verdes de S3, RF-29, RF-30 y RF-34.
+- [x] 9.2 Ejecutar build y pruebas de solución y frontend. Confirmar regresiones verdes de S3, RF-29, RF-30 y RF-34 con PostgreSQL y MongoDB locales aislados. La ejecución predeterminada de Testcontainers sigue requiriendo Docker.
 - [ ] 9.3 Validar con openspec validate --all --strict --no-interactive. Solo con tareas y pruebas completas archivar en el mismo PR y pasar openspec validate --archived --no-interactive.

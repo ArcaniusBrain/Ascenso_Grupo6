@@ -26,6 +26,10 @@ public sealed partial class CiclosPostulacionApiTests
         var listado = await client.SendAsync(Peticion(HttpMethod.Get, "/api/v1/evaluaciones/periodos",
             Carlos, p.ProgramaId, "DIRECCION"));
         Assert.Null(Assert.Single((await listado.Content.ReadFromJsonAsync<PeriodoDto[]>())!).Rubrica);
+        // S1 firma TipoUsuario.Nombre tal cual, incluida la tilde de la semilla de Dirección.
+        using var direccionS1 = await client.SendAsync(Peticion(HttpMethod.Get, "/api/v1/evaluaciones/periodos",
+            Carlos, p.ProgramaId, "Dirección"));
+        Assert.Equal(HttpStatusCode.OK, direccionS1.StatusCode);
         var resultado = await client.SendAsync(Peticion(HttpMethod.Post, ruta, Carlos, p.ProgramaId, "DIRECCION", apertura));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, resultado.StatusCode);
         using var scope = host.Services.CreateScope();
@@ -77,6 +81,15 @@ public sealed partial class CiclosPostulacionApiTests
         using (var validacion = host.Services.CreateScope())
         {
             var dbAvisos = validacion.ServiceProvider.GetRequiredService<PostulacionEvaluacionDbContext>();
+            // El proveedor de rúbrica se sustituye en esta prueba. La política de total es la real de producción.
+            var casoReal = await dbAvisos.Postulaciones.Include(x => x.EvaluadoresAsignados).SingleAsync(x => x.Id == p.Id);
+            var enviadas = await dbAvisos.Set<Evaluacion>().Where(x => x.PostulacionId == p.Id).ToArrayAsync();
+            Assert.Equal(2, enviadas.Length);
+            Assert.Null(casoReal.Consolidado);
+            var calculo = validacion.ServiceProvider.GetRequiredService<Ascenso.S3.PostulacionEvaluacion.Domain.Servicios.ConsolidadorPuntuaciones>();
+            var pendiente = calculo.Calcular(casoReal, rubrica, enviadas, DateTimeOffset.UtcNow);
+            Assert.Null(pendiente.Resultado);
+            Assert.Contains("total individual", pendiente.Pendiente);
             var procesador = validacion.ServiceProvider.GetRequiredService<Ascenso.S3.PostulacionEvaluacion.Infrastructure.Mensajeria.ProcesadorEventosIntegracionS3>();
             var verificar = new Ascenso.Contracts.Eventos.VerificarAvisoComiteV1(Guid.NewGuid(),Guid.NewGuid(),
                 p.ProgramaId,p.CicloId,Ana,null,new DateOnly(2026,11,15),2);

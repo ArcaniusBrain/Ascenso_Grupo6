@@ -56,6 +56,14 @@ public static class DependencyInjection
         services.AddLineaTiempoBeca();
         services.AddConsolidadoInstitucional(configuration);
         services.AddEstadoFinanciero(configuration);
+        if (configuration.GetSection(LecturaMongoOptions.SectionName).Get<LecturaMongoOptions>()?.EstaHabilitado == true)
+        {
+            services.AddSingleton<ProyectorIndicadores>();
+            services.AddSingleton<IConsultaPanel>(sp => sp.GetRequiredService<ProyectorIndicadores>());
+            services.AddHostedService<InicioPanel>();
+            services.AddHostedService<ConsumidorIndicadoresRabbitMqWorker>();
+        }
+        else services.AddSingleton<IConsultaPanel, SinPanel>();
         services.AddAuditoria(configuration);
 
         services.AddScoped<IConsentimientoDonanteRepository, ConsentimientoDonanteRepositoryEfCore>();

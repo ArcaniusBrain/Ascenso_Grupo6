@@ -766,6 +766,8 @@ public sealed partial class CiclosPostulacionApiTests
             return this;
         }
 
+        public int? DuracionPeriodos { get; init; }
+
         public CatalogoS2Stub ConPrograma(Guid programaId)
         {
             _programas.Add(programaId);
@@ -817,7 +819,7 @@ public sealed partial class CiclosPostulacionApiTests
                 Domain.Servicios.AlcancePrograma.Parcial,
                 PermiteAcumulacion: false,
                 MontoPeriodo: 1000m,
-                Moneda: "USD"));
+                Moneda: "USD") { DuracionPeriodos = this.DuracionPeriodos });
         }
 
         public Task<ResumenUniversidadS2?> ObtenerUniversidadAliadaAsync(

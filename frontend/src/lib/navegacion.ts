@@ -173,6 +173,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-33",
   },
   {
+    id: "indicadores",
+    etiqueta: "Indicadores",
+    href: "/indicadores",
+    rolesPermitidos: ["DIRECCION"],
+    descripcion: "Indicadores de gestión y presupuesto por programa en tiempo real.",
+    rf: "RF-40",
+  },
+  {
     id: "reporte-institucional",
     etiqueta: "Institucional",
     href: "/reporte-institucional",

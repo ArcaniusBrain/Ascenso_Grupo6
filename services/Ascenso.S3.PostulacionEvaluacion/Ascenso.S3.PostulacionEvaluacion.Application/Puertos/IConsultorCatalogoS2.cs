@@ -14,7 +14,10 @@ public sealed record ResumenProgramaS2(
     string Moneda,
     IReadOnlyCollection<Guid>? UniversidadesPermitidas = null,
     IReadOnlyCollection<string>? CarrerasPermitidas = null,
-    bool Activo = true);
+    bool Activo = true)
+{
+    public int? DuracionPeriodos { get; init; }
+}
 
 /// <summary>
 /// Resumen de universidad aliada consultada en S2 incluyendo costo de matrícula vigente del periodo (HU-01.1, HU-01.2, C3, C4).
