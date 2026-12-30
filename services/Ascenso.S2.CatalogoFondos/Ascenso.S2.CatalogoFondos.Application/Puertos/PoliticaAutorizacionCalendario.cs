@@ -56,4 +56,14 @@ public static class PoliticaAutorizacionCalendario
                 "ACCESO_DENEGADO_CALENDARIO");
         }
     }
+
+    public static void ExigirUsuarioAutenticado(ActorSolicitudCatalogo actor)
+    {
+        if (actor is null || actor.UsuarioId == Guid.Empty)
+        {
+            throw new ExcepcionDeDominio(
+                "Se requiere un usuario autenticado.",
+                "NO_AUTENTICADO");
+        }
+    }
 }

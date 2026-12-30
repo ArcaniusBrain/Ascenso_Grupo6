@@ -101,3 +101,12 @@ Solo Dirección SHALL poder marcar cuál es el periodo académico actual. El sis
 - **GIVEN** que "2026-1" es el periodo actual y la Universidad Metropolitana aún no alcanza su fecha de inicio de inscripciones en "2026-2"
 - **WHEN** Dirección marca "2026-2" como periodo actual
 - **THEN** la fecha de inicio de inscripciones de la Universidad Metropolitana permanece intacta y sus disponibilidades no se cierran por el cambio de periodo
+
+### Requirement: Consulta del periodo actual por cualquier persona autenticada (RF-38)
+
+El sistema SHALL permitir que cualquier usuario autenticado (incluidos `BECARIO`, `POSTULANTE` y `ENLACE_UNIVERSIDAD`) consulte únicamente el código del periodo académico actual mediante `GET /api/v1/periodos/actual`, manteniendo el listado completo y detalle del calendario restringidos al personal interno autorizado (`HU-38.1 E8`).
+
+#### Scenario: Becario consulta el periodo actual pero no la lista completa del calendario
+- **GIVEN** que `2026-2` está marcado como periodo actual
+- **WHEN** un usuario con rol `BECARIO` consulta `GET /api/v1/periodos/actual` y `GET /api/v1/periodos`
+- **THEN** `GET /api/v1/periodos/actual` responde `200 OK` con `codigoPeriodoActual = "2026-2"` y `GET /api/v1/periodos` responde `403 Forbidden`

@@ -3,6 +3,7 @@ using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Consentimientos;
 using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Repositorios;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Consultas;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.Auditoria;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.ConsolidadoInstitucional;
@@ -17,6 +18,7 @@ using Ascenso.SharedKernel.Tiempo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure;
 
@@ -85,6 +87,11 @@ public static class DependencyInjection
         services.AddHostedService<ConsumidorNotificacionesRabbitMqWorker>();
 
         services.AddS6TareasProgramadas(configuration);
+
+        // Módulo de consultas y mensajería (RF-32 · HU-32.1, HU-32.2)
+        services.AddScoped<IRepositorioConsultas, RepositorioConsultasEfCore>();
+        services.AddScoped<IConsultaReferenciasConsultas, ConsultaReferenciasLocalAdapter>();
+        services.TryAddScoped<INotificadorTiempoRealConsultas, NotificadorTiempoRealNulo>();
 
         return services;
     }

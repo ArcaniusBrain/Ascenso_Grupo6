@@ -101,7 +101,7 @@ Al cerrar cada acuerdo, cambiar su estado a **Acordado (fecha, quién)** en este
 
 | # | Qué se acuerda | Con quién | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Si S2 deja leer solo el periodo actual (por ejemplo `GET /api/v1/periodos/actual`) a cualquier persona autenticada | Jesús | Figma 09 muestra el periodo actual al becario; hoy solo el personal interno puede consultar el calendario. | **Pendiente** |
+| 1 | Si S2 deja leer solo el periodo actual (por ejemplo `GET /api/v1/periodos/actual`) a cualquier persona autenticada | Jesús | Figma 09 muestra el periodo actual al becario; hoy solo el personal interno puede consultar el calendario. | **Acordado y resuelto (25-dic-2026, Jesús)** — `GET /api/v1/periodos/actual` habilitado para cualquier usuario autenticado y fallback agregado en `frontend/src/lib/bff/periodo.ts`. |
 
 ---
 

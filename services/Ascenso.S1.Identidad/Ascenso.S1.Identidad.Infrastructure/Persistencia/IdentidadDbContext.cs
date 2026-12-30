@@ -22,6 +22,8 @@ public sealed class IdentidadDbContext : DbContext
     public DbSet<DesafioSegundoFactor> DesafiosSegundoFactor => Set<DesafioSegundoFactor>();
     public DbSet<DesafioOtpOperacion> DesafiosOtpOperacion => Set<DesafioOtpOperacion>();
     public DbSet<BloqueoOtpOperacion> BloqueosOtpOperacion => Set<BloqueoOtpOperacion>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
 
     public IdentidadDbContext(DbContextOptions<IdentidadDbContext> options) : base(options)
     {

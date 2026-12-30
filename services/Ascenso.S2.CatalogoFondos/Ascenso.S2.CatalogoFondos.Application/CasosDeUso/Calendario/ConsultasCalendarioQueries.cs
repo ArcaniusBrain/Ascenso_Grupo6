@@ -53,6 +53,33 @@ public sealed class ListarPeriodosHandler : IRequestHandler<ListarPeriodosQuery,
     }
 }
 
+/// <summary>
+/// Permite a cualquier persona autenticada (incluyendo BECARIO, POSTULANTE y ENLACE_UNIVERSIDAD)
+/// consultar únicamente el código del periodo académico actual para la barra superior (Figma 09),
+/// manteniendo la consulta completa del calendario restringida al personal interno (HU-38.1 E8).
+/// </summary>
+public sealed record ConsultarPeriodoActualQuery(ActorSolicitudCatalogo Actor) : IRequest<PeriodoActualDto>;
+
+public sealed class ConsultarPeriodoActualHandler : IRequestHandler<ConsultarPeriodoActualQuery, PeriodoActualDto>
+{
+    private readonly ICalendarioAcademicoRepository _calendarioRepo;
+
+    public ConsultarPeriodoActualHandler(ICalendarioAcademicoRepository calendarioRepo)
+    {
+        _calendarioRepo = calendarioRepo;
+    }
+
+    public async Task<PeriodoActualDto> Handle(ConsultarPeriodoActualQuery request, CancellationToken cancellationToken)
+    {
+        PoliticaAutorizacionCalendario.ExigirUsuarioAutenticado(request.Actor);
+
+        var calendario = await _calendarioRepo.ObtenerInstitucionalAsync(cancellationToken);
+        return new PeriodoActualDto(
+            calendario?.Id ?? CalendarioAcademico.IdInstitucional,
+            calendario?.PeriodoActual()?.Codigo.Valor);
+    }
+}
+
 public sealed record ConsultarPeriodoDetalleQuery(
     ActorSolicitudCatalogo Actor,
     string CodigoPeriodo) : IRequest<PeriodoDetalleDto>;
