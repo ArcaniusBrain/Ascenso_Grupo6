@@ -1,10 +1,9 @@
 using System.Text.Json;
 using Ascenso.Contracts.Eventos;
-using Ascenso.Messaging.Outbox;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Modelos;
+using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Lectura.Impacto;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia;
 using Ascenso.SharedKernel.Tiempo;
-using Microsoft.EntityFrameworkCore;
 
 namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Mensajeria;
 
@@ -16,26 +15,44 @@ public enum ResultadoConsumoEvento
 }
 
 /// <summary>
-/// Proyector CQRS idempotente de S6 (ADR-07, ADR-13):
-/// alimenta las tablas locales proyeccion_* de s6_comunicaciones a partir de eventos de integración
-/// garantizando procesamiento efectivamente único mediante InboxMessage en la misma transacción.
+/// Proyector CQRS idempotente de S6 para reportes de impacto a donantes (RF-33, ADR-07, ADR-13):
+/// alimenta el modelo de lectura (MongoDB cuando <c>LecturaMongo</c> está habilitado o EF Core en entornos sin MongoDB)
+/// garantizando procesamiento efectivamente único mediante Inbox e idempotencia ante llegada fuera de orden.
 /// </summary>
 public sealed class ProyectorEventosImpacto
 {
     public const string NombreConsumidor = "s6.proyeccion-impacto";
+    public const string EventoPeriodoAbierto = "PeriodoAbierto.v1";
     public const string EventoPeriodoMarcadoActual = "PeriodoMarcadoActual.v1";
     public const string EventoAporteRegistrado = "AporteRegistrado.v1";
     public const string EventoPagoConfirmado = "PagoConfirmado.v1";
+    public const string EventoPagoFallido = "PagoFallido.v1";
+    public const string EventoPagoDevuelto = "PagoDevuelto.v1";
+
+    public static readonly IReadOnlyList<string> EventosConsumidos =
+    [
+        EventoPeriodoAbierto,
+        EventoPeriodoMarcadoActual,
+        EventoAporteRegistrado,
+        EventoPagoConfirmado,
+        EventoPagoFallido,
+        EventoPagoDevuelto
+    ];
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly ComunicacionesDbContext _db;
+    private readonly IAlmacenProyeccionImpacto _almacen;
     private readonly IRelojNegocio _reloj;
 
-    public ProyectorEventosImpacto(ComunicacionesDbContext db, IRelojNegocio reloj)
+    public ProyectorEventosImpacto(IAlmacenProyeccionImpacto almacen, IRelojNegocio reloj)
     {
-        _db = db;
+        _almacen = almacen;
         _reloj = reloj;
+    }
+
+    public ProyectorEventosImpacto(ComunicacionesDbContext db, IRelojNegocio reloj)
+        : this(new RepositorioProyeccionImpactoEfCore(db), reloj)
+    {
     }
 
     public async Task<ResultadoConsumoEvento> ProcesarEventoAsync(
@@ -49,17 +66,18 @@ public sealed class ProyectorEventosImpacto
             throw new ArgumentException("EventId obligatorio para idempotencia Inbox.", nameof(eventId));
         }
 
-        var yaProcesado = await _db.InboxMessages
-            .AsNoTracking()
-            .AnyAsync(x => x.ConsumerName == NombreConsumidor && x.EventId == eventId, ct);
-
-        if (yaProcesado)
+        if (await _almacen.ExisteInboxAsync(NombreConsumidor, eventId, ct))
         {
             return ResultadoConsumoEvento.DUPLICADO_OMITIDO;
         }
 
-        switch (eventType.Trim())
+        var tipoNormalizado = eventType.Trim();
+        switch (tipoNormalizado)
         {
+            case EventoPeriodoAbierto:
+                await ProyectarPeriodoAbiertoAsync(payloadJson, ct);
+                break;
+
             case EventoPeriodoMarcadoActual:
                 await ProyectarPeriodoMarcadoActualAsync(payloadJson, ct);
                 break;
@@ -72,26 +90,39 @@ public sealed class ProyectorEventosImpacto
                 await ProyectarPagoConfirmadoAsync(payloadJson, ct);
                 break;
 
+            case EventoPagoFallido:
+                await ProyectarPagoFallidoAsync(payloadJson, ct);
+                break;
+
+            case EventoPagoDevuelto:
+                await ProyectarPagoDevueltoAsync(payloadJson, ct);
+                break;
+
             default:
                 return ResultadoConsumoEvento.EVENTO_NO_RELEVANTE;
         }
 
-        var inbox = InboxMessage.Crear(NombreConsumidor, eventId, eventType, _reloj.AhoraUtc);
-        await _db.InboxMessages.AddAsync(inbox, ct);
-        await _db.SaveChangesAsync(ct);
+        await _almacen.RegistrarInboxAsync(NombreConsumidor, eventId, tipoNormalizado, _reloj.AhoraUtc, ct);
+        await _almacen.GuardarCambiosSiAplicaAsync(ct);
 
         return ResultadoConsumoEvento.PROCESADO;
+    }
+
+    private async Task ProyectarPeriodoAbiertoAsync(string payloadJson, CancellationToken ct)
+    {
+        var evento = DeserializarPayload<PeriodoAbiertoV1>(payloadJson);
+        await _almacen.AsegurarPeriodoAsync(evento.CodigoPeriodo, ct);
     }
 
     private async Task ProyectarPeriodoMarcadoActualAsync(string payloadJson, CancellationToken ct)
     {
         var evento = DeserializarPayload<PeriodoMarcadoActualV1>(payloadJson);
 
-        await AsegurarPeriodoEnProyeccionAsync(evento.CodigoPeriodo, ct);
+        await _almacen.AsegurarPeriodoAsync(evento.CodigoPeriodo, ct);
 
         if (!string.IsNullOrWhiteSpace(evento.CodigoPeriodoAnterior))
         {
-            await AsegurarPeriodoEnProyeccionAsync(evento.CodigoPeriodoAnterior, ct);
+            await _almacen.AsegurarPeriodoAsync(evento.CodigoPeriodoAnterior, ct);
         }
     }
 
@@ -99,40 +130,15 @@ public sealed class ProyectorEventosImpacto
     {
         var evento = DeserializarPayload<AporteRegistradoV1>(payloadJson);
 
-        await AsegurarPeriodoEnProyeccionAsync(evento.CodigoPeriodo, ct);
-
-        var yaExisteAporte = await _db.ProyeccionAportes
-            .AsNoTracking()
-            .AnyAsync(a => a.Id == evento.AporteId, ct);
-
-        if (yaExisteAporte)
-        {
-            return;
-        }
-
-        // Si ya existe otro aporte proyectado del mismo programa, reutilizamos su nombre legible.
-        var nombreProgramaExistente = await _db.ProyeccionAportes
-            .AsNoTracking()
-            .Where(a => a.ProgramaId == evento.ProgramaId)
-            .Select(a => a.NombrePrograma)
-            .FirstOrDefaultAsync(ct);
-
-        var nombrePrograma = !string.IsNullOrWhiteSpace(nombreProgramaExistente)
-            ? nombreProgramaExistente
-            : $"Programa {evento.ProgramaId.ToString()[..8]}";
-
-        await _db.ProyeccionAportes.AddAsync(
-            new AporteImpactoProyeccion
-            {
-                Id = evento.AporteId,
-                DonanteId = evento.DonanteId,
-                NombreDonante = evento.NombreDonante,
-                ProgramaId = evento.ProgramaId,
-                NombrePrograma = nombrePrograma,
-                CodigoPeriodo = evento.CodigoPeriodo,
-                MontoAportado = evento.Monto,
-                Moneda = evento.Moneda
-            },
+        await _almacen.AsegurarPeriodoAsync(evento.CodigoPeriodo, ct);
+        await _almacen.UpsertAporteAsync(
+            evento.AporteId,
+            evento.DonanteId,
+            evento.NombreDonante,
+            evento.ProgramaId,
+            evento.CodigoPeriodo,
+            evento.Monto,
+            evento.Moneda,
             ct);
     }
 
@@ -140,77 +146,53 @@ public sealed class ProyectorEventosImpacto
     {
         var evento = DeserializarPayload<PagoConfirmadoV1>(payloadJson);
 
-        var yaExiste = await _db.ProyeccionDesembolsos
-            .AsNoTracking()
-            .AnyAsync(d => d.Id == evento.PagoId, ct);
-
-        if (yaExiste)
+        string codigoPeriodo;
+        if (!string.IsNullOrWhiteSpace(evento.CodigoPeriodo))
         {
-            return;
+            codigoPeriodo = evento.CodigoPeriodo.Trim();
+        }
+        else
+        {
+            var periodoMasReciente = await _almacen.ObtenerPeriodoMasRecienteAsync(ct);
+            var semestre = evento.FechaPago.Month <= 6 ? 1 : 2;
+            codigoPeriodo = !string.IsNullOrWhiteSpace(periodoMasReciente)
+                ? periodoMasReciente
+                : $"{evento.FechaPago.Year}-{semestre}";
         }
 
-        // Derivar periodo del calendario proyectado más reciente o del semestre calendario del pago.
-        var periodoMasReciente = await _db.ProyeccionPeriodos
-            .AsNoTracking()
-            .OrderByDescending(p => p.CodigoPeriodo)
-            .Select(p => p.CodigoPeriodo)
-            .FirstOrDefaultAsync(ct);
-
-        var semestre = evento.FechaPago.Month <= 6 ? 1 : 2;
-        var codigoPeriodo = !string.IsNullOrWhiteSpace(periodoMasReciente)
-            ? periodoMasReciente
-            : $"{evento.FechaPago.Year}-{semestre}";
-
-        await _db.ProyeccionDesembolsos.AddAsync(
-            new DesembolsoImpactoProyeccion
-            {
-                Id = evento.PagoId,
-                ProgramaId = evento.ProgramaId,
-                CodigoPeriodo = codigoPeriodo,
-                Monto = evento.Monto,
-                Moneda = evento.Moneda,
-                Estado = EstadoDesembolsoProyectado.CONFIRMADO
-            },
+        await _almacen.UpsertPagoConfirmadoAsync(
+            evento.PagoId,
+            evento.ProgramaId,
+            codigoPeriodo,
+            evento.Monto,
+            evento.Moneda,
             ct);
     }
 
-    private async Task AsegurarPeriodoEnProyeccionAsync(string codigoPeriodo, CancellationToken ct)
+    private Task ProyectarPagoFallidoAsync(string payloadJson, CancellationToken ct)
     {
-        var codigo = codigoPeriodo.Trim();
-        if (string.IsNullOrWhiteSpace(codigo))
-        {
-            return;
-        }
+        var evento = DeserializarPayload<PagoFallidoV1>(payloadJson);
+        return _almacen.MarcarIncidenciaPagoAsync(
+            evento.PagoId,
+            EstadoDesembolsoProyectado.FALLIDO,
+            evento.CodigoPeriodo,
+            ct);
+    }
 
-        var existeEnDb = await _db.ProyeccionPeriodos
-            .AsNoTracking()
-            .AnyAsync(p => p.CodigoPeriodo == codigo, ct);
-
-        var existeEnTracker = _db.ProyeccionPeriodos.Local
-            .Any(p => string.Equals(p.CodigoPeriodo, codigo, StringComparison.OrdinalIgnoreCase));
-
-        if (!existeEnDb && !existeEnTracker)
-        {
-            await _db.ProyeccionPeriodos.AddAsync(
-                new PeriodoCalendarioProyeccion { CodigoPeriodo = codigo },
-                ct);
-        }
+    private Task ProyectarPagoDevueltoAsync(string payloadJson, CancellationToken ct)
+    {
+        var evento = DeserializarPayload<PagoDevueltoV1>(payloadJson);
+        return _almacen.MarcarIncidenciaPagoAsync(
+            evento.PagoId,
+            EstadoDesembolsoProyectado.DEVUELTO,
+            evento.CodigoPeriodo,
+            ct);
     }
 
     /// <summary>
     /// Deserializa tanto mensajes envueltos en <c>IntegrationEventEnvelope</c> (propiedad raíz <c>payload</c>,
     /// como los emitidos por S4) como JSON plano directo (emitidos por S2 o pruebas locales).
     /// </summary>
-    internal static T DeserializarPayload<T>(string payloadJson)
-    {
-        using var doc = JsonDocument.Parse(payloadJson);
-        var origen = doc.RootElement.ValueKind == JsonValueKind.Object
-            && doc.RootElement.TryGetProperty("payload", out var envuelto)
-            && envuelto.ValueKind == JsonValueKind.Object
-                ? envuelto.GetRawText()
-                : payloadJson;
-
-        return JsonSerializer.Deserialize<T>(origen, JsonOptions)
-            ?? throw new InvalidOperationException($"No se pudo deserializar {typeof(T).Name}.");
-    }
+    internal static T DeserializarPayload<T>(string payloadJson) =>
+        LectorEventoIntegracion.Deserializar<T>(payloadJson, JsonOptions);
 }
