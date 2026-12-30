@@ -95,6 +95,7 @@ public sealed class ServicioSesionAutenticadaJwt(
             aud = cfg.Audience,
             iat = ahora.ToUnixTimeSeconds(),
             exp = expira.ToUnixTimeSeconds(),
+            programas = usuario.ProgramasAsignados,
             sello_seguridad = usuario.SelloSeguridad.ToString("D"),
             amr = segundoFactorVerificado ? new[] { "pwd", "mfa" } : new[] { "pwd" },
             roles,

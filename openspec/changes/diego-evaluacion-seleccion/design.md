@@ -1,0 +1,81 @@
+# Diseño de evaluación y selección
+
+## Context
+
+Fuentes del repositorio: docs/dominio/DDD_v3.3.md (§9, §15.9–10 y Partnership), docs/arquitectura/v1.3, ADR_CORRECTIVOS_V1.3.md, historias de las áreas 2, 6 y 7 y anexos A y B. La rama tiene asignaciones para lectura de expedientes, no su ciclo de vida. Los mensajes declarados en EventosPostulacionEvaluacionV1.cs no demuestran que existan publicadores o consumidores.
+
+## Goals / Non-Goals
+
+Entregar las 13 HU con autorización en servidor y trazabilidad. Excluir edición posterior del comité sin decisión del cliente, configuración propia de S2, reservas y otorgamiento de S4 y cualquier lectura directa de otro esquema. No introducir excepciones a D-3 ni nuevas llamadas síncronas fuera de ADR-02.
+
+## Decisions
+
+### Comité y acceso
+
+**Integración de HU-06.1.** El BFF consulta GET /api/v1/usuarios/evaluadores/{programaId} en S1 con sesión de coordinador y segundo factor verificado. S1 comprueba usuario activo, rol, programa y candidatos activos con permiso evaluaciones.puntuar. La semilla base usa Evaluador y la de desarrollo COMITE. El listado administrativo de usuarios sigue reservado a Dirección. Esta ampliación de S1 requiere revisión del responsable de identidad.
+
+Las rutas /api/v1/evaluaciones y /api/v1/postulaciones de S3 validan el JWT de S1 (firma HS256, emisor, audiencia, caducidad y sub). S1 incluye programas en el JWT. El personal requiere MFA y permisos de su función. El postulante conserva el acceso a sus expedientes con la sesión de S1. El actor y sus programas salen de los claims verificados. Renovar las sesiones anteriores al despliegue.
+
+Configurar SesionToken__SigningKey en S1 y S3 con el mismo secreto aleatorio independiente de al menos 32 caracteres, fuera de Git y sin compartirlo con el BFF. Ajustar SesionToken__Issuer y SesionToken__Audience si se personalizan. ASCENSO_COMITE_BFF_KEY se limita a BFF y S1 y debe ser diferente. Solo protege la solicitud de directorio. S1 acredita el directorio por actor, programa, instante, método y hash del cuerpo. S3 exige además la sesión original. Usar TLS. El BFF reenvía la evidencia durante un máximo de 60 segundos con 5 segundos de tolerancia futura. No se agrega una llamada síncrona S3 → S1.
+
+HU-39.1 y HU-06.2 usan GET /api/v1/evaluaciones/casos, POST /api/v1/evaluaciones/postulaciones/{id}/conflicto y PUT /api/v1/evaluaciones/programas/{programaId}/asignaciones/{id}. S3 resuelve PostulanteId desde la postulación. La declaración se confirma antes de las retiradas. Cada escritura adquiere un bloqueo por persona en PostgreSQL y vuelve a leer conflictos. Una declaración repetida o la siguiente asignación permite completar retiradas interrumpidas. Las consultas deniegan acceso por conflicto aunque la retirada materializada esté pendiente. La migración asigna UUID distintos a vínculos previos sin inventar su autor o fecha. Un disparador impide modificar o eliminar conflictos.
+
+El coordinador elige al sustituto conforme a HU-06.2 E10–11 y DDD §15.9. La bandeja muestra los reemplazos de HU-39.1 E6. No se elige automáticamente un candidato. Los avisos externos pertenecen a RF-31. El registro de puntuaciones pertenece a HU-08.1 y deberá consultar la misma restricción antes de escribir.
+
+La raíz almacena la composición inicial y los nombres acreditados. La unicidad por programa impide sobrescrituras incluso ante reintentos. La unidad atómica registra ASIGNACION_EVALUADOR sobre PROGRAMA con estado COMITE_CONFORMADO y su Outbox. Se usa el catálogo cerrado de RF-35 sin agregar tipos al núcleo compartido. El alta no asigna postulaciones.
+
+HU-06.1 empieza en S3.Domain con Comite como RaizDeAgregado<Guid> y MiembroComite como valor. Un comité por programa, miembros distintos y exactamente una jefatura. Usar ExcepcionDeDominio, versión explícita (ADR-25), unicidad persistida y RegistroDecision con actor y fecha. En Application usar MediatR 12.5 (ADR-27), ActorActual y la comprobación de programa asignado. Conciliar COMITE de S1 con EVALUADOR en S3 antes de autorizar. Validar también a los candidatos con una referencia de identidad acordada con S1. El token del coordinador por sí solo no acredita a los candidatos. Mantener 2FA y no exigir OTP de desembolso.
+
+HU-39.1 registra ConflictoInteres inmutable y único por UsuarioId y PostulanteId. Denegar participación al detectar conflicto incluso mientras se procesan retiradas. En HU-06.2 conservar la raíz Postulacion de Daniel y validar el conjunto completo de asignaciones en una transacción, con ExcepcionAutorizada para una sola. AsignacionEvaluador pasa de Vigente a RetiradaPorConflicto y el reemplazo referencia la anterior. Migrar la clave compuesta actual a una identidad de asignación conservando filas, referencias y unicidad vigente. Filtrar vigencia y conflicto en detalle, listados, documentos, descarga y puntuación. Probar carreras entre asignar y declarar. Una transacción por raíz, con relectura de restricciones al escribir e invalidación idempotente por postulación tras confirmar el conflicto.
+
+### Periodo, evaluación y selección
+
+Jesús mantiene Programa y Rubrica en S2 (HU-07.1). S3 necesita una versión autorizada con criterios, rangos, pesos y parámetros de consolidación antes de abrir. Acordar su distribución y cómo detectar versiones obsoletas con S2. Dirección abre en CicloPostulacion, fija RubricaAplicada y cierreRevision independiente del cierre de convocatoria. Coordinar el bloqueo en S2 al abrir, sin esperar puntuaciones. Probar cambios concurrentes antes de habilitar apertura.
+
+Evaluacion conserva la copia aplicada y Puntuacion por criterio, comentario y autor autenticado. Distinguir Borrador y Enviada. Aislar evaluadores y filtrar respuestas hasta el final del día de cierre UTC-4. Al completarse los envíos requeridos, ConsolidadorPuntuaciones aplica la estrategia configurada sobre totales definidos y registra una única consolidación en Postulacion. Reintentar conflictos de versión solo tras releer entradas. No asumir promedio por defecto.
+
+Calcular el ranking a petición con CupoNuevos, monto fijo del programa y GET /internal/v1/fondos/{programaId}/disponibilidad de S2. El contrato solo da Disponible y CupoDisponible. Acordar origen del monto y alcance del cupo. No descontar compromisos dos veces. Revalidar al confirmar, serializar confirmaciones por ciclo y hacer reanudable cada decisión por postulación con correlación estable. S4 conserva la reserva definitiva. Registrar justificación y actor de casos límite. Seleccion y ListaEspera pertenecen a Postulacion, sin transición por seleccionar o esperar. Conservar puesto y comprobar universidad y periodo en cada sugerencia. Obtener calendario mediante referencia autorizada de S2. Correlacionar expiración y liberación, contemplar CicloId nulo y evitar duplicar sugerencias.
+
+### Contratos y entrega de eventos
+
+Conservar Outbox junto con cambios y RegistroDecision, Inbox idempotente y consumidores RabbitMQ (ADR-13). Deduplicar por mensaje y operación de negocio. No publicar expedientes ni puntuaciones en avisos. Los nombres propuestos requieren acuerdo antes de implementarse.
+
+| Mensaje | Productor → consumidores | Uso |
+|---|---|---|
+| RubricaProgramaPublicada.v1 (propuesto) | S2 → S3 | Versión y contenido aprobado, sujeto a coordinación con Jesús |
+| PeriodoEvaluacionAbierto.v1 | S3 → S2, S6 | Bloqueo y apertura. Mantener compatibilidad |
+| CierreEvaluacionFijado.v1 (propuesto) | S3 → S6 | Ciclo y vencimiento ausente del evento de apertura |
+| AsignacionEvaluadorActualizada.v1 (propuesto) | S3 → S6 | Identidad de asignación, usuario, ciclo, programa, vigencia y versión, incluido reemplazo |
+| PostulacionSeleccionada.v1 | S3 → S4 | Alimentar ReferenciaPostulacionSeleccionada |
+| OfertaExpirada.v1 / OfertaRechazada.v1 | S4 → S3 entre otros | Conservar procesamiento actual y revisar espera |
+| CupoLiberado.v1 | S2 → S3 | Revalidar disponibilidad y siguiente elegible |
+| SugerenciaListaEspera.v1 | S3 → S6 | Avisar al coordinador sin otorgar |
+
+En el mismo PR de implementación actualizar contratos públicos, EVENTOS_E_INTERFACES.md, Ascenso.Contracts y catálogos CSV de puertos y eventos. Versionar cambios incompatibles. Conservar POST de ciclos/{cicloId}/abrir-evaluacion y seleccion, postulaciones/{postulacionId}/evaluaciones y GET indicadores bajo /api/v1. Completar comentarios, envío, seleccionados y justificación ausentes de los esquemas. Acordar rutas de comité, conflictos, consultas y espera antes de exponerlas.
+
+### Comunicaciones e indicadores
+
+Extender ManejadorEventosNotificaciones, RegistroEnvio y RecordatoriosDiarios (ADR-14 y ADR-20). Mantener proyección local de asignaciones con versión, ignorar eventos antiguos y verificar vigencia al despachar. Excluir bajas del comité. Un fallo de canal permite reintento sin revertir S3.
+
+S6 proyecta en MongoDB a partir de PostulacionRecibida.v1, cambios de estado, PagoConfirmado.v1, compromisos y liberaciones de S2, becas de S4 y señales de S5. Revisar cobertura de retiros, renovaciones y riesgo antes de calcular. Reutilizar ProyectorEstadoFinanciero y ProyectorConsolidadoInstitucional. Publicar por SignalR tras persistir (ADR-15), autorizar Dirección en consulta y hub, recuperar instantánea con actualizadoEnUtc al reconectar. Usar Next.js BFF (ADR-28), YARP y sistema Figma del equipo. MongoDB nunca decide selección.
+
+## Risks / Trade-offs
+
+La entrega asíncrona puede retrasar el bloqueo de rúbrica o dejar avisos obsoletos. Exigir pruebas de desorden, repetición y reconciliación antes de activar estos flujos. Si falta un contrato obligatorio, mantener pendiente el caso afectado. No usar valores ficticios.
+
+## Migration Plan
+
+Aplicar migraciones EF incrementales en S3 y, si cambia la persistencia de avisos, en S6. Ensayar con datos previos y comparar recuentos y accesos. Desplegar consumidores compatibles antes de productores y después las vistas. Para revertir, desactivar entradas nuevas y volver a consumidores compatibles preservando historial, decisiones y mensajes pendientes.
+
+## Open Questions
+
+Referencias al Anexo B por HU y orden de pregunta dentro de cada sección. No convertir estas dudas en criterios adicionales.
+
+- HU-06.1 #1–2 y HU-06.2 #1 (R17): cambios posteriores del comité, bajas y destino de notas previas.
+- HU-07.1 #1–2 y HU-07.2 #1: precisión de pesos, número de criterios y bloqueo con ciclos simultáneos.
+- HU-08.1 #1–3 y HU-08.2 #1–2: corrección, salida de evaluación, cambios del plazo, disparador de cierre y visibilidad interna.
+- HU-09.1 #1–5 (R15) y HU-09.2 #1: fórmula del total, igualdad del umbral, discrepancias entre varios, recálculo, autor automático y regeneración del ranking.
+- HU-10.1 #1–2 y HU-10.2 #1–4: sustitución del decisor con conflicto, concurrencia, rechazo, instante de vencimiento, visibilidad propia y numeración.
+- HU-31.1 #1–4: canal, anticipación, recordatorio tras completar todo y aviso de retirada.
+- HU-39.1 #1–6 (R17): posibles retiros, notas previas, alcance de la intervención y sustituciones fuera de los escenarios explícitos.
+- HU-40.1 #1–4: fórmulas de activos, aprobación y riesgo, alcance inicial, privacidad de grupos pequeños y otros permisos. Mantener la restricción de Dirección de E7.

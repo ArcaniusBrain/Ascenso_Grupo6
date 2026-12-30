@@ -18,6 +18,8 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
 
     public DbSet<CicloPostulacion> CiclosPostulacion => Set<CicloPostulacion>();
     public DbSet<Postulante> Postulantes => Set<Postulante>();
+    public DbSet<ConflictoInteres> Conflictos => Set<ConflictoInteres>();
+
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
     public DbSet<AuditoriaAccesoDenegado> AuditoriaAccesosDenegados => Set<AuditoriaAccesoDenegado>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
@@ -37,6 +39,32 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
         modelBuilder.ConfigurarOutboxEInbox();
         modelBuilder.ConfigurarRegistroDecisiones();
 
+        modelBuilder.Entity<Comite>(builder =>
+        {
+            builder.ToTable("comites");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id");
+            builder.HasIndex(x => x.ProgramaId).IsUnique().HasDatabaseName("ux_comites_programa");
+            builder.Property(x => x.AutorId).HasColumnName("autor_id");
+            builder.Property(x => x.Autor).HasColumnName("autor");
+            builder.Property(x => x.ModificadoEnUtc).HasColumnName("modificado_en_utc");
+            builder.ConfigurarVersionExplicita<Comite, Guid>();
+            builder.OwnsMany(x => x.Miembros, miembros =>
+            {
+                miembros.ToJson("miembros");
+            });
+            builder.Navigation(x => x.Miembros).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<ConflictoInteres>(b =>
+        {
+            b.ToTable("conflictos_interes");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.HasIndex(x => new { x.UsuarioId, x.PostulanteId }).IsUnique().HasDatabaseName("ux_conflicto_usuario_postulante");
+            b.ConfigurarVersionExplicita<ConflictoInteres, Guid>();
+        });
         ConfigurarCicloPostulacion(modelBuilder);
         ConfigurarPostulante(modelBuilder);
         ConfigurarPostulacion(modelBuilder);
@@ -352,7 +380,10 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
         modelBuilder.Entity<AsignacionEvaluador>(builder =>
         {
             builder.ToTable("postulacion_evaluadores_asignados");
-            builder.HasKey(a => new { a.PostulacionId, a.EvaluadorUsuarioId });
+            builder.HasKey(a => a.Id);
+            builder.Property(a => a.Id).ValueGeneratedNever();
+            builder.HasIndex(a => new { a.PostulacionId, a.EvaluadorUsuarioId }).IsUnique();
+            builder.HasIndex(a => a.ReemplazaId).IsUnique();
             builder.Property(a => a.PostulacionId).HasColumnName("postulacion_id").IsRequired();
             builder.Property(a => a.EvaluadorUsuarioId).HasColumnName("evaluador_usuario_id").IsRequired();
         });

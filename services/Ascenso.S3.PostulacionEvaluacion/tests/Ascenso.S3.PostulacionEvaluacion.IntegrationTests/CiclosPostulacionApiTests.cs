@@ -24,7 +24,7 @@ using Xunit;
 
 namespace Ascenso.S3.PostulacionEvaluacion.IntegrationTests;
 
-public sealed class CiclosPostulacionApiTests
+public sealed partial class CiclosPostulacionApiTests
 {
     private static readonly JsonSerializerOptions JsonOptions = CrearJsonOptions();
 

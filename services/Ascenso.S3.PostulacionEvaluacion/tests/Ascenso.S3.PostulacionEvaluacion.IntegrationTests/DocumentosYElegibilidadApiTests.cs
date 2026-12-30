@@ -430,6 +430,7 @@ public sealed class DocumentosYElegibilidadApiTests
             req.Content = JsonContent.Create(body, options: JsonOptions);
         }
 
+        CiclosPostulacionApiTests.FirmarExpediente(req);
         return req;
     }
 
@@ -573,6 +574,7 @@ public sealed class DocumentosYElegibilidadApiTests
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.UseSetting("SesionToken:SigningKey", CiclosPostulacionApiTests.JwtKey);
             builder.UseEnvironment("Testing");
             builder.ConfigureServices(services =>
             {

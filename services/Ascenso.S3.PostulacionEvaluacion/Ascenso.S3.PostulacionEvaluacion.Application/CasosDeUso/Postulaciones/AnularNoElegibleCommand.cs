@@ -47,6 +47,7 @@ public sealed class AnularNoElegibleHandler : IRequestHandler<AnularNoElegibleCo
                 "POSTULACION_NO_ENCONTRADA");
 
         PoliticaAutorizacionCiclos.ExigirCoordinadorDePrograma(request.Actor, postulacion.ProgramaId);
+        postulacion.ExigirSinConflicto(request.Actor.UsuarioId, decision: true);
 
         var ahoraUtc = _reloj.AhoraUtc;
         var correlationId = request.CorrelationId is { } corr && corr != Guid.Empty

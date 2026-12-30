@@ -33,6 +33,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-01 / RF-15",
   },
   {
+    id: "evaluaciones",
+    etiqueta: "Evaluaciones",
+    href: "/evaluaciones",
+    rolesPermitidos: ["COORDINADOR", "COMITE", "EVALUADOR"],
+    descripcion: "Asignaciones del comité y declaraciones de conflicto de interés.",
+    rf: "RF-06 / RF-39",
+  },
+  {
     id: "becas",
     etiqueta: "Becas",
     href: "/becas",

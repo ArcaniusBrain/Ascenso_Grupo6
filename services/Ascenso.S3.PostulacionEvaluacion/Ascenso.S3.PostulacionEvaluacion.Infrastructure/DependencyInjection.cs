@@ -58,6 +58,8 @@ public static class DependencyInjection
             }
         });
 
+        services.AddScoped<IConflictoInteresRepository, ConflictoInteresRepository>();
+        services.AddScoped<IComiteRepository, ComiteRepository>();
         services.AddScoped<ICicloPostulacionRepository, CicloPostulacionRepositoryEfCore>();
         services.AddScoped<IPostulanteRepository, PostulanteRepository>();
         services.AddScoped<IPostulacionRepository, PostulacionRepository>();

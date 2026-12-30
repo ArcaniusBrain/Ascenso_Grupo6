@@ -8,6 +8,13 @@ namespace Ascenso.S3.PostulacionEvaluacion.Domain.Agregados;
 /// </summary>
 public sealed class AsignacionEvaluador
 {
+    public Guid Id { get; private set; } = Guid.NewGuid();
+    public Guid? ReemplazaId { get; private set; }
+    public Guid? AsignadaPor { get; private set; }
+    public DateTimeOffset? AsignadaEnUtc { get; private set; }
+    public DateTimeOffset? RetiradaEnUtc { get; private set; }
+    internal void Retirar(DateTimeOffset fecha) => RetiradaEnUtc ??= fecha;
+
     public Guid PostulacionId { get; private set; }
     public Guid EvaluadorUsuarioId { get; private set; }
 
@@ -15,7 +22,8 @@ public sealed class AsignacionEvaluador
     {
     }
 
-    internal AsignacionEvaluador(Guid postulacionId, Guid evaluadorUsuarioId)
+    internal AsignacionEvaluador(Guid postulacionId, Guid evaluadorUsuarioId,
+        DateTimeOffset? fecha = null, Guid? autor = null, Guid? reemplaza = null)
     {
         if (postulacionId == Guid.Empty)
         {
@@ -33,5 +41,8 @@ public sealed class AsignacionEvaluador
 
         PostulacionId = postulacionId;
         EvaluadorUsuarioId = evaluadorUsuarioId;
+        AsignadaEnUtc = fecha?.ToUniversalTime();
+        AsignadaPor = autor;
+        ReemplazaId = reemplaza;
     }
 }

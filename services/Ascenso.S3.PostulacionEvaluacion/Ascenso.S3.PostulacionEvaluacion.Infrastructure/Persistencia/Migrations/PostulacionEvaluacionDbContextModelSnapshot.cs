@@ -93,15 +93,36 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
 
             modelBuilder.Entity("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.AsignacionEvaluador", b =>
                 {
-                    b.Property<Guid>("PostulacionId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("postulacion_id");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AsignadaEnUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("AsignadaPor")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("EvaluadorUsuarioId")
                         .HasColumnType("uuid")
                         .HasColumnName("evaluador_usuario_id");
 
-                    b.HasKey("PostulacionId", "EvaluadorUsuarioId");
+                    b.Property<Guid>("PostulacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("postulacion_id");
+
+                    b.Property<Guid?>("ReemplazaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("RetiradaEnUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReemplazaId")
+                        .IsUnique();
+
+                    b.HasIndex("PostulacionId", "EvaluadorUsuarioId")
+                        .IsUnique();
 
                     b.ToTable("postulacion_evaluadores_asignados", "s3_postulacion_evaluacion");
                 });
@@ -156,6 +177,71 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                         .HasDatabaseName("ix_ciclos_postulacion_publicado_ventana");
 
                     b.ToTable("ciclos_postulacion", "s3_postulacion_evaluacion");
+                });
+
+            modelBuilder.Entity("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.Comite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Autor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("autor");
+
+                    b.Property<Guid>("AutorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("autor_id");
+
+                    b.Property<DateTimeOffset>("ModificadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en_utc");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProgramaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_comites_programa");
+
+                    b.ToTable("comites", "s3_postulacion_evaluacion");
+                });
+
+            modelBuilder.Entity("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.ConflictoInteres", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("DeclaradoEnUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PostulanteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId", "PostulanteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_conflicto_usuario_postulante");
+
+                    b.ToTable("conflictos_interes", "s3_postulacion_evaluacion");
                 });
 
             modelBuilder.Entity("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.DocumentoCargado", b =>
@@ -253,6 +339,12 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("estado");
+
+                    b.Property<DateTimeOffset?>("ExcepcionAutorizadaEnUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ExcepcionAutorizadaPor")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("FechaPostulacionUtc")
                         .HasColumnType("timestamp with time zone")
@@ -566,6 +658,35 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                     b.Navigation("Criterios");
 
                     b.Navigation("Documentos");
+                });
+
+            modelBuilder.Entity("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.Comite", b =>
+                {
+                    b.OwnsMany("Ascenso.S3.PostulacionEvaluacion.Domain.ValueObjects.MiembroComite", "Miembros", b1 =>
+                        {
+                            b1.Property<Guid>("ComiteId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<bool>("EsJefatura");
+
+                            b1.Property<string>("Nombre")
+                                .IsRequired();
+
+                            b1.Property<Guid>("UsuarioId");
+
+                            b1.HasKey("ComiteId", "__synthesizedOrdinal");
+
+                            b1.ToTable("comites", "s3_postulacion_evaluacion");
+
+                            b1.ToJson("miembros");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ComiteId");
+                        });
+
+                    b.Navigation("Miembros");
                 });
 
             modelBuilder.Entity("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.DocumentoCargado", b =>

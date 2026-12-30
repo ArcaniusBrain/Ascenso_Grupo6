@@ -25,6 +25,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddPostulacionEvaluacionService(builder.Configuration);
 
+builder.Services.AddScoped<Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Comites.IDirectorioComite, DirectorioComite>();
 var app = builder.Build();
 
 if (args.Contains("--migrar", StringComparer.OrdinalIgnoreCase))
@@ -51,6 +52,8 @@ app.UseExceptionHandler(errorApp =>
                 "Conflicto de concurrencia",
                 "CONCURRENCIA_CONFLICTO",
                 "El recurso fue modificado simultáneamente por otro usuario. Recarga e intenta nuevamente."),
+            DbUpdateException ex when ComiteRepository.EsDuplicado(ex) => (
+                409, "Conflicto", "COMITE_EXISTENTE", "El programa ya tiene comité evaluador."),
             DbUpdateException ex when PostulanteRepository.EsViolacionUnicidadCedula(ex) => (
                 StatusCodes.Status409Conflict,
                 "Conflicto de negocio",
@@ -83,6 +86,25 @@ app.UseExceptionHandler(errorApp =>
 
         await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
     });
+});
+
+// La identidad de expedientes debe proceder de la misma sesión que la asignación.
+app.Use(async (http, next) =>
+{
+    if (http.Request.Path.StartsWithSegments("/api/v1/postulaciones"))
+    {
+        var actor = await ComitesEndpoints.ActorAsync(http, expediente: true);
+        if (actor is null)
+        {
+            http.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+        http.Items[typeof(ActorActual)] = actor;
+        http.Request.Headers["X-Actor-Usuario-Id"] = actor.UsuarioId.ToString();
+        http.Request.Headers["X-Actor-Rol"] = actor.Rol;
+        http.Request.Headers["X-Actor-Programas"] = string.Join(",", actor.ProgramasAsignados ?? []);
+    }
+    await next();
 });
 
 app.MapGet("/health", () => Results.Ok(new { status = "Healthy", service = "Ascenso.S3.PostulacionEvaluacion" }));
@@ -372,6 +394,8 @@ app.MapPost("/api/v1/postulaciones/{postulacionId:guid}/retirar", async (
     return Results.Ok(resultado);
 });
 
+app.MapComites(ResolverCorrelationId);
+app.MapAsignaciones(ResolverCorrelationId);
 app.MapDocumentosYElegibilidadEndpoints(ResolverActor, ResolverCorrelationId, NoAutenticado);
 
 app.Run();
@@ -397,6 +421,7 @@ static Guid ResolverCorrelationId(HttpContext http)
 
 static ActorActual? ResolverActor(HttpContext http)
 {
+    if (http.Items[typeof(ActorActual)] is ActorActual verificado) return verificado;
     Guid? usuarioId = null;
     var sub = http.User.FindFirst("sub")?.Value;
     if (Guid.TryParse(sub, out var desdeClaim))
@@ -444,6 +469,10 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         var c when c.Contains("_NO_ENCONTRAD", StringComparison.Ordinal)
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
         "CICLO_YA_PUBLICADO"
+            or "COMITE_EXISTENTE"
+            or "CONFLICTO_DUPLICADO"
+            or "ASIGNACION_DESACTUALIZADA"
+            or "ESTADO_ASIGNACION_INVALIDO"
             or "RETIRO_NO_PERMITIDO"
             or "CEDULA_DUPLICADA"
             or "ESTADO_NO_PERMITE_CARGA_DOCUMENTO"
