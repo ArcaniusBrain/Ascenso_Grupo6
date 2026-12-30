@@ -69,81 +69,81 @@ En cada incremento acordar primero cualquier dependencia externa del diseño. Al
 
 ### Api
 
-- [ ] 3.4 Probar abrir-evaluacion y verificar en pantalla el cierre independiente de convocatoria.
+- [x] 3.4 Probar abrir-evaluacion y verificar en pantalla el cierre independiente de convocatoria (HTTP con fuente de prueba y renderizado Vitest).
 
 ## 4. HU-08.1 y HU-08.2 · Evaluación
 
 ### Domain
 
-- [ ] 4.1 Probar Puntuacion y Evaluacion con límites exactos, comentarios, criterios faltantes y envío.
+- [x] 4.1 Probar Puntuacion y Evaluacion con límites exactos, comentarios, criterios faltantes y envío.
 
 ### Application
 
-- [ ] 4.2 Probar consultas propias y ajenas antes, durante y después del día de cierre UTC-4.
+- [x] 4.2 Probar consultas propias y ajenas antes, durante y después del día de cierre UTC-4.
 
 ### Infrastructure
 
-- [ ] 4.3 Migrar evaluaciones y probar dos borradores simultáneos con autores distintos sin pérdida de datos.
+- [x] 4.3 Migrar evaluaciones y probar dos borradores simultáneos con autores distintos sin pérdida de datos.
 
 ### Api
 
-- [ ] 4.4 Probar guardar, enviar y consultar por acceso directo. Verificar que el token determina al evaluador.
+- [x] 4.4 Probar guardar, enviar y consultar por acceso directo. Verificar que el token determina al evaluador.
 
 ### Frontend
 
-- [ ] 4.5 Probar listado vacío, formulario y ocultamiento de puntuaciones ajenas en Next.js.
+- [x] 4.5 Probar listado vacío, formulario y ocultamiento de puntuaciones ajenas en Next.js.
 
 ## 5. HU-09.1 y HU-09.2 · Consolidación y ranking
 
 ### Domain
 
-- [ ] 5.1 Probar estrategia configurada, envíos pendientes, sustitución, excepción y discrepancias con totales conocidos.
-- [ ] 5.2 Probar límites por cupo, monto fijo y ofertas pendientes sin mutar estados.
+- [x] 5.1 Probar estrategia configurada, envíos pendientes, sustitución, excepción y discrepancias con totales conocidos.
+- [x] 5.2 Probar límites por cupo, monto fijo y ofertas pendientes sin mutar estados.
 
 ### Application
 
-- [ ] 5.3 Probar consolidación automática duplicada y ranking sin autorización o sin método.
+- [x] 5.3 Probar consolidación automática duplicada y ranking sin autorización o sin método.
 
 ### Infrastructure
 
-- [ ] 5.4 Migrar consolidación y comprobar registro único ante reintentos. Contrastar disponibilidad del cliente S2 con su contrato.
+- [x] 5.4 Migrar consolidación y comprobar registro único ante reintentos. Contrastar disponibilidad del cliente S2 con su contrato (HTTP interceptado, sin servicio desplegado).
 
 ### Api
 
-- [ ] 5.5 Probar consulta protegida y vista ordenada con marcas, límite financiero y ciclo sin resultados.
+- [x] 5.5 Probar consulta protegida y vista ordenada con marcas, límite financiero y ciclo sin resultados.
 
 ## 6. HU-10.1 y HU-10.2 · Selección y espera
 
 ### Domain
 
-- [ ] 6.1 Probar justificación, límites, puesto fijo, exclusiones y vencimientos por universidad sin transiciones.
+- [x] 6.1 Probar justificación, límites, puesto fijo, exclusiones y vencimientos por universidad sin transiciones.
 
 ### Application
 
-- [ ] 6.2 Probar coordinador, jefatura, conflicto y revalidación de fondos al confirmar.
+- [x] 6.2 Probar coordinador, jefatura, conflicto y revalidación de fondos al confirmar.
 
 ### Infrastructure
 
-- [ ] 6.3 Migrar Seleccion y ListaEspera. Verificar persistencia del puesto y auditoría inmutable en reintentos.
+- [x] 6.3 Migrar Seleccion y ListaEspera. Verificar persistencia del puesto y auditoría inmutable en reintentos.
 - [ ] 6.4 Comprobar con S4 una selección por postulación y una sugerencia ante expiración y liberación duplicadas.
 
 ### Api
 
-- [ ] 6.5 Probar confirmación, consulta interna y bloqueo al postulante. Verificar empate y espera vacía en pantalla.
+- [x] 6.5 Probar confirmación, consulta interna y bloqueo al postulante. Verificar empate y espera vacía en pantalla.
 
 ## 7. HU-31.1 · Avisos del comité
 
 ### Domain
 
-- [ ] 7.1 Probar destinatarios vigentes, sustitución, bajas y vencimiento UTC-4.
+- [x] 7.1 Probar destinatarios vigentes, sustitución, bajas y vencimiento UTC-4.
 
 ### Application
 
-- [ ] 7.2 Extender despacho y recordatorios. Probar exclusión por ciclo y fallo sin revertir asignación.
+- [x] 7.2 Extender despacho y recordatorios. Probar exclusión por ciclo y fallo sin revertir asignación.
 
 ### Infrastructure
 
-- [ ] 7.3 Extender consumidor y migrar referencias en S6. Probar eventos desordenados, reintentos y RegistroEnvio único.
+- [x] 7.3 Extender consumidor y migrar referencias en S6. Probar eventos desordenados, reintentos y RegistroEnvio único.
 
 ### Api
 

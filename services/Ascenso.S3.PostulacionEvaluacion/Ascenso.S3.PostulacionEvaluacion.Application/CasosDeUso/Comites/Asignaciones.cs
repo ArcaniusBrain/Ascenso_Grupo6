@@ -1,4 +1,5 @@
 using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
+using Ascenso.Contracts.Eventos;
 using Ascenso.S3.PostulacionEvaluacion.Domain.Agregados;
 using Ascenso.S3.PostulacionEvaluacion.Domain.Repositorios;
 using Ascenso.SharedKernel.Tiempo;
@@ -21,7 +22,8 @@ public sealed record CasoEvaluacionDto(Guid PostulacionId, Guid PostulanteId, Gu
     string? Aviso, EvaluadorDto[] Evaluadores, HistorialDto[] Historial);
 
 public sealed class AsignacionesHandler(IConflictoInteresRepository casos, IComiteRepository comites,
-    IDirectorioComite directorio, IRelojNegocio reloj, IUnidadAtomicaPostulacionEvaluacion unidad)
+    IDirectorioComite directorio, IRelojNegocio reloj, IUnidadAtomicaPostulacionEvaluacion unidad,
+    IEscritorOutboxPostulacionEvaluacion outbox)
     : IRequestHandler<DeclararConflictoCommand, DeclaracionDto>,
       IRequestHandler<AsignarEvaluadoresCommand, int>, IRequestHandler<BandejaEvaluacionQuery, CasoEvaluacionDto[]>
 {
@@ -110,10 +112,22 @@ public sealed class AsignacionesHandler(IConflictoInteresRepository casos, IComi
 
     private Task<RegistroDecision> RegistrarAsignacion(Postulacion p, ActorActual actor, Guid correlationId,
         string motivo, bool excepcion, CancellationToken ct) =>
-        unidad.ConfirmarConDecisionAsync(_ => Task.FromResult(RegistroDecision.Crear(
+        unidad.ConfirmarConDecisionAsync(async token =>
+        {
+            // La foto de cada vínculo permite que S6 acepte las bajas incluso si llegan antes del alta.
+            foreach (var a in p.EvaluadoresAsignados)
+            {
+                var cambio = new AsignacionEvaluadorActualizadaV1(a.Id, p.Id, p.CicloId, p.ProgramaId,
+                    p.CodigoPeriodo.Valor, a.EvaluadorUsuarioId, p.TieneEvaluadorAsignado(a.EvaluadorUsuarioId),
+                    p.Version, a.ReemplazaId);
+                await outbox.RegistrarEventoAsync(Guid.NewGuid(), "AsignacionEvaluadorActualizada.v1", 1,
+                    cambio, correlationId, correlationId, reloj.AhoraUtc, token);
+            }
+            return RegistroDecision.Crear(
             excepcion ? TipoDecision.EXCEPCION_UN_EVALUADOR : TipoDecision.ASIGNACION_EVALUADOR,
             SujetoRef.DesdeGuid(TipoSujeto.POSTULACION, p.Id), ActorDecision.Usuario(actor.UsuarioId, actor.Rol),
-            reloj.AhoraUtc, motivo, Origen, correlationId, programaId: p.ProgramaId)), ct);
+            reloj.AhoraUtc, motivo, Origen, correlationId, programaId: p.ProgramaId);
+        }, ct);
 
     public async Task<CasoEvaluacionDto[]> Handle(BandejaEvaluacionQuery q, CancellationToken ct)
     {

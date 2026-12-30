@@ -15,6 +15,24 @@ public sealed class CicloPostulacion : RaizDeAgregado<Guid>
     private readonly List<CriterioElegibilidad> _criterios = [];
     private readonly List<DocumentoRequerido> _documentos = [];
 
+    public RubricaAplicada? RubricaAplicada { get; private set; }
+    public DateOnly? CierreRevision { get; private set; }
+    public Guid? AbiertoPor { get; private set; }
+    public DateTimeOffset? EvaluacionAbiertaUtc { get; private set; }
+
+    public void AbrirEvaluacion(RubricaAplicada rubrica, DateOnly cierre, Guid actor, DateTimeOffset ahora, int version)
+    {
+        if (RubricaAplicada != null || Version != version)
+            throw new ExcepcionDeDominio("La evaluación de este ciclo ya comenzó o el ciclo cambió.", "EVALUACION_CONFLICTO");
+        if (actor == Guid.Empty || rubrica.CicloId != Id || cierre < DateOnly.FromDateTime(ahora.ToOffset(TimeSpan.FromHours(-4)).DateTime))
+            throw new ExcepcionDeDominio("Revisa el ciclo y el cierre de revisión.", "PERIODO_INVALIDO");
+        RubricaAplicada = rubrica;
+        CierreRevision = cierre;
+        AbiertoPor = actor;
+        EvaluacionAbiertaUtc = ahora;
+        IncrementarVersion();
+    }
+
     public Guid ProgramaId { get; private set; }
     public CodigoPeriodo CodigoPeriodo { get; private set; } = null!;
     public DateOnly FechaApertura { get; private set; }

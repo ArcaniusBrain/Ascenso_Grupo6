@@ -4,6 +4,10 @@ ProgramaCreado,S2,S2,"Crear presupuesto, auditado",Interno/Integración versiona
 AporteRegistrado,S2,"S2, S6","Registrar aporte en presupuesto, reportería y estado financiero (RF-23)",Idempotente
 CicloPublicado,S3,"S2, S6",Registrar cupo de ciclo y visibilidad,Idempotente
 PeriodoEvaluacionAbierto,S3,"S2, S6","Congelar rúbrica, enviar aviso",Evitar duplicidad
+AsignacionEvaluadorActualizada,S3,S6,Actualizar vigencia de asignación,Versión por asignación
+CierreEvaluacionFijado,S3,S6,Registrar cierre de revisión,Versión por ciclo
+VerificarAvisoComite,S6,S3,Verificar destinatario antes del envío,Verificación por intento
+VigenciaAvisoComite,S3,S6,Resolver vigencia del destinatario,Descartar respuestas obsoletas
 PostulacionRecibida,S3,S6,"Notificación, panel y ci_postulaciones del reporte institucional con universidad y carrera de la copia del perfil (HU-34.1)",Sin PII excesiva: sin cédula ni datos socioeconómicos
 DocumentosCompletados,S3,S3,Verificación en segundo plano,Interno
 PostulacionConsolidada,S3,S6,Proyección ranking,No decidir selección desde read DB

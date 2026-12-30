@@ -1,4 +1,4 @@
-﻿Puerto,Donde se define,Adaptador,Operaciones,Contrato/Regla,Fuente
+Puerto,Donde se define,Adaptador,Operaciones,Contrato/Regla,Fuente
 IPresupuestoProgramaRepository,Domain/S2,Infraestructura S2: EF Core,"ObtenerPorPrograma, Guardar",Agregado PresupuestoPrograma; prohibir IQueryable,"D-12, D-1"
 IOfertaRepository,Domain/S4,Infraestructura S4: EF Core,"ObtenerPorId, Guardar",Agregado Oferta,"D-12, D-3"
 IBeneficiosPersonaRepository,Domain/S4,Infraestructura S4: EF Core,"ObtenerPorPostulante, Guardar",BeneficiosPersona; misma transacción de aceptación,D-3
@@ -24,3 +24,8 @@ IColaDespachoNotificaciones,Application/S6,"Infrastructure S6: ColaDespachoNotif
 IConflictoInteresRepository,Domain/S3,ConflictoInteresRepository EF Core,"BuscarAsync, PendientesAsync, BandejaAsync, EnCasoAsync, Agregar",Declaración única por usuario y postulante,"HU-39.1, HU-06.2"
 IComiteRepository,Domain/S3,ComiteRepository EF Core,"ObtenerAsync, Agregar",Un comité por programa,HU-06.1
 IDirectorioComite,Application/S3,DirectorioComite vía BFF y S1,"Autor, NombreEvaluador",Evaluadores activos y coordinador asignado,HU-06.1
+
+IFondosSeleccion,Application/S3,Infrastructure S3 FondosSeleccionS2,ConsultarAsync,"GET /internal/v1/fondos/{programaId}/disponibilidad con fondos.consultar y monto del catálogo de programa",HU-09.2 y HU-10.1
+IPoliticaTotal,Domain/S3,TotalPorDefinir,Calcular,No calcular un total individual hasta resolver R15,HU-09.1
+IVigenciaComite,Application/S6,Infrastructure S6 VigenciaComite,PrepararIntentoAsync,Verificar con S3 por Outbox antes de cada intento,HU-31.1
+ICasosSeleccion,Application/S3,Infrastructure S3 CasosSeleccion,"LeerAsync y NotasAsync",Transacción de ciclo y evaluaciones enviadas,HU-09 y HU-10

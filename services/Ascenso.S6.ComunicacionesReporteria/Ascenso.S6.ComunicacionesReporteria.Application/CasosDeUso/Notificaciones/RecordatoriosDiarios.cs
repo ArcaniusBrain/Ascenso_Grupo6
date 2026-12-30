@@ -137,7 +137,7 @@ public sealed class ProcesarRecordatoriosDiariosHandler
                 await _repositorio.AgregarEnvioAsync(envio, cancellationToken);
                 creados++;
 
-                if (request.DespacharInmediato)
+                if (request.DespacharInmediato && vencimiento.TipoPlazo != TipoPlazoRecordatorio.CIERRE_EVALUACION)
                 {
                     var estadoFinal = await DespacharNotificacionHitoHandler.EntregarEnvioAsync(
                         envio,

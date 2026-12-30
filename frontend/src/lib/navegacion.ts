@@ -36,7 +36,7 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     id: "evaluaciones",
     etiqueta: "Evaluaciones",
     href: "/evaluaciones",
-    rolesPermitidos: ["COORDINADOR", "COMITE", "EVALUADOR"],
+    rolesPermitidos: ["COORDINADOR", "COMITE", "EVALUADOR", "DIRECCION"],
     descripcion: "Asignaciones del comité y declaraciones de conflicto de interés.",
     rf: "RF-06 / RF-39",
   },

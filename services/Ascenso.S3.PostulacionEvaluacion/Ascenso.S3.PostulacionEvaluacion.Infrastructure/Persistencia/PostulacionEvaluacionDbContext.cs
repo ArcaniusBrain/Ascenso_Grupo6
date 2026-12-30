@@ -73,6 +73,19 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
 
     private static void ConfigurarCicloPostulacion(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Evaluacion>(b =>
+        {
+            b.ToTable("evaluaciones", Schema);
+            b.HasKey(e => e.Id);
+            b.ConfigurarVersionExplicita<Evaluacion, Guid>();
+            b.HasIndex(e => new { e.PostulacionId, e.EvaluadorId }).IsUnique();
+            b.HasOne<Postulacion>().WithMany().HasForeignKey(e => e.PostulacionId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(e => e.Puntuaciones).HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => Array.AsReadOnly(JsonSerializer.Deserialize<Puntuacion[]>(v, (JsonSerializerOptions?)null)!))
+                .Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<Puntuacion>>(
+                    (a,b) => a!.SequenceEqual(b!), a => a.Count, a => a.ToArray()));
+        });
         modelBuilder.Entity<CicloPostulacion>(builder =>
         {
             builder.ToTable("ciclos_postulacion");
@@ -93,6 +106,12 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
             builder.Property(x => x.FechaPublicacionUtc).HasColumnName("fecha_publicacion_utc");
 
             builder.ConfigurarVersionExplicita<CicloPostulacion, Guid>();
+            builder.Property(c => c.RubricaAplicada).HasColumnName("rubrica_aplicada").HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<RubricaAplicada>(v, (JsonSerializerOptions?)null));
+            builder.Property(c => c.CierreRevision).HasColumnName("cierre_revision");
+            builder.Property(c => c.AbiertoPor).HasColumnName("abierto_por");
+            builder.Property(c => c.EvaluacionAbiertaUtc).HasColumnName("evaluacion_abierta_utc");
 
             builder.OwnsMany(x => x.Criterios, criterios =>
             {
@@ -286,6 +305,15 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
             builder.Navigation(x => x.CopiaPerfil).IsRequired();
 
             builder.ConfigurarVersionExplicita<Postulacion, Guid>();
+            builder.Property(p => p.Consolidado).HasColumnName("consolidado").HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<Consolidacion>(v, (JsonSerializerOptions?)null));
+            builder.Property(p => p.Seleccion).HasColumnName("seleccion").HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<Seleccion>(v, (JsonSerializerOptions?)null));
+            builder.Property(p => p.Espera).HasColumnName("espera").HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<ListaEspera>(v, (JsonSerializerOptions?)null));
 
             builder.HasOne<Postulante>()
                 .WithMany()

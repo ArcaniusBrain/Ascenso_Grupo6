@@ -133,6 +133,14 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AbiertoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("abierto_por");
+
+                    b.Property<DateOnly?>("CierreRevision")
+                        .HasColumnType("date")
+                        .HasColumnName("cierre_revision");
+
                     b.Property<string>("CodigoPeriodo")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -142,6 +150,10 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                     b.Property<int>("CupoNuevos")
                         .HasColumnType("integer")
                         .HasColumnName("cupo_nuevos");
+
+                    b.Property<DateTimeOffset?>("EvaluacionAbiertaUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("evaluacion_abierta_utc");
 
                     b.Property<DateOnly>("FechaApertura")
                         .HasColumnType("date")
@@ -162,6 +174,10 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                     b.Property<bool>("Publicado")
                         .HasColumnType("boolean")
                         .HasColumnName("publicado");
+
+                    b.Property<string>("RubricaAplicada")
+                        .HasColumnType("text")
+                        .HasColumnName("rubrica_aplicada");
 
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
@@ -318,6 +334,47 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                     b.ToTable("postulacion_documentos", "s3_postulacion_evaluacion");
                 });
 
+            modelBuilder.Entity("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.Evaluacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ActualizadaUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("EnviadaUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EvaluadorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Observaciones")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PostulacionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Puntuaciones")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RubricaAplicadaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostulacionId", "EvaluadorId")
+                        .IsUnique();
+
+                    b.ToTable("evaluaciones", "s3_postulacion_evaluacion");
+                });
+
             modelBuilder.Entity("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.Postulacion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -333,6 +390,14 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("codigo_periodo");
+
+                    b.Property<string>("Consolidado")
+                        .HasColumnType("text")
+                        .HasColumnName("consolidado");
+
+                    b.Property<string>("Espera")
+                        .HasColumnType("text")
+                        .HasColumnName("espera");
 
                     b.Property<string>("Estado")
                         .IsRequired()
@@ -384,6 +449,10 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                     b.Property<Guid>("ProgramaId")
                         .HasColumnType("uuid")
                         .HasColumnName("programa_id");
+
+                    b.Property<string>("Seleccion")
+                        .HasColumnType("text")
+                        .HasColumnName("seleccion");
 
                     b.Property<DateTimeOffset?>("VerificadaEnUtc")
                         .HasColumnType("timestamp with time zone")
@@ -695,6 +764,15 @@ namespace Ascenso.S3.PostulacionEvaluacion.Infrastructure.Persistencia.Migration
                         .WithMany("Documentos")
                         .HasForeignKey("PostulacionId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.Evaluacion", b =>
+                {
+                    b.HasOne("Ascenso.S3.PostulacionEvaluacion.Domain.Agregados.Postulacion", null)
+                        .WithMany()
+                        .HasForeignKey("PostulacionId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

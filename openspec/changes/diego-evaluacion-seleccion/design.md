@@ -44,8 +44,8 @@ Conservar Outbox junto con cambios y RegistroDecision, Inbox idempotente y consu
 |---|---|---|
 | RubricaProgramaPublicada.v1 (propuesto) | S2 → S3 | Versión y contenido aprobado, sujeto a coordinación con Jesús |
 | PeriodoEvaluacionAbierto.v1 | S3 → S2, S6 | Bloqueo y apertura. Mantener compatibilidad |
-| CierreEvaluacionFijado.v1 (propuesto) | S3 → S6 | Ciclo y vencimiento ausente del evento de apertura |
-| AsignacionEvaluadorActualizada.v1 (propuesto) | S3 → S6 | Identidad de asignación, usuario, ciclo, programa, vigencia y versión, incluido reemplazo |
+| CierreEvaluacionFijado.v1 | S3 → S6 | Ciclo y vencimiento ausente del evento de apertura |
+| AsignacionEvaluadorActualizada.v1 | S3 → S6 | Identidad de asignación, usuario, ciclo, programa, vigencia y versión, incluido reemplazo |
 | PostulacionSeleccionada.v1 | S3 → S4 | Alimentar ReferenciaPostulacionSeleccionada |
 | OfertaExpirada.v1 / OfertaRechazada.v1 | S4 → S3 entre otros | Conservar procesamiento actual y revisar espera |
 | CupoLiberado.v1 | S2 → S3 | Revalidar disponibilidad y siguiente elegible |
@@ -76,6 +76,15 @@ Referencias al Anexo B por HU y orden de pregunta dentro de cada sección. No co
 - HU-08.1 #1–3 y HU-08.2 #1–2: corrección, salida de evaluación, cambios del plazo, disparador de cierre y visibilidad interna.
 - HU-09.1 #1–5 (R15) y HU-09.2 #1: fórmula del total, igualdad del umbral, discrepancias entre varios, recálculo, autor automático y regeneración del ranking.
 - HU-10.1 #1–2 y HU-10.2 #1–4: sustitución del decisor con conflicto, concurrencia, rechazo, instante de vencimiento, visibilidad propia y numeración.
-- HU-31.1 #1–4: canal, anticipación, recordatorio tras completar todo y aviso de retirada.
+- HU-31.1 #1–4 mantiene pendientes las decisiones de canal, anticipación, recordatorio tras completar todo y aviso de retirada. S6 reutiliza canales y anticipación de RF-29/30, omite la retirada y por defecto excluye ciclos completados (`Notificaciones:RecordarEvaluacionCompleta`).
+- Por cada intento S6 emite `VerificarAvisoComite.v1` y espera `VigenciaAvisoComite.v1` de S3 mediante Inbox y Outbox. Sin respuesta queda en VALIDANDO. Una baja invalida el envío y una confirmación vencida requiere otra consulta. La vigencia técnica es configurable mediante `Notificaciones:VigenciaVerificacionComite` (un minuto).
 - HU-39.1 #1–6 (R17): posibles retiros, notas previas, alcance de la intervención y sustituciones fuera de los escenarios explícitos.
 - HU-40.1 #1–4: fórmulas de activos, aprobación y riesgo, alcance inicial, privacidad de grupos pequeños y otros permisos. Mantener la restricción de Dirección de E7.
+
+## Implementación HU-09 y HU-10
+
+S3 conserva en Postulacion el resultado con los identificadores originales de evaluación y asignación, la selección y el puesto fijo con vencimiento por universidad. Un cambio de asignaciones invalida el resultado para el ranking sin eliminar la evidencia. La política de recálculo continúa pendiente. El promedio requiere PROMEDIO en la copia de rúbrica y totales autorizados por IPoliticaTotal. El adaptador de producción no estima los totales pendientes de R15. Una discrepancia nula indica que falta un umbral o una regla aplicable. La igualdad y la dispersión entre más de dos evaluadores quedan sin decisión automática.
+
+El catálogo aporta MontoPeriodo. IFondosSeleccion consulta el saldo neto y CupoDisponible de S2 con Integracion:S2:BaseUrl e Integracion:S2:TokenFondos (token de servicio fondos.consultar, suministrado externamente). No se envía el JWT de usuario a la ruta privada ni se reservan fondos. El cliente debe gestionar la renovación del secreto de servicio en despliegue. S3 toma el menor límite entre convocatoria, cupo restante y becas financiables. El UUID estabiliza la presentación, no resuelve empates en el corte. La selección se confirma por lote dentro de la transacción del ciclo. El cliente reenvía la revisión y conserva la correlación para reintentos. El orden de espera se confirma explícitamente y solo admite reordenar puntuaciones iguales.
+
+RF-35 usa CrearAutomatica para la consolidación y Crear para las decisiones humanas. S3 emite PostulacionSeleccionada.v1 por postulación. El consumidor usa Inbox por evento y una segunda clave por reserva para correlacionar liberaciones con expiraciones o rechazos. Sin ciclo identificable no se propone candidato. SugerenciaListaEspera.v1 no crea una oferta. El vencimiento efectivo se comprueba en la consulta y al proponer con la fecha del calendario recibida al confirmar.

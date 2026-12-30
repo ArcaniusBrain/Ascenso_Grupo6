@@ -126,7 +126,35 @@ public sealed partial class CiclosPostulacionApiTests
         var db = scope.ServiceProvider.GetRequiredService<PostulacionEvaluacionDbContext>();
         Assert.Equal(1, await db.Conflictos.CountAsync());
         Assert.Equal(4, await db.Set<RegistroDecision>().CountAsync());
-        Assert.Equal(4, await db.OutboxMessages.CountAsync());
+        const string hito = "AsignacionEvaluadorActualizada.v1";
+        Assert.Equal(4, await db.OutboxMessages.CountAsync(x => x.EventType != hito));
+        var cambios = (await db.OutboxMessages.Where(x => x.EventType == hito).ToListAsync())
+            .Select(x => JsonSerializer.Deserialize<Ascenso.Contracts.Eventos.AsignacionEvaluadorActualizadaV1>(
+                x.PayloadJson, JsonSerializerOptions.Web)!).ToArray();
+        Assert.Equal(3, cambios.Select(x => x.AsignacionId).Distinct().Count());
+        Assert.DoesNotContain(cambios, x => x.EvaluadorId == Marta);
+        Assert.Contains(cambios, x => x.EvaluadorId == Luis && !x.Vigente);
+        var sustituta = Assert.Single(cambios, x => x.EvaluadorId == Rosa);
+        Assert.True(sustituta.Vigente);
+        Assert.Equal(final.Historial.Single(x => x.UsuarioId == Luis).Id, sustituta.ReemplazaId);
+        var procesador = scope.ServiceProvider.GetRequiredService<Ascenso.S3.PostulacionEvaluacion.Infrastructure.Mensajeria.ProcesadorEventosIntegracionS3>();
+        async Task<bool> Validar(Guid evaluador, Guid asignacion)
+        {
+            var solicitud = new Ascenso.Contracts.Eventos.VerificarAvisoComiteV1(Guid.NewGuid(), Guid.NewGuid(),
+                p.ProgramaId, p.CicloId, evaluador, asignacion, null, 0);
+            var evento = Guid.NewGuid();
+            var json = JsonSerializer.Serialize(solicitud, JsonSerializerOptions.Web);
+            await procesador.ProcesarEventoAsync(evento, "VerificarAvisoComite.v1", json);
+            await procesador.ProcesarEventoAsync(evento, "VerificarAvisoComite.v1", json);
+            var respuesta = await db.OutboxMessages.SingleAsync(m => m.CausationId == evento);
+            return JsonSerializer.Deserialize<Ascenso.Contracts.Eventos.VigenciaAvisoComiteV1>(
+                respuesta.PayloadJson, JsonSerializerOptions.Web)!.Vigente;
+        }
+        Assert.True(await Validar(Rosa, sustituta.AsignacionId));
+        Assert.False(await Validar(Luis, sustituta.ReemplazaId!.Value));
+        Assert.False(await Validar(Ana, sustituta.AsignacionId));
+        await db.Set<Comite>().ExecuteDeleteAsync();
+        Assert.False(await Validar(Rosa, sustituta.AsignacionId));
     }
 
     [Fact]

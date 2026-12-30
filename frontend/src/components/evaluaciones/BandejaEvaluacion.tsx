@@ -1,5 +1,7 @@
 "use client";
 
+import { Seleccion } from "./Seleccion";
+import { Puntuaciones } from "./Puntuaciones";
 import { useState } from "react";
 import { Boton } from "@/components/ui/Boton";
 import { SeccionPanel } from "@/components/ui/SeccionPanel";
@@ -86,6 +88,14 @@ export function BandejaEvaluacion({ coordinador, inicial }: { coordinador: boole
           {Array.from(new Map(casos.map(c => [c.cicloId, c.periodo]))).map(([id, periodo]) =>
             <option key={id} value={id}>{periodo} · {id.slice(0, 8)}</option>)}
         </select></label>
+        <details>
+          <summary className="cursor-pointer">Selección por ciclo para coordinación o jefatura</summary>
+          <label>Identificador del ciclo
+            <input className="block w-full rounded border p-2" value={ciclo}
+              onChange={e => setCiclo(e.target.value.trim())} placeholder="Selecciona el ciclo arriba o indica su UUID" />
+          </label>
+          {/^[a-f0-9-]{36}$/i.test(ciclo) && <Seleccion key={ciclo} ciclo={ciclo} coordinador={coordinador} />}
+        </details>
         {!visibles.some(c => c.enEvaluacion) && <p>{coordinador
           ? "No hay postulaciones en evaluación para asignar." : "No tienes postulaciones asignadas."}</p>}
         {visibles.map(c => <article key={c.postulacionId + c.version} className="grid gap-4 rounded-xl border p-5">
@@ -94,6 +104,7 @@ export function BandejaEvaluacion({ coordinador, inicial }: { coordinador: boole
           {!c.enEvaluacion && <p>No elegible · Solo declaración de conflicto</p>}
           {c.conflictoPropio ? <p>Conflicto declarado. No puedes decidir sobre esta postulación.</p> : <>
             <div>{accionConflicto(c.postulacionId)}</div>
+            {!coordinador && c.enEvaluacion && <Puntuaciones id={c.postulacionId} />}
             {coordinador && c.enEvaluacion && <Asignacion caso={c} guardar={(evaluadores, autorizarExcepcion) =>
               ejecutar(() => llamarApiBff(raiz + "/programas/" + c.programaId + "/asignaciones/" + c.postulacionId,
                 { method: "PUT", body: { evaluadores, autorizarExcepcion, version: c.version } }), "Asignación guardada.")} />}

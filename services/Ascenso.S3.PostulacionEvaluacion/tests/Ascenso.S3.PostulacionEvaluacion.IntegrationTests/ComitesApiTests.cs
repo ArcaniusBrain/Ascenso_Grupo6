@@ -40,7 +40,13 @@ public sealed partial class CiclosPostulacionApiTests
             {
                 ["sub"] = actor.ToString(), ["roles"] = new[] { rol }, ["programas"] = programas ?? [programa.ToString()],
                 ["amr"] = new[] { mfa ? "mfa" : "pwd" },
-                ["permisos"] = new[] { rol == "COORDINADOR" ? "programas.gestionar" : "evaluaciones.puntuar" }
+                ["permisos"] = rol switch
+                {
+                    "DIRECCION" => new[] { "periodos.gestionar" },
+                    "COORDINADOR" => new[] { "programas.gestionar" },
+                    "COMITE" => new[] { "evaluaciones.puntuar", "evaluaciones.ver_ajenas_post_cierre" },
+                    _ => new[] { "evaluaciones.puntuar" }
+                }
             }
         });
     }

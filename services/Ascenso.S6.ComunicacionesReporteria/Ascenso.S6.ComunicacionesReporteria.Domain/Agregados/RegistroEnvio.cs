@@ -127,6 +127,51 @@ public sealed class RegistroEnvio : RaizDeAgregado<Guid>
             ahoraUtc);
     }
 
+    public Guid? VerificacionComiteId { get; private set; }
+    public DateOnly? DiaValidado { get; private set; }
+
+    public void SolicitarVigencia(Guid verificacion, DateTimeOffset ahora)
+    {
+        if (Estado != EstadoEnvio.PENDIENTE || verificacion == Guid.Empty)
+            throw new ExcepcionDeDominio("Envío no pendiente.", "ENVIO_NO_PENDIENTE");
+        Estado = EstadoEnvio.VALIDANDO;
+        VerificacionComiteId = verificacion;
+        DiaValidado = null;
+        ActualizadoEnUtc = ahora;
+        IncrementarVersion();
+    }
+
+    public void AutorizarIntento(Guid verificacion, DateOnly dia, DateTimeOffset ahora)
+    {
+        if (Estado != EstadoEnvio.VALIDANDO || VerificacionComiteId != verificacion)
+            throw new ExcepcionDeDominio("Verificación no vigente.", "VERIFICACION_INVALIDA");
+        Estado = EstadoEnvio.PENDIENTE;
+        DiaValidado = dia;
+        ActualizadoEnUtc = ahora;
+        IncrementarVersion();
+    }
+
+    public void DescartarVerificacion(DateTimeOffset ahora)
+    {
+        if (Estado != EstadoEnvio.VALIDANDO) return;
+        Estado = EstadoEnvio.PENDIENTE;
+        VerificacionComiteId = null;
+        DiaValidado = null;
+        ActualizadoEnUtc = ahora;
+        IncrementarVersion();
+    }
+
+    public void OmitirAviso(DateTimeOffset ahora)
+    {
+        if (Estado is not (EstadoEnvio.PENDIENTE or EstadoEnvio.VALIDANDO)) return;
+        Estado = EstadoEnvio.OMITIDO;
+        DetalleError = "El aviso ya no es aplicable.";
+        ActualizadoEnUtc = ahora;
+        IncrementarVersion();
+    }
+
+    public void ActualizarDestino(string? destino) => DestinatarioDireccion = destino?.Trim();
+
     public void MarcarEntregado(DateTimeOffset enUtc)
     {
         if (Estado == EstadoEnvio.ENTREGADO)
@@ -166,6 +211,8 @@ public sealed class RegistroEnvio : RaizDeAgregado<Guid>
         }
 
         Estado = EstadoEnvio.PENDIENTE;
+        VerificacionComiteId = null;
+        DiaValidado = null;
         Intentos++;
         ActualizadoEnUtc = enUtc;
         IncrementarVersion();

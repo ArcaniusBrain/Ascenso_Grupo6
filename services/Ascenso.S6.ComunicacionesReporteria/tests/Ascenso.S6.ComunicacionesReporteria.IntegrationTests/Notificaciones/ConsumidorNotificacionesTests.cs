@@ -21,7 +21,7 @@ using Xunit;
 
 namespace Ascenso.S6.ComunicacionesReporteria.IntegrationTests.Notificaciones;
 
-public sealed class ConsumidorNotificacionesTests : IAsyncLifetime
+public sealed partial class ConsumidorNotificacionesTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
     private static readonly DateTimeOffset Ahora = new(2026, 11, 8, 12, 0, 0, TimeSpan.Zero);
@@ -338,12 +338,13 @@ public sealed class ConsumidorNotificacionesTests : IAsyncLifetime
     private sealed class CanalMemoriaPrueba(CanalNotificacionTipo canal) : ICanalNotificacion
     {
         public CanalNotificacionTipo Canal { get; } = canal;
+        public bool Fallar { get; set; }
         public List<MensajeNotificacion> Enviados { get; } = [];
 
         public Task<ResultadoEnvioCanal> EnviarAsync(MensajeNotificacion mensaje, CancellationToken ct = default)
         {
             Enviados.Add(mensaje);
-            return Task.FromResult(new ResultadoEnvioCanal(true));
+            return Task.FromResult(new ResultadoEnvioCanal(!Fallar));
         }
     }
 

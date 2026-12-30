@@ -73,6 +73,7 @@ public static class DependencyInjection
         // Módulo de notificaciones automáticas, envíos masivos y recordatorios (RF-29, RF-30)
         services.Configure<NotificacionesOptions>(configuration.GetSection(NotificacionesOptions.Seccion));
         services.AddScoped<IRepositorioNotificaciones, RepositorioNotificacionesEfCore>();
+        services.AddScoped<IVigenciaComite, VigenciaComite>();
         services.AddScoped<IRepositorioCorrelacionNotificaciones, RepositorioCorrelacionNotificacionesEfCore>();
         services.AddScoped<IConsultaVencimientosRecordatorios, ConsultaVencimientosLocalAdapter>();
         services.AddScoped<ICanalNotificacion, CorreoSmtpAdapter>();

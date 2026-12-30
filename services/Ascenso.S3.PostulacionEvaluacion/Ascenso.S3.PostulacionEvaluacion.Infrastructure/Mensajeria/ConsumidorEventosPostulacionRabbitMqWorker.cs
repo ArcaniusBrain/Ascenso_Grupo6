@@ -23,6 +23,8 @@ public sealed class ConsumidorEventosPostulacionRabbitMqWorker : BackgroundServi
         ProcesadorEventosIntegracionS3.EventoUsuarioRegistrado,
         ProcesadorEventosIntegracionS3.EventoOfertaEmitida,
         ProcesadorEventosIntegracionS3.EventoOfertaAceptada,
+        ProcesadorEventosIntegracionS3.EventoVerificarAviso,
+        ProcesadorEventosIntegracionS3.EventoCupoLiberado,
         ProcesadorEventosIntegracionS3.EventoOfertaRechazada,
         ProcesadorEventosIntegracionS3.EventoOfertaExpirada,
         ProcesadorEventosIntegracionS3.EventoBecaActivada,

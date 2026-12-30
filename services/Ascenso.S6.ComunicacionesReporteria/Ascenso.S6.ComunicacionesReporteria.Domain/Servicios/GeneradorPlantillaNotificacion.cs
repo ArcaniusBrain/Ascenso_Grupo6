@@ -12,6 +12,11 @@ namespace Ascenso.S6.ComunicacionesReporteria.Domain.Servicios;
 /// </summary>
 public static class GeneradorPlantillaNotificacion
 {
+    public static PlantillaNotificacion AsignacionComite(string programa, string periodo, Guid postulacion) =>
+        new($"Asignación de evaluación · {programa} {periodo}",
+            $"Se te asignó la postulación {postulacion} del programa {programa} {periodo}. " +
+            "Inicia sesión en ASCENSO y consulta Mis evaluaciones.");
+
     public const string MensajeSinAccion = "No se requiere ninguna acción.";
 
     public static string FormatearFechaLimiteUtc4(DateOnly fechaLimiteUtc4) =>
@@ -235,6 +240,7 @@ public static class GeneradorPlantillaNotificacion
         var fechaTexto = FormatearFechaLimiteUtc4(fechaLimiteUtc4);
         var accion = tipoPlazo switch
         {
+            TipoPlazoRecordatorio.CIERRE_EVALUACION => "Consultar Mis evaluaciones en ASCENSO",
             TipoPlazoRecordatorio.REPORTE_ACADEMICO => "Entregar tu reporte académico",
             TipoPlazoRecordatorio.VENTANA_RENOVACION => "Solicitar tu renovación",
             TipoPlazoRecordatorio.DOCUMENTO_RECHAZADO => "Volver a subir el documento rechazado",

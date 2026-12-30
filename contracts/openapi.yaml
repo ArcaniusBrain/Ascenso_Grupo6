@@ -1539,19 +1539,84 @@ components:
           items:
             type: string
       description: El postulante se deriva exclusivamente del token autenticado.
+    RubricaAplicada:
+      type: object
+      properties:
+        metodo: { type: [string, 'null'], description: Método configurado por S2 }
+        umbral: { type: [number, 'null'], description: Diferencia configurada por S2 }
+        id: { type: string, format: uuid }
+        cicloId: { type: string, format: uuid }
+        version: { type: integer }
+        criterios:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              nombre: { type: string }
+              peso: { type: number }
+              minimo: { type: number }
+              maximo: { type: number }
+    PeriodoEvaluacion:
+      type: object
+      properties:
+        cicloId: { type: string, format: uuid }
+        programaId: { type: string, format: uuid }
+        periodo: { type: string }
+        version: { type: integer }
+        fechaCierre: { type: string, format: date }
+        cierreRevision: { type: [string, 'null'], format: date }
+        rubrica:
+          oneOf:
+            - { $ref: '#/components/schemas/RubricaAplicada' }
+            - { type: 'null' }
+    FichaEvaluacion:
+      type: object
+      properties:
+        rubrica: { $ref: '#/components/schemas/RubricaAplicada' }
+        cerrado: { type: boolean }
+        cierreRevision: { type: string, format: date }
+        propia:
+          type: [object, 'null']
+          properties:
+            id: { type: string, format: uuid }
+            version: { type: integer }
+            observaciones: { type: [string, 'null'] }
+            enviadaUtc: { type: [string, 'null'], format: date-time }
+            puntuaciones: { $ref: '#/components/schemas/EvaluacionRequest/properties/puntuaciones' }
+        ajenas:
+          type: array
+          description: Solo puntuaciones enviadas tras el cierre en UTC-4 y con permiso de consulta.
+          items:
+            type: object
+            properties:
+              evaluadorId: { type: string, format: uuid }
+              puntuaciones:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    criterioId: { type: string, format: uuid }
+                    puntos: { type: number }
     EvaluacionRequest:
       type: object
       required:
+      - version
       - rubricaAplicadaId
       - puntuaciones
       properties:
+        version: { type: integer, minimum: 0 }
+        enviar: { type: boolean, default: false }
+        observaciones: { type: [string, 'null'] }
         rubricaAplicadaId:
           $ref: '#/components/schemas/Id'
         puntuaciones:
           type: array
           items:
             type: object
+            required: [criterioId, puntos]
             properties:
+              comentario: { type: [string, 'null'] }
               criterioId:
                 $ref: '#/components/schemas/Id'
               puntos:
@@ -1988,8 +2053,10 @@ components:
     AbrirEvaluacionCommand:
       type: object
       required:
+      - version
       - cierreRevision
       properties:
+        version: { type: integer, minimum: 0 }
         cierreRevision:
           type: string
           format: date-time
@@ -2569,14 +2636,49 @@ components:
           - 'null'
         version:
           type: integer
+    VistaSeleccion:
+      type: object
+      properties:
+        revision: { type: string }
+        puedeConfirmarEspera: { type: boolean }
+        pendientes: { type: object, additionalProperties: { type: string } }
+        seleccionados: { type: array, items: { type: string, format: uuid } }
+        espera:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              puesto: { type: integer }
+              vence: { type: string, format: date }
+        ranking:
+          type: [object, 'null']
+          properties:
+            cupo: { type: integer }
+            insuficiente: { type: boolean }
+            filas:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  total: { type: number }
+                  puesto: { type: integer }
+                  empate: { type: boolean }
+                  dentro: { type: boolean }
+                  discrepancia: { type: [boolean, 'null'] }
+                  version: { type: integer }
     SeleccionarCommand:
       type: object
-      required:
-      - codigoPeriodo
-      - correlationId
+      required: [seleccionados, justificacion, revision, correlationId]
       properties:
-        codigoPeriodo:
-          $ref: '#/components/schemas/CodigoPeriodo'
+        seleccionados:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: string, format: uuid }
+        justificacion: { type: string, minLength: 1 }
+        revision: { type: string }
         correlationId:
           $ref: '#/components/schemas/Id'
     JustificarCommand:
@@ -5471,6 +5573,8 @@ components:
       - PENDIENTE
       - ENTREGADO
       - FALLIDO
+      - VALIDANDO
+      - OMITIDO
     ConfiguracionNotificacionProgramaDto:
       type: object
       required:
@@ -8317,7 +8421,34 @@ paths:
         '409': { description: El programa ya tiene comité }
         '415': { description: Se requiere contenido JSON }
         '503': { description: Identidad o catálogo no disponible }
+  /api/v1/evaluaciones/periodos:
+    get:
+      operationId: S3PeriodosEvaluacion
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Ciclos para Dirección
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PeriodoEvaluacion' } }
+        '401': { description: Sesión inválida }
+        '403': { description: Requiere Dirección y gestión de periodos }
   /api/v1/postulaciones/{postulacionId}/evaluaciones:
+    get:
+      operationId: S3FichaEvaluacion
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: postulacionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Rúbrica y evaluaciones visibles para el actor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FichaEvaluacion' }
+        '401': { description: Sesión inválida }
+        '403': { description: Sin asignación vigente }
+        '404': { description: Postulación inexistente }
+        '409': { description: Periodo no abierto }
     post:
       tags:
       - S3
@@ -8329,7 +8460,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OperacionConfirmada'
+                $ref: '#/components/schemas/FichaEvaluacion'
         '400':
           description: Error estructurado RFC 9457
           content:
@@ -8746,7 +8877,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OperacionConfirmada'
+                $ref: '#/components/schemas/PeriodoEvaluacion'
         '400':
           description: Error estructurado RFC 9457
           content:
@@ -8804,6 +8935,91 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AbrirEvaluacionCommand'
+  /api/v1/ciclos/{cicloId}/ranking:
+    get:
+      operationId: S3Ranking
+      tags: [S3]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: cicloId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Resultado autorizado del ciclo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VistaSeleccion' }
+        '400': { description: Solicitud inválida }
+        '401': { description: Requiere sesión y segundo factor }
+        '403': { description: Sin autorización para el ciclo }
+        '404': { description: Ciclo inexistente }
+        '409': { description: Conflicto de versión o decisión }
+        '503': { description: Dependencia no disponible }
+  /api/v1/ciclos/{cicloId}/consolidar:
+    post:
+      operationId: S3Consolidar
+      tags: [S3]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: cicloId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Resultado autorizado del ciclo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VistaSeleccion' }
+        '400': { description: Solicitud inválida }
+        '401': { description: Requiere sesión y segundo factor }
+        '403': { description: Sin autorización para el ciclo }
+        '404': { description: Ciclo inexistente }
+        '409': { description: Conflicto de versión o decisión }
+        '503': { description: Dependencia no disponible }
+  /api/v1/ciclos/{cicloId}/lista-espera:
+    get:
+      operationId: S3ConsultarEspera
+      tags: [S3]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: cicloId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Resultado autorizado del ciclo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VistaSeleccion' }
+        '400': { description: Solicitud inválida }
+        '401': { description: Requiere sesión y segundo factor }
+        '403': { description: Sin autorización para el ciclo }
+        '404': { description: Ciclo inexistente }
+        '409': { description: Conflicto de versión o decisión }
+        '503': { description: Dependencia no disponible }
+    post:
+      operationId: S3ConfirmarEspera
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, orden]
+              properties:
+                revision: { type: string }
+                orden: { type: array, uniqueItems: true, items: { type: string, format: uuid } }
+      tags: [S3]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: cicloId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Resultado autorizado del ciclo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VistaSeleccion' }
+        '400': { description: Solicitud inválida }
+        '401': { description: Requiere sesión y segundo factor }
+        '403': { description: Sin autorización para el ciclo }
+        '404': { description: Ciclo inexistente }
+        '409': { description: Conflicto de versión o decisión }
+        '503': { description: Dependencia no disponible }
   /api/v1/ciclos/{cicloId}/seleccion:
     post:
       tags:
@@ -8816,7 +9032,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OperacionConfirmada'
+                $ref: '#/components/schemas/VistaSeleccion'
         '400':
           description: Error estructurado RFC 9457
           content:

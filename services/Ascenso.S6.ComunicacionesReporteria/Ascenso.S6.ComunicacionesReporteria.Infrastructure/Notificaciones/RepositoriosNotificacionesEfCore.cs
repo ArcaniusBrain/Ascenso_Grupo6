@@ -344,6 +344,24 @@ public sealed class ConsultaVencimientosLocalAdapter : IConsultaVencimientosReco
             .Where(x => !x.Cumplido && x.FechaLimiteUtc4 > fechaHoyUtc4 && x.FechaLimiteUtc4 <= fechaMaxima)
             .ToListAsync(ct);
 
+        var comite = await (from a in _db.Set<AsignacionComiteLocal>().AsNoTracking()
+                            join c in _db.Set<CierreComiteLocal>().AsNoTracking() on a.CicloId equals c.Id
+                            where a.Vigente && a.ProgramaId == c.ProgramaId &&
+                                c.CierreRevision > fechaHoyUtc4 && c.CierreRevision <= fechaMaxima
+                            select new { a.CicloId, a.EvaluadorId, c.ProgramaId, c.CodigoPeriodo, c.CierreRevision })
+                            .Distinct().ToListAsync(ct);
+        foreach (var caso in comite)
+        {
+            var nombre = await _db.ProyeccionAportes.Where(x => x.ProgramaId == caso.ProgramaId &&
+                x.CodigoPeriodo == caso.CodigoPeriodo).Select(x => x.NombrePrograma).FirstOrDefaultAsync(ct);
+            lista.Add(new VencimientoRecordatorioProyeccionEntidad
+            {
+                TipoPlazo = TipoPlazoRecordatorio.CIERRE_EVALUACION, SujetoId = caso.CicloId,
+                DestinatarioId = caso.EvaluadorId, ProgramaId = caso.ProgramaId,
+                NombrePlazo = $"Cierre de evaluación · {(string.IsNullOrWhiteSpace(nombre) ? caso.ProgramaId.ToString() : nombre)} {caso.CodigoPeriodo}",
+                FechaLimiteUtc4 = caso.CierreRevision, EstadoCaso = "VIGENTE"
+            });
+        }
         return lista
             .Select(x => new VencimientoRecordatorioDto(
                 x.TipoPlazo,

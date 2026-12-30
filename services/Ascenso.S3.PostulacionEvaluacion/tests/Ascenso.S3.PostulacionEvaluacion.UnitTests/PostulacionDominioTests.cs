@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Ascenso.S3.PostulacionEvaluacion.UnitTests;
 
-public sealed class PostulacionDominioTests
+public sealed partial class PostulacionDominioTests
 {
     private static readonly Guid PostulanteId = Guid.Parse("22222222-2222-4222-8222-222222222210");
     private static readonly Guid OtroUsuarioId = Guid.Parse("22222222-2222-4222-8222-222222222299");

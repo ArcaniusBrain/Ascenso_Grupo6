@@ -396,6 +396,8 @@ app.MapPost("/api/v1/postulaciones/{postulacionId:guid}/retirar", async (
 
 app.MapComites(ResolverCorrelationId);
 app.MapAsignaciones(ResolverCorrelationId);
+app.MapPuntuaciones(ResolverCorrelationId);
+app.MapSeleccion(ResolverCorrelationId);
 app.MapDocumentosYElegibilidadEndpoints(ResolverActor, ResolverCorrelationId, NoAutenticado);
 
 app.Run();
@@ -468,7 +470,10 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
             => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
         var c when c.Contains("_NO_ENCONTRAD", StringComparison.Ordinal)
             => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
-        "CICLO_YA_PUBLICADO"
+        "FONDOS_NO_DISPONIBLES" or "CALENDARIO_NO_DISPONIBLE" => (503, "S2 no disponible", ex.Codigo, ex.Message),
+        "SELECCION_CONFLICTO" => (409, "Conflicto de selección", ex.Codigo, ex.Message),
+        "RUBRICA_NO_DISPONIBLE" => (503, "Rúbrica no disponible", ex.Codigo, ex.Message),
+        "EVALUACION_CONFLICTO" or "CICLO_YA_PUBLICADO"
             or "COMITE_EXISTENTE"
             or "CONFLICTO_DUPLICADO"
             or "ASIGNACION_DESACTUALIZADA"

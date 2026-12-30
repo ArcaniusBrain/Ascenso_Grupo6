@@ -22,6 +22,10 @@ Una nueva propiedad opcional mantiene compatibilidad; cambiar el significado o e
 | `UsuarioRegistrado.v1` | S1 | S3, S6 | Crear `Postulante` de forma idempotente por `UsuarioId` (DDD-11), bienvenida |
 | `CicloPublicado.v1` | S3 | S2, S6 | Crear/actualizar cupo de ciclo, indicadores |
 | `PeriodoEvaluacionAbierto.v1` | S3 | S2, S6 | Bloqueo de rúbrica según DDD D-4, aviso |
+| `AsignacionEvaluadorActualizada.v1` | S3 | S6 | Alta, reemplazo o baja con versión por asignación |
+| `CierreEvaluacionFijado.v1` | S3 | S6 | Fecha local de cierre de revisión por ciclo y versión |
+| `VerificarAvisoComite.v1` | S6 | S3 | Consultar elegibilidad por intento sin datos de contacto |
+| `VigenciaAvisoComite.v1` | S3 | S6 | Resultado correlacionado con el envío y su verificación |
 | `OfertaEmitida.v1` | S4 | S2, S3, S6 | Vincular reserva, marcar oferta, aviso |
 | `OfertaAceptada.v1` | S4 | S2, S3, S6 | Confirmar asignación, registrar otorgamiento, aviso |
 | `OfertaExpirada.v1` | S4 | S2, S3, S6 | Liberar fondos/cupo, retiro por expiración, sugerir espera |
