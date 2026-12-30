@@ -30,7 +30,15 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     href: "/convocatorias",
     rolesPermitidos: ["POSTULANTE", "COORDINADOR", "DIRECCION", "COMITE"],
     descripcion: "Ciclos y convocatorias de becas disponibles.",
-    rf: "RF-01 / RF-15",
+    rf: "RF-02",
+  },
+  {
+    id: "postulaciones",
+    etiqueta: "Postulaciones",
+    href: "/postulaciones",
+    rolesPermitidos: ["POSTULANTE", "COORDINADOR"],
+    descripcion: "Tu perfil y postulaciones o la bandeja de documentos, elegibilidad y retiros de tus programas.",
+    rf: "RF-01 / RF-03 / RF-04 / RF-05",
   },
   {
     id: "becas",
