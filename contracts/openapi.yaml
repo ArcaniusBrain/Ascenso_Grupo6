@@ -1903,18 +1903,159 @@ components:
           type: object
           additionalProperties:
             type: number
-    ConsultaRegistrada:
+    EstadoConsulta:
+      type: string
+      enum:
+      - ABIERTA
+      - RESPONDIDA
+      - CERRADA
+    TipoSujetoConsulta:
+      type: string
+      enum:
+      - POSTULACION
+      - BECA
+    SujetoConsultaDto:
+      type: object
+      required:
+      - tipo
+      - referenciaId
+      properties:
+        tipo:
+          $ref: '#/components/schemas/TipoSujetoConsulta'
+        referenciaId:
+          $ref: '#/components/schemas/Id'
+      additionalProperties: false
+    MensajeConsultaDto:
+      type: object
+      required:
+      - mensajeId
+      - autorUsuarioId
+      - autorRol
+      - texto
+      - enviadoEnUtc
+      properties:
+        mensajeId:
+          $ref: '#/components/schemas/Id'
+        autorUsuarioId:
+          $ref: '#/components/schemas/Id'
+        autorRol:
+          type: string
+        texto:
+          type: string
+          description: Contenido en texto plano literal (anti-XSS).
+        enviadoEnUtc:
+          type: string
+          format: date-time
+      additionalProperties: false
+    ResumenConsultaDto:
       type: object
       required:
       - consultaId
+      - autorUsuarioId
+      - programaId
+      - asunto
       - estado
+      - version
+      - creadaEnUtc
+      - actualizadaEnUtc
+      - cantidadMensajes
       properties:
         consultaId:
           $ref: '#/components/schemas/Id'
-        estado:
+        autorUsuarioId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        asunto:
           type: string
-          enum:
-          - ABIERTA
+        estado:
+          $ref: '#/components/schemas/EstadoConsulta'
+        sujeto:
+          oneOf:
+          - $ref: '#/components/schemas/SujetoConsultaDto'
+          - type: 'null'
+        version:
+          type: integer
+        creadaEnUtc:
+          type: string
+          format: date-time
+        actualizadaEnUtc:
+          type: string
+          format: date-time
+        cerradaEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cantidadMensajes:
+          type: integer
+      additionalProperties: false
+    BandejaConsultasPaginada:
+      type: object
+      required:
+      - items
+      - pagina
+      - tamanoPagina
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResumenConsultaDto'
+        pagina:
+          type: integer
+        tamanoPagina:
+          type: integer
+        total:
+          type: integer
+      additionalProperties: false
+    DetalleConsultaDto:
+      type: object
+      required:
+      - consultaId
+      - autorUsuarioId
+      - programaId
+      - asunto
+      - estado
+      - version
+      - creadaEnUtc
+      - actualizadaEnUtc
+      - mensajes
+      properties:
+        consultaId:
+          $ref: '#/components/schemas/Id'
+        autorUsuarioId:
+          $ref: '#/components/schemas/Id'
+        programaId:
+          $ref: '#/components/schemas/Id'
+        asunto:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoConsulta'
+        sujeto:
+          oneOf:
+          - $ref: '#/components/schemas/SujetoConsultaDto'
+          - type: 'null'
+        version:
+          type: integer
+        creadaEnUtc:
+          type: string
+          format: date-time
+        actualizadaEnUtc:
+          type: string
+          format: date-time
+        cerradaEnUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        mensajes:
+          type: array
+          items:
+            $ref: '#/components/schemas/MensajeConsultaDto'
+      additionalProperties: false
+    ConsultaRegistrada:
+      $ref: '#/components/schemas/DetalleConsultaDto'
     PublicarCicloCommand:
       type: object
       required:
@@ -2870,10 +3011,41 @@ components:
       properties:
         asunto:
           type: string
-          minLength: 3
+          minLength: 1
         mensaje:
           type: string
           minLength: 1
+        sujeto:
+          oneOf:
+          - $ref: '#/components/schemas/SujetoConsultaDto'
+          - type: 'null'
+        programaId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      additionalProperties: false
+    ResponderConsultaCommand:
+      type: object
+      required:
+      - texto
+      properties:
+        texto:
+          type: string
+          minLength: 1
+        versionEsperada:
+          type:
+          - integer
+          - 'null'
+      additionalProperties: false
+    CerrarConsultaCommand:
+      type: object
+      properties:
+        versionEsperada:
+          type:
+          - integer
+          - 'null'
+      additionalProperties: false
     DatosPagoCommand:
       type: object
       additionalProperties: false
@@ -12140,15 +12312,41 @@ paths:
     get:
       tags:
       - S6
-      summary: Consultar bandeja de mensajes autorizada
+      summary: Consultar bandeja paginada de consultas autorizada (HU-32.1, HU-32.2)
       operationId: S6getapiv1consultas
+      parameters:
+      - in: query
+        name: estado
+        required: false
+        schema:
+          $ref: '#/components/schemas/EstadoConsulta'
+      - in: query
+        name: programaId
+        required: false
+        schema:
+          $ref: '#/components/schemas/Id'
+      - in: query
+        name: pagina
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: query
+        name: tamanoPagina
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
       responses:
         '200':
-          description: Resultado tipado de la operación
+          description: Bandeja paginada de consultas autorizadas
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ConsultaRegistrada'
+                $ref: '#/components/schemas/BandejaConsultasPaginada'
         '400':
           description: Error estructurado RFC 9457
           content:
@@ -12196,7 +12394,7 @@ paths:
     post:
       tags:
       - S6
-      summary: Enviar una consulta sobre mi postulación o beca (HU-32.1)
+      summary: Enviar una consulta sobre mi postulación o beca con sujeto opcional (HU-32.1, R30, R44)
       operationId: RegistrarConsulta
       responses:
         '201':
@@ -12204,7 +12402,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ConsultaRegistrada'
+                $ref: '#/components/schemas/DetalleConsultaDto'
         '400':
           description: Error estructurado RFC 9457
           content:
@@ -12255,6 +12453,159 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RegistrarConsultaCommand'
+  /api/v1/consultas/{consultaId}:
+    get:
+      tags:
+      - S6
+      summary: Obtener detalle y conversación cronológica de una consulta (HU-32.1, HU-32.2)
+      operationId: ObtenerConsulta
+      parameters:
+      - in: path
+        name: consultaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Detalle de consulta autorizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetalleConsultaDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - BearerAuth: []
+  /api/v1/consultas/{consultaId}/responder:
+    post:
+      tags:
+      - S6
+      summary: Registrar respuesta del coordinador a una consulta (HU-32.2)
+      operationId: ResponderConsulta
+      parameters:
+      - in: path
+        name: consultaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResponderConsultaCommand'
+      responses:
+        '200':
+          description: Consulta respondida con versión incrementada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetalleConsultaDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflicto de concurrencia optimista (ADR-25)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Regla de negocio incumplida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - BearerAuth: []
+  /api/v1/consultas/{consultaId}/cerrar:
+    post:
+      tags:
+      - S6
+      summary: Cerrar una consulta por el coordinador del programa (HU-32.2)
+      operationId: CerrarConsulta
+      parameters:
+      - in: path
+        name: consultaId
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CerrarConsultaCommand'
+      responses:
+        '200':
+          description: Consulta cerrada con versión incrementada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetalleConsultaDto'
+        '401':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Error estructurado RFC 9457
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflicto de concurrencia optimista (ADR-25)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Regla de negocio incumplida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - BearerAuth: []
   /api/v1/registro-decisiones:
     get:
       tags:
