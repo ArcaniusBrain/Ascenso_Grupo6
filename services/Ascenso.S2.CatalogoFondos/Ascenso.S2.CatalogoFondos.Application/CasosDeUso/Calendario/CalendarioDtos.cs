@@ -13,6 +13,10 @@ public sealed record ListaPeriodosDto(
     string? Mensaje,
     IReadOnlyList<PeriodoResumenDto> Periodos);
 
+public sealed record PeriodoActualDto(
+    Guid CalendarioId,
+    string? CodigoPeriodoActual);
+
 public sealed record InicioInscripcionesDto(
     Guid Id,
     Guid UniversidadId,

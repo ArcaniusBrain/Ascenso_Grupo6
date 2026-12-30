@@ -1,3 +1,6 @@
+using System.Text.Json;
+using Ascenso.Messaging.Outbox;
+using Ascenso.S1.Identidad.Application.Puertos;
 using Ascenso.S1.Identidad.Domain.Agregados;
 using Ascenso.S1.Identidad.Domain.Repositorios;
 using Ascenso.SharedKernel.ValueObjects;
@@ -162,4 +165,32 @@ public sealed class UnidadTrabajoIdentidadEfCore(IdentidadDbContext db) : IUnida
 {
     public Task GuardarCambiosAsync(CancellationToken cancellationToken = default) =>
         db.SaveChangesAsync(cancellationToken);
+}
+
+public sealed class EscritorOutboxIdentidadEfCore(IdentidadDbContext db) : IEscritorOutboxIdentidad
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task RegistrarEventoAsync<TEvento>(
+        Guid eventId,
+        string eventType,
+        int schemaVersion,
+        TEvento payload,
+        Guid correlationId,
+        Guid causationId,
+        DateTimeOffset occurredAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var payloadJson = JsonSerializer.Serialize(payload, JsonOptions);
+        var mensaje = OutboxMessage.Crear(
+            eventId,
+            eventType,
+            schemaVersion,
+            payloadJson,
+            correlationId,
+            causationId,
+            occurredAtUtc);
+
+        await db.OutboxMessages.AddAsync(mensaje, cancellationToken);
+    }
 }

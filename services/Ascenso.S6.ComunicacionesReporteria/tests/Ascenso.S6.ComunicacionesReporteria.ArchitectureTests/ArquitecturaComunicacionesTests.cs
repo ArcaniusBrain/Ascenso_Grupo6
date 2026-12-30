@@ -191,7 +191,8 @@ public sealed class ArquitecturaComunicacionesTests
             typeof(ConsentimientoDonante),
             typeof(SolicitudReporteImpacto),
             typeof(ConfiguracionNotificacionPrograma),
-            typeof(RegistroEnvio)
+            typeof(RegistroEnvio),
+            typeof(Consulta)
         };
 
         foreach (var raiz in raicesEsperadas)

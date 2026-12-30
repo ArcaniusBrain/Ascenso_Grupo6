@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Ascenso.S6.ComunicacionesReporteria.Api.Endpoints;
+using Ascenso.S6.ComunicacionesReporteria.Api.Hubs;
 using Ascenso.S6.ComunicacionesReporteria.Api.Workers;
+using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia;
 using Ascenso.S6.ComunicacionesReporteria.Infrastructure.TareasProgramadas;
@@ -13,7 +15,13 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 builder.Services.AddProblemDetails();
+builder.Services.AddSignalR()
+    .AddJsonProtocol(options =>
+    {
+        options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 builder.Services.AddComunicacionesReporteriaService(builder.Configuration);
+builder.Services.AddScoped<INotificadorTiempoRealConsultas, NotificadorTiempoRealSignalR>();
 builder.Services.AddHostedService<ProcesadorReportesImpactoWorker>();
 builder.Services.AddHostedService<ProcesadorReportesInstitucionalesWorker>();
 builder.Services.AddHostedService<ProcesadorExportacionesFinancierasWorker>();
@@ -45,6 +53,8 @@ app.MapReportesImpactoEndpoints();
 app.MapLineaTiempoYInstitucionalEndpoints();
 app.MapEstadoFinancieroYAuditoriaEndpoints();
 app.MapNotificacionesEndpoints();
+app.MapConsultasEndpoints();
+app.MapHub<NotificacionesHub>("/hubs/comunicaciones");
 
 app.Run();
 
