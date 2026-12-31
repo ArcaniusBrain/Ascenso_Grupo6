@@ -59,6 +59,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-15 / RF-16",
   },
   {
+    id: "consultas",
+    etiqueta: "Consultas",
+    href: "/consultas",
+    rolesPermitidos: ["POSTULANTE", "BECARIO", "COORDINADOR"],
+    descripcion: "Mensajería y seguimiento de consultas sobre tus postulaciones, becas o programas.",
+    rf: "RF-32",
+  },
+  {
     id: "desembolsos",
     etiqueta: "Desembolsos",
     href: "/desembolsos",
@@ -131,6 +139,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rolesPermitidos: ["COORDINADOR", "DIRECCION"],
     descripcion: "Historial de becas por cédula, programa o periodo.",
     rf: "RF-18",
+  },
+  {
+    id: "notificaciones",
+    etiqueta: "Notificaciones",
+    href: "/notificaciones",
+    rolesPermitidos: ["COORDINADOR"],
+    descripcion: "Canales de notificación, recordatorios, envíos masivos y trazabilidad de tus programas.",
+    rf: "RF-29 / RF-30",
   },
   {
     id: "programas",
@@ -220,6 +236,25 @@ export function filtrarNavegacionPorRoles(rolesUsuario: readonly string[]): Item
 /** Una sección está activa en su ruta y en sus subrutas; «Inicio» solo en la suya. */
 export function esSeccionActiva(pathname: string, href: string): boolean {
   return pathname === href || (href !== "/inicio" && pathname.startsWith(`${href}/`));
+}
+
+/**
+ * Resuelve el destino contextual del botón de campana en la barra superior según el rol:
+ * - COORDINADOR -> /notificaciones (RF-29 / RF-30)
+ * - POSTULANTE o BECARIO -> /consultas (RF-32)
+ * - Otros roles -> null (botón informativo sin navegar a una ruta restringida)
+ */
+export function resolverDestinoCampana(
+  rolesUsuario: readonly string[]
+): { href: string; titulo: string } | null {
+  const normalizados = new Set(rolesUsuario.map((r) => r.trim().toUpperCase()));
+  if (normalizados.has("COORDINADOR")) {
+    return { href: "/notificaciones", titulo: "Notificaciones y recordatorios" };
+  }
+  if (normalizados.has("POSTULANTE") || normalizados.has("BECARIO")) {
+    return { href: "/consultas", titulo: "Consultas y comunicaciones" };
+  }
+  return null;
 }
 
 export function obtenerIniciales(nombreCompleto: string): string {
