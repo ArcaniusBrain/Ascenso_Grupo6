@@ -4,6 +4,7 @@ import {
   esSeccionActiva,
   filtrarNavegacionPorRoles,
   marcaActivaMas,
+  resolverDestinoCampana,
   SECCIONES_PLATAFORMA,
 } from "@/lib/navegacion";
 
@@ -80,5 +81,32 @@ describe("ítem «Más» de la barra", () => {
     const { masEnLg, masEnXl, masEnAncho } = distribuirNavegacion(7);
     expect(masEnLg && masEnXl).toBe(true);
     expect(masEnAncho).toBe(false);
+  });
+});
+
+describe("secciones de comunicaciones (RF-29, RF-30, RF-32)", () => {
+  it("muestra Consultas a POSTULANTE, BECARIO y COORDINADOR, y Notificaciones solo a COORDINADOR", () => {
+    expect(filtrarNavegacionPorRoles(["POSTULANTE"]).map((x) => x.id)).toContain("consultas");
+    expect(filtrarNavegacionPorRoles(["POSTULANTE"]).map((x) => x.id)).not.toContain("notificaciones");
+
+    expect(filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id)).toContain("consultas");
+    expect(filtrarNavegacionPorRoles(["BECARIO"]).map((x) => x.id)).not.toContain("notificaciones");
+
+    const coord = filtrarNavegacionPorRoles(["COORDINADOR"]).map((x) => x.id);
+    expect(coord).toContain("consultas");
+    expect(coord).toContain("notificaciones");
+
+    for (const rol of ["DIRECCION", "FINANZAS", "ENLACE_UNIVERSIDAD", "ADMINISTRADOR"]) {
+      const ids = filtrarNavegacionPorRoles([rol]).map((x) => x.id);
+      expect(ids).not.toContain("consultas");
+      expect(ids).not.toContain("notificaciones");
+    }
+  });
+
+  it("resuelve el destino contextual del botón de campana según rol", () => {
+    expect(resolverDestinoCampana(["COORDINADOR"])?.href).toBe("/notificaciones");
+    expect(resolverDestinoCampana(["POSTULANTE"])?.href).toBe("/consultas");
+    expect(resolverDestinoCampana(["BECARIO"])?.href).toBe("/consultas");
+    expect(resolverDestinoCampana(["FINANZAS"])).toBeNull();
   });
 });
