@@ -1,4 +1,4 @@
-using Ascenso.Seguridad;
+using Ascenso.SharedKernel.Seguridad;
 using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Comites;
 using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
 using MediatR;
@@ -18,7 +18,7 @@ internal static class EvaluacionesEndpoints
         async Task<IResult> Periodo(HttpContext h, IMediator bus, Guid? id, Apertura? datos, CancellationToken ct)
         {
             h.Response.Headers.CacheControl = "no-store";
-            var sesion = await SesionEvaluacion.ValidarAsync(h);
+            var sesion = h.User.Verificada();
             if (sesion is null) return Results.Unauthorized();
             var periodos = await bus.Send(new Periodos(Guid.Parse(sesion.FindFirst("sub")!.Value),
                 sesion.Puede("DIRECCION", "periodos.gestionar") || sesion.Puede("Dirección", "periodos.gestionar"),
@@ -35,7 +35,7 @@ internal static class EvaluacionesEndpoints
         static async Task<IResult> FichaAsync(Guid id, Edicion? datos, HttpContext h, IMediator bus, CancellationToken ct)
         {
             h.Response.Headers.CacheControl = "no-store";
-            var sesion = await SesionEvaluacion.ValidarAsync(h);
+            var sesion = h.User.Verificada();
             if (sesion is null) return Results.Unauthorized();
             if (!sesion.Puede("COMITE", "evaluaciones.puntuar") && !sesion.Puede("EVALUADOR", "evaluaciones.puntuar"))
                 return Results.Problem(statusCode: 403, detail: "Se requiere permiso para puntuar.");

@@ -12,6 +12,7 @@ import {
   filtrarNavegacionPorRoles,
   marcaActivaMas,
   obtenerIniciales,
+  resolverDestinoCampana,
 } from "@/lib/navegacion";
 import type { UsuarioSesionPublico } from "@/lib/auth/session";
 
@@ -91,6 +92,7 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
       activo: esSeccionActiva(pathname, item.href),
     }));
   const iniciales = obtenerIniciales(usuario.nombreCompleto);
+  const destinoCampana = resolverDestinoCampana(usuario.roles);
   const { lugares, masEnLg, masEnXl, masEnAncho } = distribuirNavegacion(secciones.length);
   const { activa: marcaMas } = marcaActivaMas(
     secciones.findIndex((item) => item.activo),
@@ -231,14 +233,25 @@ export function BarraNavegacion({ usuario, periodoActual, navegacion }: BarraNav
           </span>
         ) : null}
 
-        <button
-          type="button"
-          aria-label="Notificaciones"
-          title="Notificaciones"
-          className="ascenso-focus inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-[var(--color-icon-on-brand)] transition-colors hover:bg-white/10"
-        >
-          <Bell className="size-5" aria-hidden="true" />
-        </button>
+        {destinoCampana ? (
+          <Link
+            href={destinoCampana.href}
+            aria-label="Notificaciones"
+            title={destinoCampana.titulo}
+            className="ascenso-focus inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-[var(--color-icon-on-brand)] transition-colors hover:bg-white/10"
+          >
+            <Bell className="size-5" aria-hidden="true" />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            aria-label="Notificaciones"
+            title="Notificaciones"
+            className="ascenso-focus inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-[var(--color-icon-on-brand)] transition-colors hover:bg-white/10"
+          >
+            <Bell className="size-5" aria-hidden="true" />
+          </button>
+        )}
 
         <div className="flex items-center gap-3">
           <Avatar iniciales={iniciales} />

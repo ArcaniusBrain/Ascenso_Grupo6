@@ -1,3 +1,5 @@
+using Ascenso.SharedKernel.Seguridad;
+using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -23,10 +25,28 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 builder.Services.AddProblemDetails();
+// El gateway sanea X-Actor-*. El servicio verifica el bearer también en llamadas directas.
+builder.Services.AddAuthentication(SesionS1.Esquema).AddJwtBearer(SesionS1.Esquema, options =>
+{
+    options.MapInboundClaims = false;
+    var config = builder.Configuration;
+    var clave = config["SesionToken:SigningKey"];
+    options.TokenValidationParameters = new()
+    {
+        ValidIssuer = config["SesionToken:Issuer"] ?? "ascenso-s1-identidad",
+        ValidAudience = config["SesionToken:Audience"] ?? "ascenso-plataforma",
+        IssuerSigningKey = clave is { Length: >= 32 } && clave != config["ASCENSO_COMITE_BFF_KEY"]
+            ? new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(clave)) : null,
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        ValidateIssuerSigningKey = true, RequireSignedTokens = true, ValidateLifetime = true,
+        ClockSkew = TimeSpan.Zero
+    };
+});
 builder.Services.AddPostulacionEvaluacionService(builder.Configuration);
 
 builder.Services.AddScoped<Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Comites.IDirectorioComite, DirectorioComite>();
 var app = builder.Build();
+app.UseAuthentication();
 
 if (args.Contains("--migrar", StringComparer.OrdinalIgnoreCase))
 {

@@ -1,12 +1,14 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Ascenso.Messaging.Outbox;
 using Ascenso.S1.Identidad.Application.Puertos;
 using Ascenso.S1.Identidad.Domain.Agregados;
 using Ascenso.S1.Identidad.Infrastructure.Persistencia;
+using Ascenso.S1.Identidad.Infrastructure.Seguridad;
 using Ascenso.SharedKernel.Seguridad;
 using Ascenso.SharedKernel.Tiempo;
 using Ascenso.SharedKernel.ValueObjects;
@@ -16,6 +18,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Ascenso.S1.Identidad.IntegrationTests;
@@ -68,6 +71,7 @@ public sealed class OtpOperacionApiIntegracionTests
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.UseSetting("SeguridadInterna:SigningKey", ClaveInternaPrueba);
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<IdentidadDbContext>>();
@@ -346,11 +350,85 @@ public sealed class OtpOperacionApiIntegracionTests
         return client.SendAsync(req);
     }
 
-    private static string CrearJwtPrueba(object payload)
+    private const string ClaveInternaPrueba = "clave-interna-s1-otp-pruebas-hs256-minimo-32-chars";
+
+    [Fact]
+    public async Task FronteraPrivadaOtp_RechazaTokenSinFirma_FirmaAlterada_YExpirado_YSoportaRs256()
     {
-        static string B64(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        var header = B64("""{"alg":"none","typ":"JWT"}""");
-        var body = B64(JsonSerializer.Serialize(payload));
-        return $"{header}.{body}.sig";
+        await using var factory = new OtpWebAppFactory();
+        await factory.InicializarAsync();
+        using var client = factory.CreateClient();
+
+        var cmd = new OtpInternoCommandRequest(
+            factory.PabloFinanzasId,
+            TipoOperacionSensible.CONFIRMAR_PAGO,
+            "desembolso-seguridad",
+            Guid.NewGuid(),
+            "123456",
+            Guid.NewGuid());
+
+        // 1. alg=none -> 401
+        var headerNone = Base64Url("""{"alg":"none","typ":"JWT"}""");
+        var bodyValido = Base64Url(JsonSerializer.Serialize(new
+        {
+            azp = "ascenso-s4-becas",
+            scope = "otp.consumir",
+            exp = new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds()
+        }));
+        var respNone = await ConsumirInternoAsync(client, $"{headerNone}.{bodyValido}.sig", cmd);
+        Assert.Equal(HttpStatusCode.Unauthorized, respNone.StatusCode);
+
+        // 2. Firmado con otra clave -> 401
+        var tokenOtraClave = CrearJwtPrueba(
+            new { azp = "ascenso-s4-becas", scope = "otp.consumir" },
+            clave: "clave-incorrecta-que-no-coincide-32-caracteres");
+        var respOtraClave = await ConsumirInternoAsync(client, tokenOtraClave, cmd);
+        Assert.Equal(HttpStatusCode.Unauthorized, respOtraClave.StatusCode);
+
+        // 3. Expirado -> 401
+        var tokenExpirado = CrearJwtPrueba(
+            new { azp = "ascenso-s4-becas", scope = "otp.consumir" },
+            expUnix: new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds());
+        var respExpirado = await ConsumirInternoAsync(client, tokenExpirado, cmd);
+        Assert.Equal(HttpStatusCode.Unauthorized, respExpirado.StatusCode);
+
+        // 4. RS256 válido y alterado con clave pública PEM
+        using var rsa = RSA.Create(2048);
+        var validadorRs256 = new ValidadorScopeInternoOtp(
+            Options.Create(new SeguridadInternaOptions { PublicKeyPem = rsa.ExportSubjectPublicKeyInfoPem() }),
+            factory.Reloj);
+
+        var headerRs = Base64Url("""{"alg":"RS256","typ":"JWT"}""");
+        var contenidoRs = $"{headerRs}.{bodyValido}";
+        var firmaRs = Base64Url(rsa.SignData(Encoding.UTF8.GetBytes(contenidoRs), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+
+        Assert.Equal(
+            EstadoAutorizacionInterna.AUTORIZADO,
+            validadorRs256.ValidarAuthorizationHeader($"Bearer {contenidoRs}.{firmaRs}").Estado);
+        Assert.Equal(
+            EstadoAutorizacionInterna.NO_AUTENTICADO,
+            validadorRs256.ValidarAuthorizationHeader($"Bearer {contenidoRs}.firma_alterada").Estado);
     }
+
+    private static string CrearJwtPrueba(object payload, string? clave = null, long? expUnix = null)
+    {
+        var header = Base64Url("""{"alg":"HS256","typ":"JWT"}""");
+        var dict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(JsonSerializer.Serialize(payload))!;
+        if (!dict.ContainsKey("exp"))
+        {
+            var exp = expUnix ?? new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
+            dict["exp"] = JsonSerializer.SerializeToElement(exp);
+        }
+
+        var body = Base64Url(JsonSerializer.Serialize(dict));
+        var contenido = $"{header}.{body}";
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(clave ?? ClaveInternaPrueba));
+        var firma = Base64Url(hmac.ComputeHash(Encoding.UTF8.GetBytes(contenido)));
+        return $"{contenido}.{firma}";
+    }
+
+    private static string Base64Url(string text) => Base64Url(Encoding.UTF8.GetBytes(text));
+
+    private static string Base64Url(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

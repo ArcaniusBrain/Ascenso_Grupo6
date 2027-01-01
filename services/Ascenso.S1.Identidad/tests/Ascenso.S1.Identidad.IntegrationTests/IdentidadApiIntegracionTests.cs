@@ -202,7 +202,14 @@ public sealed class IdentidadApiIntegracionTests
         var rol = TipoUsuario.Crear("Coordinador", [CatalogoPermisos.ProgramasGestionar]);
         var sesion = await servicios.ServiceProvider.GetRequiredService<IServicioSesionAutenticada>()
             .EmitirSesionAsync(actor, [rol], true, null);
+        var sinMfa = await servicios.ServiceProvider.GetRequiredService<IServicioSesionAutenticada>()
+            .EmitirSesionAsync(actor, [rol], false, null);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", sinMfa.AccessToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(ruta)).StatusCode);
         client.DefaultRequestHeaders.Authorization = new("Bearer", sesion.AccessToken);
+        var ajeno = Guid.NewGuid();
+        client.DefaultRequestHeaders.Add("X-Actor-Programas", ajeno.ToString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/api/v1/usuarios/evaluadores/{ajeno}")).StatusCode);
         var respuesta = await client.GetStringAsync(ruta);
         Assert.DoesNotContain("example.org", respuesta);
         var resultado = JsonSerializer.Deserialize<DirectorioComite>(respuesta, JsonOptions)!;

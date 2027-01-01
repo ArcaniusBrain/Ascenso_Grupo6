@@ -28,7 +28,7 @@ public sealed partial class CiclosPostulacionApiTests
     }
 
     private static string Token(Guid actor, string rol, Guid programa, bool mfa = true, string? key = null,
-        string[]? programas = null)
+        string[]? programas = null, string claimProgramas = "programas_asignados")
     {
         var handler = new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler();
         return handler.CreateToken(new Microsoft.IdentityModel.Tokens.SecurityTokenDescriptor
@@ -38,7 +38,7 @@ public sealed partial class CiclosPostulacionApiTests
                 Encoding.UTF8.GetBytes(key ?? JwtKey)), "HS256"),
             Claims = new Dictionary<string, object>
             {
-                ["sub"] = actor.ToString(), ["roles"] = new[] { rol }, ["programas"] = programas ?? [programa.ToString()],
+                ["sub"] = actor.ToString(), ["roles"] = new[] { rol }, [claimProgramas] = programas ?? [programa.ToString()],
                 ["amr"] = new[] { mfa ? "mfa" : "pwd" },
                 ["permisos"] = rol switch
                 {
@@ -144,6 +144,10 @@ public sealed partial class CiclosPostulacionApiTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(Solicitud(programa, autorizado: false))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(Solicitud(programa, [new(Ana, true)], false))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(Solicitud(programa, rol: "FINANZAS"))).StatusCode);
+        using var anterior = Solicitud(programa);
+        anterior.Headers.Authorization = new("Bearer", Token(Carlos, "COORDINADOR", programa, claimProgramas: "programas"));
+        anterior.Headers.TryAddWithoutValidation("X-Actor-Programas", programa.ToString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(anterior)).StatusCode);
         var req = Solicitud(programa);
         req.Headers.Remove("X-Comite-Firma");
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(req)).StatusCode);

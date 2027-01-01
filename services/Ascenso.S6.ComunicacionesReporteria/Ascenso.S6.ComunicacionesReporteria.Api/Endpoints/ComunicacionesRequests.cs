@@ -1,4 +1,5 @@
 using Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones;
+using Ascenso.S6.ComunicacionesReporteria.Application.Puertos;
 using Ascenso.S6.ComunicacionesReporteria.Domain.ConsolidadoInstitucional;
 using Ascenso.S6.ComunicacionesReporteria.Domain.Modelos;
 
@@ -49,3 +50,18 @@ public sealed record IniciarEnvioMasivoCicloRequest(
 
 /// <summary>Solicitud de reintento selectivo de envíos fallidos de un lote (RF-29 · HU-29.2).</summary>
 public sealed record ReintentarEnviosFallidosRequest(Guid ProgramaId);
+
+/// <summary>Registro de una consulta por postulante o becario con sujeto opcional (RF-32 · HU-32.1, R44).</summary>
+public sealed record RegistrarConsultaRequest(
+    string Asunto,
+    string Mensaje,
+    SujetoConsultaDto? Sujeto = null,
+    Guid? ProgramaId = null);
+
+/// <summary>Registro de respuesta del coordinador a una consulta (RF-32 · HU-32.2).</summary>
+public sealed record ResponderConsultaRequest(
+    string Texto,
+    int? VersionEsperada = null);
+
+/// <summary>Cierre de una consulta por el coordinador del programa (RF-32 · HU-32.2).</summary>
+public sealed record CerrarConsultaRequest(int? VersionEsperada = null);

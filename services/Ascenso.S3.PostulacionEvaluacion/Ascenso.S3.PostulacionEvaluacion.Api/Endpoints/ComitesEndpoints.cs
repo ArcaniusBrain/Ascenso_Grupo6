@@ -1,4 +1,5 @@
-using Ascenso.Seguridad;
+using Microsoft.AspNetCore.Authentication;
+using Ascenso.SharedKernel.Seguridad;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -47,7 +48,7 @@ internal static class ComitesEndpoints
 {
     internal static async Task<ActorActual?> ActorAsync(HttpContext http, bool expediente = false)
     {
-        var sesion = await SesionEvaluacion.ValidarAsync(http, exigirMfa: !expediente);
+        var sesion = (await http.AuthenticateAsync(SesionS1.Esquema)).Principal?.Verificada(exigirMfa: !expediente);
         if (sesion is null) return null;
         var id = Guid.Parse(sesion.FindFirst("sub")!.Value);
         if (expediente && !sesion.HasClaim("amr", "mfa"))
@@ -59,7 +60,7 @@ internal static class ComitesEndpoints
         if (expediente && rol.Length == 0)
             rol = sesion.FindAll("roles").Select(r => r.Value.ToUpperInvariant())
                 .FirstOrDefault(r => r is "POSTULANTE" or "ADMIN_FINANCIERO" or "SISTEMA") ?? "";
-        var programas = sesion.FindAll("programas").Select(c => Guid.Parse(c.Value)).ToArray();
+        var programas = sesion.FindAll(SesionS1.Programas).Select(c => Guid.Parse(c.Value)).ToArray();
         http.Request.Headers["X-Actor-Usuario-Id"] = id.ToString();
         http.Request.Headers["X-Actor-Rol"] = rol;
         http.Request.Headers["X-Actor-Programas"] = string.Join(",", programas);

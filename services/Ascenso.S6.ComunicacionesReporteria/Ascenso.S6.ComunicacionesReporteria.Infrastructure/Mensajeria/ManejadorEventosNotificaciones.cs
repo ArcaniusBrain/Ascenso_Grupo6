@@ -34,6 +34,7 @@ public sealed partial class ManejadorEventosNotificaciones
     public const string EventoBecaSuspendida = "BecaSuspendida.v1";
     public const string EventoRevisionSuspensionAlcanzada = "RevisionSuspensionAlcanzada.v1";
     public const string EventoBecaRevocada = "BecaRevocada.v1";
+    public const string EventoBecaInactivada = "BecaInactivada.v1";
     public const string EventoReporteAcademicoRegistrado = "ReporteAcademicoRegistrado.v1";
     public const string EventoConsecuenciaPermanenciaAplicada = "ConsecuenciaPermanenciaAplicada.v1";
     public const string EventoRenovacionSolicitada = "RenovacionSolicitada.v1";
@@ -54,6 +55,7 @@ public sealed partial class ManejadorEventosNotificaciones
         EventoBecaSuspendida,
         EventoRevisionSuspensionAlcanzada,
         EventoBecaRevocada,
+        EventoBecaInactivada,
         EventoReporteAcademicoRegistrado,
         EventoConsecuenciaPermanenciaAplicada,
         EventoRenovacionSolicitada,
@@ -162,6 +164,10 @@ public sealed partial class ManejadorEventosNotificaciones
 
             case EventoBecaRevocada:
                 await ManejarBecaRevocadaAsync(payloadJson, enviosCreados, ct);
+                break;
+
+            case EventoBecaInactivada:
+                await ManejarBecaInactivadaAsync(payloadJson, ct);
                 break;
 
             case EventoReporteAcademicoRegistrado:
@@ -460,6 +466,15 @@ public sealed partial class ManejadorEventosNotificaciones
             plantilla,
             soloCorreo: false,
             enviosCreados,
+            ct);
+    }
+
+    private async Task ManejarBecaInactivadaAsync(string json, CancellationToken ct)
+    {
+        var ev = LectorEventoIntegracion.Deserializar<BecaInactivadaV1>(json, JsonOptions);
+        await _correlacion.UpsertReferenciaAsync(
+            new CorrelacionReferenciaNotificacion("BECA", ev.BecaId, ev.PostulanteId, ev.ProgramaId, null, "Inactiva"),
+            _reloj.AhoraUtc,
             ct);
     }
 

@@ -24,12 +24,16 @@ public sealed class MongoLecturaFixture : IAsyncLifetime
             if (!int.TryParse(puerto, out var port) || port is < 1024 or > 65535)
                 throw new InvalidOperationException("Puerto local inválido");
             ConnectionString = $"mongodb://127.0.0.1:{port}/?directConnection=true";
-            var admin = new MongoClient(ConnectionString).GetDatabase("admin");
+            using var prueba = new MongoClient(ConnectionString);
+            var admin = prueba.GetDatabase("admin");
             var opciones = await admin.RunCommandAsync<MongoDB.Bson.BsonDocument>(
                 new MongoDB.Bson.BsonDocument("getCmdLineOpts", 1));
             var ruta = Path.GetFullPath(opciones["parsed"]["storage"]["dbPath"].AsString);
-            if (!ruta.StartsWith(Path.Combine(Path.GetTempPath(), "ascenso_rf40_"), StringComparison.OrdinalIgnoreCase)
-                || !Guid.TryParseExact(Path.GetFileName(ruta)["ascenso_rf40_".Length..], "N", out _))
+            var nombre = Path.GetFileName(ruta);
+            if (!string.Equals(Path.GetDirectoryName(ruta), Path.TrimEndingDirectorySeparator(Path.GetTempPath()),
+                    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+                || !nombre.StartsWith("ascenso_rf40_", StringComparison.Ordinal)
+                || !Guid.TryParseExact(nombre["ascenso_rf40_".Length..], "N", out _))
                 throw new InvalidOperationException("Se requiere MongoDB temporal aislado de RF-40.");
         }
         else
@@ -46,6 +50,7 @@ public sealed class MongoLecturaFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        (Cliente as IDisposable)?.Dispose();
         if (_contenedor != null) await _contenedor.DisposeAsync();
     }
 }

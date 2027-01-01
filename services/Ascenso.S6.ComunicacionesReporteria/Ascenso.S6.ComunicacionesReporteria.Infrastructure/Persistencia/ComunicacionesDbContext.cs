@@ -31,6 +31,8 @@ public sealed class ComunicacionesDbContext : DbContext
     public DbSet<CorrelacionReferenciaNotificacionEntidad> NotifCorrelacionReferencias => Set<CorrelacionReferenciaNotificacionEntidad>();
     public DbSet<CoordinadorProgramaNotificacionEntidad> NotifCoordinadoresPrograma => Set<CoordinadorProgramaNotificacionEntidad>();
     public DbSet<VencimientoRecordatorioProyeccionEntidad> NotifVencimientosProyeccion => Set<VencimientoRecordatorioProyeccionEntidad>();
+    public DbSet<Consulta> Consultas => Set<Consulta>();
+    public DbSet<MensajeConsulta> ConsultaMensajes => Set<MensajeConsulta>();
 
     public ComunicacionesDbContext(DbContextOptions<ComunicacionesDbContext> options) : base(options)
     {
@@ -170,6 +172,7 @@ public sealed class ComunicacionesDbContext : DbContext
         });
 
         ConfigurarModuloNotificaciones(modelBuilder);
+        ConfigurarModuloConsultas(modelBuilder);
     }
 
     private static void ConfigurarModuloNotificaciones(ModelBuilder modelBuilder)
@@ -340,6 +343,61 @@ public sealed class ComunicacionesDbContext : DbContext
 
             builder.HasIndex(x => new { x.Cumplido, x.FechaLimiteUtc4 })
                 .HasDatabaseName("ix_notif_vencimientos_activos");
+        });
+    }
+
+    private static void ConfigurarModuloConsultas(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Consulta>(builder =>
+        {
+            builder.ToTable("consultas");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.AutorUsuarioId).HasColumnName("autor_usuario_id").IsRequired();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();
+            builder.Property(x => x.Asunto).HasColumnName("asunto").HasMaxLength(300).IsRequired();
+            builder.Property(x => x.Estado).HasColumnName("estado").HasConversion<string>().HasMaxLength(20).IsRequired();
+            builder.Property(x => x.CreadaEnUtc).HasColumnName("creada_en_utc").IsRequired();
+            builder.Property(x => x.ActualizadaEnUtc).HasColumnName("actualizada_en_utc").IsRequired();
+            builder.Property(x => x.CerradaEnUtc).HasColumnName("cerrada_en_utc");
+            builder.ConfigurarVersionExplicita<Consulta, Guid>();
+
+            builder.OwnsOne(x => x.Sujeto, sujeto =>
+            {
+                sujeto.Property(s => s.Tipo)
+                    .HasColumnName("sujeto_tipo")
+                    .HasConversion<string>()
+                    .HasMaxLength(30);
+                sujeto.Property(s => s.ReferenciaId)
+                    .HasColumnName("sujeto_referencia_id");
+            });
+
+            builder.HasMany(x => x.Mensajes)
+                .WithOne()
+                .HasForeignKey(m => m.ConsultaId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Navigation(x => x.Mensajes).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            builder.HasIndex(x => new { x.AutorUsuarioId, x.ActualizadaEnUtc })
+                .HasDatabaseName("ix_consultas_autor_actualizada");
+
+            builder.HasIndex(x => new { x.ProgramaId, x.Estado, x.ActualizadaEnUtc })
+                .HasDatabaseName("ix_consultas_programa_estado_actualizada");
+        });
+
+        modelBuilder.Entity<MensajeConsulta>(builder =>
+        {
+            builder.ToTable("consulta_mensajes");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.ConsultaId).HasColumnName("consulta_id").IsRequired();
+            builder.Property(x => x.AutorUsuarioId).HasColumnName("autor_usuario_id").IsRequired();
+            builder.Property(x => x.AutorRol).HasColumnName("autor_rol").HasMaxLength(50).IsRequired();
+            builder.Property(x => x.Texto).HasColumnName("texto").IsRequired();
+            builder.Property(x => x.EnviadoEnUtc).HasColumnName("enviado_en_utc").IsRequired();
+
+            builder.HasIndex(x => new { x.ConsultaId, x.EnviadoEnUtc })
+                .HasDatabaseName("ix_consulta_mensajes_consulta_enviado");
         });
     }
 }

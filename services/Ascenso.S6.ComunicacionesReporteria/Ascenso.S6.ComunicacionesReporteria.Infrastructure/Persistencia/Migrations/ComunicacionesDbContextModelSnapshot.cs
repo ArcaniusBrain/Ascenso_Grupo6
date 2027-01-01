@@ -162,6 +162,97 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                     b.ToTable("consentimientos_donante", "s6_comunicaciones");
                 });
 
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.Consulta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ActualizadaEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizada_en_utc");
+
+                    b.Property<string>("Asunto")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("asunto");
+
+                    b.Property<Guid>("AutorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("autor_usuario_id");
+
+                    b.Property<DateTimeOffset?>("CerradaEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cerrada_en_utc");
+
+                    b.Property<DateTimeOffset>("CreadaEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creada_en_utc");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("programa_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutorUsuarioId", "ActualizadaEnUtc")
+                        .HasDatabaseName("ix_consultas_autor_actualizada");
+
+                    b.HasIndex("ProgramaId", "Estado", "ActualizadaEnUtc")
+                        .HasDatabaseName("ix_consultas_programa_estado_actualizada");
+
+                    b.ToTable("consultas", "s6_comunicaciones");
+                });
+
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.MensajeConsulta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AutorRol")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("autor_rol");
+
+                    b.Property<Guid>("AutorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("autor_usuario_id");
+
+                    b.Property<Guid>("ConsultaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("consulta_id");
+
+                    b.Property<DateTimeOffset>("EnviadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviado_en_utc");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("texto");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsultaId", "EnviadoEnUtc")
+                        .HasDatabaseName("ix_consulta_mensajes_consulta_enviado");
+
+                    b.ToTable("consulta_mensajes", "s6_comunicaciones");
+                });
+
             modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.RegistroEnvio", b =>
                 {
                     b.Property<Guid>("Id")
@@ -839,6 +930,43 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                     b.ToTable("registro_decisiones", "s6_comunicaciones");
                 });
 
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.Consulta", b =>
+                {
+                    b.OwnsOne("Ascenso.S6.ComunicacionesReporteria.Domain.Modelos.SujetoOpcional", "Sujeto", b1 =>
+                        {
+                            b1.Property<Guid>("ConsultaId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("ReferenciaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("sujeto_referencia_id");
+
+                            b1.Property<string>("Tipo")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("sujeto_tipo");
+
+                            b1.HasKey("ConsultaId");
+
+                            b1.ToTable("consultas", "s6_comunicaciones");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ConsultaId");
+                        });
+
+                    b.Navigation("Sujeto");
+                });
+
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.MensajeConsulta", b =>
+                {
+                    b.HasOne("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.Consulta", null)
+                        .WithMany("Mensajes")
+                        .HasForeignKey("ConsultaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ascenso.SharedKernel.Trazabilidad.RegistroDecision", b =>
                 {
                     b.OwnsOne("Ascenso.SharedKernel.Trazabilidad.ActorDecision", "Actor", b1 =>
@@ -901,6 +1029,11 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
 
                     b.Navigation("Sujeto")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Domain.Agregados.Consulta", b =>
+                {
+                    b.Navigation("Mensajes");
                 });
 #pragma warning restore 612, 618
         }

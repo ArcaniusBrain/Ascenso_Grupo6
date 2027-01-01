@@ -23,7 +23,6 @@ public static class IndicadoresEndpoints
 
     public static void AgregarPanel(this IServiceCollection services, IConfiguration config)
     {
-        services.AddSignalR();
         services.AddSingleton<IAvisoPanel, AvisoPanel>();
         services.AddAuthentication().AddJwtBearer(Politica, options =>
         {

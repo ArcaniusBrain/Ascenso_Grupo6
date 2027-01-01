@@ -1,4 +1,4 @@
-using Ascenso.Seguridad;
+using Ascenso.SharedKernel.Seguridad;
 using Ascenso.S1.Identidad.Application.CasosDeUso.TiposUsuario;
 using Ascenso.S1.Identidad.Application.CasosDeUso.Usuarios;
 using MediatR;
@@ -57,9 +57,9 @@ internal static class UsuariosYTiposEndpoints
         usuarios.MapGet("/evaluadores/{programaId:guid}", async Task<IResult> (
             Guid programaId, HttpContext http, IConfiguration config, IMediator mediator, CancellationToken ct) =>
         {
-            var sesion = await SesionEvaluacion.ValidarAsync(http);
+            var sesion = http.User.Verificada();
             if (sesion is null) return Results.Unauthorized();
-            if (!sesion.Puede("COORDINADOR", "programas.gestionar") || !sesion.HasClaim("programas", programaId.ToString()))
+            if (!sesion.Puede("COORDINADOR", "programas.gestionar") || !sesion.HasClaim(SesionS1.Programas, programaId.ToString()))
                 return Results.StatusCode(403);
             var clave = config["ASCENSO_COMITE_BFF_KEY"];
             if (clave is not { Length: >= 32 }) return Results.Problem(statusCode: 503);

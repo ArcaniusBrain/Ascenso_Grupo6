@@ -191,7 +191,8 @@ public sealed class ArquitecturaComunicacionesTests
             typeof(ConsentimientoDonante),
             typeof(SolicitudReporteImpacto),
             typeof(ConfiguracionNotificacionPrograma),
-            typeof(RegistroEnvio)
+            typeof(RegistroEnvio),
+            typeof(Consulta)
         };
 
         foreach (var raiz in raicesEsperadas)
@@ -217,6 +218,33 @@ public sealed class ArquitecturaComunicacionesTests
             typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones.DespacharNotificacionHitoHandler),
             typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones.IniciarEnvioMasivoCicloHandler),
             typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.Notificaciones.ProcesarRecordatoriosDiariosHandler)
+        };
+
+        foreach (var tipo in tipos)
+        {
+            var dependencias = tipo.GetMethods()
+                .SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType))
+                .Concat(tipo.GetConstructors().SelectMany(c => c.GetParameters().Select(p => p.ParameterType)))
+                .Select(t => t.Namespace ?? string.Empty);
+
+            foreach (var prohibida in prohibidas)
+            {
+                Assert.DoesNotContain(dependencias, n => n.StartsWith(prohibida, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+    }
+
+    [Fact]
+    public void ReportesImpacto_Puertos_Y_Casos_De_Uso_No_Dependen_De_EfCore_RabbitMq_Ni_MongoDb()
+    {
+        // RF-33 · HU-33.1 / ADR-07: el modelo de lectura de reportes de impacto se expone solo por puertos de Application.
+        var prohibidas = new[] { "Microsoft.EntityFrameworkCore", "RabbitMQ", "MongoDB", "Npgsql" };
+        var tipos = new[]
+        {
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IRepositorioProyeccionImpacto),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.Puertos.IColaProcesamientoReportesImpacto),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.ReportesImpacto.SolicitarReporteImpactoHandler),
+            typeof(Ascenso.S6.ComunicacionesReporteria.Application.CasosDeUso.ReportesImpacto.ProcesarReporteImpactoHandler)
         };
 
         foreach (var tipo in tipos)

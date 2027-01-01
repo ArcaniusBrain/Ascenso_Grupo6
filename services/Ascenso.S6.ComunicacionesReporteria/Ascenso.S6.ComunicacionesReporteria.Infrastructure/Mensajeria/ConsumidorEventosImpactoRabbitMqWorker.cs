@@ -18,12 +18,7 @@ public sealed class ConsumidorEventosImpactoRabbitMqWorker : BackgroundService
 {
     public const string NombreCola = "s6.proyeccion-impacto";
 
-    private static readonly string[] RoutingKeys =
-    [
-        ProyectorEventosImpacto.EventoPeriodoMarcadoActual,
-        ProyectorEventosImpacto.EventoAporteRegistrado,
-        ProyectorEventosImpacto.EventoPagoConfirmado
-    ];
+    private static IReadOnlyList<string> RoutingKeys => ProyectorEventosImpacto.EventosConsumidos;
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly RabbitMqOptions _options;

@@ -110,12 +110,15 @@ internal static class ComunicacionesHttpHelpers
             "NO_AUTENTICADO"
                 => (StatusCodes.Status401Unauthorized, "No autenticado", ex.Codigo, ex.Message),
             "ACCESO_DENEGADO_CONSENTIMIENTO" or "ACCESO_DENEGADO_REPORTES" or "ACCESO_DENEGADO_LINEA_TIEMPO"
-                or "ACCESO_DENEGADO_AUDITORIA" or "ACCESO_DENEGADO_NOTIFICACIONES"
+                or "ACCESO_DENEGADO_AUDITORIA" or "ACCESO_DENEGADO_NOTIFICACIONES" or "ACCESO_DENEGADO_CONSULTAS"
                 => (StatusCodes.Status403Forbidden, "Acceso denegado", ex.Codigo, ex.Message),
             "PERIODO_NO_ENCONTRADO" or "REPORTE_NO_ENCONTRADO" or "LINEA_TIEMPO_NO_ENCONTRADA" or "PERIODO_INEXISTENTE"
                 or "SNAPSHOT_NO_ENCONTRADO" or "EXPORTACION_NO_ENCONTRADA"
                 or "PROGRAMA_NO_ENCONTRADO" or "SIN_DECISIONES_PARA_EXPORTAR"
+                or "CONSULTA_NO_ENCONTRADA" or "REFERENCIA_NO_ENCONTRADA"
                 => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Codigo, ex.Message),
+            "CONCURRENCIA_CONFLICTO"
+                => (StatusCodes.Status409Conflict, "Conflicto de concurrencia", ex.Codigo, ex.Message),
             "EXPORTACION_NO_LISTA"
                 => (StatusCodes.Status409Conflict, "Exportación aún no disponible", ex.Codigo, ex.Message),
             "EXPORTACION_FALLIDA"

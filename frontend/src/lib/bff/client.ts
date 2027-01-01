@@ -39,6 +39,7 @@ export async function llamarApiBff<TResponse>(
 
   const response = await fetch(url, {
     ...init,
+    cache: init?.cache ?? "no-store",
     headers,
     body:
       init?.body === undefined
