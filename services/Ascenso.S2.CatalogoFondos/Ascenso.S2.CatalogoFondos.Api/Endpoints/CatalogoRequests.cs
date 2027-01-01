@@ -78,6 +78,12 @@ public sealed record ConfigurarCompromisoProgramaRequest(
     bool ExigeCompromiso,
     string? CondicionesCompromiso);
 
+/// <summary>Cuerpo de <c>PUT /api/v1/programas/{programaId}/rubrica</c> (RF-07 · HU-07.1).</summary>
+public sealed record ConfigurarRubricaProgramaRequest(
+    IReadOnlyList<CriterioRubricaEntradaDto>? Criterios,
+    string? MetodoConsolidacion = null,
+    decimal? UmbralDiscrepancia = null);
+
 public sealed record RegistrarDonanteRequest(
     string? Nombre,
     TipoDonante? Tipo,

@@ -146,6 +146,31 @@ internal static class ProgramasEndpoints
                         CatalogoHttpHelpers.ObtenerCorrelationId(http)),
                     ct))));
 
+        // Plantilla de rúbrica de evaluación del programa (RF-07 · HU-07.1 / proveedor para S3 HU-07.2).
+        grupo.MapGet("/{programaId:guid}/rubrica", (
+            Guid programaId,
+            HttpContext http,
+            IMediator mediator,
+            CancellationToken ct) =>
+            CatalogoHttpHelpers.ConActorAsync(http, async actor =>
+                Results.Ok(await mediator.Send(new ConsultarRubricaProgramaQuery(actor, programaId), ct))));
+
+        grupo.MapPut("/{programaId:guid}/rubrica", (
+            Guid programaId,
+            HttpContext http,
+            ConfigurarRubricaProgramaRequest body,
+            IMediator mediator,
+            CancellationToken ct) =>
+            CatalogoHttpHelpers.ConActorAsync(http, async actor =>
+                Results.Ok(await mediator.Send(
+                    new ConfigurarRubricaProgramaCommand(
+                        actor,
+                        programaId,
+                        body.Criterios,
+                        body.MetodoConsolidacion,
+                        body.UmbralDiscrepancia),
+                    ct))));
+
         return app;
     }
 

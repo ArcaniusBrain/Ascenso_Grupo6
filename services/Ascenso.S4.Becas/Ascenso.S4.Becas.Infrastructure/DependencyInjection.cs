@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<IConsultaListadosOfertas, ConsultaListadosOfertasEfCore>();
         services.AddScoped<IConsultaPostulacionSeleccionada, ConsultaPostulacionSeleccionadaEfCore>();
         services.TryAddScoped<IConsultaEstadoPostulacion, ConsultaPostulacionSeleccionadaEfCore>();
+        services.AddScoped<IConsultaBeneficiosVigentesPersona, ConsultaBeneficiosVigentesPersonaEfCore>();
         services.TryAddScoped<IAlmacenamientoArchivos, AlmacenamientoArchivosSimulado>();
         services.AddHttpClient<IClienteReservasS2, ClienteReservasS2Http>();
         services.AddSingleton<ValidadorScopeInternoS4>();
@@ -104,6 +105,7 @@ public static class DependencyInjection
         services.AddScoped<ProyectorCumplimientoBecas>();
         services.AddScoped<ProcesadorInicioPeriodo>();
         services.AddScoped<ProcesadorCostoMatricula>();
+        services.AddScoped<ProcesadorReferenciasExternasS4>();
 
         // aplicar-consecuencia-incumplimiento (RF-25, HU-25.2): proyecciones locales de la política de consecuencias
         // (S2) y de los casos "No cumple" (S5), con Inbox, en la misma cola del consumidor de S4.

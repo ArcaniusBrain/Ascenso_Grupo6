@@ -71,6 +71,22 @@ internal sealed class ProgramaConfiguration : IEntityTypeConfiguration<Programa>
                 .HasMaxLength(4000);
         });
 
+        builder.OwnsOne(x => x.Rubrica, rubrica =>
+        {
+            rubrica.Ignore(r => r.Criterios);
+            rubrica.Property(r => r.Version).HasColumnName("rubrica_version");
+            rubrica.Property(r => r.MetodoConsolidacion)
+                .HasColumnName("rubrica_metodo_consolidacion")
+                .HasMaxLength(40);
+            rubrica.Property(r => r.UmbralDiscrepancia)
+                .HasColumnName("rubrica_umbral_discrepancia")
+                .HasPrecision(10, 2);
+            rubrica.Property(r => r.ActualizadaEnUtc).HasColumnName("rubrica_actualizada_en_utc");
+            rubrica.Property(r => r.CriteriosJson)
+                .HasColumnName("rubrica_criterios_json")
+                .HasMaxLength(16000);
+        });
+
         builder.HasMany(x => x.Donantes)
             .WithOne()
             .HasForeignKey(d => d.ProgramaId)
