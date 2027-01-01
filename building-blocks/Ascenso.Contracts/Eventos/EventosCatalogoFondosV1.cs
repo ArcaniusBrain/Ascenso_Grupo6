@@ -91,3 +91,22 @@ public sealed record ConvenioUniversidadActualizadoV1(
     string Nombre,
     string ViaDatosAcademicos,
     DateTimeOffset ActualizadoEnUtc);
+
+/// <summary>
+/// Foto base de un programa de becas publicada por S2 al crearlo o editar su configuración base (RF-11).
+/// Permite a S4 (<c>s4_becas.referencia_programas</c>) y otros consumidores mantener sincronizados nombre, alcance,
+/// modalidad de pago, monto por periodo y vigencia sin consultar el esquema de S2.
+/// </summary>
+public sealed record ProgramaActualizadoV1(
+    Guid ProgramaId,
+    string Nombre,
+    string Alcance,
+    string ModalidadPago,
+    decimal MontoPorPeriodo,
+    string Moneda,
+    int DuracionPeriodos,
+    int CupoBecarios,
+    string PeriodoInicio,
+    bool PermiteAcumulacion,
+    int Version,
+    DateTimeOffset ActualizadoEnUtc);

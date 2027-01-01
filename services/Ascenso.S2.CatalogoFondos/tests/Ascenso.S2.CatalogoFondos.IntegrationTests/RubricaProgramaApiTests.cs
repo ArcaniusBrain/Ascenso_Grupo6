@@ -42,6 +42,13 @@ public sealed class RubricaProgramaApiTests
         var programa = await rProg.Content.ReadFromJsonAsync<ProgramaResumenDto>(JsonOptions);
         Assert.NotNull(programa);
 
+        // Verificar que la creación del programa registró ProgramaActualizado.v1 en el Outbox de S2
+        using (var scopeOutbox = factory.Services.CreateScope())
+        {
+            var dbOutbox = scopeOutbox.ServiceProvider.GetRequiredService<CatalogoFondosDbContext>();
+            Assert.True(await dbOutbox.OutboxMessages.AnyAsync(o => o.EventType == CrearProgramaHandler.NombreEventoIntegracion));
+        }
+
         var ruta = $"/api/v1/programas/{programa.Id}/rubrica";
 
         // Sin rúbrica configurada -> 404 RUBRICA_NO_CONFIGURADA

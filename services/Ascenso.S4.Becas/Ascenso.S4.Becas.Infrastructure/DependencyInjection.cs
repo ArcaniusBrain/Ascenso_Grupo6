@@ -65,6 +65,8 @@ public static class DependencyInjection
         services.AddScoped<IConsultaBeneficiosVigentesPersona, ConsultaBeneficiosVigentesPersonaEfCore>();
         services.TryAddScoped<IAlmacenamientoArchivos, AlmacenamientoArchivosSimulado>();
         services.AddHttpClient<IClienteReservasS2, ClienteReservasS2Http>();
+        services.Configure<SeguridadInternaS4Options>(
+            configuration.GetSection(SeguridadInternaS4Options.SectionName));
         services.AddSingleton<ValidadorScopeInternoS4>();
         services.AddScoped<ExpirarOfertasVencidasJob>();
 

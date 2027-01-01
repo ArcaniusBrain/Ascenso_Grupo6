@@ -4,13 +4,14 @@ using Ascenso.S4.Becas.Application.Puertos;
 using Ascenso.S4.Becas.Domain.Agregados;
 using Ascenso.SharedKernel.TiposBase;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 
 namespace Ascenso.S4.Becas.Infrastructure.Seguridad;
 
 /// <summary>
-/// Implementación AES-256-GCM nativa de <see cref="ICifradorDatosPago"/> (pendiente técnico D5, ADR-18, DDD-13).
-/// Lee la clave de 32 bytes Base64 desde <c>Seguridad:DatosPagoClaveBase64</c>; si no está configurada en entorno
-/// local/pruebas, genera una clave efímera aleatoria en memoria por instancia sin hardcodear secretos.
+/// Implementación AES-256-GCM nativa de <see cref="ICifradorDatosPago"/> (pendiente técnico D5, ADR-18, DDD-13, H-1).
+/// Lee la clave de 32 bytes Base64 desde <c>Seguridad:DatosPagoClaveBase64</c>. En entorno <c>Production</c> falla al
+/// arrancar (fail-fast) si falta la clave; en desarrollo/pruebas genera una clave efímera aleatoria en memoria.
 /// </summary>
 public sealed class CifradorDatosPagoAesGcm : ICifradorDatosPago
 {
@@ -21,7 +22,7 @@ public sealed class CifradorDatosPagoAesGcm : ICifradorDatosPago
 
     private readonly byte[] _clave;
 
-    public CifradorDatosPagoAesGcm(IConfiguration configuration)
+    public CifradorDatosPagoAesGcm(IConfiguration configuration, IHostEnvironment? env = null)
     {
         var raw = configuration[ClaveConfiguracion];
         if (!string.IsNullOrWhiteSpace(raw))
@@ -46,6 +47,12 @@ public sealed class CifradorDatosPagoAesGcm : ICifradorDatosPago
 
             _clave = decodificada;
             return;
+        }
+
+        if (env is not null && env.IsProduction())
+        {
+            throw new InvalidOperationException(
+                $"La configuración '{ClaveConfiguracion}' es obligatoria en entorno de producción (AES-256-GCM).");
         }
 
         _clave = RandomNumberGenerator.GetBytes(32);

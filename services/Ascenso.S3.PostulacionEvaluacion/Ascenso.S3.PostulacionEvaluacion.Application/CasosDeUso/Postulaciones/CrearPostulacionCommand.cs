@@ -82,6 +82,14 @@ public sealed class CrearPostulacionHandler : IRequestHandler<CrearPostulacionCo
                 "El ciclo de postulación no existe.",
                 "CICLO_NO_ENCONTRADO");
 
+        var postulacionesExistentes = await _postulacionRepo.ListarPorPostulanteAsync(postulante.Id, cancellationToken);
+        if (postulacionesExistentes.Any(p => p.CicloId == request.CicloId && p.Estado != EstadoPostulacion.Retirada))
+        {
+            throw new ExcepcionDeDominio(
+                "Ya tienes una postulación activa en esta convocatoria.",
+                "POSTULACION_DUPLICADA_CICLO");
+        }
+
         var universidadId = postulante.UniversidadId!.Value;
         var universidad = await _catalogoS2.ObtenerUniversidadAliadaAsync(
             universidadId,

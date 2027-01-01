@@ -494,6 +494,7 @@ static (int Status, string Title, string Code, string Detail) MapearExcepcionDeD
         "SELECCION_CONFLICTO" => (409, "Conflicto de selección", ex.Codigo, ex.Message),
         "RUBRICA_NO_DISPONIBLE" => (503, "Rúbrica no disponible", ex.Codigo, ex.Message),
         "EVALUACION_CONFLICTO" or "CICLO_YA_PUBLICADO"
+            or "POSTULACION_DUPLICADA_CICLO"
             or "COMITE_EXISTENTE"
             or "CONFLICTO_DUPLICADO"
             or "ASIGNACION_DESACTUALIZADA"

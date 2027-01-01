@@ -378,7 +378,7 @@ public sealed class PostulacionesApiTests
         beneficios.SimularCaida = true;
         var resp503 = await client.SendAsync(CrearSolicitud(
             HttpMethod.Post, "/api/v1/postulaciones", "POSTULANTE", usuarioId: postulanteId,
-            body: new CrearPostulacionRequest(cicloParcial400)));
+            body: new CrearPostulacionRequest(cicloParcial1000)));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, resp503.StatusCode);
         Assert.Contains(ConsultaBeneficiosPersonaHttp.CodigoServicioNoDisponible, await resp503.Content.ReadAsStringAsync());
 
@@ -508,14 +508,17 @@ public sealed class PostulacionesApiTests
             HttpMethod.Get, $"/api/v1/ciclos/{cicloId}/retiros", "COORDINADOR", programas: [otroProgramaId]));
         Assert.Equal(HttpStatusCode.Forbidden, respCoordAjeno.StatusCode);
 
-        // Crear postulación #1 (para retiro) y postulación #2 (para pasar a EnEvaluacion)
+        // Crear postulación #1 (para retiro)
         var post1 = (await (await client.SendAsync(CrearSolicitud(
             HttpMethod.Post, "/api/v1/postulaciones", "POSTULANTE", usuarioId: postulanteId,
             body: new CrearPostulacionRequest(cicloId)))).Content.ReadFromJsonAsync<PostulacionDto>(JsonOptions))!;
 
-        var post2 = (await (await client.SendAsync(CrearSolicitud(
+        // H-3: no se permiten dos postulaciones activas del mismo postulante al mismo ciclo -> 409 Conflict
+        var respDuplicada = await client.SendAsync(CrearSolicitud(
             HttpMethod.Post, "/api/v1/postulaciones", "POSTULANTE", usuarioId: postulanteId,
-            body: new CrearPostulacionRequest(cicloId)))).Content.ReadFromJsonAsync<PostulacionDto>(JsonOptions))!;
+            body: new CrearPostulacionRequest(cicloId)));
+        Assert.Equal(HttpStatusCode.Conflict, respDuplicada.StatusCode);
+        Assert.Contains("POSTULACION_DUPLICADA_CICLO", await respDuplicada.Content.ReadAsStringAsync());
 
         // HU-05.1 E3: cancelar confirmación mantiene el estado intacto
         var respCancelado = await client.SendAsync(CrearSolicitud(
@@ -563,6 +566,13 @@ public sealed class PostulacionesApiTests
 
             Assert.True(await db.OutboxMessages.AnyAsync(o => o.CorrelationId == corrRetiro && o.EventType == nameof(DecisionRegistradaV1)));
         }
+
+        // Tras retirar post1, se permite crear una nueva postulación al mismo ciclo (para pasar a EnEvaluacion)
+        var respPost2 = await client.SendAsync(CrearSolicitud(
+            HttpMethod.Post, "/api/v1/postulaciones", "POSTULANTE", usuarioId: postulanteId,
+            body: new CrearPostulacionRequest(cicloId)));
+        Assert.Equal(HttpStatusCode.Created, respPost2.StatusCode);
+        var post2 = (await respPost2.Content.ReadFromJsonAsync<PostulacionDto>(JsonOptions))!;
 
         // HU-05.1 E2: bloqueo en estado EnEvaluacion con 409 Conflict y mensaje literal
         using (var scopeEval = factory.Services.CreateScope())
