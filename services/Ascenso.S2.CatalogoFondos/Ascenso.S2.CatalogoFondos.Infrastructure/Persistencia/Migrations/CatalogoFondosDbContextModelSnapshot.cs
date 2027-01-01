@@ -999,6 +999,43 @@ namespace Ascenso.S2.CatalogoFondos.Infrastructure.Persistencia.Migrations
                                 .HasForeignKey("ProgramaId");
                         });
 
+                    b.OwnsOne("Ascenso.S2.CatalogoFondos.Domain.Agregados.RubricaPrograma", "Rubrica", b1 =>
+                        {
+                            b1.Property<Guid>("ProgramaId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("ActualizadaEnUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("rubrica_actualizada_en_utc");
+
+                            b1.Property<string>("CriteriosJson")
+                                .IsRequired()
+                                .HasMaxLength(16000)
+                                .HasColumnType("character varying(16000)")
+                                .HasColumnName("rubrica_criterios_json");
+
+                            b1.Property<string>("MetodoConsolidacion")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
+                                .HasColumnName("rubrica_metodo_consolidacion");
+
+                            b1.Property<decimal?>("UmbralDiscrepancia")
+                                .HasPrecision(10, 2)
+                                .HasColumnType("numeric(10,2)")
+                                .HasColumnName("rubrica_umbral_discrepancia");
+
+                            b1.Property<int>("Version")
+                                .HasColumnType("integer")
+                                .HasColumnName("rubrica_version");
+
+                            b1.HasKey("ProgramaId");
+
+                            b1.ToTable("programas", "s2_catalogo_fondos");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProgramaId");
+                        });
+
                     b.OwnsOne("Ascenso.SharedKernel.ValueObjects.Dinero", "MontoPorPeriodo", b1 =>
                         {
                             b1.Property<Guid>("ProgramaId")
@@ -1029,6 +1066,8 @@ namespace Ascenso.S2.CatalogoFondos.Infrastructure.Persistencia.Migrations
                         .IsRequired();
 
                     b.Navigation("PoliticaConsecuencias");
+
+                    b.Navigation("Rubrica");
                 });
 
             modelBuilder.Entity("Ascenso.S2.CatalogoFondos.Domain.Agregados.ReservaPresupuesto", b =>

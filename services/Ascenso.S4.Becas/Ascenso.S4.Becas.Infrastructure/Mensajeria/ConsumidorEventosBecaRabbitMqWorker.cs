@@ -36,7 +36,10 @@ public sealed class ConsumidorEventosBecaRabbitMqWorker : BackgroundService
         ProyectorCumplimientoBecas.EventoCumplimientoEvaluado,
         ProcesadorCondicionesPrograma.EventoCondicionesPermanencia,
         ProcesadorInicioPeriodo.EventoPeriodoMarcadoActual,
-        ProcesadorCostoMatricula.EventoCostoMatriculaVigente
+        ProcesadorCostoMatricula.EventoCostoMatriculaVigente,
+        ProcesadorReferenciasExternasS4.EventoPostulacionSeleccionada,
+        ProcesadorReferenciasExternasS4.EventoUsuarioRegistrado,
+        ProcesadorReferenciasExternasS4.EventoConvenioUniversidadActualizado
     ];
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -124,7 +127,10 @@ public sealed class ConsumidorEventosBecaRabbitMqWorker : BackgroundService
                     try
                     {
                         using var scope = _scopeFactory.CreateScope();
-                        var resultado = ProcesadorCostoMatricula.EsRelevante(eventType)
+                        var resultado = ProcesadorReferenciasExternasS4.EsRelevante(eventType)
+                            ? await scope.ServiceProvider.GetRequiredService<ProcesadorReferenciasExternasS4>()
+                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
+                            : ProcesadorCostoMatricula.EsRelevante(eventType)
                             ? await scope.ServiceProvider.GetRequiredService<ProcesadorCostoMatricula>()
                                 .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
                             : ProcesadorInicioPeriodo.EsRelevante(eventType)

@@ -95,6 +95,36 @@ public static class PoliticaAutorizacionProgramas
         }
     }
 
+    /// <summary>
+    /// Autorización para configurar la rúbrica de evaluación de un programa (RF-07, HU-07.1 E5 y E7; C17).
+    /// Dirección tiene alcance global; el coordinador, solo sus programas asignados. Otros roles reciben
+    /// el mensaje literal de HU-07.1 E5.
+    /// </summary>
+    public static void ExigirGestionRubrica(ActorSolicitudCatalogo actor, Guid programaId)
+    {
+        ValidarAutenticado(actor);
+
+        var rol = (actor.Rol ?? string.Empty).Trim();
+        if (string.Equals(rol, "DIRECCION", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (!string.Equals(rol, "COORDINADOR", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ExcepcionDeDominio(
+                "Tu rol no permite modificar rúbricas de evaluación.",
+                "ACCESO_DENEGADO_RUBRICA");
+        }
+
+        if (actor.ProgramasAsignados is null || !actor.ProgramasAsignados.Contains(programaId))
+        {
+            throw new ExcepcionDeDominio(
+                "No tienes permiso para gestionar este programa.",
+                "ACCESO_DENEGADO_PROGRAMAS");
+        }
+    }
+
     public static void ExigirLectura(ActorSolicitudCatalogo actor) => ValidarAutenticado(actor);
 
     private static void ValidarAutenticado(ActorSolicitudCatalogo actor)

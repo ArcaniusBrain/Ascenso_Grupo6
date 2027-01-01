@@ -44,6 +44,7 @@ public sealed class Programa : RaizDeAgregado<Guid>
     public bool ExigeCompromiso { get; private set; }
     public string? CondicionesCompromiso { get; private set; }
     public PoliticaConsecuencias? PoliticaConsecuencias { get; private set; }
+    public RubricaPrograma? Rubrica { get; private set; }
     public DateTimeOffset CreadoEnUtc { get; private set; }
 
     public IReadOnlyCollection<AsociacionDonantePrograma> Donantes => _donantes.AsReadOnly();
@@ -315,5 +316,28 @@ public sealed class Programa : RaizDeAgregado<Guid>
         PoliticaConsecuencias = politica;
         IncrementarVersion();
         Registrar(new PoliticaConsecuenciasConfiguradaEvento(Id, politica.Contempladas, politica.Descripcion, ahoraUtc));
+    }
+
+    /// <summary>
+    /// Configura o actualiza la plantilla de rúbrica vigente del programa (RF-07 · HU-07.1).
+    /// Incrementa la versión propia de la rúbrica (1, 2, ...) y la versión del agregado Programa (ADR-25).
+    /// </summary>
+    public RubricaPrograma ConfigurarRubrica(
+        IEnumerable<CriterioRubricaPrograma>? criterios,
+        string? metodoConsolidacion,
+        decimal? umbralDiscrepancia,
+        DateTimeOffset ahoraUtc)
+    {
+        var siguienteVersion = (Rubrica?.Version ?? 0) + 1;
+        var rubrica = RubricaPrograma.Crear(
+            siguienteVersion,
+            criterios,
+            metodoConsolidacion,
+            umbralDiscrepancia,
+            ahoraUtc);
+
+        Rubrica = rubrica;
+        IncrementarVersion();
+        return rubrica;
     }
 }

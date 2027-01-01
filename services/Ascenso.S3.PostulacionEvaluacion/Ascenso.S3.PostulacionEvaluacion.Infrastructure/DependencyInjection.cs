@@ -59,7 +59,8 @@ public static class DependencyInjection
             }
         });
 
-        services.TryAddScoped<IFuenteRubrica, FuenteRubricaPendiente>();
+        services.AddHttpClient<FuenteRubricaS2Http>();
+        services.TryAddScoped<IFuenteRubrica>(sp => sp.GetRequiredService<FuenteRubricaS2Http>());
         services.AddScoped<IEvaluaciones, EvaluacionesRepository>();
         services.TryAddScoped<IPoliticaTotal, TotalPorDefinir>();
         services.AddScoped<ConsolidadorPuntuaciones>();

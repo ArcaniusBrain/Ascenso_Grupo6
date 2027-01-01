@@ -97,6 +97,14 @@ public sealed class ReferenciaUniversidad
         UniversidadId = universidadId;
         Nombre = nombre;
     }
+
+    public void ActualizarNombre(string nombre)
+    {
+        if (!string.IsNullOrWhiteSpace(nombre))
+        {
+            Nombre = nombre.Trim();
+        }
+    }
 }
 
 /// <summary>

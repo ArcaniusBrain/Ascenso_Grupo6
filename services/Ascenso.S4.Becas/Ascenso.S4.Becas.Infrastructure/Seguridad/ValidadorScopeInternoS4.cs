@@ -20,6 +20,7 @@ public sealed record ResultadoAutorizacionInternaS4(
 public sealed class ValidadorScopeInternoS4
 {
     public const string ScopeConsultarVinculo = "ofertas.consultar-vinculo";
+    public const string ScopeConsultarBeneficios = "beneficios.consultar";
 
     public ResultadoAutorizacionInternaS4 ValidarAuthorizationHeader(
         string? authorizationHeader,
