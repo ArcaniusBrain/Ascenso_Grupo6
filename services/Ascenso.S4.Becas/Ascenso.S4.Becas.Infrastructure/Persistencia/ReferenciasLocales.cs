@@ -78,6 +78,58 @@ public sealed class ReferenciaPrograma
             ? null
             : condicionesCompromiso.Trim();
     }
+
+    public void ActualizarDesdeCatalogo(
+        string nombre,
+        Alcance alcance,
+        ModalidadPago? modalidad,
+        decimal? montoPorPeriodo)
+    {
+        if (!string.IsNullOrWhiteSpace(nombre))
+        {
+            Nombre = nombre.Trim();
+        }
+
+        Alcance = alcance;
+        if (modalidad.HasValue)
+        {
+            Modalidad = modalidad;
+        }
+
+        if (montoPorPeriodo.HasValue && montoPorPeriodo.Value > 0m)
+        {
+            MontoPorPeriodo = montoPorPeriodo.Value;
+        }
+    }
+
+    public void ActualizarCompromiso(bool exigeCompromiso, string? condicionesCompromiso)
+    {
+        ExigeCompromiso = exigeCompromiso;
+        CondicionesCompromiso = string.IsNullOrWhiteSpace(condicionesCompromiso)
+            ? null
+            : condicionesCompromiso.Trim();
+    }
+
+    public void ActualizarCondicionesPermanencia(
+        decimal promedioMinimo,
+        int? horasServicio,
+        IReadOnlyList<string> reportesExigidos)
+    {
+        TieneCondicionesPermanencia = true;
+        PromedioMinimo = promedioMinimo.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        HorasServicio = horasServicio;
+        ReportesExigidos = reportesExigidos.Count == 0 ? null : string.Join(", ", reportesExigidos);
+    }
+
+    public void SumarAporteAprobado(decimal monto)
+    {
+        if (monto <= 0m)
+        {
+            return;
+        }
+
+        PresupuestoAprobado = (PresupuestoAprobado ?? 0m) + monto;
+    }
 }
 
 /// <summary>

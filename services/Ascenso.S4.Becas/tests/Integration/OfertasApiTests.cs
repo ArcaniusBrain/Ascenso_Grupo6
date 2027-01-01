@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Ascenso.S4.Becas.Application.Puertos;
@@ -33,6 +34,7 @@ public sealed class OfertasApiTests : IAsyncLifetime
     private static readonly Guid Arte = Guid.Parse("bbbbbbbb-3333-3333-3333-333333333333");
     private static readonly Guid Universidad = Guid.Parse("dddddddd-1111-1111-1111-111111111111");
 
+    private const string ClaveInternaS4Prueba = "clave-interna-s4-pruebas-integracion-minimo-32-bytes";
     private readonly RelojControlado _reloj = new(new DateTimeOffset(2026, 10, 14, 15, 0, 0, TimeSpan.FromHours(-4)));
     private readonly EstadoPostulacionConfigurable _estadoPostulacion = new();
     private readonly ReservasS2Configurables _reservasS2 = new();
@@ -121,6 +123,7 @@ public sealed class OfertasApiTests : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Hangfire:Habilitado", "false");
+            builder.UseSetting("SeguridadInterna:SigningKey", ClaveInternaS4Prueba);
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<BecaDbContext>>();
@@ -257,11 +260,15 @@ public sealed class OfertasApiTests : IAsyncLifetime
         return postulacionId;
     }
 
-    private static string CrearJwtPrueba(object payloadObj)
+    private string CrearJwtPrueba(Dictionary<string, object> claims, string? claveFirma = null)
     {
-        var header = Base64Url(Encoding.UTF8.GetBytes("{\"alg\":\"none\",\"typ\":\"JWT\"}"));
-        var payload = Base64Url(JsonSerializer.SerializeToUtf8Bytes(payloadObj));
-        return $"{header}.{payload}.sig";
+        claims.TryAdd("exp", _reloj.AhoraUtc.AddMinutes(10).ToUnixTimeSeconds());
+        var header = Base64Url(Encoding.UTF8.GetBytes("{\"alg\":\"HS256\",\"typ\":\"JWT\"}"));
+        var payload = Base64Url(JsonSerializer.SerializeToUtf8Bytes(claims));
+        var contenido = $"{header}.{payload}";
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(claveFirma ?? ClaveInternaS4Prueba));
+        var firma = Base64Url(hmac.ComputeHash(Encoding.UTF8.GetBytes(contenido)));
+        return $"{contenido}.{firma}";
     }
 
     private static string Base64Url(byte[] bytes) =>
@@ -549,12 +556,28 @@ public sealed class OfertasApiTests : IAsyncLifetime
         var resp401 = await _client.GetAsync($"/internal/v1/reservas/{oferta.ReservaId}/vinculo");
         Assert.Equal(HttpStatusCode.Unauthorized, resp401.StatusCode);
 
+        // 1b) Firma inválida -> 401.
+        using (var reqFirmaMala = new HttpRequestMessage(HttpMethod.Get, $"/internal/v1/reservas/{oferta.ReservaId}/vinculo"))
+        {
+            reqFirmaMala.Headers.Authorization = new AuthenticationHeaderValue(
+                "Bearer",
+                CrearJwtPrueba(
+                    new Dictionary<string, object> { ["sub"] = "ascenso-s2-catalogofondos", ["scope"] = "ofertas.consultar-vinculo" },
+                    claveFirma: "clave-incorrecta-distinta-a-la-configurada"));
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _client.SendAsync(reqFirmaMala)).StatusCode);
+        }
+
         // 2) Token de usuario final -> 403.
         using (var reqUser = new HttpRequestMessage(HttpMethod.Get, $"/internal/v1/reservas/{oferta.ReservaId}/vinculo"))
         {
             reqUser.Headers.Authorization = new AuthenticationHeaderValue(
                 "Bearer",
-                CrearJwtPrueba(new { sub = Maria, role = "POSTULANTE", scope = "ofertas.consultar-vinculo" }));
+                CrearJwtPrueba(new Dictionary<string, object>
+                {
+                    ["sub"] = Maria.ToString(),
+                    ["role"] = "POSTULANTE",
+                    ["scope"] = "ofertas.consultar-vinculo"
+                }));
             var respUser = await _client.SendAsync(reqUser);
             Assert.Equal(HttpStatusCode.Forbidden, respUser.StatusCode);
         }
@@ -564,7 +587,11 @@ public sealed class OfertasApiTests : IAsyncLifetime
         {
             reqSvc.Headers.Authorization = new AuthenticationHeaderValue(
                 "Bearer",
-                CrearJwtPrueba(new { sub = "ascenso-s2-catalogofondos", scope = "ofertas.consultar-vinculo" }));
+                CrearJwtPrueba(new Dictionary<string, object>
+                {
+                    ["sub"] = "ascenso-s2-catalogofondos",
+                    ["scope"] = "ofertas.consultar-vinculo"
+                }));
             var respSvc = await _client.SendAsync(reqSvc);
             Assert.Equal(HttpStatusCode.OK, respSvc.StatusCode);
             var dto = await respSvc.Content.ReadFromJsonAsync<JsonElement>();

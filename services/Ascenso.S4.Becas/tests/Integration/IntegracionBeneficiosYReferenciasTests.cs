@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Ascenso.Contracts.Eventos;
@@ -15,8 +16,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace Ascenso.S4.Becas.IntegrationTests;
@@ -28,6 +32,7 @@ namespace Ascenso.S4.Becas.IntegrationTests;
 /// </summary>
 public sealed class IntegracionBeneficiosYReferenciasTests : IAsyncLifetime
 {
+    private const string ClaveInternaS4Prueba = "clave-interna-s4-integracion-beneficios-32-bytes";
     private static readonly DateTimeOffset Ahora = new(2026, 10, 15, 16, 0, 0, TimeSpan.Zero);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -44,6 +49,7 @@ public sealed class IntegracionBeneficiosYReferenciasTests : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Hangfire:Habilitado", "false");
+            builder.UseSetting("SeguridadInterna:SigningKey", ClaveInternaS4Prueba);
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<BecaDbContext>>();
@@ -146,6 +152,23 @@ public sealed class IntegracionBeneficiosYReferenciasTests : IAsyncLifetime
         // 1. Sin Bearer -> 401
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(ruta)).StatusCode);
 
+        // 1b. Token sin firma válida / expirado -> 401
+        using (var reqFirmaInvalida = new HttpRequestMessage(HttpMethod.Get, ruta))
+        {
+            reqFirmaInvalida.Headers.Authorization = new AuthenticationHeaderValue(
+                "Bearer",
+                CrearTokenServicio(ValidadorScopeInternoS4.ScopeConsultarBeneficios, claveFirma: "otra-clave-invalida-de-32-caracteres"));
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _client.SendAsync(reqFirmaInvalida)).StatusCode);
+        }
+
+        using (var reqExpirado = new HttpRequestMessage(HttpMethod.Get, ruta))
+        {
+            reqExpirado.Headers.Authorization = new AuthenticationHeaderValue(
+                "Bearer",
+                CrearTokenServicio(ValidadorScopeInternoS4.ScopeConsultarBeneficios, expUtc: Ahora.AddMinutes(-10)));
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _client.SendAsync(reqExpirado)).StatusCode);
+        }
+
         // 2. Scope incorrecto -> 403
         using (var reqMalScope = new HttpRequestMessage(HttpMethod.Get, ruta))
         {
@@ -219,6 +242,25 @@ public sealed class IntegracionBeneficiosYReferenciasTests : IAsyncLifetime
         Assert.Equal(ResultadoConsumoEvento.PROCESADO, await procesador.ProcesarEventoAsync(Guid.NewGuid(), "ConvenioUniversidadActualizado.v1", jsonUni1));
         Assert.Equal(ResultadoConsumoEvento.PROCESADO, await procesador.ProcesarEventoAsync(Guid.NewGuid(), "ConvenioUniversidadActualizado.v1", jsonUni2));
 
+        // 4. ProgramaActualizado.v1 + CompromisoRequerido.v1 + CondicionesPermanenciaConfiguradas.v1 + AporteRegistrado.v1
+        var jsonProg = JsonSerializer.Serialize(
+            new ProgramaActualizadoV1(programaId, "Becas Ingeniería", "COMPLETO", "DIRECTO_UNIVERSIDAD", 1500m, "USD", 8, 25, "2026-2", false, 1, Ahora),
+            JsonOptions);
+        var jsonComp = JsonSerializer.Serialize(
+            new CompromisoRequeridoV1(programaId, true, "Servicio comunitario 20h", Ahora.AddMinutes(1)),
+            JsonOptions);
+        var jsonCond = JsonSerializer.Serialize(
+            new CondicionesPermanenciaConfiguradasV1(programaId, 15.5m, true, 20, ["Notas"], 12, "Renovación semestral", Ahora.AddMinutes(2)),
+            JsonOptions);
+        var jsonAporte = JsonSerializer.Serialize(
+            new AporteRegistradoV1(Guid.NewGuid(), Guid.NewGuid(), "Fundación", programaId, "2026-2", 50000m, "USD", Ahora.AddMinutes(3)),
+            JsonOptions);
+
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, await procesador.ProcesarEventoAsync(Guid.NewGuid(), "ProgramaActualizado.v1", jsonProg));
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, await procesador.ProcesarEventoAsync(Guid.NewGuid(), "CompromisoRequerido.v1", jsonComp));
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, await procesador.ProcesarEventoAsync(Guid.NewGuid(), "CondicionesPermanenciaConfiguradas.v1", jsonCond));
+        Assert.Equal(ResultadoConsumoEvento.PROCESADO, await procesador.ProcesarEventoAsync(Guid.NewGuid(), "AporteRegistrado.v1", jsonAporte));
+
         var sel = await db.PostulacionesSeleccionadas.SingleAsync(p => p.PostulacionId == postulacionId);
         Assert.Equal(postulanteId, sel.PostulanteId);
         Assert.Equal("2026-2", sel.CodigoPeriodo);
@@ -230,15 +272,59 @@ public sealed class IntegracionBeneficiosYReferenciasTests : IAsyncLifetime
         var uni = await db.ReferenciasUniversidades.SingleAsync(u => u.UniversidadId == universidadId);
         Assert.Equal("Universidad Católica Andrés Bello", uni.Nombre);
 
-        Assert.Equal(4, await db.InboxMessages.CountAsync(i => i.ConsumerName == ProcesadorReferenciasExternasS4.NombreConsumidor));
+        var prog = await db.ReferenciasProgramas.SingleAsync(p => p.ProgramaId == programaId);
+        Assert.Equal("Becas Ingeniería", prog.Nombre);
+        Assert.Equal(Alcance.Completo, prog.Alcance);
+        Assert.Equal(ModalidadPago.DirectoUniversidad, prog.Modalidad);
+        Assert.Equal(1500m, prog.MontoPorPeriodo);
+        Assert.True(prog.ExigeCompromiso);
+        Assert.Equal("Servicio comunitario 20h", prog.CondicionesCompromiso);
+        Assert.True(prog.TieneCondicionesPermanencia);
+        Assert.Equal("15.5", prog.PromedioMinimo);
+        Assert.Equal(20, prog.HorasServicio);
+        Assert.Equal(50000m, prog.PresupuestoAprobado);
+
+        Assert.Equal(8, await db.InboxMessages.CountAsync(i => i.ConsumerName == ProcesadorReferenciasExternasS4.NombreConsumidor));
     }
 
-    private static string CrearTokenServicio(string scope)
+    [Fact]
+    public void CifradorDatosPagoAesGcm_FallaEnProduccionSinClaveYPermiteDesarrollo()
     {
-        static string B64(string json) => Convert.ToBase64String(Encoding.UTF8.GetBytes(json))
+        var configVacia = new ConfigurationBuilder().Build();
+
+        // En Production sin Seguridad:DatosPagoClaveBase64 -> fail-fast (H-1)
+        Assert.Throws<InvalidOperationException>(() =>
+            new CifradorDatosPagoAesGcm(configVacia, new EntornoPrueba(Environments.Production)));
+
+        // En Development -> clave efímera funcional
+        var devCifrador = new CifradorDatosPagoAesGcm(configVacia, new EntornoPrueba(Environments.Development));
+        var cifrado = devCifrador.Cifrar("01020304050607080900");
+        Assert.Equal("01020304050607080900", devCifrador.Descifrar(cifrado));
+    }
+
+    private static string CrearTokenServicio(
+        string scope,
+        string? claveFirma = null,
+        DateTimeOffset? expUtc = null)
+    {
+        static string B64(byte[] bytes) => Convert.ToBase64String(bytes)
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-        return $"{B64("""{"alg":"RS256","typ":"JWT"}""")}.{B64($$"""{"sub":"ascenso-s3","scope":"{{scope}}"}""")}.firma";
+        var exp = (expUtc ?? Ahora.AddMinutes(10)).ToUnixTimeSeconds();
+        var header = B64(Encoding.UTF8.GetBytes("""{"alg":"HS256","typ":"JWT"}"""));
+        var payload = B64(Encoding.UTF8.GetBytes($$"""{"sub":"ascenso-s3","scope":"{{scope}}","exp":{{exp}}}"""));
+        var contenido = $"{header}.{payload}";
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(claveFirma ?? ClaveInternaS4Prueba));
+        var firma = B64(hmac.ComputeHash(Encoding.UTF8.GetBytes(contenido)));
+        return $"{contenido}.{firma}";
+    }
+
+    private sealed class EntornoPrueba(string environmentName) : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = environmentName;
+        public string ApplicationName { get; set; } = "Ascenso.S4.Becas.IntegrationTests";
+        public string ContentRootPath { get; set; } = string.Empty;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
     private sealed class RelojFijo(DateTimeOffset ahoraUtc) : IRelojNegocio

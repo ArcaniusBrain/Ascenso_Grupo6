@@ -39,7 +39,10 @@ public sealed class ConsumidorEventosBecaRabbitMqWorker : BackgroundService
         ProcesadorCostoMatricula.EventoCostoMatriculaVigente,
         ProcesadorReferenciasExternasS4.EventoPostulacionSeleccionada,
         ProcesadorReferenciasExternasS4.EventoUsuarioRegistrado,
-        ProcesadorReferenciasExternasS4.EventoConvenioUniversidadActualizado
+        ProcesadorReferenciasExternasS4.EventoConvenioUniversidadActualizado,
+        ProcesadorReferenciasExternasS4.EventoProgramaActualizado,
+        ProcesadorReferenciasExternasS4.EventoCompromisoRequerido,
+        ProcesadorReferenciasExternasS4.EventoAporteRegistrado
     ];
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -127,26 +130,40 @@ public sealed class ConsumidorEventosBecaRabbitMqWorker : BackgroundService
                     try
                     {
                         using var scope = _scopeFactory.CreateScope();
-                        var resultado = ProcesadorReferenciasExternasS4.EsRelevante(eventType)
-                            ? await scope.ServiceProvider.GetRequiredService<ProcesadorReferenciasExternasS4>()
-                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
-                            : ProcesadorCostoMatricula.EsRelevante(eventType)
-                            ? await scope.ServiceProvider.GetRequiredService<ProcesadorCostoMatricula>()
-                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
-                            : ProcesadorInicioPeriodo.EsRelevante(eventType)
-                            ? await scope.ServiceProvider.GetRequiredService<ProcesadorInicioPeriodo>()
-                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
-                            : ProcesadorReferenciasConsecuencias.EsRelevante(eventType)
-                            ? await scope.ServiceProvider.GetRequiredService<ProcesadorReferenciasConsecuencias>()
-                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
-                            : ProyectorCumplimientoBecas.EsRelevante(eventType)
-                                ? await scope.ServiceProvider.GetRequiredService<ProyectorCumplimientoBecas>()
+                        ResultadoConsumoEvento resultado = ResultadoConsumoEvento.EVENTO_NO_RELEVANTE;
+                        var procesadoPorAlgunConsumidor = false;
+
+                        if (ProcesadorReferenciasExternasS4.EsRelevante(eventType))
+                        {
+                            resultado = await scope.ServiceProvider.GetRequiredService<ProcesadorReferenciasExternasS4>()
+                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken);
+                            procesadoPorAlgunConsumidor = true;
+                        }
+
+                        if (ProcesadorCondicionesPrograma.EsRelevante(eventType))
+                        {
+                            resultado = await scope.ServiceProvider.GetRequiredService<ProcesadorCondicionesPrograma>()
+                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken);
+                            procesadoPorAlgunConsumidor = true;
+                        }
+
+                        if (!procesadoPorAlgunConsumidor)
+                        {
+                            resultado = ProcesadorCostoMatricula.EsRelevante(eventType)
+                                ? await scope.ServiceProvider.GetRequiredService<ProcesadorCostoMatricula>()
                                     .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
-                                : ProcesadorCondicionesPrograma.EsRelevante(eventType)
-                                    ? await scope.ServiceProvider.GetRequiredService<ProcesadorCondicionesPrograma>()
+                                : ProcesadorInicioPeriodo.EsRelevante(eventType)
+                                    ? await scope.ServiceProvider.GetRequiredService<ProcesadorInicioPeriodo>()
                                         .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
-                                    : await scope.ServiceProvider.GetRequiredService<ProcesadorEventosBeneficios>()
-                                        .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken);
+                                    : ProcesadorReferenciasConsecuencias.EsRelevante(eventType)
+                                        ? await scope.ServiceProvider.GetRequiredService<ProcesadorReferenciasConsecuencias>()
+                                            .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
+                                        : ProyectorCumplimientoBecas.EsRelevante(eventType)
+                                            ? await scope.ServiceProvider.GetRequiredService<ProyectorCumplimientoBecas>()
+                                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken)
+                                            : await scope.ServiceProvider.GetRequiredService<ProcesadorEventosBeneficios>()
+                                                .ProcesarEventoAsync(eventId, eventType, payloadJson, stoppingToken);
+                        }
 
                         _logger.LogInformation(
                             "S4 RabbitMQ consumió {EventType} ({EventId}) -> {Resultado}.",
