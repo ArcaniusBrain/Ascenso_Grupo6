@@ -60,6 +60,14 @@ public static class DependencyInjection
         services.AddLineaTiempoBeca();
         services.AddConsolidadoInstitucional(configuration);
         services.AddEstadoFinanciero(configuration);
+        if (configuration.GetSection(LecturaMongoOptions.SectionName).Get<LecturaMongoOptions>()?.EstaHabilitado == true)
+        {
+            services.AddSingleton<ProyectorIndicadores>();
+            services.AddSingleton<IConsultaPanel>(sp => sp.GetRequiredService<ProyectorIndicadores>());
+            services.AddHostedService<InicioPanel>();
+            services.AddHostedService<ConsumidorIndicadoresRabbitMqWorker>();
+        }
+        else services.AddSingleton<IConsultaPanel, SinPanel>();
         services.AddAuditoria(configuration);
 
         services.AddScoped<IConsentimientoDonanteRepository, ConsentimientoDonanteRepositoryEfCore>();
@@ -74,6 +82,7 @@ public static class DependencyInjection
         // Módulo de notificaciones automáticas, envíos masivos y recordatorios (RF-29, RF-30)
         services.Configure<NotificacionesOptions>(configuration.GetSection(NotificacionesOptions.Seccion));
         services.AddScoped<IRepositorioNotificaciones, RepositorioNotificacionesEfCore>();
+        services.AddScoped<IVigenciaComite, VigenciaComite>();
         services.AddScoped<IRepositorioCorrelacionNotificaciones, RepositorioCorrelacionNotificacionesEfCore>();
         services.AddScoped<IConsultaVencimientosRecordatorios, ConsultaVencimientosLocalAdapter>();
         services.AddScoped<ICanalNotificacion, CorreoSmtpAdapter>();

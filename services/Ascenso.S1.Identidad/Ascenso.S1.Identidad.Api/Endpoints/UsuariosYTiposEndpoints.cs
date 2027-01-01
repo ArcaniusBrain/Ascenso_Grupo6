@@ -1,3 +1,4 @@
+using Ascenso.SharedKernel.Seguridad;
 using Ascenso.S1.Identidad.Application.CasosDeUso.TiposUsuario;
 using Ascenso.S1.Identidad.Application.CasosDeUso.Usuarios;
 using MediatR;
@@ -52,6 +53,46 @@ internal static class UsuariosYTiposEndpoints
             }));
 
         var usuarios = app.MapGroup("/api/v1/usuarios");
+
+        usuarios.MapGet("/evaluadores/{programaId:guid}", async Task<IResult> (
+            Guid programaId, HttpContext http, IConfiguration config, IMediator mediator, CancellationToken ct) =>
+        {
+            var sesion = http.User.Verificada();
+            if (sesion is null) return Results.Unauthorized();
+            if (!sesion.Puede("COORDINADOR", "programas.gestionar") || !sesion.HasClaim(SesionS1.Programas, programaId.ToString()))
+                return Results.StatusCode(403);
+            var clave = config["ASCENSO_COMITE_BFF_KEY"];
+            if (clave is not { Length: >= 32 }) return Results.Problem(statusCode: 503);
+            var actor = sesion.FindFirst("sub")!.Value;
+            var instante = http.Request.Headers["X-Comite-Instante"].ToString();
+            var ahora = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            if (!Guid.TryParse(actor, out var id) || !long.TryParse(instante, out var fecha)
+                || fecha < ahora - 60 || fecha > ahora + 5) return Results.Unauthorized();
+            var firma = System.Security.Cryptography.HMACSHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(clave),
+                System.Text.Encoding.UTF8.GetBytes($"directorio:{id}:{programaId}:{instante}"));
+            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.ASCII.GetBytes(Convert.ToHexStringLower(firma)),
+                System.Text.Encoding.ASCII.GetBytes(http.Request.Headers["X-Comite-Firma"].ToString())))
+                return Results.Unauthorized();
+
+            http.Response.Headers.CacheControl = "no-store";
+            var resultado = await mediator.Send(new DirectorioComiteQuery(id, programaId), ct);
+            if (resultado is null)
+                return Results.Problem(statusCode: 403, detail: "No tienes permiso para gestionar este programa.");
+            var metodo = http.Request.Headers["X-Comite-Metodo"].ToString();
+            if (metodo.Length == 0) return Results.Ok(resultado);
+            var datos = Convert.ToBase64String(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                usuarioId = id, programaId, autor = resultado.Autor,
+                evaluadores = resultado.Evaluadores.ToDictionary(e => e.UsuarioId, e => e.Nombre),
+                instante = ahora, metodo, contenido = http.Request.Headers["X-Comite-Contenido"].ToString()
+            }));
+            var sello = System.Security.Cryptography.HMACSHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(config["SesionToken:SigningKey"]!),
+                System.Text.Encoding.UTF8.GetBytes("directorio:" + datos));
+            return Results.Ok(new { identidad = datos, firma = Convert.ToHexStringLower(sello) });
+        });
 
         usuarios.MapGet("", (HttpContext http, IMediator mediator, CancellationToken ct) =>
             IdentidadHttpHelpers.ConActorAsync(http, async actorId =>

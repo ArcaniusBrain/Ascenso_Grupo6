@@ -1,9 +1,15 @@
 namespace Ascenso.S6.ComunicacionesReporteria.Domain.Modelos;
 
 /// <summary>
-/// Canales de entrega soportados por el módulo de notificaciones de S6 (RF-29, ADR-20).
-/// El canal <see cref="Correo"/> es siempre obligatorio e irremovible.
+/// Hitos de comité reservados al consumidor y a los recordatorios de S6.
 /// </summary>
+public static class AvisosComite
+{
+    public const string Asignacion = "ASIGNACION_EVALUADOR";
+    public const string Cierre = "RECORDATORIO_CIERRE_EVALUACION";
+}
+
+/// <summary>Canales de entrega de S6. El correo es obligatorio (RF-29, ADR-20).</summary>
 public enum CanalNotificacionTipo
 {
     Correo = 1,
@@ -17,7 +23,9 @@ public enum EstadoEnvio
 {
     PENDIENTE = 1,
     ENTREGADO = 2,
-    FALLIDO = 3
+    FALLIDO = 3,
+    VALIDANDO = 4,
+    OMITIDO = 5
 }
 
 /// <summary>
@@ -27,7 +35,8 @@ public enum TipoPlazoRecordatorio
 {
     DOCUMENTO_RECHAZADO = 1,
     VENTANA_RENOVACION = 2,
-    REPORTE_ACADEMICO = 3
+    REPORTE_ACADEMICO = 3,
+    CIERRE_EVALUACION = 4
 }
 
 /// <summary>

@@ -5,6 +5,12 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Notificaciones;
 /// </summary>
 public sealed class NotificacionesOptions
 {
+    // Pendiente de decisión HU-31.1. Sin permiso explícito solo se recuerda trabajo pendiente.
+    public bool RecordarEvaluacionCompleta { get; set; }
+
+    // Validez técnica del intercambio asíncrono. No define cuándo enviar recordatorios.
+    public TimeSpan VigenciaVerificacionComite { get; set; } = TimeSpan.FromMinutes(1);
+
     public const string Seccion = "Notificaciones";
 
     public SmtpOptions Smtp { get; set; } = new();

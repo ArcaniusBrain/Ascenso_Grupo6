@@ -24,7 +24,7 @@ using Xunit;
 
 namespace Ascenso.S3.PostulacionEvaluacion.IntegrationTests;
 
-public sealed class CiclosPostulacionApiTests
+public sealed partial class CiclosPostulacionApiTests
 {
     private static readonly JsonSerializerOptions JsonOptions = CrearJsonOptions();
 
@@ -766,6 +766,8 @@ public sealed class CiclosPostulacionApiTests
             return this;
         }
 
+        public int? DuracionPeriodos { get; init; }
+
         public CatalogoS2Stub ConPrograma(Guid programaId)
         {
             _programas.Add(programaId);
@@ -817,7 +819,7 @@ public sealed class CiclosPostulacionApiTests
                 Domain.Servicios.AlcancePrograma.Parcial,
                 PermiteAcumulacion: false,
                 MontoPeriodo: 1000m,
-                Moneda: "USD"));
+                Moneda: "USD") { DuracionPeriodos = this.DuracionPeriodos });
         }
 
         public Task<ResumenUniversidadS2?> ObtenerUniversidadAliadaAsync(

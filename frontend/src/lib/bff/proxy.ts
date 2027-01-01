@@ -1,3 +1,4 @@
+import { createHash, createHmac } from "node:crypto";
 import { obtenerConfiguracionBff } from "@/lib/config/env";
 import { leerSesionServidor } from "@/lib/auth/cookies";
 import { resolverDestinoBackend } from "@/lib/bff/router";
@@ -11,6 +12,7 @@ export interface OpcionesLlamadaBackend {
   body?: unknown;
   requiereAutenticacion?: boolean;
   sesionExplicita?: SesionSellada | null;
+  acreditar?: { metodo: string; contenido: string };
 }
 
 export type { RespuestaBackendBff };
@@ -133,6 +135,40 @@ export async function llamarBackendDesdeBff(
   }
 
   try {
+    const ruta = new URL(destino.urlDestino).pathname;
+    const directorio = ruta.match(/^\/api\/v1\/usuarios\/evaluadores\/([a-f0-9-]{36})$/i);
+    const comite = ruta.match(/^\/api\/v1\/evaluaciones\/programas\/([a-f0-9-]{36})\/(?:comite|asignaciones\/[a-f0-9-]{36})$/i);
+    if (directorio || comite) {
+      const programaId = (directorio ?? comite)![1].toLowerCase();
+      const clave = process.env.ASCENSO_COMITE_BFF_KEY;
+      if (!clave || clave.length < 32) throw new Error("Directorio no configurado");
+      if (!sesion?.segundoFactorVerificado || !sesion.roles.includes("COORDINADOR") ||
+          !sesion.permisos.includes("programas.gestionar") ||
+          !sesion.programasAsignados?.some(p => p.toLowerCase() === programaId)) {
+        return { ok: false, status: 403, contentType: "application/problem+json",
+          bodyText: JSON.stringify({ status: 403, detail: "No tienes permiso para gestionar este programa." }) };
+      }
+      headers.set("X-Actor-Rol", "COORDINADOR");
+      if (directorio) {
+        const instante = String(Math.floor(Date.now() / 1000));
+        headers.set("X-Comite-Instante", instante);
+        if (opciones.acreditar) {
+          headers.set("X-Comite-Metodo", opciones.acreditar.metodo);
+          headers.set("X-Comite-Contenido", opciones.acreditar.contenido);
+        }
+        headers.set("X-Comite-Firma", createHmac("sha256", clave)
+          .update(`directorio:${sesion.usuarioId.toLowerCase()}:${programaId}:${instante}`).digest("hex"));
+      } else {
+        const respuesta = await llamarBackendDesdeBff({
+          ruta: `/api/v1/usuarios/evaluadores/${programaId}`, sesionExplicita: sesion,
+          acreditar: { metodo: method, contenido: createHash("sha256").update(payload ?? "").digest("hex") },
+        });
+        if (!respuesta.ok) return respuesta;
+        const prueba = JSON.parse(respuesta.bodyText);
+        headers.set("X-Comite-Identidad", prueba.identidad);
+        headers.set("X-Comite-Firma", prueba.firma);
+      }
+    }
     const response = await fetch(destino.urlDestino, {
       method,
       headers,

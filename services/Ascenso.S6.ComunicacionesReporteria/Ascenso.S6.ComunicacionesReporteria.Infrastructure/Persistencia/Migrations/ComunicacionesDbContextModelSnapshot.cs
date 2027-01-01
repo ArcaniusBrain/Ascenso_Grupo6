@@ -302,6 +302,10 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("detalle_error");
 
+                    b.Property<DateOnly?>("DiaValidado")
+                        .HasColumnType("date")
+                        .HasColumnName("dia_validado");
+
                     b.Property<DateTimeOffset?>("EntregadoEnUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("entregado_en_utc");
@@ -333,6 +337,10 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                     b.Property<Guid>("SujetoId")
                         .HasColumnType("uuid")
                         .HasColumnName("sujeto_id");
+
+                    b.Property<Guid?>("VerificacionComiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verificacion_comite_id");
 
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
@@ -481,6 +489,40 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                     b.ToTable("proyeccion_aportes_impacto", "s6_comunicaciones");
                 });
 
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.AsignacionComiteLocal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CicloId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EvaluadorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PostulacionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReemplazaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Vigente")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CicloId", "EvaluadorId", "Vigente");
+
+                    b.ToTable("notif_asignaciones_comite", "s6_comunicaciones");
+                });
+
             modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.BecarioImpactoProyeccion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -535,6 +577,32 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.Migrat
                         .HasDatabaseName("ix_proyeccion_becarios_programa");
 
                     b.ToTable("proyeccion_becarios_impacto", "s6_comunicaciones");
+                });
+
+            modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.CierreComiteLocal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("CierreRevision")
+                        .HasColumnType("date");
+
+                    b.Property<string>("CodigoPeriodo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ProgramaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CierreRevision");
+
+                    b.ToTable("notif_cierres_comite", "s6_comunicaciones");
                 });
 
             modelBuilder.Entity("Ascenso.S6.ComunicacionesReporteria.Infrastructure.Persistencia.ContactoUsuarioNotificacionEntidad", b =>

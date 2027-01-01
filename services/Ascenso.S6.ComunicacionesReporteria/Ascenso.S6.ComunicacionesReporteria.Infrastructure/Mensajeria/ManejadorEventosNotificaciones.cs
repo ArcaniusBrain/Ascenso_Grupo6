@@ -20,7 +20,7 @@ namespace Ascenso.S6.ComunicacionesReporteria.Infrastructure.Mensajeria;
 /// Guarda <see cref="InboxMessage"/> (<c>s6.notificaciones</c>) en la misma transacción EF Core
 /// que la correlación local y los <see cref="RegistroEnvio"/> en estado <c>PENDIENTE</c>.
 /// </summary>
-public sealed class ManejadorEventosNotificaciones
+public sealed partial class ManejadorEventosNotificaciones
 {
     public const string NombreConsumidor = "s6.notificaciones";
 
@@ -44,6 +44,7 @@ public sealed class ManejadorEventosNotificaciones
 
     public static readonly string[] RoutingKeysSoportadas =
     [
+        EventoAsignacion, EventoCierre, EventoVigencia,
         EventoUsuarioRegistrado,
         EventoPostulacionRecibida,
         EventoOfertaEmitida,
@@ -113,6 +114,18 @@ public sealed class ManejadorEventosNotificaciones
 
         switch (tipo)
         {
+            case EventoAsignacion:
+                await AsignacionAsync(LectorEventoIntegracion.Deserializar<AsignacionEvaluadorActualizadaV1>(payloadJson, JsonOptions), enviosCreados, ct);
+                break;
+
+            case EventoCierre:
+                await CierreAsync(LectorEventoIntegracion.Deserializar<CierreEvaluacionFijadoV1>(payloadJson, JsonOptions), ct);
+                break;
+
+            case EventoVigencia:
+                await VigenciaAsync(LectorEventoIntegracion.Deserializar<VigenciaAvisoComiteV1>(payloadJson, JsonOptions), enviosCreados, ct);
+                break;
+
             case EventoUsuarioRegistrado:
                 await ManejarUsuarioRegistradoAsync(payloadJson, enviosCreados, ct);
                 break;

@@ -18,6 +18,8 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
 
     public DbSet<CicloPostulacion> CiclosPostulacion => Set<CicloPostulacion>();
     public DbSet<Postulante> Postulantes => Set<Postulante>();
+    public DbSet<ConflictoInteres> Conflictos => Set<ConflictoInteres>();
+
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
     public DbSet<AuditoriaAccesoDenegado> AuditoriaAccesosDenegados => Set<AuditoriaAccesoDenegado>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
@@ -37,6 +39,32 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
         modelBuilder.ConfigurarOutboxEInbox();
         modelBuilder.ConfigurarRegistroDecisiones();
 
+        modelBuilder.Entity<Comite>(builder =>
+        {
+            builder.ToTable("comites");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.ProgramaId).HasColumnName("programa_id");
+            builder.HasIndex(x => x.ProgramaId).IsUnique().HasDatabaseName("ux_comites_programa");
+            builder.Property(x => x.AutorId).HasColumnName("autor_id");
+            builder.Property(x => x.Autor).HasColumnName("autor");
+            builder.Property(x => x.ModificadoEnUtc).HasColumnName("modificado_en_utc");
+            builder.ConfigurarVersionExplicita<Comite, Guid>();
+            builder.OwnsMany(x => x.Miembros, miembros =>
+            {
+                miembros.ToJson("miembros");
+            });
+            builder.Navigation(x => x.Miembros).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<ConflictoInteres>(b =>
+        {
+            b.ToTable("conflictos_interes");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.HasIndex(x => new { x.UsuarioId, x.PostulanteId }).IsUnique().HasDatabaseName("ux_conflicto_usuario_postulante");
+            b.ConfigurarVersionExplicita<ConflictoInteres, Guid>();
+        });
         ConfigurarCicloPostulacion(modelBuilder);
         ConfigurarPostulante(modelBuilder);
         ConfigurarPostulacion(modelBuilder);
@@ -45,6 +73,19 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
 
     private static void ConfigurarCicloPostulacion(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Evaluacion>(b =>
+        {
+            b.ToTable("evaluaciones", Schema);
+            b.HasKey(e => e.Id);
+            b.ConfigurarVersionExplicita<Evaluacion, Guid>();
+            b.HasIndex(e => new { e.PostulacionId, e.EvaluadorId }).IsUnique();
+            b.HasOne<Postulacion>().WithMany().HasForeignKey(e => e.PostulacionId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(e => e.Puntuaciones).HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => Array.AsReadOnly(JsonSerializer.Deserialize<Puntuacion[]>(v, (JsonSerializerOptions?)null)!))
+                .Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<Puntuacion>>(
+                    (a,b) => a!.SequenceEqual(b!), a => a.Count, a => a.ToArray()));
+        });
         modelBuilder.Entity<CicloPostulacion>(builder =>
         {
             builder.ToTable("ciclos_postulacion");
@@ -65,6 +106,12 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
             builder.Property(x => x.FechaPublicacionUtc).HasColumnName("fecha_publicacion_utc");
 
             builder.ConfigurarVersionExplicita<CicloPostulacion, Guid>();
+            builder.Property(c => c.RubricaAplicada).HasColumnName("rubrica_aplicada").HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<RubricaAplicada>(v, (JsonSerializerOptions?)null));
+            builder.Property(c => c.CierreRevision).HasColumnName("cierre_revision");
+            builder.Property(c => c.AbiertoPor).HasColumnName("abierto_por");
+            builder.Property(c => c.EvaluacionAbiertaUtc).HasColumnName("evaluacion_abierta_utc");
 
             builder.OwnsMany(x => x.Criterios, criterios =>
             {
@@ -258,6 +305,15 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
             builder.Navigation(x => x.CopiaPerfil).IsRequired();
 
             builder.ConfigurarVersionExplicita<Postulacion, Guid>();
+            builder.Property(p => p.Consolidado).HasColumnName("consolidado").HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<Consolidacion>(v, (JsonSerializerOptions?)null));
+            builder.Property(p => p.Seleccion).HasColumnName("seleccion").HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<Seleccion>(v, (JsonSerializerOptions?)null));
+            builder.Property(p => p.Espera).HasColumnName("espera").HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<ListaEspera>(v, (JsonSerializerOptions?)null));
 
             builder.HasOne<Postulante>()
                 .WithMany()
@@ -352,7 +408,10 @@ public sealed class PostulacionEvaluacionDbContext : DbContext
         modelBuilder.Entity<AsignacionEvaluador>(builder =>
         {
             builder.ToTable("postulacion_evaluadores_asignados");
-            builder.HasKey(a => new { a.PostulacionId, a.EvaluadorUsuarioId });
+            builder.HasKey(a => a.Id);
+            builder.Property(a => a.Id).ValueGeneratedNever();
+            builder.HasIndex(a => new { a.PostulacionId, a.EvaluadorUsuarioId }).IsUnique();
+            builder.HasIndex(a => a.ReemplazaId).IsUnique();
             builder.Property(a => a.PostulacionId).HasColumnName("postulacion_id").IsRequired();
             builder.Property(a => a.EvaluadorUsuarioId).HasColumnName("evaluador_usuario_id").IsRequired();
         });

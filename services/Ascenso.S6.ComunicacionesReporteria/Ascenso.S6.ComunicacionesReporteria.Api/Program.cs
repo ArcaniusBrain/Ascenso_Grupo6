@@ -15,6 +15,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 builder.Services.AddProblemDetails();
+builder.Services.AgregarPanel(builder.Configuration);
 builder.Services.AddSignalR()
     .AddJsonProtocol(options =>
     {
@@ -53,6 +54,7 @@ app.MapReportesImpactoEndpoints();
 app.MapLineaTiempoYInstitucionalEndpoints();
 app.MapEstadoFinancieroYAuditoriaEndpoints();
 app.MapNotificacionesEndpoints();
+app.MapIndicadores();
 app.MapConsultasEndpoints();
 app.MapHub<NotificacionesHub>("/hubs/comunicaciones");
 

@@ -74,6 +74,7 @@ public sealed class ObtenerPostulacionDetalleHandler : IRequestHandler<ObtenerPo
 
         if (PoliticaAutorizacionPostulaciones.EsEvaluador(request.Actor))
         {
+            postulacion.ExigirSinConflicto(request.Actor.UsuarioId);
             var asignado = postulacion.TieneEvaluadorAsignado(request.Actor.UsuarioId);
             if (!asignado)
             {

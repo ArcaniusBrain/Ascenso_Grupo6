@@ -149,6 +149,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rf: "RF-29 / RF-30",
   },
   {
+    id: "evaluaciones",
+    etiqueta: "Evaluaciones",
+    href: "/evaluaciones",
+    rolesPermitidos: ["COORDINADOR", "COMITE", "EVALUADOR", "DIRECCION"],
+    descripcion: "Asignaciones del comité y declaraciones de conflicto de interés.",
+    rf: "RF-06 / RF-39",
+  },
+  {
     id: "programas",
     etiqueta: "Programas",
     href: "/programas",
@@ -187,6 +195,14 @@ export const SECCIONES_PLATAFORMA: ItemNavegacion[] = [
     rolesPermitidos: ["DIRECCION", "COORDINADOR", "ADMINISTRADOR"],
     descripcion: "Reportes de impacto a donantes anonimizados y con generación asíncrona.",
     rf: "RF-33",
+  },
+  {
+    id: "indicadores",
+    etiqueta: "Indicadores",
+    href: "/indicadores",
+    rolesPermitidos: ["DIRECCION"],
+    descripcion: "Indicadores de gestión y presupuesto por programa en tiempo real.",
+    rf: "RF-40",
   },
   {
     id: "reporte-institucional",

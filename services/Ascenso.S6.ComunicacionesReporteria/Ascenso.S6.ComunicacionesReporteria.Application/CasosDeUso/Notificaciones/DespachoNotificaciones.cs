@@ -60,6 +60,8 @@ public sealed class DespacharNotificacionHitoHandler
         var canalesActivos = await ResolverCanalesActivosAsync(request.ProgramaId, request.SoloCorreo, cancellationToken);
         var contacto = await _correlacion.ObtenerContactoUsuarioAsync(request.DestinatarioId, cancellationToken);
         var hitoNormalizado = request.Hito.Trim().ToUpperInvariant();
+        if (hitoNormalizado is AvisosComite.Asignacion or AvisosComite.Cierre)
+            throw new ExcepcionDeDominio("El aviso de comité requiere un vínculo verificado.", "HITO_RESERVADO");
         var ahoraUtc = _reloj.AhoraUtc;
 
         var creados = 0;
@@ -214,16 +216,19 @@ public sealed class EjecutarEnvioPendienteHandler
     private readonly IUnidadTrabajoComunicaciones _unidadTrabajo;
     private readonly IRelojNegocio _reloj;
 
+    private readonly IVigenciaComite? _vigencia;
+
     public EjecutarEnvioPendienteHandler(
         IRepositorioNotificaciones repositorio,
         IEnumerable<ICanalNotificacion> canales,
         IUnidadTrabajoComunicaciones unidadTrabajo,
-        IRelojNegocio reloj)
+        IRelojNegocio reloj, IVigenciaComite? vigencia = null)
     {
         _repositorio = repositorio;
         _canales = canales.ToDictionary(c => c.Canal);
         _unidadTrabajo = unidadTrabajo;
         _reloj = reloj;
+        _vigencia = vigencia;
     }
 
     public async Task<EstadoEnvio?> Handle(
@@ -241,6 +246,15 @@ public sealed class EjecutarEnvioPendienteHandler
             return envio.Estado;
         }
 
+        if (envio.Hito is AvisosComite.Asignacion or AvisosComite.Cierre)
+        {
+            if (_vigencia == null) throw new InvalidOperationException("Falta el validador de avisos de comité.");
+            if (!await _vigencia.PrepararIntentoAsync(envio, cancellationToken))
+            {
+                await _unidadTrabajo.GuardarCambiosAsync(cancellationToken);
+                return envio.Estado;
+            }
+        }
         var estadoFinal = await DespacharNotificacionHitoHandler.EntregarEnvioAsync(
             envio,
             _canales,
@@ -349,6 +363,8 @@ public sealed class IniciarEnvioMasivoCicloHandler
         var config = await _repositorio.ObtenerConfiguracionPorProgramaAsync(request.ProgramaId, cancellationToken);
         var canalesActivos = config?.ObtenerCanalesActivos() ?? [CanalNotificacionTipo.Correo];
         var hitoNormalizado = request.Hito.Trim().ToUpperInvariant();
+        if (hitoNormalizado is AvisosComite.Asignacion or AvisosComite.Cierre)
+            throw new ExcepcionDeDominio("El aviso de comité requiere un vínculo verificado.", "HITO_RESERVADO");
         var loteId = request.LoteId ?? Guid.NewGuid();
         var ahoraUtc = _reloj.AhoraUtc;
 

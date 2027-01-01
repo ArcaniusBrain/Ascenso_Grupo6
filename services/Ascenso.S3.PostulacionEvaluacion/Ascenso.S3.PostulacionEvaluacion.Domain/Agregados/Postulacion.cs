@@ -10,7 +10,7 @@ namespace Ascenso.S3.PostulacionEvaluacion.Domain.Agregados;
 /// Congela la CopiaPerfil al momento de postular, inicializa los documentos requeridos en estado Faltante,
 /// valida todas las transiciones mediante TransicionesPostulacion e incrementa Version en cada mutación.
 /// </summary>
-public sealed class Postulacion : RaizDeAgregado<Guid>
+public sealed partial class Postulacion : RaizDeAgregado<Guid>
 {
     public const string MensajeBloqueoRetiroEnEvaluacion =
         "Tu postulación ya está en evaluación. No se puede retirar.";
@@ -415,6 +415,7 @@ public sealed class Postulacion : RaizDeAgregado<Guid>
         Justificacion? justificacion,
         DateTimeOffset ahoraUtc)
     {
+        ExigirSinConflicto(coordinadorId, decision: true);
         if (coordinadorId == Guid.Empty)
         {
             throw new ExcepcionDeDominio(
@@ -484,6 +485,7 @@ public sealed class Postulacion : RaizDeAgregado<Guid>
                 "ASIGNACION_EVALUADOR_INVALIDA");
         }
 
+        ExigirSinConflicto(evaluadorUsuarioId);
         if (_evaluadoresAsignados.Any(a => a.EvaluadorUsuarioId == evaluadorUsuarioId))
         {
             return;
@@ -495,7 +497,8 @@ public sealed class Postulacion : RaizDeAgregado<Guid>
 
     public bool TieneEvaluadorAsignado(Guid evaluadorUsuarioId)
         => evaluadorUsuarioId != Guid.Empty &&
-           _evaluadoresAsignados.Any(a => a.EvaluadorUsuarioId == evaluadorUsuarioId);
+           !TieneConflicto(evaluadorUsuarioId) &&
+           _evaluadoresAsignados.Any(a => a.EvaluadorUsuarioId == evaluadorUsuarioId && a.RetiradaEnUtc == null);
 
     /// <summary>
     /// Registra la oferta emitida desde S4 mientras la postulación permanece en evaluación.

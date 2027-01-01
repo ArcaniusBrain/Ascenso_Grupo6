@@ -1,4 +1,5 @@
 using Ascenso.Messaging.Outbox;
+using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Comites;
 using Ascenso.Messaging.Outbox.RabbitMq;
 using Ascenso.S3.PostulacionEvaluacion.Application.CasosDeUso.Ciclos;
 using Ascenso.S3.PostulacionEvaluacion.Application.Puertos;
@@ -58,6 +59,15 @@ public static class DependencyInjection
             }
         });
 
+        services.TryAddScoped<IFuenteRubrica, FuenteRubricaPendiente>();
+        services.AddScoped<IEvaluaciones, EvaluacionesRepository>();
+        services.TryAddScoped<IPoliticaTotal, TotalPorDefinir>();
+        services.AddScoped<ConsolidadorPuntuaciones>();
+        services.AddScoped<ConsolidarCaso>();
+        services.AddScoped<ICasosSeleccion, CasosSeleccion>();
+        services.AddHttpClient<IFondosSeleccion, FondosSeleccionS2>(h => h.Timeout = TimeSpan.FromSeconds(8));
+        services.AddScoped<IConflictoInteresRepository, ConflictoInteresRepository>();
+        services.AddScoped<IComiteRepository, ComiteRepository>();
         services.AddScoped<ICicloPostulacionRepository, CicloPostulacionRepositoryEfCore>();
         services.AddScoped<IPostulanteRepository, PostulanteRepository>();
         services.AddScoped<IPostulacionRepository, PostulacionRepository>();

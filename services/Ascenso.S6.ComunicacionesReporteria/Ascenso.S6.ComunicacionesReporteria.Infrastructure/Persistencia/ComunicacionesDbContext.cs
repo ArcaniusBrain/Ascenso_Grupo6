@@ -229,9 +229,27 @@ public sealed class ComunicacionesDbContext : DbContext
                 .HasDatabaseName("ix_configuraciones_notificacion_programa_unico");
         });
 
+        modelBuilder.Entity<AsignacionComiteLocal>(b =>
+        {
+            b.ToTable("notif_asignaciones_comite");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Version).IsConcurrencyToken();
+            b.HasIndex(x => new { x.CicloId, x.EvaluadorId, x.Vigente });
+        });
+        modelBuilder.Entity<CierreComiteLocal>(b =>
+        {
+            b.ToTable("notif_cierres_comite");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Version).IsConcurrencyToken();
+            b.HasIndex(x => x.CierreRevision);
+        });
         modelBuilder.Entity<RegistroEnvio>(builder =>
         {
             builder.ToTable("registros_envio");
+            builder.Property(x => x.VerificacionComiteId).HasColumnName("verificacion_comite_id");
+            builder.Property(x => x.DiaValidado).HasColumnName("dia_validado");
             builder.HasKey(x => x.Id);
             builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
             builder.Property(x => x.ProgramaId).HasColumnName("programa_id").IsRequired();

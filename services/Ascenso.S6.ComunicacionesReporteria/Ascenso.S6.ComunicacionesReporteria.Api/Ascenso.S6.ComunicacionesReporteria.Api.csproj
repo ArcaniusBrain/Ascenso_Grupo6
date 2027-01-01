@@ -4,6 +4,7 @@
     <AssemblyName>Ascenso.S6.ComunicacionesReporteria.Api</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <ProjectReference Include="..\Ascenso.S6.ComunicacionesReporteria.Application\Ascenso.S6.ComunicacionesReporteria.Application.csproj" />
     <ProjectReference Include="..\Ascenso.S6.ComunicacionesReporteria.Infrastructure\Ascenso.S6.ComunicacionesReporteria.Infrastructure.csproj" />
   </ItemGroup>

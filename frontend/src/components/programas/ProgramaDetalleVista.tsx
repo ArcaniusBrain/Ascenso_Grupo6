@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, Plus, SlidersHorizontal } from "lucide-react";
+import { AccesoComite } from "./ComitePrograma";
 import { FranjaEstado } from "@/components/layout/FranjaEstado";
 import { Boton } from "@/components/ui/Boton";
 import { Campo } from "@/components/ui/Campo";
@@ -628,6 +629,7 @@ export function ProgramaDetalleVista({
               )}
             </SeccionPanel>
 
+            <AccesoComite programaId={programa.id} roles={usuario.roles} programasAsignados={usuario.programasAsignados} />
             {seccionesAdicionales}
           </div>
 

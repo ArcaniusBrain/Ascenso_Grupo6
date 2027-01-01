@@ -168,6 +168,56 @@ public sealed class IdentidadApiIntegracionTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public async Task HU06_1_E1_E7_DirectorioRestringidoDelCoordinador()
+    {
+        var clave = Guid.NewGuid().ToString("N");
+        var programa = Guid.NewGuid();
+        await using var factory = new IdentidadWebAppFactory();
+        await factory.InicializarBaseAsync();
+        var actor = Usuario.Crear(new Cedula("V-10203040"), "Carlos",
+            new Contacto("carlos@example.org", "+584120000003"), [SemillaIdentidadBase.TipoCoordinadorId],
+            programasAsignados: [programa]);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IdentidadDbContext>();
+            db.Usuarios.AddRange(actor, Usuario.Crear(new Cedula("V-10203041"), "Luis",
+                new Contacto("luis@example.org", "+584120000004"), [SemillaIdentidadBase.TipoEvaluadorId]));
+            await db.SaveChangesAsync();
+        }
+        factory.Reloj.AhoraUtc = DateTimeOffset.UtcNow;
+        var jwtKey = Guid.NewGuid().ToString("N");
+        using var host = factory.WithWebHostBuilder(b => b.UseSetting("ASCENSO_COMITE_BFF_KEY", clave)
+            .UseSetting("SesionToken:SigningKey", jwtKey));
+        using var client = host.CreateClient();
+        var ruta = $"/api/v1/usuarios/evaluadores/{programa}";
+        client.DefaultRequestHeaders.Add("X-Actor-Usuario-Id", actor.Id.ToString());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(ruta)).StatusCode);
+        var instante = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var firma = System.Security.Cryptography.HMACSHA256.HashData(Encoding.UTF8.GetBytes(clave),
+            Encoding.UTF8.GetBytes($"directorio:{actor.Id}:{programa}:{instante}"));
+        client.DefaultRequestHeaders.Add("X-Comite-Instante", instante.ToString());
+        client.DefaultRequestHeaders.Add("X-Comite-Firma", Convert.ToHexStringLower(firma));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(ruta)).StatusCode);
+        using var servicios = host.Services.CreateScope();
+        var rol = TipoUsuario.Crear("Coordinador", [CatalogoPermisos.ProgramasGestionar]);
+        var sesion = await servicios.ServiceProvider.GetRequiredService<IServicioSesionAutenticada>()
+            .EmitirSesionAsync(actor, [rol], true, null);
+        var sinMfa = await servicios.ServiceProvider.GetRequiredService<IServicioSesionAutenticada>()
+            .EmitirSesionAsync(actor, [rol], false, null);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", sinMfa.AccessToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(ruta)).StatusCode);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", sesion.AccessToken);
+        var ajeno = Guid.NewGuid();
+        client.DefaultRequestHeaders.Add("X-Actor-Programas", ajeno.ToString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/api/v1/usuarios/evaluadores/{ajeno}")).StatusCode);
+        var respuesta = await client.GetStringAsync(ruta);
+        Assert.DoesNotContain("example.org", respuesta);
+        var resultado = JsonSerializer.Deserialize<DirectorioComite>(respuesta, JsonOptions)!;
+        Assert.Equal("Carlos", resultado.Autor);
+        Assert.Equal("Luis", Assert.Single(resultado.Evaluadores).Nombre);
+    }
+
+    [Fact]
     public async Task HU37_1_Flujo_Completo_Tipos_Usuarios_Restricciones_Y_Cierre_Sesiones()
     {
         await using var factory = new IdentidadWebAppFactory();

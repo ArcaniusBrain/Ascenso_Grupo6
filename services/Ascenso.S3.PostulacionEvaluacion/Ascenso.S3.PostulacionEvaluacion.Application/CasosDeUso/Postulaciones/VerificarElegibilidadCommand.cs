@@ -74,6 +74,9 @@ public sealed class VerificarElegibilidadHandler
                 "ACCESO_DENEGADO_VERIFICACION");
         }
 
+        if (PoliticaAutorizacionCiclos.EsCoordinador(request.Actor))
+            postulacion.ExigirSinConflicto(request.Actor.UsuarioId, decision: true);
+
         var ahoraUtc = _reloj.AhoraUtc;
         var correlationId = request.CorrelationId is { } corr && corr != Guid.Empty
             ? corr

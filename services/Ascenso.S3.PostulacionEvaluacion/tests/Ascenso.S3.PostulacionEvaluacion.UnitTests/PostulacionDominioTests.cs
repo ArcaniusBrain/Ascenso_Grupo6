@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Ascenso.S3.PostulacionEvaluacion.UnitTests;
 
-public sealed class PostulacionDominioTests
+public sealed partial class PostulacionDominioTests
 {
     private static readonly Guid PostulanteId = Guid.Parse("22222222-2222-4222-8222-222222222210");
     private static readonly Guid OtroUsuarioId = Guid.Parse("22222222-2222-4222-8222-222222222299");
@@ -300,6 +300,45 @@ public sealed class PostulacionDominioTests
                 new DocumentoRequerido("Constancia de notas", obligatorio: true),
                 new DocumentoRequerido("Carta de recomendación", obligatorio: false)
             ]);
+
+    [Fact]
+    public void HU39_1_E4_E8_ConflictoAfectaFuturasPostulacionesSinEliminarHistorial()
+    {
+        var conflicto = ConflictoInteres.Declarar(EvaluadorId, PostulanteId, AhoraUtc);
+        var p = CrearPostulacionRecibida();
+        p.AsignarEvaluador(EvaluadorId);
+        var version = p.Version;
+        Assert.True(p.RetirarPorConflicto(conflicto));
+        Assert.False(p.RetirarPorConflicto(conflicto));
+        Assert.Equal(version + 1, p.Version);
+        Assert.False(p.TieneEvaluadorAsignado(EvaluadorId));
+        Assert.Equal(AhoraUtc, Assert.Single(p.EvaluadoresAsignados).RetiradaEnUtc);
+        var nueva = CrearPostulacionRecibida();
+        nueva.CargarConflictos([EvaluadorId]);
+        Assert.Throws<ExcepcionDeDominio>(() => nueva.AsignarEvaluador(EvaluadorId));
+        Assert.Equal(ConflictoInteres.BloqueoEvaluacion,
+            Assert.Throws<ExcepcionDeDominio>(() => nueva.ExigirSinConflicto(EvaluadorId)).Message);
+        nueva.ExigirSinConflicto(OtroUsuarioId);
+    }
+
+    [Fact]
+    public void HU06_2_E1_E2_E3_E9_ValidaAntesDeCambiarYNoPermiteDuplicados()
+    {
+        var comite = Comite.Conformar(ProgramaId, OtroUsuarioId, "Carlos", AhoraUtc, [new(EvaluadorId, "Ana", true)]);
+        var p = CrearPostulacionRecibida();
+        bool Guardar(Guid[] ids, bool excepcion) => p.ConfigurarEvaluadores(comite, ids, excepcion,
+            OtroUsuarioId, AhoraUtc, p.Version, _ => "Ana");
+        Assert.Equal("ESTADO_ASIGNACION_INVALIDO", Assert.Throws<ExcepcionDeDominio>(() => Guardar([EvaluadorId], true)).Codigo);
+        p.MarcarEnVerificacion();
+        p.MarcarEnEvaluacion();
+        Assert.Throws<ExcepcionDeDominio>(() => Guardar([EvaluadorId, EvaluadorId], false));
+        Assert.Throws<ExcepcionDeDominio>(() => Guardar([EvaluadorId], false));
+        Assert.Throws<ExcepcionDeDominio>(() => Guardar([], true));
+        Assert.Empty(p.EvaluadoresAsignados);
+        Assert.True(Guardar([EvaluadorId], true));
+        Assert.False(Guardar([EvaluadorId], true));
+        Assert.Equal(OtroUsuarioId, p.ExcepcionAutorizadaPor);
+    }
 
     private static Postulacion CrearPostulacionRecibida()
         => Postulacion.Crear(CrearPostulanteCompleto(400m), CrearCicloConDocumentos(), AhoraUtc);

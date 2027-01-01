@@ -4,6 +4,7 @@
     <AssemblyName>Ascenso.S1.Identidad.Api</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <ProjectReference Include="..\Ascenso.S1.Identidad.Application\Ascenso.S1.Identidad.Application.csproj" />
     <ProjectReference Include="..\Ascenso.S1.Identidad.Infrastructure\Ascenso.S1.Identidad.Infrastructure.csproj" />
   </ItemGroup>

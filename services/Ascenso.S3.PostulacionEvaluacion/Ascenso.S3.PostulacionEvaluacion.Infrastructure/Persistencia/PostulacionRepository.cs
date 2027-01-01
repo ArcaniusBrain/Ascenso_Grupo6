@@ -10,11 +10,17 @@ public sealed class PostulacionRepository : IPostulacionRepository
 
     public PostulacionRepository(PostulacionEvaluacionDbContext db) => _db = db;
 
-    public Task<Postulacion?> ObtenerPorIdAsync(Guid postulacionId, CancellationToken ct = default) =>
-        _db.Postulaciones
+    public async Task<Postulacion?> ObtenerPorIdAsync(Guid postulacionId, CancellationToken ct = default)
+    {
+        var caso = await _db.Postulaciones
             .Include(p => p.Documentos)
             .Include(p => p.EvaluadoresAsignados)
             .FirstOrDefaultAsync(p => p.Id == postulacionId, ct);
+        if (caso is not null)
+            caso.CargarConflictos(await _db.Conflictos.Where(c => c.PostulanteId == caso.PostulanteId)
+                .Select(c => c.UsuarioId).ToListAsync(ct));
+        return caso;
+    }
 
     public async Task<IReadOnlyList<Postulacion>> ListarPorPostulanteAsync(
         Guid postulanteId,
@@ -53,7 +59,8 @@ public sealed class PostulacionRepository : IPostulacionRepository
         if (evaluadorUsuarioId.HasValue)
         {
             var idEval = evaluadorUsuarioId.Value;
-            query = query.Where(p => p.EvaluadoresAsignados.Any(a => a.EvaluadorUsuarioId == idEval));
+            query = query.Where(p => p.EvaluadoresAsignados.Any(a => a.EvaluadorUsuarioId == idEval && a.RetiradaEnUtc == null)
+                && !_db.Conflictos.Any(c => c.UsuarioId == idEval && c.PostulanteId == p.PostulanteId));
         }
 
         if (cicloId.HasValue)

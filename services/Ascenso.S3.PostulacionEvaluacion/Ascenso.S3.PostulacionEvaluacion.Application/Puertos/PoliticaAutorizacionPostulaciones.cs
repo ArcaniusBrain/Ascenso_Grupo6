@@ -20,7 +20,7 @@ public static class PoliticaAutorizacionPostulaciones
 
     public static bool EsPostulante(ActorActual? actor) => TieneRol(actor, RolPostulante);
 
-    public static bool EsEvaluador(ActorActual? actor) => TieneRol(actor, RolEvaluador);
+    public static bool EsEvaluador(ActorActual? actor) => TieneRol(actor, RolEvaluador) || TieneRol(actor, "COMITE");
 
     public static bool EsAdminFinanciero(ActorActual? actor) => TieneRol(actor, RolAdminFinanciero);
 
