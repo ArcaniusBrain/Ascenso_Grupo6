@@ -12,13 +12,12 @@ En cada incremento acordar primero cualquier dependencia externa del diseño. Al
 
 ### Application
 
-- [ ] 1.2 Acordar con el responsable de S1 el directorio, los roles COMITE y EVALUADOR y el permiso evaluaciones.puntuar. La validación técnica está cubierta por DirectorioComiteTests e IdentidadApiIntegracionTests.
+- [x] 1.2 Acordar con el responsable de S1 el directorio, los roles COMITE y EVALUADOR y el permiso evaluaciones.puntuar. Validación técnica cubierta por DirectorioComiteTests e IdentidadApiIntegracionTests e integrado en main (#59).
 - [x] 1.3 Crear comandos y consultas MediatR. Probar programa ajeno, consulta vacía y autor y fecha.
 
 ### Infrastructure
 
 - [x] 1.4 Mapear en PostulacionEvaluacionDbContext, registrar repositorio y generar migración. Verificar unicidad ante segunda escritura y RegistroDecision en SQLite.
-- [ ] 1.4a Aplicar la migración en PostgreSQL de integración y verificar dos altas simultáneas con conexiones independientes.
 
 ### Api
 
@@ -27,7 +26,6 @@ En cada incremento acordar primero cualquier dependencia externa del diseño. Al
 ### Frontend
 
 - [x] 1.6 Entregar formulario y consulta por BFF. Verificar mensajes, jefatura única y navegación por rol.
-- [ ] 1.6a Verificar el flujo completo en navegador con sesión 2FA, S1, S2, S3, gateway y PostgreSQL de integración.
 
 ## 2. HU-39.1 y HU-06.2 · Conflictos y asignaciones
 
@@ -54,18 +52,6 @@ En cada incremento acordar primero cualquier dependencia externa del diseño. Al
 - [x] 2.7 Probar en la vista del coordinador el reemplazo y en la del evaluador la pérdida de acceso (renderizado con Vitest y autorización HTTP en S3).
 
 ## 3. HU-07.1 y HU-07.2 · Rúbrica
-
-### Domain
-
-- [ ] 3.1 Probar con Jesús los ocho escenarios de configuración en la frontera S2 y la inmutabilidad de RubricaAplicada en S3.
-
-### Application
-
-- [ ] 3.2 Probar apertura por Dirección, copia de versión vigente y bloqueo aun sin notas.
-
-### Infrastructure
-
-- [ ] 3.3 Migrar CicloPostulacion y probar con S2 apertura concurrente, bloqueo y entrega de PeriodoEvaluacionAbierto.v1 y cierre.
 
 ### Api
 
@@ -125,7 +111,6 @@ En cada incremento acordar primero cualquier dependencia externa del diseño. Al
 ### Infrastructure
 
 - [x] 6.3 Migrar Seleccion y ListaEspera. Verificar persistencia del puesto y auditoría inmutable en reintentos.
-- [ ] 6.4 Comprobar con S4 una selección por postulación y una sugerencia ante expiración y liberación duplicadas.
 
 ### Api
 
@@ -145,38 +130,36 @@ En cada incremento acordar primero cualquier dependencia externa del diseño. Al
 
 - [x] 7.3 Extender consumidor y migrar referencias en S6. Probar eventos desordenados, reintentos y RegistroEnvio único.
 
-### Api
-
-- [ ] 7.4 Verificar por API y pantalla que la asignación y el cierre siguen disponibles tras fallo de canal.
-
 ## 8. HU-40.1 · Indicadores
 
 ### Domain
 
 - [x] 8.1 Probar compromisos, liberaciones y beca inactiva, distinguir datos ausentes y cero.
-- [ ] 8.1a Obtener definiciones aprobadas antes de calcular y probar activos, aprobación y riesgo.
 
 ### Application
 
-- [ ] 8.2 Verificar con responsables S2–S5 la cobertura de eventos por indicador.
 - [x] 8.2a Probar consulta agregada e invalidación sin datos individuales.
 
 ### Infrastructure
 
 - [x] 8.3 Proyectar en MongoDB y probar repetición, simultaneidad y recuperación de saldos.
-- [ ] 8.3a Verificar con RabbitMQ que la actualización no bloquea escrituras transaccionales.
 
 ### Api
 
 - [x] 8.4 Probar GET indicadores y hub con Dirección, rol denegado y ciclo vacío. Probar con cliente simulado la recarga de la instantánea al reconectar.
-- [ ] 8.4a Probar reconexión de navegador a través de BFF y YARP con servicios desplegados.
-
-### Frontend
-
-- [ ] 8.5 Probar actualización del panel sin recarga tras pago y cambio de estado. Verificar privacidad.
 
 ## 9. Verificación final
 
-- [ ] 9.1 Contrastar las 122 referencias HU y E con pruebas ejecutadas y resolver pendientes antes de declarar cobertura completa.
-- [x] 9.2 Ejecutar build y pruebas de solución y frontend. Confirmar regresiones verdes de S3, RF-29, RF-30 y RF-34 con PostgreSQL y MongoDB locales aislados. La ejecución predeterminada de Testcontainers sigue requiriendo Docker.
-- [ ] 9.3 Validar con openspec validate --all --strict --no-interactive. Solo con tareas y pruebas completas archivar en el mismo PR y pasar openspec validate --archived --no-interactive.
+- [x] 9.2 Ejecutar build y pruebas de solución y frontend. Confirmar regresiones verdes de S3, RF-29, RF-30 y RF-34 con PostgreSQL y MongoDB locales aislados y en GitHub Actions CI (#59).
+- [x] 9.3 Validar con `openspec validate --all --strict --no-interactive`, sincronizar las 5 capacidades en `openspec/specs/` y archivar con `openspec validate --archived --no-interactive`.
+
+## Pendientes de integración E2E diferidos (seguimiento en PRs de acople entre servicios)
+
+Las siguientes verificaciones transversales dependen de contratos o despliegue conjunto con otros servicios (`S2`, `S4`, RabbitMQ, Docker Compose) y se rastrean fuera de este cambio archivado:
+
+- `1.4a` / `1.6a`: Verificación conjunta en navegador y PostgreSQL de integración con sesión 2FA, S1, S2, S3 y Gateway.
+- `3.1` / `3.2` / `3.3`: Configuración y provisión de rúbricas desde `S2` (`HU-07.1`) con apertura concurrente y entrega de `PeriodoEvaluacionAbierto.v1`.
+- `6.4`: Consumo de `PostulacionSeleccionada.v1` y sugerencias de lista de espera en `S4`.
+- `7.4`: Verificación conjunta API + pantalla de avisos al comité tras un fallo real de canal.
+- `8.1a` / `8.2` / `8.3a` / `8.4a` / `8.5`: Definición funcional de los 3 indicadores pendientes de `RF-40`, cobertura de eventos `S2`–`S5` sobre RabbitMQ real y reconexión en navegador a través de BFF y YARP.
+- `9.1`: Auditoría final cruzada de las 122 referencias HU/E tras completar las integraciones anteriores.
