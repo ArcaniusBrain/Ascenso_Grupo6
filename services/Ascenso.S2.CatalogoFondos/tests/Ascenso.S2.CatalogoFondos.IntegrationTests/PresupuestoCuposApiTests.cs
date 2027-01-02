@@ -446,6 +446,42 @@ public sealed class PresupuestoCuposApiTests
             validadorRs256.ValidarAuthorizationHeader($"Bearer {contenidoRs}.firma_invalida", ValidadorScopeInternoFondos.ScopeConsultar).Estado);
     }
 
+    [Fact]
+    public async Task H15_CuerpoJsonMalformadoOEnumInvalido_Responde400SolicitudInvalida_YNo500()
+    {
+        await using var factory = new PresupuestoApiFactory();
+        using var client = factory.CreateClient();
+
+        var tokenLiberar = CrearJwtServicio("ascenso-s4-becas", "fondos.liberar");
+        using var reqEnumInvalido = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"/internal/v1/fondos/reservas/{Guid.NewGuid()}/liberar")
+        {
+            Content = new StringContent(
+                $$"""{"operationId":"{{Guid.NewGuid()}}","motivo":"MOTIVO_INEXISTENTE"}""",
+                Encoding.UTF8,
+                "application/json")
+        };
+        reqEnumInvalido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenLiberar);
+
+        var respEnum = await client.SendAsync(reqEnumInvalido);
+        Assert.Equal(HttpStatusCode.BadRequest, respEnum.StatusCode);
+        using var docEnum = JsonDocument.Parse(await respEnum.Content.ReadAsStringAsync());
+        Assert.Equal("SOLICITUD_INVALIDA", docEnum.RootElement.GetProperty("code").GetString());
+
+        using var reqJsonRoto = new HttpRequestMessage(HttpMethod.Post, "/api/v1/periodos")
+        {
+            Content = new StringContent("{ json-invalido", Encoding.UTF8, "application/json")
+        };
+        reqJsonRoto.Headers.Add("X-Actor-Usuario-Id", Guid.NewGuid().ToString());
+        reqJsonRoto.Headers.Add("X-Actor-Rol", "DIRECCION");
+
+        var respRoto = await client.SendAsync(reqJsonRoto);
+        Assert.Equal(HttpStatusCode.BadRequest, respRoto.StatusCode);
+        using var docRoto = JsonDocument.Parse(await respRoto.Content.ReadAsStringAsync());
+        Assert.Equal("SOLICITUD_INVALIDA", docRoto.RootElement.GetProperty("code").GetString());
+    }
+
     private static string CrearJwtServicio(string clientId, string scope) =>
         ConstruirJwt(new { azp = clientId, scope });
 

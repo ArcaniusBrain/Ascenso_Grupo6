@@ -30,6 +30,11 @@ internal static class CatalogoHttpHelpers
                         "Conflicto de concurrencia",
                         "CONCURRENCIA_CONFLICTO",
                         "El recurso fue modificado simultáneamente por otro usuario. Recarga e intenta nuevamente."),
+                    BadHttpRequestException ex => (
+                        StatusCodes.Status400BadRequest,
+                        "Solicitud inválida",
+                        "SOLICITUD_INVALIDA",
+                        ex.Message),
                     _ => (
                         StatusCodes.Status500InternalServerError,
                         "Error interno del servidor",
