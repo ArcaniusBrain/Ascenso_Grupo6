@@ -15,3 +15,4 @@
 
 - [x] 3.1 Documentar `docs/testing/PLAN_DE_PRUEBAS.md` y `docs/testing/MATRIZ_TRAZABILIDAD_RF.md` (40 RFs + RNFs) y enlazarlos en `docs/README.md` y `tools/README.md`.
 - [x] 3.2 Verificar compilación `Release` (0 errores, 0 advertencias), perfiles `cobertura`, `docker` y `ui` en verde, build de producción de `frontend` y validación estricta de OpenSpec.
+- [x] 3.3 Alinear `/evaluaciones` e `/indicadores` con `FranjaEstado`, resolución de nombres de programas, sistema de diseño y limpieza de logging SignalR en `frontend/`.
